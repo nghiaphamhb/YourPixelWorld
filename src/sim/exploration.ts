@@ -40,6 +40,12 @@ export class Exploration {
     if (changed) this.version++;
   }
 
+  /** Thay toàn bộ bằng phần đã lưu từ lần chơi trước. */
+  restore(clarity: Uint8Array): void {
+    this.clarity.set(clarity);
+    this.version++;
+  }
+
   isExplored(x: number, y: number): boolean {
     const i = Math.floor(x / FOG_CELL);
     const j = Math.floor(y / FOG_CELL);

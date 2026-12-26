@@ -50,7 +50,6 @@ const makeLabel = (text: string, fill: string) => {
 };
 
 export class MapView {
-  labelsVisible = true;
   selected: Site | undefined;
 
   private readonly app: Application;
@@ -114,14 +113,14 @@ export class MapView {
     this.fog.update(camera);
     for (const c of this.characters) c.update(camera);
     for (const { x, y, label } of this.regions) {
-      label.visible = this.labelsVisible && camera.zoom < REGION_NAME_ZOOM;
+      label.visible = camera.zoom < REGION_NAME_ZOOM;
       label.scale.set(camera.zoom < 0.075 ? 0.75 : 1);
       label.position.set(...camera.toScreen(x, y));
     }
     const named = camera.zoom >= SITE_NAME_ZOOM;
     for (const { site, label, dot } of this.sites) {
       const [x, y] = camera.toScreen(site.x, site.y);
-      const shown = this.labelsVisible && this.isKnown(site);
+      const shown = this.isKnown(site);
       label.visible = shown && named;
       label.style.fill = site === this.selected ? '#ffcf6b' : '#ffffff';
       label.position.set(x, y + frameOf(site)[2] * camera.zoom + 14);

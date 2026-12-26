@@ -14,9 +14,12 @@ import { POOR_ROOT, stageById, STAGES } from './sim/cultivation.ts';
 import { Cultivator, type CultivatorEvent } from './sim/cultivator.ts';
 import { Exploration } from './sim/exploration.ts';
 import { Navigator } from './sim/navigator.ts';
+import { applySave, readSave, writeSave } from './sim/saveGame.ts';
 import type { SkillId } from './sim/skills.ts';
 import { SpiritSense } from './sim/spiritSense.ts';
+import { SaveSlot } from './storage/saveSlot.ts';
 import { CharacterPanel, describeQi } from './ui/characterPanel.ts';
+import { Guide } from './ui/guide.ts';
 import { element, Hud } from './ui/hud.ts';
 import { Minimap } from './ui/minimap.ts';
 import { SkillBar } from './ui/skillBar.ts';
@@ -33,14 +36,14 @@ const HERO = {
 };
 /** Dừng cách chỗ nhấp xa hơn số pixel bản đồ này thì báo là không tới được. */
 const NEAR_ENOUGH = 60;
-/** Mức zoom tối thiểu khi nhảy tới một địa danh. */
-const SITE_ZOOM = 2;
 /** Nhấp cách tâm địa danh chừng này pixel bản đồ thì mở thẻ mô tả. */
 const SITE_REACH = 40;
 /** Đi được chừng này pixel thì mở thêm sương. */
 const REVEAL_STEP = 12;
 /** Đang tập trung thì viền gợn sóng, cứ chừng này giây mở sương lại một lần. */
 const WAVE_SECONDS = 0.1;
+/** Tự lưu sau mỗi chừng này giây. */
+const SAVE_SECONDS = 5;
 
 async function start(): Promise<void> {
   const view = element('#view');
@@ -77,7 +80,22 @@ async function start(): Promise<void> {
   // Tâm làng là sân trống.
   const player = new Character(home, navigator, (x, y) => map.moveCostAt(x, y));
   const sense = new SpiritSense(stageById(START_STAGE));
-  const me = new Cultivator(HERO, stageById(START_STAGE), player, sense, (x, y) => map.biomeAt(x, y)?.qi ?? 0);
+  const slot = new SaveSlot();
+  const saved = slot.read();
+  let loaded: ReturnType<typeof readSave> | undefined;
+  let saveBroken = false;
+  if (saved !== null) {
+    try {
+      loaded = readSave(saved);
+    } catch (error) {
+      console.warn('Bản lưu hỏng, để riêng ra', error);
+      slot.setAside();
+      saveBroken = true;
+    }
+  }
+  const identity = loaded ? { ...loaded, age: 0 } : HERO;
+  const me = new Cultivator(identity, stageById(START_STAGE), player, sense, (x, y) => map.biomeAt(x, y)?.qi ?? 0);
+  if (loaded) applySave(loaded, me, exploration, (x, y) => map.moveCostAt(x, y) > 0);
   const fog = new Fog(exploration, sense, player);
   const mapView = new MapView(app, map, overview, chunks, fog, camera, (site) => known.has(site));
   mapView.addCharacter(new CharacterView(player, (x, y, footY) => chunks.isCovered(x, y, footY), SWORDSMAN));
@@ -102,24 +120,6 @@ async function start(): Promise<void> {
     refresh();
   };
   const hud = new Hud({
-    onGoTo(site) {
-      following = false;
-      camera.centerOn(site.x, site.y, Math.max(camera.zoom, SITE_ZOOM));
-      select(site);
-    },
-    onZoom(factor) {
-      camera.zoomAt(factor);
-      refresh();
-    },
-    onFit() {
-      following = false;
-      camera.fit();
-      refresh();
-    },
-    onToggleLabels(visible) {
-      mapView.labelsVisible = visible;
-      refresh();
-    },
     onCloseSite: () => select(undefined),
     onFollow() {
       following = true;
@@ -139,7 +139,6 @@ async function start(): Promise<void> {
     const found = sites.filter((s) => !known.has(s) && exploration.isExplored(s.x, s.y));
     if (!found.length) return;
     for (const s of found) known.add(s);
-    hud.listSites(sites.filter((s) => known.has(s)));
     if (!first) hud.showNotice(`Đã tìm ra ${found.map((s) => s.name).join(', ')}`);
   };
 
@@ -173,7 +172,25 @@ async function start(): Promise<void> {
     },
   });
 
-  const panel = new CharacterPanel(me);
+  const save = () => {
+    if (me.dead) return;
+    const problem = slot.write(writeSave(me, exploration));
+    if (problem === 'other-tab') hud.showNotice('Game đang mở ở một tab khác, tab này thôi lưu');
+    if (problem === 'unavailable') hud.showNotice('Trình duyệt không cho lưu, tiến trình sẽ mất khi đóng trang');
+  };
+  // Trên điện thoại, chuyển ứng dụng có khi là lần cuối trang còn chạy.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) save();
+  });
+  window.addEventListener('pagehide', save);
+
+  const panel = new CharacterPanel(me, {
+    onRename: save,
+    onRestart() {
+      slot.clear();
+      location.reload();
+    },
+  });
   const focusView = new FocusView();
   const useSkill = (id: SkillId) => {
     if (me.dead) return;
@@ -188,11 +205,15 @@ async function start(): Promise<void> {
     refresh();
   };
   const skills = new SkillBar(useSkill);
+  const guide = new Guide();
   attachHotkeys({
     Digit1: () => useSkill('meditate'),
     Digit2: () => useSkill('hide'),
     KeyC: () => panel.toggle(),
-    Escape: () => panel.toggle(false),
+    Escape() {
+      panel.toggle(false);
+      guide.toggle(false);
+    },
   });
   attachFocusControls(view, skills.button('focus'), {
     onFocus(angle) {
@@ -212,7 +233,10 @@ async function start(): Promise<void> {
     peak: () => hud.showNotice('Luyện Khí đại viên mãn! Muốn lên Trúc Cơ phải đột phá, bản này chưa có'),
     'sense-drained': () => hud.showNotice('Thần thức đã cạn'),
     'mana-drained': () => hud.showNotice('Linh lực đã cạn, không giấu được khí tức nữa'),
-    died: () => hud.showDeath(`${me.name} dừng bước ở ${me.stage.name}, hưởng thọ ${Math.floor(me.age)} tuổi.`),
+    died() {
+      slot.clear();
+      hud.showDeath(`${me.name} dừng bước ở ${me.stage.name}, hưởng thọ ${Math.floor(me.age)} tuổi.`);
+    },
   };
 
   app.renderer.on('resize', () => {
@@ -222,6 +246,7 @@ async function start(): Promise<void> {
   camera.resize(app.screen.width, app.screen.height);
   camera.centerOn(player.x, player.y, comfortableZoom(sense.range));
   explore();
+  let sinceSave = 0;
   app.ticker.add((ticker) => {
     fog.drift(ticker.elapsedMS / 1000);
     const walking = player.destination !== undefined;
@@ -233,7 +258,13 @@ async function start(): Promise<void> {
     const waved = sense.focusing && sinceReveal >= WAVE_SECONDS;
     if (visionChanged || waved || (walking && player.travelled - revealedAt >= REVEAL_STEP)) explore();
     panel.update(me);
+    sinceSave += seconds;
+    if (sinceSave >= SAVE_SECONDS) {
+      sinceSave = 0;
+      save();
+    }
     skills.update(me);
+    hud.offerFollow(!following);
     const leading = focusView.update(camera, sense, player);
     if (!dirty && !walking && !leading && !visionChanged && !me.meditating) return;
     if (following && !leading) camera.centerOn(player.x, player.y);
@@ -241,6 +272,8 @@ async function start(): Promise<void> {
     mapView.update();
     minimap.update();
   });
+  if (saveBroken) hud.showNotice('Không đọc được bản lưu cũ, bắt đầu lại từ đầu');
+  else if (loaded) hud.showNotice(`Chào mừng trở lại, ${me.name}`);
   hud.showBiome('Nhấp để đi, kéo để xem, cuộn để zoom');
 
   // Chỉ có ở bản dev: ô đổi tu vi, và biến game cho skill playtest đọc trạng thái.

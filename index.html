@@ -23,15 +23,8 @@
       </button>
       <div id="biome" class="panel">Đang mở bản đồ…</div>
     </div>
-    <nav id="tools" class="panel">
-      <label for="goto">Xem</label>
-      <select id="goto"><option value="">Chọn địa danh</option></select>
-      <button id="zoom-out" aria-label="Thu nhỏ">−</button>
-      <button id="zoom-in" aria-label="Phóng to">+</button>
-      <button id="follow">Nhân vật</button>
-      <button id="fit">Toàn cảnh</button>
-      <button id="labels" aria-pressed="true">Tên</button>
-    </nav>
+    <button id="guide-open" class="panel" aria-label="Hướng dẫn" aria-expanded="false" aria-controls="guide"></button>
+    <button id="follow" class="panel" hidden>Về nhân vật</button>
     <div id="notice" class="panel" role="status" hidden></div>
     <section id="site" class="panel" aria-live="polite" hidden>
       <button id="site-close" aria-label="Đóng">×</button>
@@ -76,6 +69,12 @@
         <dt>Thần hồn</dt><dd><b data-field="soul"></b> <span data-field="range"></span></dd>
         <dt>Thân pháp</dt><dd><b data-field="agility"></b> tốc độ đi</dd>
       </dl>
+      <button id="new-game">Chơi lại từ đầu</button>
+    </section>
+    <section id="guide" class="panel" aria-labelledby="guide-title" hidden>
+      <button id="guide-close" aria-label="Đóng">×</button>
+      <h2 id="guide-title">Hướng dẫn</h2>
+      <dl></dl>
     </section>
     <section id="death" class="panel" role="alertdialog" aria-labelledby="death-title" hidden>
       <h2 id="death-title">Toạ hoá</h2>

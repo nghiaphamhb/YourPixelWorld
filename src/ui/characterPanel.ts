@@ -24,6 +24,12 @@ export function describeQi(qi: number): string {
   return qi > 0 ? 'rất loãng' : 'không có';
 }
 
+export interface PanelEvents {
+  onRename(): void;
+  /** Bỏ nhân vật này, chơi lại từ đầu. */
+  onRestart(): void;
+}
+
 export class CharacterPanel {
   private readonly card = element<HTMLButtonElement>('#self');
   private readonly sheet = element('#sheet');
@@ -32,7 +38,7 @@ export class CharacterPanel {
   private readonly fields = new Map<string, HTMLElement[]>();
   private readonly shown = new Map<string, string | number>();
 
-  constructor(me: Cultivator) {
+  constructor(me: Cultivator, events: PanelEvents) {
     for (const el of document.querySelectorAll<HTMLElement>('[data-field]')) {
       const key = el.dataset.field!;
       this.fields.set(key, [...(this.fields.get(key) ?? []), el]);
@@ -46,10 +52,32 @@ export class CharacterPanel {
     this.nameInput.addEventListener('change', () => {
       me.name = this.nameInput.value.trim() || me.name;
       this.nameInput.value = me.name;
+      events.onRename();
     });
+    this.attachRestart(events.onRestart);
     this.nameInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === 'Escape') this.nameInput.blur();
     });
+  }
+
+  /** Phải bấm hai lần, vì xoá là không lấy lại được. */
+  private attachRestart(onRestart: () => void): void {
+    const button = element('#new-game');
+    const label = button.textContent;
+    let armed = 0;
+    const disarm = () => {
+      clearTimeout(armed);
+      armed = 0;
+      button.textContent = label;
+      button.classList.remove('danger');
+    };
+    button.addEventListener('click', () => {
+      if (armed) return onRestart();
+      armed = window.setTimeout(disarm, 4000);
+      button.textContent = 'Bấm lần nữa để xoá nhân vật này';
+      button.classList.add('danger');
+    });
+    button.addEventListener('blur', disarm);
   }
 
   toggle(open = this.sheet.hidden): void {

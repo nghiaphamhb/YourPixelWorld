@@ -6,7 +6,7 @@ Trả lời người dùng bằng tiếng Việt. Chữ trong game và chú thí
 
 ## Hiện có gì
 
-Xem bản đồ (kéo, zoom, chọn địa danh, bản đồ nhỏ), một nhân vật đi bộ tới chỗ được nhấp, sương mù che nơi chưa thấy, và thần thức quyết định nhìn xa tới đâu (giữ Space hoặc nút "Tập trung" để dồn thành cánh quạt). Có thẻ và bảng nhân vật (phím C), thanh kỹ năng, thiền định để tăng tu vi và tuổi, liễm tức, chết khi hết thọ nguyên. Bản dev có ô đổi tu vi ở cuối bảng nhân vật. Tải lại trang là mất hết vì chưa lưu. Chưa có công pháp, đột phá Trúc Cơ, chiến đấu, NPC hay lưu game.
+Xem bản đồ (kéo, zoom, thẻ địa danh, bản đồ nhỏ), một nhân vật đi bộ tới chỗ được nhấp, sương mù che nơi chưa thấy, và thần thức quyết định nhìn xa tới đâu (giữ Space hoặc nút "Tập trung" để dồn thành cánh quạt). Có thẻ và bảng nhân vật (phím C), thanh kỹ năng, thiền định để tăng tu vi và tuổi, liễm tức, chết khi hết thọ nguyên. Bản dev có ô đổi tu vi ở cuối bảng nhân vật. Game tự lưu vào trình duyệt. Chưa có công pháp, đột phá Trúc Cơ, chiến đấu hay NPC.
 
 Dự định cho MVP: từ Luyện Khí tới Trúc Cơ, thọ nguyên có hạn, NPC tự tu luyện. Kiểu chiến đấu chưa chốt; hỏi người dùng trước khi làm.
 
@@ -26,11 +26,12 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - `tools/build-map/`: biến `data/` thành ảnh và dữ liệu. Chỉ chạy lúc phát triển.
 - `public/map/`: **file sinh ra, không sửa tay**. Có đưa vào git.
 - `src/world/`: dữ liệu bản đồ lúc chạy, bố trí nhà cửa (`buildings.ts`)
-- `src/sim/`: luật chơi; hiện có tìm đường (`navigator.ts`), đi bộ (`character.ts`), khám phá (`exploration.ts`), bậc tu vi và chỉ số (`cultivation.ts`), tu sĩ (`cultivator.ts`), danh sách kỹ năng (`skills.ts`), thần thức (`spiritSense.ts`)
+- `src/sim/`: luật chơi; hiện có tìm đường (`navigator.ts`), đi bộ (`character.ts`), khám phá (`exploration.ts`), bậc tu vi và chỉ số (`cultivation.ts`), tu sĩ (`cultivator.ts`), danh sách kỹ năng (`skills.ts`), đóng gói bản lưu (`saveGame.ts`), thần thức (`spiritSense.ts`)
 - `src/render/`: vẽ bằng PixiJS và khung nhìn
 - `src/render/detail/`: vẽ mặt đất chi tiết từng ô, chạy trong luồng nền; không import `pixi.js` hay dùng DOM
 - `src/input/`: chuột, cảm ứng, bàn phím
-- `src/ui/`: các bảng HTML
+- `src/storage/`: cất bản lưu vào localStorage
+- `src/ui/`: các bảng HTML; nội dung bảng Hướng dẫn ở `guide.ts`, thêm hay đổi cơ chế thì sửa theo
 - `src/main.ts`: nơi duy nhất nối các phần lại
 
 ## Quy tắc
@@ -44,9 +45,10 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - Công thức vùng nhìn có ở hai nơi: `SpiritSense.clarityAt` và shader trong `src/render/fog.ts`. Sửa thì sửa cả hai.
 - `Cultivator` gói cả `Character` và `SpiritSense`. Đi, thiền, tập trung, liễm tức đều gọi qua nó để không giẫm lên nhau; `main.ts` không gọi thẳng `player.walkTo` hay `sense.focus`.
 - Luyện Khí có 10 tầng: sơ kỳ 1–3, trung kỳ 4–6, hậu kỳ 7–9, đại viên mãn 10. Tốc độ tu luyện = `qi` của vùng đất (`data/biomes.json`) × linh căn × ngộ tính. Cân bằng: ở linh địa thì linh căn kém tới đại viên mãn được trước khi già, ở làng thì không; `tests/cultivator.test.ts` giữ điều này.
+- **Bản lưu:** thêm thứ gì người chơi có thể mất thì thêm vào `src/sim/saveGame.ts`. Đổi cấu trúc thì tăng `VERSION` và viết bước chuyển từ bản cũ, đừng làm mất bản lưu của người chơi. Tư thế và việc đang làm thì không lưu. Chết là xoá bản lưu.
 - Chỉ thêm chỉ số khi nó có tác dụng thật trong game.
 - Thuộc tính, công pháp, đan dược ảnh hưởng thần thức qua `SpiritSense.multiplier`, không sửa bảng tu vi.
-- Không để lộ thứ chưa khám phá: địa danh, danh sách "Xem", tên vùng đất đều phải qua `Exploration`. Riêng tên vùng lớn vẫn hiện trên sương để người chơi biết hướng.
+- Không để lộ thứ chưa khám phá: địa danh, tên vùng đất đều phải qua `Exploration`. Riêng tên vùng lớn vẫn hiện trên sương để người chơi biết hướng.
 - Hình một pixel chỉ được phụ thuộc vào bản đồ và toạ độ (dùng `hash2`, không dùng `random`), nếu không các ô ghép lại sẽ lệch. `tests/detail.test.ts` kiểm tra điều này.
 - Nhân vật vẽ trên cùng, rồi tự làm mờ những pixel bị vật thể phía trước che, dựa vào `depth` của ô (`ChunkLayer.isCovered`). Không cần xếp lớp theo y.
 - Đi bộ được ở đâu, nhanh hay chậm là do `moveCost` trong `data/biomes.json`; 0 là không đi được. Nhà, tường, giếng chặn đường (`solidParts`); cây thì không.

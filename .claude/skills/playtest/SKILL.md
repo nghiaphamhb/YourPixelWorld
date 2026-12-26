@@ -22,18 +22,19 @@ Luôn thử phần vừa sửa. Nếu sửa điều khiển hoặc khung nhìn, 
 1. Mở trang: thấy bản đồ, console không có lỗi.
 2. Nhấp chỗ trống: vòng vàng hiện đúng chỗ, nhân vật đi tới rồi dừng, khung nhìn bám theo. Nhấp địa danh: thêm thẻ mô tả. Nhấp đảo: có câu báo, dừng ở bờ.
 3. Cuộn chuột tại một điểm: điểm đó đứng yên khi zoom.
-4. Kéo: bản đồ đi theo chuột, nhân vật không đi, khung nhìn thôi bám, không ra ngoài mép. Nút "Nhân vật" đưa về và bám lại.
-5. Phím mũi tên, `+`, `-`; các nút; ô "Xem"; bản đồ nhỏ.
+4. Kéo: bản đồ đi theo chuột, nhân vật không đi, khung nhìn thôi bám, không ra ngoài mép. Nút "Về nhân vật" hiện ra, bấm thì đưa về và bám lại.
+5. Phím mũi tên, `+`, `-`; bản đồ nhỏ; nút "Hướng dẫn" mở và đóng (Escape cũng đóng).
 6. Khung điện thoại 375×812: các bảng không đè nhau. Xong thì trả về khung thường.
 
 7. Mặt đất chi tiết: đi xa hoặc kéo xa, ô mới phải hiện đủ, không hở viền; zoom qua mốc 0.4 không bị giật hình.
-8. Sương mù: đi tới đâu mở tới đó, địa danh chưa tới không có tên, không có trong ô "Xem", không mở thẻ khi nhấp.
+8. Sương mù: đi tới đâu mở tới đó, địa danh chưa tới không có tên, không mở thẻ khi nhấp.
 9. Thần thức: đổi tu vi ở ô chọn cuối bảng nhân vật thì tầm nhìn đổi theo. Giữ Space: cánh quạt vươn về phía con trỏ, khung nhìn lùi ra, viền gợn sóng, quanh người chỉ còn thấy sát thân; thả ra thì khung nhìn về như cũ. Giữ tới cạn thì tự tắt và có câu báo. Nhấp để đi thì mất tập trung.
 10. Nhân vật: phím C hoặc nhấp thẻ góc trái mở bảng; đổi tên mà gõ số, dấu cách, chữ c không kích hoạt kỹ năng. Phím 1 thiền định (tuổi và tu vi tăng, có đốm linh khí), phím 2 liễm tức (nhân vật mờ, nhìn gần một nửa). Để thử chết già, đặt `game.me.ageDays = 99.99 * 365` rồi thiền.
+11. Lưu: tải lại trang thì tên, tu vi, tuổi, vị trí và nơi đã khám phá còn nguyên. "Chơi lại từ đầu" phải bấm hai lần. Bản lưu nằm ở `localStorage["your-pixel-world.save"]` của trình duyệt đang thử; **chép lại trước khi thử và trả về sau đó** nếu người dùng có chơi trong trình duyệt này.
 
 Chụp ít nhất một ảnh ở toàn cảnh và một ảnh khi zoom gần.
 
-Để khỏi chờ nhân vật đi hết đường, gọi `game.player.update(60)` để tua 60 giây, rồi bấm nút "Nhân vật" để màn hình vẽ lại. Tua như vậy không mở sương dọc đường; muốn mở một chỗ thì gọi `game.exploration.reveal(x, y, game.sense)`. Khi khung trình duyệt bị che, vòng lặp game chạy rất chậm; tự đẩy nó bằng `game.app.ticker.update(game.app.ticker.lastTime + 16.7)` lặp nhiều lần (60 lần là 1 giây), cách này có mở sương dọc đường.
+Để khỏi chờ nhân vật đi hết đường, gọi `game.player.update(60)` để tua 60 giây, rồi nhấp bản đồ để màn hình vẽ lại. Tua như vậy không mở sương dọc đường; muốn mở một chỗ thì gọi `game.exploration.reveal(x, y, game.sense)`. Khi khung trình duyệt bị che, vòng lặp game chạy rất chậm; tự đẩy nó bằng `game.app.ticker.update(game.app.ticker.lastTime + 16.7)` lặp nhiều lần (60 lần là 1 giây), cách này có mở sương dọc đường.
 
 Chờ khoảng một giây cho các ô mặt đất vẽ xong rồi mới chụp.
 
