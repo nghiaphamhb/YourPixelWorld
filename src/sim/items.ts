@@ -44,9 +44,9 @@ export const ITEMS: Item[] = [
   { id: 'night-flower', name: 'Dạ Minh Hoa', description: 'Nguyên liệu Dưỡng Thần Đan, Phá Chướng Đan, Trúc Cơ Đan.' },
   { id: 'ice-lotus', name: 'Huyền Băng Liên', description: 'Rất hiếm. Nguyên liệu Diên Thọ Đan, Trúc Cơ Đan.' },
   { id: 'pelt', name: 'Da thú', description: 'Bán được ở Phường thị Bến Đá.' },
-  { id: 'flying-sword', name: 'Phi Kiếm', description: 'Pháp bảo phi hành nhanh nhất, nhưng rất tốn linh lực. Cần Trúc Cơ.' },
-  { id: 'wind-fan', name: 'Phong Phiến', description: 'Pháp bảo phi hành cân bằng giữa tốc độ và linh lực. Cần Trúc Cơ.' },
-  { id: 'cloud-gourd', name: 'Vân Hồ Lô', description: 'Pháp bảo phi hành chậm nhất, nhưng ít tốn linh lực nên bay được xa nhất. Cần Trúc Cơ.' },
+  { id: 'flying-sword', name: 'Phi Kiếm', description: 'Pháp bảo phi hành nhanh nhất, nhưng rất tốn linh lực. Đòn riêng: Ngự Kiếm. Cần Trúc Cơ.' },
+  { id: 'wind-fan', name: 'Phong Phiến', description: 'Pháp bảo phi hành cân bằng giữa tốc độ và linh lực. Đòn riêng: Cuồng Phong. Cần Trúc Cơ.' },
+  { id: 'cloud-gourd', name: 'Vân Hồ Lô', description: 'Pháp bảo phi hành chậm nhất, nhưng ít tốn linh lực nên bay được xa nhất. Đòn riêng: Thu Yêu. Cần Trúc Cơ.' },
 ];
 
 const TONICS: ItemId[] = ['mend-pill', 'qi-pill', 'sense-pill', 'life-pill'] satisfies TonicId[];

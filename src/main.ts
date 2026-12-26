@@ -543,6 +543,7 @@ async function start(): Promise<void> {
     Digit3: () => useSkill('art1', true),
     Digit4: () => useSkill('art2', true),
     Digit5: () => useSkill('art3', true),
+    Digit6: () => useSkill('strike', true),
     KeyQ: () => useSkill('attack'),
     KeyC: () => panel.toggle(),
     Escape() {

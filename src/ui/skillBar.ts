@@ -2,7 +2,7 @@
 import type { Combat } from '../sim/combat.ts';
 import type { Cultivator } from '../sim/cultivator.ts';
 import type { ArtSlot } from '../sim/combat.ts';
-import { artOf, canBreak, lockReason, SKILLS, type Skill, type SkillId } from '../sim/skills.ts';
+import { canBreak, lockReason, moveOf, SKILLS, type Skill, type SkillId } from '../sim/skills.ts';
 import { element } from './hud.ts';
 import { ICONS, pixelCanvas, type IconId } from './skillIcons.ts';
 
@@ -53,11 +53,12 @@ export class SkillBar {
       meditate: me.meditating || me.trial !== undefined,
       hide: me.hiding,
       fly: me.flying,
+      strike: combat.blade !== undefined || combat.gourd !== undefined,
       focus: me.sense.focusing,
     };
     for (const slot of this.slots) {
       const { skill, button, label } = slot;
-      const art = artOf(skill.id, me);
+      const art = moveOf(skill.id, me);
       const locked = lockReason(skill.id, me);
       const awakening = skill.id === 'meditate' && me.technique && !me.stage.level;
       const breaking = skill.id === 'meditate' && canBreak(me);
@@ -77,7 +78,8 @@ export class SkillBar {
       const usable = !locked && !(me.flying && skill.id !== 'fly' && skill.id !== 'focus') && !(skill.id === 'focus' && me.sense.blocked) && !(art && me.mana < art.mana);
       this.set(button, 'aria-pressed', String(active[skill.id] ?? false));
       this.set(button, 'aria-disabled', String(!usable));
-      const wait = art ? Math.ceil((combat.cooldowns[skill.id as ArtSlot] / art.cooldown) * 100) : 0;
+      // Đổi pháp bảo giữa chừng thì số giây còn lại có thể dài hơn lượt hồi của món mới.
+      const wait = art ? Math.min(100, Math.ceil((combat.cooldowns[skill.id as ArtSlot] / art.cooldown) * 100)) : 0;
       if (button.style.getPropertyValue('--wait') !== `${wait}%`) button.style.setProperty('--wait', `${wait}%`);
     }
   }

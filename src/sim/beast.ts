@@ -41,6 +41,8 @@ export class Beast implements Target {
   alarm = 0;
   /** Số giây còn bị trói chân. */
   bound = 0;
+  /** Số giây còn choáng vì bị xô hay bị hút: không đi, không đánh được. */
+  private dazed = 0;
   /** Số giây đã nằm xuống. */
   fallen = 0;
 
@@ -119,6 +121,14 @@ export class Beast implements Target {
     this.bound = Math.max(this.bound, seconds);
   }
 
+  shove(dx: number, dy: number, daze: number): void {
+    if (this.down) return;
+    this.dazed = Math.max(this.dazed, daze);
+    if (this.mood === 'windup') this.mood = 'chase';
+    const steps = Math.ceil(Math.hypot(dx, dy) / 3);
+    for (let i = 0; i < steps; i++) if (!this.slide(dx / steps, dy / steps)) return;
+  }
+
   update(seconds: number, foe: Foe): Blow | undefined {
     this.moving = false;
     if (this.down) {
@@ -128,6 +138,10 @@ export class Beast implements Target {
     this.alarm = Math.max(0, this.alarm - seconds);
     this.bound = Math.max(0, this.bound - seconds);
     this.rest = Math.max(0, this.rest - seconds);
+    if (this.dazed > 0) {
+      this.dazed = Math.max(0, this.dazed - seconds);
+      return undefined;
+    }
     const { species } = this;
     const prey: Point = foe.lure ?? foe;
     const distance = apart(this, prey);
@@ -216,6 +230,16 @@ export class Beast implements Target {
     if (apart(this, this.goal) > 3) this.stepTo(this.goal, this.species.speed * ROAM_PACE * seconds);
   }
 
+  /** Dời một bước ngắn, vướng thì trượt theo một trục. Trả về false nếu kẹt hẳn. */
+  private slide(dx: number, dy: number): boolean {
+    const step = Math.hypot(dx, dy);
+    const way = [[dx, dy], [Math.sign(dx) * step, 0], [0, Math.sign(dy) * step]].find(([sx, sy]) => (sx || sy) && this.canStand(this.x + sx, this.y + sy));
+    if (!way) return false;
+    this.x += way[0];
+    this.y += way[1];
+    return true;
+  }
+
   /** Đi thẳng về phía to, vướng thì trượt theo một trục. */
   private stepTo(to: Point, length: number): void {
     if (this.bound) return;
@@ -227,10 +251,7 @@ export class Beast implements Target {
       if (distance < 0.01) return;
       const dx = ((to.x - this.x) / distance) * step;
       const dy = ((to.y - this.y) / distance) * step;
-      const slide = [[dx, dy], [Math.sign(dx) * step, 0], [0, Math.sign(dy) * step]].find(([sx, sy]) => (sx || sy) && this.canStand(this.x + sx, this.y + sy));
-      if (!slide) return;
-      this.x += slide[0];
-      this.y += slide[1];
+      if (!this.slide(dx, dy)) return;
       if (Math.abs(dx) > 0.2 * step) this.facingLeft = dx < 0;
       this.travelled += step;
       this.moving = true;

@@ -1,8 +1,9 @@
 /** Các ô trên thanh kỹ năng, theo thứ tự: tên, phím, và điều kiện mở khoá. */
 import type { Cultivator } from './cultivator.ts';
 import type { Art } from './techniques.ts';
+import type { Strike } from './treasures.ts';
 
-export type SkillId = 'attack' | 'guard' | 'jump' | 'meditate' | 'hide' | 'art1' | 'art2' | 'art3' | 'focus' | 'fly';
+export type SkillId = 'attack' | 'guard' | 'jump' | 'meditate' | 'hide' | 'art1' | 'art2' | 'art3' | 'focus' | 'fly' | 'strike';
 
 export interface Skill {
   id: SkillId;
@@ -26,6 +27,7 @@ export const SKILLS: Skill[] = [
   { id: 'art1', name: 'Tầng 1', code: 'Digit3', key: '3', description: 'Kỹ năng riêng của công pháp.' },
   { id: 'art2', name: 'Tầng 4', code: 'Digit4', key: '4', description: 'Kỹ năng tầng 4 của công pháp.' },
   { id: 'art3', name: 'Tầng 7', code: 'Digit5', key: '5', description: 'Kỹ năng tầng 7 của công pháp.' },
+  { id: 'strike', name: 'Pháp bảo', code: 'Digit6', key: '6', description: 'Đòn riêng của pháp bảo đang dùng.' },
 ];
 
 const QI_LEVEL = 1;
@@ -36,6 +38,9 @@ export function artOf(id: SkillId, me: Cultivator): Art | undefined {
   return me.technique?.arts[['art1', 'art2', 'art3'].indexOf(id)];
 }
 
+/** Kỹ năng tốn linh lực và phải hồi ở ô này: của công pháp, hoặc của pháp bảo đang dùng. */
+export const moveOf = (id: SkillId, me: Cultivator): Art | Strike | undefined => (id === 'strike' ? me.treasure?.strike : artOf(id, me));
+
 /** Ô Thiền định đang là ô Đột phá: đã chạm bình cảnh và đủ khoẻ. Bị thương thì vẫn là Thiền định, để dưỡng thương. */
 export const canBreak = (me: Cultivator): boolean => me.trial !== undefined || (me.gate !== undefined && me.breakBlock !== 'weak');
 
@@ -44,6 +49,7 @@ export function lockReason(id: SkillId, me: Cultivator): string | undefined {
   const { level } = me.stage;
   switch (id) {
     case 'fly':
+    case 'strike':
       if (level < FOUNDATION_LEVEL) return 'Mở khi đạt Trúc Cơ và có pháp bảo';
       return me.treasure ? undefined : 'Chưa có pháp bảo, hãy tìm mua ở Phường thị Bến Đá';
     case 'attack':

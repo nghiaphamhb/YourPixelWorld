@@ -154,8 +154,15 @@ button[aria-pressed='false'] { opacity: 0.6; }
 @media (max-width: 1200px) {
   #site { bottom: 104px; }
 }
-@media (max-width: 1120px) {
+@media (max-width: 1150px) {
   .skill { width: 50px; font-size: 11px; }
+}
+/* Thanh kỹ năng để giữa thì đụng bản đồ nhỏ. */
+@media (max-width: 1060px) {
+  #skills { left: 10px; transform: none; }
+}
+@media (max-width: 860px) {
+  #minimap { width: 160px; }
 }
 @media (max-width: 820px) {
   #biome { display: none; }

@@ -18,9 +18,9 @@ Bốn loài linh thảo mọc theo loại đất, nhấp để đi tới hái. P
 
 Phường thị Bến Đá có hai quầy: Bà Lục (linh thảo, đan dược) và Thạch Tam (yêu đan, da thú, pháp bảo). Tiền là linh thạch; hàng có hạn, mỗi năm một chuyến.
 
-Trúc Cơ mở khoá pháp bảo: Phi Kiếm, Phong Phiến, Vân Hồ Lô, món nào cũng phi hành được (phím F), khác nhau ở tốc độ và linh lực. Bay thì đi thẳng qua mọi thứ, yêu thú không thấy, nhưng không đánh hay thiền được; cạn linh lực thì tự bay tới chỗ đáp gần nhất.
+Trúc Cơ mở khoá pháp bảo: Phi Kiếm, Phong Phiến, Vân Hồ Lô, món nào cũng phi hành được (phím F), khác nhau ở tốc độ và linh lực. Bay thì đi thẳng qua mọi thứ, yêu thú không thấy, nhưng không đánh hay thiền được; cạn linh lực thì tự bay tới chỗ đáp gần nhất. Mỗi món có một đòn riêng (phím 6): Ngự Kiếm phóng kiếm xuyên hàng rồi quay về, Cuồng Phong hất văng, Thu Yêu hút yêu thú lại một chỗ.
 
-Chưa có: pháp bảo dùng để đánh, đường tu luyện sau Trúc Cơ, NPC tự tu luyện, tông môn.
+Chưa có: đường tu luyện sau Trúc Cơ, NPC tự tu luyện, tông môn.
 
 Dự định cho MVP: từ Luyện Khí tới Trúc Cơ, thọ nguyên có hạn, NPC tự tu luyện.
 
@@ -68,7 +68,7 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - Yêu thú nhận ra người qua `Cultivator.stealth`; kỹ năng ẩn mình thì đổi ở đó, đừng xét riêng trong `beast.ts`.
 - Cửa ải khai báo bằng `gate` trong `STAGES`; mọi con số về cơ hội, đan, động tĩnh và cái giá nằm ở `GATES` trong `breakthrough.ts`. Bảng đột phá tự lấy phần cơ hội từ đó, còn câu nói về thất bại trong `breakPanel.ts` và `guide.ts` viết tay.
 - Hàng, giá mua ở `MERCHANTS`, giá bán ở `PAYS` trong `market.ts`. Mua nguyên liệu về luyện rồi bán lại không được có lời; `tests/market.test.ts` giữ điều này.
-- Thêm pháp bảo: `TREASURES`, `TREASURE_SPRITES`, `ITEMS`, và một quầy bán nó. Pháp bảo nằm trong túi đồ, món đang dùng là `Cultivator.treasure`.
+- Thêm pháp bảo: `TREASURES`, `TREASURE_SPRITES`, `ITEMS`, và một quầy bán nó. Pháp bảo nằm trong túi đồ, món đang dùng là `Cultivator.treasure`. Đòn riêng khai báo ở `strike` trong `TREASURES`, cách đánh ở `perform` trong `combat.ts`, hình ở `combatView.ts`, biểu tượng ở `skillIcons.ts`. Ô nào tốn linh lực và phải hồi thì lấy qua `moveOf`.
 - Đang bay là khi `Character.flight` có giá trị; việc gì không làm được trên không thì chặn trong `Cultivator` bằng `flying`. Bản lưu ghi chỗ đáp được, không ghi chỗ đang bay.
 - Người đứng yên để nói chuyện hay mua bán thì thêm vào `locals` trong `main.ts`; tên người và tên tiệm do `NamePlate` vẽ.
 - Công pháp chỉ đổi số qua các trường trong `techniques.ts`. Chữ mô tả `gains`, `costs` viết tay, sửa số thì sửa cả chữ.

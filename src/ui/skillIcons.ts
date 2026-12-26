@@ -1,7 +1,8 @@
 /** Biểu tượng kỹ năng, 12×12 pixel; mỗi ký tự tra màu trong `colors`, `.` là trong suốt. */
 import type { ArtId } from '../sim/techniques.ts';
+import type { StrikeId } from '../sim/treasures.ts';
 
-export type IconId = 'attack' | 'guard' | 'jump' | 'focus' | 'meditate' | 'hide' | 'locked' | 'breakthrough' | 'fly' | ArtId;
+export type IconId = 'attack' | 'guard' | 'jump' | 'focus' | 'meditate' | 'hide' | 'locked' | 'breakthrough' | 'fly' | ArtId | StrikeId;
 
 interface Icon {
   colors: Record<string, string>;
@@ -72,6 +73,18 @@ export const ICONS: Record<IconId, Icon> = {
   fly: {
     colors: { a: '#e8eef5', b: '#8d93a3', g: '#e0b04c', k: '#4b3122', c: '#8cf2e0', h: '#241d2e', r: '#5f7fd6', s: '#f3c9a0' },
     rows: ['......hh....', '......hs....', '.....rrr....', '.....rrr....', '.cc..rrr....', '......r.r...', '..k.ggggg...', '..kgaaaaaaa.', '..kgbbbbbbbb', '............', 'cccc..ccc...', '..cccc..cc..'],
+  },
+  'sword-flight': {
+    colors: { a: '#e8eef5', b: '#8d93a3', w: '#ffffff', g: '#e0b04c', k: '#4b3122', c: '#8cf2e0' },
+    rows: ['..........ww', 'c........waw', '.c......waa.', '..c....waab.', 'c.....waab..', '.c.g.waab...', '...ggaab..c.', '....gggb.c..', '...kk.gg..c.', '..kk...c....', '.kk..c..c...', '......c..c..'],
+  },
+  gale: {
+    colors: { a: '#74d3b0', w: '#f3ecd6', b: '#2f8f6a', c: '#c3cedb' },
+    rows: ['............', '.......aaa..', '......a...a.', 'wwwwwwwwwwa.', '............', '.........ccc', 'aaaaaaaaaaac', '............', 'wwwwwwww....', '..bbbbb.w...', '.......ww...', '............'],
+  },
+  devour: {
+    colors: { y: '#e0a04c', Y: '#a86a2e', w: '#ffe9b0', r: '#c9513d', k: '#4b3122', c: '#8cf2e0' },
+    rows: ['c....c....c.', '.c...c...c..', '..c.c.c.c...', '.....kk.....', '.....yy.....', '....ywyY....', '....yyyY....', '.....rr.....', '...ywyyyY...', '..ywyyyyyY..', '..yyyyyyYY..', '...YYYYYY...'],
   },
   hide: {
     colors: { a: '#7b86a8', b: '#241d2e', c: '#4a5475' },
