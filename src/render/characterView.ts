@@ -6,12 +6,17 @@ import { Graphics, Sprite, Texture } from 'pixi.js';
 import type { Character } from '../sim/character.ts';
 import type { Camera } from './camera.ts';
 import type { CharacterSprite } from './characterSprites.ts';
+import { hash2 } from '../world/noise.ts';
 
 /** Kiểm tra pixel (x, y) có bị vật thể che, với người đứng ở hàng footY. */
 export type CoverTest = (x: number, y: number, footY: number) => boolean;
 
 const STRIDE = 5;
 const COVERED_ALPHA = 0.5;
+/** Độ rõ khi liễm tức. */
+const VEILED_ALPHA = 0.55;
+/** Đốm linh khí bay quanh người khi ngồi thiền. */
+const MOTES = 10;
 
 export class CharacterView {
   /** Đặt trong lớp bản đồ, trên ảnh vật thể. */
@@ -26,6 +31,7 @@ export class CharacterView {
   private readonly height: number;
   private readonly canvas = document.createElement('canvas');
   private readonly texture: Texture;
+  private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
   private drawn = '';
 
   constructor(character: Character, isCovered: CoverTest, sprite: CharacterSprite) {
@@ -45,11 +51,13 @@ export class CharacterView {
     const { x, y, facingLeft, destination } = this.character;
     const footX = facingLeft ? this.width - 1 - this.sprite.footX : this.sprite.footX;
     this.body.position.set(x - footX - 0.5, y - this.height + 0.5);
+    this.body.alpha = this.character.veiled ? VEILED_ALPHA : 1;
     this.draw(Math.floor(x) - footX, Math.floor(y));
 
     this.marks.clear();
     const [sx, sy] = camera.toScreen(x, y - this.height);
     this.marks.poly([sx - 6, sy - 13, sx + 6, sy - 13, sx, sy - 5]).fill('#ffcf6b').stroke({ color: '#16283f', width: 1.5 });
+    if (this.character.sitting) this.drawMotes(camera, x, y);
     if (destination) {
       const [dx, dy] = camera.toScreen(destination.x, destination.y);
       this.marks.ellipse(dx, dy, 9, 6).stroke({ color: '#16283f', width: 4 });
@@ -57,12 +65,25 @@ export class CharacterView {
     }
   }
 
+  /** Linh khí tụ lại: các đốm từ xung quanh bay vào người. */
+  private drawMotes(camera: Camera, x: number, y: number): void {
+    const time = this.still.matches ? 0 : performance.now() / 2600;
+    const size = Math.max(1, Math.round(camera.zoom));
+    for (let i = 0; i < MOTES; i++) {
+      const life = (time + i / MOTES) % 1;
+      const angle = hash2(i, Math.floor(time + i / MOTES), 7) * Math.PI * 2;
+      const reach = (1 - life) * 30 + 4;
+      const [sx, sy] = camera.toScreen(x + Math.cos(angle) * reach, y - 6 + Math.sin(angle) * reach * 0.7);
+      this.marks.rect(Math.round(sx), Math.round(sy), size, size).fill({ color: i % 3 ? '#8cf2e0' : '#ffd25e', alpha: Math.sin(life * Math.PI) });
+    }
+  }
+
   /** Vẽ lại khung hình khi bước chân, hướng nhìn hoặc phần bị che thay đổi. */
   private draw(left: number, footY: number): void {
-    const { destination, facingLeft, travelled } = this.character;
-    const { idle, walk, colors } = this.sprite;
-    const frame = destination ? Math.floor(travelled / STRIDE) % walk.length : -1;
-    const rows = frame < 0 ? idle : walk[frame];
+    const { destination, facingLeft, sitting, travelled } = this.character;
+    const { idle, walk, sit, colors } = this.sprite;
+    const frame = sitting ? -2 : destination ? Math.floor(travelled / STRIDE) % walk.length : -1;
+    const rows = sitting ? sit : frame < 0 ? idle : walk[frame];
     const covered = rows.flatMap((row, j) =>
       [...row].map((_, i) => this.isCovered(left + i, footY - this.height + 1 + j, footY)),
     );

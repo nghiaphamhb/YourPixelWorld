@@ -30,7 +30,7 @@ const buildings = new Map(
     .flatMap((type) => siteLayout(type, 2).buildings)
     .map((b) => [`${b.kind} ${b.kind === 'wall' ? b.w > b.d : b.w} ${b.roof}`, buildingStamp(b)]),
 );
-const people = [SWORDSMAN.idle, ...SWORDSMAN.walk].map((rows) => {
+const people = [SWORDSMAN.idle, ...SWORDSMAN.walk, SWORDSMAN.sit].map((rows) => {
   const s = new Stamp(rows[0].length, rows.length);
   s.rows(0, 0, rows, Object.fromEntries(Object.entries(SWORDSMAN.colors).map(([k, v]) => [k, hex(v)])));
   return s;

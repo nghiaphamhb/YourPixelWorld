@@ -14,7 +14,7 @@ Bản thiết kế rộng 2000×1250 ô, gốc (0,0) ở góc trên bên trái, 
 | Địa danh | `data/sites.json` |
 | Tên vùng lớn | `data/regions.json` |
 | Đất liền, đảo, núi, khí hậu, núi lửa, linh địa, rừng máu, đường | `data/map-design.json` |
-| Tên, màu, độ cao, độ khó đi (`moveCost`) của loại đất | `data/biomes.json` |
+| Tên, màu, độ cao, độ khó đi (`moveCost`), linh khí (`qi`) của loại đất | `data/biomes.json` |
 | Nhà nào đứng đâu trong làng, thành, tông môn | `src/world/buildings.ts` |
 | Hình cây, nhà | skill `pixel-art` |
 

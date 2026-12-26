@@ -1,4 +1,5 @@
 /** Giữ phím Space hoặc giữ nút để tập trung thần thức; con trỏ hoặc ngón tay chỉ hướng. */
+import { isTyping } from './typing.ts';
 
 /** Kéo khỏi chỗ đặt ngón quá số pixel này mới tính là chỉ hướng. */
 const AIM_SLOP = 10;
@@ -22,11 +23,11 @@ export function attachFocusControls(view: HTMLElement, button: HTMLElement, even
     if (byKey) events.onAim(pointer);
   });
 
-  const isTyping = (e: KeyboardEvent) =>
-    e.target instanceof HTMLSelectElement ||
-    (e.target instanceof HTMLButtonElement && e.target !== button && e.target.matches(':focus-visible'));
+  /** Space đang dùng để bấm một nút khác. */
+  const isPressing = (e: KeyboardEvent) =>
+    e.target instanceof HTMLButtonElement && e.target !== button && e.target.matches(':focus-visible');
   window.addEventListener('keydown', (e) => {
-    if (e.code !== 'Space' || e.ctrlKey || e.metaKey || e.altKey || isTyping(e)) return;
+    if (e.code !== 'Space' || e.ctrlKey || e.metaKey || e.altKey || isTyping(e) || isPressing(e)) return;
     e.preventDefault();
     if (e.repeat || byKey) return;
     byKey = true;

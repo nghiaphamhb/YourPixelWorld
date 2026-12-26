@@ -13,7 +13,7 @@ Test tự động không nhìn thấy màn hình. Chỉ nói "đã chạy tốt"
 - Có trình duyệt trong app: `preview_start` với tên `game` (cấu hình ở `.claude/launch.json`).
 - Không có: chạy `npm run dev` ở nền, rồi nhờ người dùng mở http://localhost:5173.
 
-Bản dev có biến `window.game` gồm `{ app, camera, map, mapView, chunks, exploration, player, sense }` để đọc trạng thái. Toạ độ ở đây là pixel thế giới, bằng 8 lần số trong `data/`; lấy địa danh từ `game.map.sites`.
+Bản dev có biến `window.game` gồm `{ app, camera, map, mapView, chunks, exploration, player, sense, me }` để đọc trạng thái. Toạ độ ở đây là pixel thế giới, bằng 8 lần số trong `data/`; lấy địa danh từ `game.map.sites`.
 
 ## Danh sách thử
 
@@ -28,7 +28,8 @@ Luôn thử phần vừa sửa. Nếu sửa điều khiển hoặc khung nhìn, 
 
 7. Mặt đất chi tiết: đi xa hoặc kéo xa, ô mới phải hiện đủ, không hở viền; zoom qua mốc 0.4 không bị giật hình.
 8. Sương mù: đi tới đâu mở tới đó, địa danh chưa tới không có tên, không có trong ô "Xem", không mở thẻ khi nhấp.
-9. Thần thức: đổi tu vi ở ô chọn thì tầm nhìn đổi theo. Giữ Space: cánh quạt vươn về phía con trỏ, khung nhìn lùi ra, viền gợn sóng, quanh người chỉ còn thấy sát thân; thả ra thì khung nhìn về như cũ. Giữ tới cạn thì tự tắt và có câu báo. Nhấp để đi thì mất tập trung.
+9. Thần thức: đổi tu vi ở ô chọn cuối bảng nhân vật thì tầm nhìn đổi theo. Giữ Space: cánh quạt vươn về phía con trỏ, khung nhìn lùi ra, viền gợn sóng, quanh người chỉ còn thấy sát thân; thả ra thì khung nhìn về như cũ. Giữ tới cạn thì tự tắt và có câu báo. Nhấp để đi thì mất tập trung.
+10. Nhân vật: phím C hoặc nhấp thẻ góc trái mở bảng; đổi tên mà gõ số, dấu cách, chữ c không kích hoạt kỹ năng. Phím 1 thiền định (tuổi và tu vi tăng, có đốm linh khí), phím 2 liễm tức (nhân vật mờ, nhìn gần một nửa). Để thử chết già, đặt `game.me.ageDays = 99.99 * 365` rồi thiền.
 
 Chụp ít nhất một ảnh ở toàn cảnh và một ảnh khi zoom gần.
 

@@ -11,6 +11,12 @@ export class Character {
   /** Tổng quãng đường đã đi, dùng để chọn khung hình bước chân. */
   travelled = 0;
 
+  /** Hệ số tốc độ đi. */
+  pace = 1;
+  /** Dáng để vẽ; luật chơi nằm ở Cultivator. */
+  sitting = false;
+  veiled = false;
+
   private route: Point[] = [];
   private readonly navigator: Navigator;
   private readonly costAt: (x: number, y: number) => number;
@@ -45,7 +51,7 @@ export class Character {
       const dy = next.y - this.y;
       const distance = Math.hypot(dx, dy);
       if (Math.abs(dx) > 0.5) this.facingLeft = dx < 0;
-      const speed = WALK_SPEED / Math.max(1, this.costAt(this.x, this.y));
+      const speed = (WALK_SPEED * this.pace) / Math.max(1, this.costAt(this.x, this.y));
       // Mỗi bước tối đa 1 pixel để tốc độ đổi đúng lúc sang loại đất khác.
       const step = Math.min(distance, 1, speed * seconds);
       if (step === distance) {

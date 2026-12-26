@@ -26,6 +26,8 @@ const RECOVER = 5;
 const REUSE_ENERGY = 25;
 const EXTEND_SECONDS = 0.5;
 const RETRACT_SECONDS = 0.3;
+/** Tốc độ co giãn khi đổi tư thế. */
+const SCALE_SPEED = 2;
 /** Tốc độ xoay cánh quạt. */
 const TURN_SPEED = 3.5;
 
@@ -45,8 +47,10 @@ const unit = (v: number) => Math.max(0, Math.min(1, v));
 const wrap = (a: number) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
 export class SpiritSense implements Vision {
-  /** Hệ số từ thuộc tính, công pháp, đan dược; để dành cho sau. */
+  /** Hệ số từ thuộc tính, công pháp, đan dược. */
   multiplier = 1;
+  /** Phần thần thức được dùng theo tư thế: liễm tức, thiền định; phạm vi co giãn dần tới mức này. */
+  scale = 1;
   energy = MAX_ENERGY;
   /** Hướng cánh quạt đang chỉ. */
   angle = 0;
@@ -58,6 +62,7 @@ export class SpiritSense implements Vision {
   still = false;
 
   private stage: Stage;
+  private scaled = 1;
   private aim = 0;
   private active = false;
   private exhausted = false;
@@ -81,7 +86,7 @@ export class SpiritSense implements Vision {
 
   /** Bán kính khi không tập trung. */
   get range(): number {
-    return Math.max(EYESIGHT, this.stage.sense * this.multiplier);
+    return Math.max(EYESIGHT, this.stage.sense * this.multiplier) * this.scaled;
   }
 
   /** Bán kính vòng tròn quanh người lúc này. */
@@ -128,7 +133,9 @@ export class SpiritSense implements Vision {
 
   /** Trả về true nếu vùng nhìn thấy vừa thay đổi. */
   update(seconds: number): boolean {
-    const { angle, blend } = this;
+    const { angle, blend, scaled } = this;
+    const change = this.scale - scaled;
+    this.scaled += Math.sign(change) * Math.min(Math.abs(change), SCALE_SPEED * seconds);
     if (this.active) {
       this.energy = Math.max(0, this.energy - DRAIN * seconds);
       if (!this.energy) {
@@ -146,7 +153,7 @@ export class SpiritSense implements Vision {
       const most = TURN_SPEED * seconds;
       this.angle = wrap(this.angle + Math.max(-most, Math.min(most, turn)));
     }
-    return this.blend !== blend || this.angle !== angle;
+    return this.blend !== blend || this.angle !== angle || this.scaled !== scaled;
   }
 
   // Shader trong src/render/fog.ts tính lại đúng công thức này; sửa thì sửa cả hai.

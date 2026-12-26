@@ -33,6 +33,8 @@ export interface Biome {
   level: number;
   /** 1 là bình thường, 2 là chậm một nửa, 0 là không đi được. */
   moveCost: number;
+  /** Linh khí, nhân vào tốc độ tu luyện; đồng cỏ là 1, 0 là không ngồi thiền được. */
+  qi: number;
 }
 
 /** Nội dung map.json, theo toạ độ bản thiết kế. */

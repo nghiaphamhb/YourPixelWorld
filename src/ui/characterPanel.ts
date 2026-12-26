@@ -1,0 +1,139 @@
+/** Thẻ nhân vật luôn hiện ở góc trái và bảng nhân vật đầy đủ. */
+import { SWORDSMAN } from '../render/characterSprites.ts';
+import type { Stage } from '../sim/cultivation.ts';
+import { DAYS_PER_YEAR, type Cultivator } from '../sim/cultivator.ts';
+import { MAX_ENERGY } from '../sim/spiritSense.ts';
+import { element } from './hud.ts';
+import { pixelCanvas } from './skillIcons.ts';
+
+/** Số hàng đầu của hình nhân vật dùng làm chân dung. */
+const PORTRAIT_ROWS = 10;
+
+const number = (v: number, digits = 0) => v.toLocaleString('vi-VN', { maximumFractionDigits: digits });
+
+export function describeDays(days: number): string {
+  if (days >= DAYS_PER_YEAR * 2) return `${number(days / DAYS_PER_YEAR)} năm`;
+  if (days >= 60) return `${number(days / 30)} tháng`;
+  return `${number(Math.max(1, Math.ceil(days)))} ngày`;
+}
+
+export function describeQi(qi: number): string {
+  if (qi >= 3) return 'dồi dào';
+  if (qi >= 1.5) return 'khá';
+  if (qi >= 1) return 'loãng';
+  return qi > 0 ? 'rất loãng' : 'không có';
+}
+
+export class CharacterPanel {
+  private readonly card = element<HTMLButtonElement>('#self');
+  private readonly sheet = element('#sheet');
+  private readonly nameInput = element<HTMLInputElement>('#name');
+  /** Mọi chỗ hiện cùng một thông tin, gom theo data-field. */
+  private readonly fields = new Map<string, HTMLElement[]>();
+  private readonly shown = new Map<string, string | number>();
+
+  constructor(me: Cultivator) {
+    for (const el of document.querySelectorAll<HTMLElement>('[data-field]')) {
+      const key = el.dataset.field!;
+      this.fields.set(key, [...(this.fields.get(key) ?? []), el]);
+    }
+    const colors = Object.fromEntries(Object.entries(SWORDSMAN.colors).map(([k, v]) => [k, `#${v}`]));
+    for (const el of document.querySelectorAll('.portrait')) el.append(pixelCanvas(SWORDSMAN.idle.slice(0, PORTRAIT_ROWS), colors));
+
+    this.card.addEventListener('click', () => this.toggle());
+    element('#sheet-close').addEventListener('click', () => this.toggle(false));
+    this.nameInput.value = me.name;
+    this.nameInput.addEventListener('change', () => {
+      me.name = this.nameInput.value.trim() || me.name;
+      this.nameInput.value = me.name;
+    });
+    this.nameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === 'Escape') this.nameInput.blur();
+    });
+  }
+
+  toggle(open = this.sheet.hidden): void {
+    this.sheet.hidden = !open;
+    this.card.setAttribute('aria-expanded', String(open));
+    if (document.activeElement === this.card) this.card.blur();
+  }
+
+  update(me: Cultivator): void {
+    const { stage, stats, sense } = me;
+    this.text('name', me.name);
+    this.text('stage', stage.name);
+    this.text('age', `${Math.floor(me.age)} tuổi`);
+    this.meter('health', me.health, me.maxHealth);
+    this.meter('mana', me.mana, me.maxMana);
+    this.meter('energy', sense.energy, MAX_ENERGY);
+    this.meter('progress', stage.need ? me.progress : 1, stage.need ?? 1);
+    if (this.sheet.hidden) return;
+
+    this.text('lifespan', `${Math.floor(me.age)} / ${stage.lifespan} tuổi`);
+    this.text('origin', me.origin);
+    this.text('root', me.root.name);
+    this.text('health-text', `${number(me.health)} / ${number(me.maxHealth)}`);
+    this.text('mana-text', me.maxMana ? `${number(me.mana)} / ${number(me.maxMana)}` : 'Chưa có');
+    this.text('energy-text', stage.sense ? `${number(sense.energy)} / ${MAX_ENERGY}` : 'Chưa có');
+    this.text('progress-text', stage.need ? `${number(me.progress)} / ${number(stage.need)}` : 'Đã đầy, cần đột phá');
+    this.text('qi', describeQi(me.qi));
+    this.text('pace', this.describePace(me));
+    this.text('bone', stats.bone);
+    this.text('wit', stats.wit);
+    this.text('soul', stats.soul);
+    this.text('agility', stats.agility);
+    this.text('range', `nhìn xa ${number(sense.range / 8)} mét`);
+    this.text('state', this.describeState(me));
+  }
+
+  /** Chỉ dùng ở bản dev: ô chọn tu vi để thử từng mức. */
+  allowPicking(stages: Stage[], onPick: (stage: Stage) => void): void {
+    const select = document.createElement('select');
+    select.id = 'pick-stage';
+    select.append(new Option('Đổi tu vi (chỉ có ở bản dev)', ''), ...stages.map((s) => new Option(s.name, s.id)));
+    select.setAttribute('aria-label', 'Đổi tu vi');
+    select.addEventListener('change', () => {
+      const stage = stages.find((s) => s.id === select.value);
+      select.value = '';
+      select.blur();
+      if (stage) onPick(stage);
+    });
+    this.sheet.append(select);
+  }
+
+  private describePace(me: Cultivator): string {
+    if (me.stage.need === undefined) return 'Chưa thể tiến thêm';
+    if (!me.gainPerDay) return 'Không tu luyện được ở đây';
+    return `${number(me.gainPerDay, 1)} mỗi ngày, còn ${describeDays((me.stage.need - me.progress) / me.gainPerDay)}`;
+  }
+
+  private describeState(me: Cultivator): string {
+    if (me.dead) return 'Đã toạ hoá';
+    const states = [
+      me.meditating && 'Đang thiền định',
+      me.hiding && 'Đang liễm tức',
+      me.sense.focusing && 'Đang tập trung thần thức',
+      me.sense.blocked === 'exhausted' && 'Thần thức cạn',
+      me.health < me.maxHealth * 0.5 && 'Bị thương',
+      me.stage.lifespan - me.age < 10 && 'Thọ nguyên sắp cạn',
+    ].filter((s) => s !== false);
+    return states.join(', ') || 'Bình thường';
+  }
+
+  /** Chỉ đụng tới trang khi giá trị thật sự đổi. */
+  private text(key: string, value: string | number): void {
+    if (this.shown.get(key) === value) return;
+    this.shown.set(key, value);
+    for (const el of this.fields.get(key) ?? []) el.textContent = String(value);
+  }
+
+  private meter(key: string, value: number, max: number): void {
+    const percent = max ? Math.round((value / max) * 1000) / 10 : 0;
+    if (this.shown.get(key) === percent) return;
+    this.shown.set(key, percent);
+    for (const el of this.fields.get(key) ?? []) {
+      el.style.setProperty('--fill', `${percent}%`);
+      el.setAttribute('aria-valuenow', String(Math.round(percent)));
+    }
+  }
+}

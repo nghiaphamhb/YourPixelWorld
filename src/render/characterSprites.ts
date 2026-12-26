@@ -7,6 +7,8 @@ export interface CharacterSprite {
   footX: number;
   idle: string[];
   walk: string[][];
+  /** Ngồi thiền, mắt nhắm. */
+  sit: string[];
 }
 
 const BODY = [
@@ -26,6 +28,23 @@ const STAND = [...BODY, '..rrrRR..', '.rrrrRRR.', '...k..k..'];
 const STEP = [...BODY, '..rrrRRR.', '.rrrrRRR.', '..k....k.'];
 const PASS = [...BODY, '..rrrRR..', '..rrrRR..', '...kk....'];
 
+const SIT = [
+  '.........',
+  '.........',
+  '.........',
+  '...jh....',
+  '..hhh....',
+  '.hHhhh...',
+  '.hHsss...',
+  '.hhsSs...',
+  '.hhssS...',
+  '.hwrwRR..',
+  '.rrwrRR..',
+  '.rrssRR..',
+  'rrrssRRR.',
+  '.RrrrRRR.',
+];
+
 /** Kiếm tu áo lam: tóc dài búi trâm ngọc, đai vàng, kiếm đeo sau lưng. */
 export const SWORDSMAN: CharacterSprite = {
   colors: {
@@ -40,4 +59,5 @@ export const SWORDSMAN: CharacterSprite = {
   footX: 4,
   idle: STAND,
   walk: [STEP, STAND, PASS, STAND],
+  sit: SIT,
 };

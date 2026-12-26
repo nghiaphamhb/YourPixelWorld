@@ -1,26 +1,62 @@
-/** Các bậc tu vi. Hiện chỉ quyết định thần thức; chưa có cách tăng tu vi trong game. */
+/** Các bậc tu vi, linh căn và chỉ số gốc. */
 export interface Stage {
   id: string;
   name: string;
+  /** Tầng nhỏ; phàm nhân là 0. */
+  level: number;
   /** Bán kính thần thức, tính bằng pixel thế giới (8 pixel là 1 mét); 0 là chưa có thần thức. */
   sense: number;
+  /** Tu vi cần tích để lên bậc sau; undefined là chưa có đường lên tiếp trong bản này. */
+  need: number | undefined;
+  /** Thọ nguyên, tính bằng năm. */
+  lifespan: number;
 }
 
-/** Thần thức ở tầng 1, 7 và 13 của Luyện Khí; các tầng giữa chia đều. */
-const [QI_FIRST, QI_MIDDLE, QI_LAST] = [240, 400, 600];
+const QI_LEVELS = 10;
+/** Tu vi để lên tầng 2; mỗi tầng sau cần gấp rưỡi. */
+const FIRST_NEED = 300;
+const NEED_GROWTH = 1.5;
 
-const qiSense = (level: number) =>
-  Math.round(level <= 7 ? QI_FIRST + ((QI_MIDDLE - QI_FIRST) * (level - 1)) / 6 : QI_MIDDLE + ((QI_LAST - QI_MIDDLE) * (level - 7)) / 6);
+/** Luyện Khí chia bốn kỳ: ba tầng một kỳ, tầng 10 là đại viên mãn. */
+const periodOf = (level: number) => ['sơ kỳ', 'trung kỳ', 'hậu kỳ', 'đại viên mãn'][Math.floor((level - 1) / 3)];
 
 /** Từ thấp tới cao. */
 export const STAGES: Stage[] = [
-  { id: 'pham-nhan', name: 'Phàm nhân', sense: 0 },
-  ...Array.from({ length: 13 }, (_, i) => ({ id: `luyen-khi-${i + 1}`, name: `Luyện Khí tầng ${i + 1}`, sense: qiSense(i + 1) })),
-  { id: 'truc-co', name: 'Trúc Cơ', sense: 1000 },
+  { id: 'pham-nhan', name: 'Phàm nhân', level: 0, sense: 0, need: 200, lifespan: 80 },
+  ...Array.from({ length: QI_LEVELS }, (_, i) => ({
+    id: `luyen-khi-${i + 1}`,
+    name: `Luyện Khí tầng ${i + 1} (${periodOf(i + 1)})`,
+    level: i + 1,
+    sense: 240 + 40 * i,
+    // Từ đại viên mãn lên Trúc Cơ phải đột phá, sẽ làm sau.
+    need: i + 1 < QI_LEVELS ? Math.round((FIRST_NEED * NEED_GROWTH ** i) / 10) * 10 : undefined,
+    lifespan: 100,
+  })),
+  { id: 'truc-co', name: 'Trúc Cơ', level: 11, sense: 1000, need: undefined, lifespan: 200 },
 ];
 
 export function stageById(id: string): Stage {
   const stage = STAGES.find((s) => s.id === id);
   if (!stage) throw new Error(`Không có bậc tu vi "${id}"`);
   return stage;
+}
+
+/** Tư chất trời sinh; speed nhân vào tốc độ tu luyện. */
+export interface SpiritRoot {
+  name: string;
+  speed: number;
+}
+
+export const POOR_ROOT: SpiritRoot = { name: 'Tạp linh căn ngũ hành (kém)', speed: 0.5 };
+
+/** Chỉ số gốc; người thường là 10. */
+export interface Stats {
+  /** Căn cốt: khí huyết. */
+  bone: number;
+  /** Ngộ tính: tốc độ tu luyện. */
+  wit: number;
+  /** Thần hồn: phạm vi thần thức. */
+  soul: number;
+  /** Thân pháp: tốc độ đi. */
+  agility: number;
 }

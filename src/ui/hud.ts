@@ -36,6 +36,7 @@ export class Hud {
     element('#fit').addEventListener('click', () => events.onFit());
     element('#follow').addEventListener('click', () => events.onFollow());
     element('#site-close').addEventListener('click', () => events.onCloseSite());
+    element('#restart').addEventListener('click', () => location.reload());
     const labels = element('#labels');
     labels.addEventListener('click', () => {
       const visible = labels.getAttribute('aria-pressed') !== 'true';
@@ -67,6 +68,13 @@ export class Hud {
 
   hideNotice(): void {
     this.notice.hidden = true;
+  }
+
+  /** Hết thọ nguyên hoặc hết khí huyết: chỉ còn cách bắt đầu lại. */
+  showDeath(text: string): void {
+    element('#death p').textContent = text;
+    element('#death').hidden = false;
+    element('#restart').focus();
   }
 
   showSite(site: Site | undefined): void {

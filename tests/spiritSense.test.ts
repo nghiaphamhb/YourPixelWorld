@@ -15,14 +15,14 @@ test('tu vi càng cao nhìn càng xa, phàm nhân chỉ có mắt thường', ()
   expect(ranges).toEqual([...ranges].sort((a, b) => a - b));
   expect(new Set(ranges).size).toBe(ranges.length);
   expect(ranges[0]).toBe(EYESIGHT);
-  expect([at('luyen-khi-1').range, at('luyen-khi-7').range, at('luyen-khi-13').range, at('truc-co').range]).toEqual([240, 400, 600, 1000]);
+  expect([at('luyen-khi-1').range, at('luyen-khi-5').range, at('luyen-khi-10').range, at('truc-co').range]).toEqual([240, 400, 600, 1000]);
   const gifted = at('luyen-khi-1');
   gifted.multiplier = 1.5;
   expect(gifted.range).toBe(360);
 });
 
 test('tập trung thì thấy xa phía trước, quanh người chỉ còn sát thân, diện tích không đổi', () => {
-  const s = at('luyen-khi-7');
+  const s = at('luyen-khi-5');
   expect(s.clarityAt(-250, 0)).toBe(1);
   expect(s.clarityAt(700, 0)).toBe(0);
   expect(s.focus(0)).toBe(true);
@@ -41,7 +41,7 @@ test('tập trung thì thấy xa phía trước, quanh người chỉ còn sát 
 });
 
 test('viền cánh quạt gợn sóng và chuyển động, nhưng không thấy gì ngoài reach', () => {
-  const s = at('luyen-khi-7');
+  const s = at('luyen-khi-5');
   s.focus(0);
   run(s, 1);
   /** Độ lệch của cạnh bên so với đường thẳng, dọc theo cánh quạt. */
@@ -108,7 +108,7 @@ test('khung nhìn thấy cả người lẫn đầu cánh quạt, thôi tập tr
       camera.resize(w, h);
       camera.centerOn(eye.x, eye.y, 2);
       const view = new FocusView();
-      const s = at('luyen-khi-13');
+      const s = at('luyen-khi-10');
       expect(view.update(camera, s, eye)).toBe(false);
       s.focus(angle);
       run(s, 1);

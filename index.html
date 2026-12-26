@@ -9,7 +9,20 @@
   </head>
   <body>
     <main id="view" aria-label="Bản đồ thế giới tu tiên"></main>
-    <div id="biome" class="panel">Đang mở bản đồ…</div>
+    <div id="left">
+      <button id="self" class="panel" aria-expanded="false" aria-controls="sheet" title="Mở bảng nhân vật (phím C)">
+        <span class="portrait"></span>
+        <span class="summary">
+          <span class="line"><b data-field="name"></b><span data-field="age"></span></span>
+          <span data-field="stage"></span>
+          <span class="meter health" data-field="health" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Khí huyết"></span>
+          <span class="meter mana" data-field="mana" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Linh lực"></span>
+          <span class="meter energy" data-field="energy" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Thần thức"></span>
+          <span class="meter progress" data-field="progress" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Tu vi"></span>
+        </span>
+      </button>
+      <div id="biome" class="panel">Đang mở bản đồ…</div>
+    </div>
     <nav id="tools" class="panel">
       <label for="goto">Xem</label>
       <select id="goto"><option value="">Chọn địa danh</option></select>
@@ -26,10 +39,48 @@
       <p class="description"></p>
       <p class="realm"></p>
     </section>
-    <section id="sense" class="panel" aria-label="Thần thức">
-      <span id="stage"></span>
-      <meter id="energy" min="0" max="100" value="100" aria-label="Thần thức còn lại"></meter>
-      <button id="focus" aria-pressed="false" title="Giữ phím Space hoặc giữ nút này, chỉ hướng bằng chuột hoặc ngón tay">Tập trung</button>
+    <div id="skills" class="panel" role="toolbar" aria-label="Kỹ năng"></div>
+    <section id="sheet" class="panel" aria-label="Bảng nhân vật" hidden>
+      <button id="sheet-close" aria-label="Đóng">×</button>
+      <header>
+        <span class="portrait"></span>
+        <div>
+          <input id="name" maxlength="20" aria-label="Tên nhân vật" title="Nhấp để đổi tên" autocomplete="off" spellcheck="false" />
+          <p data-field="stage"></p>
+          <p class="state" data-field="state"></p>
+        </div>
+      </header>
+      <h3>Thân phận</h3>
+      <dl>
+        <dt>Tuổi / thọ nguyên</dt><dd data-field="lifespan"></dd>
+        <dt>Xuất thân</dt><dd data-field="origin"></dd>
+      </dl>
+      <h3>Tu luyện</h3>
+      <dl>
+        <dt>Tu vi</dt><dd><span class="meter progress" data-field="progress" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Tu vi"></span><span data-field="progress-text"></span></dd>
+        <dt>Linh căn</dt><dd data-field="root"></dd>
+        <dt>Công pháp</dt><dd>Chưa có</dd>
+        <dt>Linh khí ở đây</dt><dd data-field="qi"></dd>
+        <dt>Thiền ở đây</dt><dd data-field="pace"></dd>
+      </dl>
+      <h3>Thể trạng</h3>
+      <dl>
+        <dt>Khí huyết</dt><dd><span class="meter health" data-field="health" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Khí huyết"></span><span data-field="health-text"></span></dd>
+        <dt>Linh lực</dt><dd><span class="meter mana" data-field="mana" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Linh lực"></span><span data-field="mana-text"></span></dd>
+        <dt>Thần thức</dt><dd><span class="meter energy" data-field="energy" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Thần thức"></span><span data-field="energy-text"></span></dd>
+      </dl>
+      <h3>Chỉ số</h3>
+      <dl class="stats">
+        <dt>Căn cốt</dt><dd><b data-field="bone"></b> khí huyết</dd>
+        <dt>Ngộ tính</dt><dd><b data-field="wit"></b> tốc độ tu luyện</dd>
+        <dt>Thần hồn</dt><dd><b data-field="soul"></b> <span data-field="range"></span></dd>
+        <dt>Thân pháp</dt><dd><b data-field="agility"></b> tốc độ đi</dd>
+      </dl>
+    </section>
+    <section id="death" class="panel" role="alertdialog" aria-labelledby="death-title" hidden>
+      <h2 id="death-title">Toạ hoá</h2>
+      <p></p>
+      <button id="restart">Bắt đầu lại</button>
     </section>
     <canvas id="minimap" width="200" height="125" aria-hidden="true"></canvas>
     <script type="module" src="/src/main.ts"></script>
