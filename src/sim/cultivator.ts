@@ -4,6 +4,7 @@
  */
 import type { Character } from './character.ts';
 import { STAGES, type SpiritRoot, type Stage, type Stats } from './cultivation.ts';
+import { itemById, type Bag, type ItemId } from './items.ts';
 import type { Point } from './navigator.ts';
 import { lockReason } from './skills.ts';
 import type { SpiritSense } from './spiritSense.ts';
@@ -33,6 +34,14 @@ const HEALING_PER_SECOND = 0.005;
 /** Phần sát thương còn chịu khi phòng thủ. */
 export const GUARDED_DAMAGE = 0.3;
 
+/** Đang liễm tức thì yêu thú chỉ thấy trong chừng này phần tầm nhìn của nó. */
+const HIDING_STEALTH = 0.35;
+/** Phần khí huyết tối đa mất mỗi giây khi trúng độc. */
+const VENOM_DAMAGE = 0.015;
+/** Luyện hoá yêu đan bị yêu khí phản phệ mất chừng này khí huyết tối đa, và phải còn đủ khoẻ mới làm được. */
+export const CORE_BACKLASH = 0.15;
+const REFINE_HEALTH = 0.3;
+
 export interface Identity {
   name: string;
   origin: string;
@@ -46,6 +55,8 @@ export interface Ground {
   key: string;
   qi: number;
 }
+
+export type RefineFailure = 'none' | 'no-technique' | 'mortal' | 'peak' | 'weak';
 
 export type MeditationBlock = 'dead' | 'no-technique' | 'peak' | 'no-qi';
 
@@ -63,6 +74,9 @@ export class Cultivator {
   progress = 0;
   health: number;
   mana: number;
+  readonly bag: Bag = {};
+  /** Số giây còn trúng độc. */
+  venom = 0;
 
   private current: Stage;
   private art: Technique | undefined;
@@ -71,6 +85,10 @@ export class Cultivator {
   private sitting = false;
   private shielded = false;
   private veiled = false;
+  /** Số giây giả chết còn lại. */
+  private feign = 0;
+  /** Việc xảy ra giữa hai lần cập nhật, báo ở lần sau. */
+  private pending: CultivatorEvent[] = [];
   private readonly groundAt: (x: number, y: number) => Ground | undefined;
 
   constructor(identity: Identity, stage: Stage, body: Character, sense: SpiritSense, groundAt: (x: number, y: number) => Ground | undefined) {
@@ -158,6 +176,15 @@ export class Cultivator {
     return this.shielded;
   }
 
+  get feigning(): boolean {
+    return this.feign > 0;
+  }
+
+  /** Yêu thú nhận ra mình ở bao nhiêu phần tầm nhìn của nó; 0 là không thấy. */
+  get stealth(): number {
+    return this.feign ? 0 : this.veiled ? HIDING_STEALTH : 1;
+  }
+
   /** Linh khí ở chỗ đang đứng, đã tính vùng đất hợp công pháp; đồng cỏ thường là 1. */
   get qi(): number {
     const ground = this.groundAt(this.body.x, this.body.y);
@@ -186,20 +213,26 @@ export class Cultivator {
     this.sense.release();
     this.veiled = false;
     this.shielded = false;
+    this.feign = 0;
     this.sitting = true;
     this.applyPosture();
     return true;
   }
 
+  /** Đứng dậy, dù đang thiền hay giả chết. */
   stopMeditating(): void {
     this.sitting = false;
+    this.feign = 0;
     this.applyPosture();
   }
 
   /** Bật hoặc tắt liễm tức; trả về false nếu không đủ linh lực để bật. */
   setHiding(on: boolean): boolean {
     if (on && (this.dead || lockReason('hide', this) || this.mana < HIDING_MANA)) return false;
-    if (on) this.sitting = false;
+    if (on) {
+      this.sitting = false;
+      this.feign = 0;
+    }
     this.veiled = on;
     this.applyPosture();
     return true;
@@ -221,9 +254,38 @@ export class Cultivator {
       this.halt();
       this.sense.release();
       this.sitting = false;
+      this.feign = 0;
     }
     this.shielded = on;
     this.applyPosture();
+  }
+
+  /** Nằm xuống giả chết. */
+  playDead(seconds: number): void {
+    this.halt();
+    this.expose();
+    this.shielded = false;
+    this.feign = seconds;
+    this.applyPosture();
+  }
+
+  take(item: ItemId): void {
+    this.bag[item] = (this.bag[item] ?? 0) + 1;
+  }
+
+  /** Luyện hoá một yêu đan trong túi thành tu vi; trả về lý do nếu không được. */
+  refine(id: ItemId): RefineFailure | undefined {
+    const { cultivation } = itemById(id);
+    const count = this.bag[id] ?? 0;
+    if (!cultivation || !count || this.dead) return 'none';
+    if (!this.art) return 'no-technique';
+    if (!this.current.level) return 'mortal';
+    if (this.current.need === undefined) return 'peak';
+    if (this.health < this.maxHealth * REFINE_HEALTH) return 'weak';
+    this.bag[id] = count - 1;
+    this.health -= this.maxHealth * CORE_BACKLASH;
+    this.gain(cultivation, this.pending);
+    return undefined;
   }
 
   /** Trúng đòn: thiền thì bị ngắt, đang đỡ thì chịu ít hơn. Trả về sát thương thật. */
@@ -293,12 +355,21 @@ export class Cultivator {
 
   /** visionChanged là true nếu vùng nhìn thấy vừa thay đổi. */
   update(seconds: number): { visionChanged: boolean; events: CultivatorEvent[] } {
-    const events: CultivatorEvent[] = [];
+    const events = this.pending;
+    this.pending = [];
     if (this.buried) return { visionChanged: false, events };
     this.body.update(seconds);
 
     const days = seconds * (this.sitting ? MEDITATION_DAYS_PER_SECOND : DAYS_PER_SECOND);
     this.ageDays += days;
+    if (this.venom > 0) {
+      this.health = Math.max(0, this.health - this.maxHealth * VENOM_DAMAGE * Math.min(seconds, this.venom));
+      this.venom = Math.max(0, this.venom - seconds);
+    }
+    if (this.feign) {
+      this.feign = Math.max(0, this.feign - seconds);
+      if (!this.feign) this.applyPosture();
+    }
     if (!this.dead) this.heal(this.maxHealth * (HEALING_PER_DAY * days + HEALING_PER_SECOND * seconds) * (this.art?.healing ?? 1));
     if (this.veiled) {
       this.mana = Math.max(0, this.mana - HIDING_MANA * seconds);
@@ -347,5 +418,6 @@ export class Cultivator {
     this.body.sitting = this.sitting;
     this.body.veiled = this.veiled;
     this.body.guarding = this.shielded;
+    this.body.lying = this.feign > 0;
   }
 }

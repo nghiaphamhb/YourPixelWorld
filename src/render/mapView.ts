@@ -108,6 +108,12 @@ export class MapView {
     this.overlay.addChild(view.marks);
   }
 
+  removeActor(view: ActorView): void {
+    this.views.splice(this.views.indexOf(view), 1);
+    this.actors.removeChild(view.body);
+    this.overlay.removeChild(view.marks);
+  }
+
   /** Gọi sau mỗi lần khung nhìn hoặc lựa chọn thay đổi. */
   update(): void {
     const { camera } = this;

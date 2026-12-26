@@ -59,6 +59,11 @@ export class CharacterView implements ActorView {
     const footX = facingLeft ? this.width - 1 - this.sprite.footX : this.sprite.footX;
     this.body.zIndex = y;
     this.body.position.set(x - footX - 0.5, y - this.canvas.height + 0.5);
+    if (this.character.lying) {
+      // Xoay một phần tư vòng nên pixel vẫn thẳng hàng.
+      this.body.angle = 90;
+      this.body.position.set(Math.floor(x) + this.canvas.height - this.height / 2, Math.floor(y) - this.width + 2);
+    } else this.body.angle = 0;
     this.body.alpha = this.character.veiled ? VEILED_ALPHA : 1;
     this.draw(Math.floor(x) - footX, Math.floor(y));
 

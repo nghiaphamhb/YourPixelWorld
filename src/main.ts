@@ -6,24 +6,29 @@ import { attachHotkeys } from './input/hotkeys.ts';
 import { Camera } from './render/camera.ts';
 import { ELDER_SPRITE, SWORDSMAN } from './render/characterSprites.ts';
 import { CharacterView } from './render/characterView.ts';
+import { Herd } from './render/beastView.ts';
 import { CombatView } from './render/combatView.ts';
 import { ChunkLayer } from './render/chunkLayer.ts';
 import { comfortableZoom, FocusView } from './render/focusView.ts';
 import { Fog } from './render/fog.ts';
 import { loadOverview, MapView } from './render/mapView.ts';
 import { Character } from './sim/character.ts';
-import { Combat, type ArtFailure } from './sim/combat.ts';
+import { Combat, type ArtFailure, type ArtSlot, type Target } from './sim/combat.ts';
 import { POOR_ROOT, stageById, STAGES } from './sim/cultivation.ts';
-import { Cultivator, type CultivatorEvent } from './sim/cultivator.ts';
+import { Cultivator, type RefineFailure, type CultivatorEvent } from './sim/cultivator.ts';
 import { Exploration } from './sim/exploration.ts';
 import { Navigator } from './sim/navigator.ts';
 import { applySave, readSave, writeSave } from './sim/saveGame.ts';
 import { lockReason, type SkillId } from './sim/skills.ts';
 import { SpiritSense } from './sim/spiritSense.ts';
 import { TrainingDummy } from './sim/trainingDummy.ts';
+import { itemById, type ItemId } from './sim/items.ts';
+import { rollLoot, type SpeciesId } from './sim/species.ts';
+import { Wilds } from './sim/wilds.ts';
 import { BOOK_STORY, DUMMY, ELDER, elderAdvice } from './sim/village.ts';
 import { SaveSlot } from './storage/saveSlot.ts';
 import { CharacterPanel, describeQi } from './ui/characterPanel.ts';
+import { BagList } from './ui/bagList.ts';
 import { Dialogue } from './ui/dialogue.ts';
 import { Guide } from './ui/guide.ts';
 import { element, Hud } from './ui/hud.ts';
@@ -116,8 +121,13 @@ async function start(): Promise<void> {
   const isCovered = (x: number, y: number, footY: number) => chunks.isCovered(x, y, footY);
   const elder = new Character({ x: home.x + ELDER.dx, y: home.y + ELDER.dy }, navigator, () => 1);
   const dummy = new TrainingDummy({ x: home.x + DUMMY.dx, y: home.y + DUMMY.dy });
-  const combat = new Combat(me, [dummy]);
-  const combatView = new CombatView(combat, dummy, canSee);
+  const wilds = new Wilds(
+    { biomeAt: (x, y) => map.biomeAt(x, y), canStand: (x, y) => map.moveCostAt(x, y) > 0, havens: sites.filter((s) => s.type !== 'ruin') },
+    loaded?.slain,
+  );
+  const combat = new Combat(me, () => [dummy, ...wilds.beasts]);
+  const herd = new Herd(wilds, mapView, isCovered);
+  const combatView = new CombatView(combat, dummy, player, canSee);
   mapView.addActor(new CharacterView(player, isCovered, SWORDSMAN, () => 'player'));
   mapView.addActor(new CharacterView(elder, isCovered, ELDER_SPRITE, () => (!me.technique && canSee(elder) ? 'talk' : undefined)));
   mapView.addActor(combatView);
@@ -227,7 +237,7 @@ async function start(): Promise<void> {
       pointer = [x, y];
       const thing = thingAt(wx, wy);
       view.style.cursor = thing ? 'pointer' : '';
-      if (thing) return hud.showBiome(thing === elder ? ELDER.name : (thing as TrainingDummy).name);
+      if (thing) return hud.showBiome(thing === elder ? ELDER.name : (thing as Target).name);
       const biome = map.biomeAt(wx, wy);
       hud.showBiome(!biome ? 'Ngoài thế giới' : exploration.isExplored(wx, wy) ? biome.name : 'Chưa khám phá');
     },
@@ -235,7 +245,7 @@ async function start(): Promise<void> {
 
   const save = () => {
     if (me.dead) return;
-    const problem = slot.write(writeSave(me, exploration));
+    const problem = slot.write(writeSave(me, exploration, wilds.remembered(me.ageDays)));
     if (problem === 'other-tab') hud.showNotice('Game đang mở ở một tab khác, tab này thôi lưu');
     if (problem === 'unavailable') hud.showNotice('Trình duyệt không cho lưu, tiến trình sẽ mất khi đóng trang');
   };
@@ -259,6 +269,39 @@ async function start(): Promise<void> {
     mana: 'Không đủ linh lực',
     'full-health': 'Khí huyết đang đầy',
     'no-room': 'Bị chặn, không lướt được',
+    'no-target': 'Không có yêu thú nào ở gần',
+    'not-hidden': 'Phải đang liễm tức mới dùng được',
+  };
+  const refineFailures: Record<RefineFailure, string> = {
+    none: 'Không có yêu đan này',
+    'no-technique': 'Chưa có công pháp, không biết cách luyện hoá',
+    mortal: 'Phải vào Luyện Khí mới luyện hoá được yêu đan',
+    peak: 'Tu vi đã đầy, phải đột phá mới tiến thêm được',
+    weak: 'Đang bị thương, luyện hoá lúc này rất nguy hiểm',
+  };
+  const bag = new BagList((id: ItemId) => {
+    const failure = me.refine(id);
+    hud.showNotice(failure ? refineFailures[failure] : `Đã luyện hoá ${itemById(id).name}, tu vi +${itemById(id).cultivation}`);
+    save();
+    refresh();
+  });
+  /** Những loài đã báo mẹo trong lần chơi này. */
+  const met = new Set<SpeciesId>();
+  const meetBeasts = () => {
+    for (const beast of wilds.update(player, me.ageDays)) {
+      const loot = rollLoot(beast.species, Math.random);
+      loot.forEach((id, i) => {
+        me.take(id);
+        combat.effects.push({ kind: 'note', x: beast.x, y: beast.y - i * 8, text: `+1 ${itemById(id).name}` });
+      });
+      save();
+    }
+    herd.sync();
+    for (const { alarm, species } of wilds.beasts) {
+      if (!alarm || met.has(species.id)) continue;
+      met.add(species.id);
+      hud.showNotice(`${species.name} đã phát hiện ra bạn! ${species.tip}`);
+    }
   };
   /** Báo vì sao còn khoá; trả về true nếu khoá. */
   const isLocked = (id: SkillId) => {
@@ -283,9 +326,9 @@ async function start(): Promise<void> {
       else hud.showNotice('Không ngồi thiền ở đây được');
     } else if (id === 'hide') {
       if (!me.setHiding(!me.hiding)) hud.showNotice('Không đủ linh lực');
-    } else if (id === 'art1') {
+    } else {
       const [x, y] = byKey && pointer ? camera.toWorld(...pointer) : [];
-      const failure = combat.useArt(x === undefined || y === undefined ? undefined : { x, y });
+      const failure = combat.useArt(id as ArtSlot, x === undefined || y === undefined ? undefined : { x, y });
       if (failure) hud.showNotice(artFailures[failure]);
     }
     refresh();
@@ -297,8 +340,8 @@ async function start(): Promise<void> {
     Digit2: () => useSkill('hide'),
     Space: () => useSkill('jump'),
     Digit3: () => useSkill('art1', true),
-    Digit4: () => useSkill('art2'),
-    Digit5: () => useSkill('art3'),
+    Digit4: () => useSkill('art2', true),
+    Digit5: () => useSkill('art3', true),
     KeyQ: () => useSkill('attack'),
     KeyC: () => panel.toggle(),
     Escape() {
@@ -342,7 +385,9 @@ async function start(): Promise<void> {
     'mana-drained': () => hud.showNotice('Linh lực đã cạn, không giấu được khí tức nữa'),
     died() {
       slot.clear();
-      hud.showDeath(`${me.name} dừng bước ở ${me.stage.name}, hưởng thọ ${Math.floor(me.age)} tuổi.`);
+      const end = `${me.name} dừng bước ở ${me.stage.name}, hưởng thọ ${Math.floor(me.age)} tuổi.`;
+      if (me.age >= me.lifespan) hud.showDeath('Toạ hoá', end);
+      else hud.showDeath('Bỏ mạng', `${combat.lastFoe ?? 'Yêu thú'} đã hạ gục bạn. ${end}`);
     },
   };
 
@@ -360,8 +405,9 @@ async function start(): Promise<void> {
     // Chuyển tab rồi quay lại không làm nhân vật nhảy một quãng dài.
     const seconds = Math.min(ticker.elapsedMS, 250) / 1000;
     const { visionChanged, events } = me.update(seconds);
+    if (!me.dead) meetBeasts();
     combat.update(seconds);
-    const animating = combatView.busy || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0;
+    const animating = combatView.busy || wilds.beasts.some(canSee) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0;
     combatView.tick(seconds);
     if (visiting && Math.hypot(elder.x - player.x, elder.y - player.y) < TALK_REACH) talk();
     for (const event of events) report[event]();
@@ -369,6 +415,7 @@ async function start(): Promise<void> {
     const waved = sense.focusing && sinceReveal >= WAVE_SECONDS;
     if (visionChanged || waved || (walking && player.travelled - revealedAt >= REVEAL_STEP)) explore();
     panel.update(me);
+    bag.update(me);
     sinceSave += seconds;
     if (sinceSave >= SAVE_SECONDS) {
       sinceSave = 0;
@@ -397,7 +444,7 @@ async function start(): Promise<void> {
       camera.centerOn(player.x, player.y, comfortableZoom(sense.range));
       refresh();
     });
-    Object.assign(window, { game: { app, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder } });
+    Object.assign(window, { game: { app, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds } });
   }
 }
 

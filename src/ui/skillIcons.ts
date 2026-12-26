@@ -33,6 +33,30 @@ export const ICONS: Record<IconId, Icon> = {
     colors: { a: '#c3cedb', b: '#7b86a8', w: '#f3ecd6' },
     rows: ['............', '......wwww..', '..aaaaw..ww.', '.........ww.', 'bbbbbbbbww..', '............', '.aaaaaaaaaw.', '..........ww', '...bbbbb..ww', '........www.', '.aaaaa......', '............'],
   },
+  bind: {
+    colors: { a: '#74d3b0', b: '#2f8f6a' },
+    rows: ['..b......b..', '..ab....ba..', '...ab..ba...', '....abba....', '....baab....', '...ba..ab...', '..ba....ab..', '..ab....ba..', '...ab..ba...', '....abba....', '..bbbaabbb..', '.b........b.'],
+  },
+  feign: {
+    colors: { a: '#f3c9a0', b: '#5f7fd6', c: '#3a4f9e', h: '#241d2e', g: '#74d3b0' },
+    rows: ['............', '......ggg...', '........g...', '.......g....', '......ggg...', '............', '............', 'hh..........', 'hhaabbbbbcc.', 'hhaabbbbbccc', '.hhabbbbbcc.', '............'],
+  },
+  flames: {
+    colors: { a: '#ff7a26', b: '#c93a1e', y: '#ffd25e', s: '#6f93ea' },
+    rows: ['...a....a...', '..ab.a..ba..', '..a.aa.a.a..', '.ab.ssss.ba.', '.a.ssssss.a.', 'ab.ssssss.ba', 'a..ssssss..a', 'ab.ssssss.ba', '.ab.ssss.ba.', '.aay.ss.yaa.', '..aayyyyaa..', '...aaaaaa...'],
+  },
+  blast: {
+    colors: { a: '#ff7a26', b: '#c93a1e', y: '#ffd25e', w: '#ffe9b0' },
+    rows: ['b....a.....b', '.b...a...b..', '..a..y..a...', '...ayyya....', '...ywwwya...', 'aayywwwyyaab', '...ywwwya...', '...ayyya....', '..a..y..a...', '.b...a...b..', 'b....a....b.', '............'],
+  },
+  decoy: {
+    colors: { a: '#5f7fd6', b: '#3a4f9e', h: '#241d2e', s: '#f3c9a0', c: '#7b86a8' },
+    rows: ['............', '.ccc...hhh..', '.ccc...hss..', '.ccc...hss..', 'ccccc.aaaaa.', 'c.c.c.aabab.', '.ccc...aab..', '.c.c...aab..', '.ccc...aab..', '.c.c..aaabb.', 'cc.cc.aa.bb.', '............'],
+  },
+  ambush: {
+    colors: { a: '#e8eef5', b: '#8d93a3', r: '#c9513d', g: '#e0b04c', k: '#241d2e' },
+    rows: ['.....a......', '....aab.....', '....aab.....', '....aab.....', '....aab.....', '....aab.....', '....aab.....', '..ggggggg...', 'r....k....r.', '.r...k...r..', '..r.rkr.r...', '...rr.rr....'],
+  },
   focus: {
     colors: { a: '#8cf2e0', b: '#f3ecd6', c: '#2f6f6a', d: '#16283f' },
     rows: ['............', '............', '....aaaa....', '..aabbbbaa..', '.abbbccbbba.', 'abbbcddcbbba', 'abbbcddcbbba', '.abbbccbbba.', '..aabbbbaa..', '....aaaa....', '............', '............'],

@@ -53,8 +53,7 @@ export class TechniqueBook {
       make('h3', t.name),
       make('p', t.style, 'style'),
       effects,
-      make('p', `${t.art.name}: ${t.art.description}`),
-      make('p', `Sắp có: ${t.later.map((l) => `${l.name} (tầng ${l.level}), ${l.description}`).join('; ')}.`, 'later'),
+      ...t.arts.map((a) => make('p', `Tầng ${a.level}, ${a.name}: ${a.description}`, 'art')),
       read,
     );
     return page;

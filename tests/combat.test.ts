@@ -18,7 +18,7 @@ function arena(technique?: string, stage = 'luyen-khi-1') {
   const me = new Cultivator(identity, stageById(stage), body, new SpiritSense(stageById(stage)), () => ({ key: 'grassland', qi: 1 }));
   if (technique) me.learn(techniqueById(technique));
   const dummy = new TrainingDummy({ x: 1100, y: 1000 });
-  const combat = new Combat(me, [dummy]);
+  const combat = new Combat(me, () => [dummy]);
   const run = (seconds: number, each = () => {}) => {
     for (let t = 0; t < seconds * 60; t++) {
       me.update(1 / 60);
@@ -109,30 +109,30 @@ test('nhảy đúng lúc thì né được đòn; phải nghỉ mới nhảy ti�
 
 test('Hồi Xuân hồi khí huyết, tốn linh lực và phải chờ', () => {
   const { me, combat } = arena('truong-thanh');
-  expect(combat.useArt(undefined)).toBe('full-health');
+  expect(combat.useArt('art1')).toBe('full-health');
   me.health = 20;
   const { mana } = me;
-  expect(combat.useArt(undefined)).toBeUndefined();
+  expect(combat.useArt('art1')).toBeUndefined();
   expect(me.health).toBeCloseTo(20 + me.maxHealth * 0.35);
   expect(me.mana).toBe(mana - 15);
-  expect(combat.useArt(undefined)).toBe('cooldown');
-  expect(arena(undefined).combat.useArt(undefined)).toBe('locked');
-  expect(arena('truong-thanh', 'pham-nhan').combat.useArt(undefined)).toBe('locked');
+  expect(combat.useArt('art1')).toBe('cooldown');
+  expect(arena(undefined).combat.useArt('art1')).toBe('locked');
+  expect(arena('truong-thanh', 'pham-nhan').combat.useArt('art1')).toBe('locked');
 });
 
 test('Hoả Đạn bay thẳng: trúng thứ đầu tiên trên đường, nhắm lệch thì trượt, làm lộ người đang liễm tức', () => {
   const { me, body, dummy, combat, run } = arena('xich-viem');
   me.setHiding(true);
-  expect(combat.useArt(undefined)).toBeUndefined();
+  expect(combat.useArt('art1')).toBeUndefined();
   expect(me.hiding).toBe(false);
   expect(dummy.health).toBe(60);
   run(1);
   expect(dummy.health).toBeCloseTo(60 - me.attackPower * 2.2);
   run(5);
   expect(dummy.health).toBe(60);
-  combat.useArt({ x: 1100, y: 1060 });
+  combat.useArt('art1', { x: 1100, y: 1060 });
   run(3.2);
-  combat.useArt({ x: 900, y: 993 });
+  combat.useArt('art1', { x: 900, y: 993 });
   expect(body.facingLeft).toBe(true);
   run(2);
   expect([dummy.health, combat.bolts.length]).toEqual([60, 0]);
@@ -140,16 +140,16 @@ test('Hoả Đạn bay thẳng: trúng thứ đầu tiên trên đường, nhắ
 
 test('Phong Bộ lướt nhanh nhưng không xuyên tường', () => {
   const { me, body, combat, run } = arena('vo-anh');
-  expect(combat.useArt({ x: 1000, y: 1500 })).toBeUndefined();
+  expect(combat.useArt('art1', { x: 1000, y: 1500 })).toBeUndefined();
   run(0.3);
   expect([body.x, Math.round(body.y)]).toEqual([1000, 1072]);
   body.x = 1270;
   run(5);
-  expect(combat.useArt({ x: 1600, y: body.y })).toBeUndefined();
+  expect(combat.useArt('art1', { x: 1600, y: body.y })).toBeUndefined();
   run(0.3);
   expect(body.x).toBeLessThan(1300);
   run(5);
   const { mana } = me;
-  expect(combat.useArt({ x: 1600, y: body.y })).toBe('no-room');
+  expect(combat.useArt('art1', { x: 1600, y: body.y })).toBe('no-room');
   expect(me.mana).toBe(mana);
 });

@@ -1,7 +1,8 @@
 /** Thanh kỹ năng ở cuối màn hình. Ô còn khoá vẫn bấm được để biết khi nào mở. */
 import type { Combat } from '../sim/combat.ts';
 import type { Cultivator } from '../sim/cultivator.ts';
-import { lockReason, SKILLS, type Skill, type SkillId } from '../sim/skills.ts';
+import type { ArtSlot } from '../sim/combat.ts';
+import { artOf, lockReason, SKILLS, type Skill, type SkillId } from '../sim/skills.ts';
 import { element } from './hud.ts';
 import { ICONS, pixelCanvas, type IconId } from './skillIcons.ts';
 
@@ -47,17 +48,18 @@ export class SkillBar {
       attack: me.body.swinging > 0,
       guard: me.guarding,
       jump: me.body.lift > 0,
+      art2: combat.flames > 0 || combat.decoy !== undefined,
+      art3: me.feigning,
       meditate: me.meditating,
       hide: me.hiding,
       focus: me.sense.focusing,
     };
     for (const slot of this.slots) {
       const { skill, button, label } = slot;
-      const art = skill.id === 'art1' ? me.technique?.art : undefined;
-      const later = me.technique?.later[skill.id === 'art2' ? 0 : skill.id === 'art3' ? 1 : -1];
+      const art = artOf(skill.id, me);
       const locked = lockReason(skill.id, me);
       const awakening = skill.id === 'meditate' && me.technique && !me.stage.level;
-      const name = awakening ? 'Dẫn khí' : (art?.name ?? later?.name ?? skill.name);
+      const name = awakening ? 'Dẫn khí' : (art?.name ?? skill.name);
       const icon: IconId = locked ? 'locked' : (art?.id ?? (skill.id as IconId));
       if (label.textContent !== name) {
         label.textContent = name;
@@ -71,7 +73,7 @@ export class SkillBar {
       const usable = !locked && !(skill.id === 'focus' && me.sense.blocked) && !(art && me.mana < art.mana);
       this.set(button, 'aria-pressed', String(active[skill.id] ?? false));
       this.set(button, 'aria-disabled', String(!usable));
-      const wait = art ? Math.ceil((combat.cooldown / art.cooldown) * 100) : 0;
+      const wait = art ? Math.ceil((combat.cooldowns[skill.id as ArtSlot] / art.cooldown) * 100) : 0;
       if (button.style.getPropertyValue('--wait') !== `${wait}%`) button.style.setProperty('--wait', `${wait}%`);
     }
   }

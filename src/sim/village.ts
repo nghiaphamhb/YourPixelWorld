@@ -14,6 +14,6 @@ export const BOOK_STORY = [
 /** Lời ông lão khi đã trao sách, đổi theo bước tiếp theo của người chơi. */
 export function elderAdvice(me: Cultivator): string {
   if (!me.stage.level) return 'Cứ theo sách mà ngồi xuống, dẫn khí vào người. Xong bước ấy là cháu khác bọn lão rồi.';
-  if (me.stage.level < 4) return 'Linh khí trong làng loãng lắm. Nghe nói phía đông nam, quanh Vân Ẩn Tông, linh khí dồi dào hơn nhiều.';
+  if (me.stage.level < 4) return 'Linh khí trong làng loãng lắm. Nghe nói phía đông nam, quanh Vân Ẩn Tông, linh khí dồi dào hơn nhiều. Mà đi thì cẩn thận: ra khỏi làng là có sói, trên núi còn có gấu.';
   return 'Cháu khác hẳn ngày trước rồi. Sách của lão chỉ dạy tới hết Luyện Khí, muốn đi xa hơn thì phải rời làng thôi.';
 }

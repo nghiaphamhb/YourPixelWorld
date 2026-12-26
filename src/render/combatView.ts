@@ -1,14 +1,16 @@
-/** Vẽ cọc gỗ tập võ và hiệu ứng đánh nhau: vệt chém, số sát thương, cầu lửa, thanh máu. */
+/** Vẽ cọc gỗ tập võ và mọi dấu hiệu đánh nhau: vệt chém, số sát thương, thanh máu, báo đòn, kỹ năng công pháp. */
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import type { Combat, Effect } from '../sim/combat.ts';
-import { WINDUP_SECONDS, type TrainingDummy } from '../sim/trainingDummy.ts';
+import type { TrainingDummy } from '../sim/trainingDummy.ts';
 import type { Camera } from './camera.ts';
-import { DUMMY_SPRITE } from './characterSprites.ts';
+import { DUMMY_SPRITE, SWORDSMAN } from './characterSprites.ts';
 import type { ActorView } from './mapView.ts';
 
 const EFFECT_SECONDS = 0.7;
+/** Chữ báo nhặt được đồ thì để lâu hơn cho kịp đọc. */
+const NOTE_SECONDS = 1.8;
 const SLASH_SECONDS = 0.18;
-const LABEL_COLOR: Partial<Record<Effect['kind'], string>> = { hit: '#ffffff', hurt: '#ff8a70', blocked: '#9fc4ff', heal: '#9df0a0', dodged: '#ffe9b0' };
+const LABEL_COLOR: Partial<Record<Effect['kind'], string>> = { hit: '#ffffff', hurt: '#ff8a70', blocked: '#9fc4ff', heal: '#9df0a0', dodged: '#ffe9b0', note: '#ffcf6b' };
 /** Vệt chém về bên phải, lệch so với chân người, tính bằng pixel thế giới. */
 const SLASH = [[5, -14], [7, -13], [9, -11], [10, -9], [11, -7], [10, -5], [9, -3], [7, -2]];
 
@@ -18,13 +20,15 @@ export class CombatView implements ActorView {
 
   private readonly combat: Combat;
   private readonly dummy: TrainingDummy;
+  private readonly player: { x: number; y: number };
   private readonly canSee: (p: { x: number; y: number }) => boolean;
   private readonly shapes = new Graphics();
   private readonly live: { effect: Effect; age: number; label?: Text }[] = [];
 
-  constructor(combat: Combat, dummy: TrainingDummy, canSee: (p: { x: number; y: number }) => boolean) {
+  constructor(combat: Combat, dummy: TrainingDummy, player: { x: number; y: number }, canSee: (p: { x: number; y: number }) => boolean) {
     this.combat = combat;
     this.dummy = dummy;
+    this.player = player;
     this.canSee = canSee;
     const { rows, colors } = DUMMY_SPRITE;
     const canvas = document.createElement('canvas');
@@ -46,15 +50,16 @@ export class CombatView implements ActorView {
 
   /** Còn gì đang chuyển động để phải vẽ lại không. */
   get busy(): boolean {
-    return this.live.length > 0 || this.combat.bolts.length > 0 || this.dummy.windup > 0 || this.dummy.health < this.dummy.maxHealth;
+    const { combat } = this;
+    return this.live.length > 0 || combat.bolts.length > 0 || combat.flames > 0 || combat.decoy !== undefined || combat.targets.some((t) => t.threat > 0 || t.health < t.maxHealth);
   }
 
   tick(seconds: number): void {
     for (const effect of this.combat.effects) {
       const entry: (typeof this.live)[number] = { effect, age: 0 };
-      if ('amount' in effect || effect.kind === 'dodged') {
+      if ('amount' in effect || effect.kind === 'dodged' || effect.kind === 'note') {
         entry.label = new Text({
-          text: 'amount' in effect ? `${effect.kind === 'heal' ? '+' : ''}${Math.round(effect.amount)}` : 'Né',
+          text: 'amount' in effect ? `${effect.kind === 'heal' ? '+' : ''}${Math.round(effect.amount)}` : effect.kind === 'note' ? effect.text : 'Né',
           style: { fontFamily: 'system-ui, sans-serif', fontSize: 16, fontWeight: '700', fill: LABEL_COLOR[effect.kind] ?? '#ffffff', stroke: { color: '#16283f', width: 4, join: 'round' } },
         });
         entry.label.anchor.set(0.5);
@@ -65,7 +70,7 @@ export class CombatView implements ActorView {
     this.combat.effects = [];
     for (const entry of [...this.live]) {
       entry.age += seconds;
-      if (entry.age < EFFECT_SECONDS) continue;
+      if (entry.age < (entry.effect.kind === 'note' ? NOTE_SECONDS : EFFECT_SECONDS)) continue;
       entry.label?.destroy();
       this.live.splice(this.live.indexOf(entry), 1);
     }
@@ -81,22 +86,43 @@ export class CombatView implements ActorView {
     shapes.clear();
 
     // Trúng đòn thì cọc rung một pixel.
-    const shaken = this.live.some((l) => l.effect.kind === 'hit' && l.age < 0.12) ? 1 : 0;
+    const shaken = this.live.some((l) => l.effect.kind === 'hit' && l.effect.x === dummy.x && l.age < 0.12) ? 1 : 0;
     this.body.position.set(dummy.x - Math.floor(this.body.width / 2) + shaken, dummy.y - this.body.height + 1);
     this.body.zIndex = dummy.y;
     this.body.alpha = dummy.down ? 0.45 : 1;
 
-    if (this.canSee(dummy)) {
-      const [sx, sy] = camera.toScreen(dummy.x, dummy.y - this.body.height - 4);
-      if (dummy.health < dummy.maxHealth && !dummy.down) {
+    for (const t of this.combat.targets) {
+      if (t.down || !this.canSee(t)) continue;
+      const [sx, sy] = camera.toScreen(t.x, t.y - t.height - 4);
+      if (t.health < t.maxHealth) {
         shapes.rect(sx - 17, sy - 3, 34, 6).fill('#0c1828');
-        shapes.rect(sx - 16, sy - 2, (32 * dummy.health) / dummy.maxHealth, 4).fill('#d9604a');
+        shapes.rect(sx - 16, sy - 2, (32 * t.health) / t.maxHealth, 4).fill('#d9604a');
       }
-      if (dummy.windup > 0) {
-        // Vòng đỏ khép dần: khép hết là quật.
-        const [cx, cy] = camera.toScreen(dummy.x, dummy.y - 9);
-        const wait = dummy.windup / WINDUP_SECONDS;
-        shapes.circle(cx, cy, (11 + 14 * wait) * camera.zoom).stroke({ color: '#ff6b4a', width: 3, alpha: 1 - wait * 0.6 });
+      if (t.alarm > 0) {
+        shapes.rect(sx - 5, sy - 34, 10, 24).fill('#16283f');
+        shapes.rect(sx - 3, sy - 32, 6, 13).rect(sx - 3, sy - 17, 6, 5).fill('#ff6b4a');
+      }
+      if (t.threat > 0) {
+        // Vòng đỏ khép dần: khép hết là đòn tới.
+        const [cx, cy] = camera.toScreen(t.x, t.y - t.height / 2);
+        shapes.circle(cx, cy, (11 + 14 * t.threat) * camera.zoom).stroke({ color: '#ff6b4a', width: 3, alpha: 1 - t.threat * 0.6 });
+      }
+      if (t.bound > 0) this.drawVines(dot, t, 1);
+    }
+
+    const { decoy, flames } = this.combat;
+    if (decoy && this.canSee(decoy)) {
+      SWORDSMAN.idle.forEach((row, j) =>
+        [...row].forEach((c, i) => {
+          if (SWORDSMAN.colors[c]) dot(decoy.x + (decoy.facingLeft ? 4 - i : i - 4), decoy.y - 13 + j, i + j & 1 ? '#c3cedb' : '#7b86a8', Math.min(0.7, decoy.left));
+        }),
+      );
+    }
+    if (flames > 0) {
+      for (let i = 0; i < 14; i++) {
+        const life = (flames * 1.7 + i / 7) % 1;
+        const angle = (i / 14) * Math.PI * 2;
+        dot(this.player.x + Math.cos(angle) * 8, this.player.y - (1 - life) * 14 + Math.sin(angle) * 3, i % 3 ? '#ff7a26' : '#ffd25e', Math.min(1, flames) * (0.35 + life * 0.65), 1 + (i % 2));
       }
     }
 
@@ -115,6 +141,14 @@ export class CombatView implements ActorView {
         const shown = Math.ceil((age / SLASH_SECONDS) * SLASH.length);
         SLASH.slice(0, shown).forEach(([dx, dy], i) => dot(x + (effect.left ? -dx - 1 : dx), y + dy, '#f3ecd6', (i + 1) / shown, 2));
       }
+      if (effect.kind === 'blast') {
+        const t = age / EFFECT_SECONDS;
+        for (let i = 0; i < 48; i++) {
+          const angle = (i / 48) * Math.PI * 2;
+          const reach = Math.min(1, t * 2.5) * (i % 2 ? 64 : 50);
+          dot(x + Math.cos(angle) * reach, y - 4 + Math.sin(angle) * reach, ['#ff7a26', '#ffd25e', '#c93a1e'][i % 3], 1 - t, 2 + (i % 3));
+        }
+      }
       if (effect.kind === 'burst' || effect.kind === 'heal' || effect.kind === 'dust') {
         const colors = { burst: ['#ff7a26', '#ffe9b0'], heal: ['#74d3b0', '#d8ffe0'], dust: ['#c3cedb', '#8d93a3'] }[effect.kind];
         const t = age / EFFECT_SECONDS;
@@ -126,11 +160,19 @@ export class CombatView implements ActorView {
         }
       }
       if (label) {
-        const [sx, sy] = camera.toScreen(x, y - (effect.kind === 'dodged' ? 32 : 20));
+        const [sx, sy] = camera.toScreen(x, y - (effect.kind === 'dodged' || effect.kind === 'note' ? 32 : 20));
         // Cao hơn thanh máu và mũi tên trên đầu.
-        label.position.set(sx, sy - 18 - age * 34);
-        label.alpha = Math.min(1, (EFFECT_SECONDS - age) * 4);
+        const lasts = effect.kind === 'note' ? NOTE_SECONDS : EFFECT_SECONDS;
+        label.position.set(sx, sy - 18 - (age / lasts) * 24);
+        label.alpha = Math.min(1, (lasts - age) * 4);
       }
+    }
+  }
+
+  private drawVines(dot: (x: number, y: number, color: string, alpha?: number, scale?: number) => void, at: { x: number; y: number }, alpha: number): void {
+    for (let i = 0; i < 16; i++) {
+      const angle = (i / 16) * Math.PI * 2;
+      dot(at.x + Math.cos(angle) * 9, at.y - 2 - (i % 4) + Math.sin(angle) * 3, i % 2 ? '#2f8f6a' : '#74d3b0', alpha, 1 + (i % 2));
     }
   }
 }

@@ -143,6 +143,8 @@ export class CharacterPanel {
     const states = [
       me.meditating && 'Đang thiền định',
       me.guarding && 'Đang phòng thủ',
+      me.feigning && 'Đang giả chết',
+      me.venom > 0 && 'Trúng độc',
       me.hiding && 'Đang liễm tức',
       me.sense.focusing && 'Đang tập trung thần thức',
       me.sense.blocked === 'exhausted' && 'Thần thức cạn',

@@ -24,6 +24,7 @@ export class Character {
   sitting = false;
   veiled = false;
   guarding = false;
+  lying = false;
   /** Số giây còn lại của nhát chém đang ra. */
   swinging = 0;
 

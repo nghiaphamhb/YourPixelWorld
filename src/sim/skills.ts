@@ -1,5 +1,6 @@
 /** Các ô trên thanh kỹ năng, theo thứ tự: tên, phím, và điều kiện mở khoá. */
 import type { Cultivator } from './cultivator.ts';
+import type { Art } from './techniques.ts';
 
 export type SkillId = 'attack' | 'guard' | 'jump' | 'meditate' | 'hide' | 'art1' | 'art2' | 'art3' | 'focus';
 
@@ -29,6 +30,11 @@ export const SKILLS: Skill[] = [
 const QI_LEVEL = 1;
 export const FOUNDATION_LEVEL = 11;
 
+/** Kỹ năng công pháp nằm ở ô này; undefined nếu ô không phải của công pháp hoặc chưa học công pháp. */
+export function artOf(id: SkillId, me: Cultivator): Art | undefined {
+  return me.technique?.arts[['art1', 'art2', 'art3'].indexOf(id)];
+}
+
 /** Vì sao kỹ năng còn khoá; undefined là đã mở. */
 export function lockReason(id: SkillId, me: Cultivator): string | undefined {
   const { level } = me.stage;
@@ -42,11 +48,13 @@ export function lockReason(id: SkillId, me: Cultivator): string | undefined {
     case 'hide':
       return level >= QI_LEVEL ? undefined : 'Mở khi vào Luyện Khí';
     case 'art1':
-      if (!me.technique) return 'Chưa có công pháp';
-      return level >= QI_LEVEL ? undefined : 'Mở khi vào Luyện Khí';
     case 'art2':
-    case 'art3':
-      return 'Kỹ năng này chưa có trong bản hiện tại';
+    case 'art3': {
+      const art = artOf(id, me);
+      if (!art) return 'Chưa có công pháp';
+      if (level >= art.level) return undefined;
+      return art.level === QI_LEVEL ? 'Mở khi vào Luyện Khí' : `Mở khi đạt Luyện Khí tầng ${art.level}`;
+    }
     case 'focus':
       return level >= FOUNDATION_LEVEL ? undefined : 'Mở khi đạt Trúc Cơ';
   }

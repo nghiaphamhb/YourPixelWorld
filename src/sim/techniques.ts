@@ -1,9 +1,10 @@
 /** Ba công pháp mở đầu trong cuốn sách của tiên nhân. Chỉ học được một, và chỉ dạy tới hết Luyện Khí. */
-export type ArtId = 'heal' | 'firebolt' | 'dash';
+export type ArtId = 'heal' | 'bind' | 'feign' | 'firebolt' | 'flames' | 'blast' | 'dash' | 'decoy' | 'ambush';
 
-/** Kỹ năng riêng của công pháp, có từ Luyện Khí tầng 1. */
+/** Kỹ năng riêng của công pháp, mở dần ở Luyện Khí tầng 1, 4 và 7. */
 export interface Art {
   id: ArtId;
+  level: number;
   name: string;
   description: string;
   mana: number;
@@ -28,9 +29,7 @@ export interface Technique {
   hidingSense: number;
   gains: string[];
   costs: string[];
-  art: Art;
-  /** Kỹ năng tầng 4 và 7, chưa làm. */
-  later: { level: number; name: string; description: string }[];
+  arts: Art[];
 }
 
 export const TECHNIQUES: Technique[] = [
@@ -47,10 +46,10 @@ export const TECHNIQUES: Technique[] = [
     hidingSense: 0.5,
     gains: ['Thọ nguyên +20 năm', 'Khí huyết hồi nhanh gấp đôi', 'Linh khí trong rừng +50%'],
     costs: ['Sức đánh −20%'],
-    art: { id: 'heal', name: 'Hồi Xuân', description: 'Hồi ngay 35% khí huyết.', mana: 15, cooldown: 12 },
-    later: [
-      { level: 4, name: 'Đằng Trói', description: 'giữ chân địch' },
-      { level: 7, name: 'Quy Tức', description: 'giả chết' },
+    arts: [
+      { id: 'heal', level: 1, name: 'Hồi Xuân', description: 'Hồi ngay 35% khí huyết và giải độc.', mana: 15, cooldown: 12 },
+      { id: 'bind', level: 4, name: 'Đằng Trói', description: 'Dây leo trói chân mọi yêu thú trong 12 mét, kéo dài 4 giây.', mana: 20, cooldown: 14 },
+      { id: 'feign', level: 7, name: 'Quy Tức', description: 'Giả chết tối đa 8 giây, yêu thú bỏ đi. Làm gì khác là lộ.', mana: 25, cooldown: 25 },
     ],
   },
   {
@@ -66,10 +65,10 @@ export const TECHNIQUES: Technique[] = [
     hidingSense: 0.5,
     gains: ['Tu luyện nhanh hơn 25%', 'Sức đánh +30%', 'Linh khí ở sa mạc, đá núi lửa gấp 3'],
     costs: ['Thọ nguyên −15 năm'],
-    art: { id: 'firebolt', name: 'Hoả Đạn', description: 'Bắn cầu lửa bay thẳng, đánh được từ xa.', mana: 10, cooldown: 3 },
-    later: [
-      { level: 4, name: 'Viêm Giáp', description: 'đốt kẻ đánh gần' },
-      { level: 7, name: 'Bạo Viêm', description: 'nổ quanh người' },
+    arts: [
+      { id: 'firebolt', level: 1, name: 'Hoả Đạn', description: 'Bắn cầu lửa bay thẳng, đánh được từ xa.', mana: 10, cooldown: 3 },
+      { id: 'flames', level: 4, name: 'Viêm Giáp', description: 'Lửa bọc quanh người 8 giây, kẻ nào đánh trúng thì bị đốt lại.', mana: 20, cooldown: 18 },
+      { id: 'blast', level: 7, name: 'Bạo Viêm', description: 'Nổ lửa quanh người trong 8 mét, mạnh gấp 3 đòn thường.', mana: 35, cooldown: 14 },
     ],
   },
   {
@@ -85,10 +84,10 @@ export const TECHNIQUES: Technique[] = [
     hidingSense: 0.75,
     gains: ['Liễm tức chỉ giảm 25% thần thức', 'Linh khí ở đầm lầy, núi +50%'],
     costs: ['Tu luyện chậm hơn 10%', 'Khí huyết −20%'],
-    art: { id: 'dash', name: 'Phong Bộ', description: 'Lướt nhanh một đoạn chừng 9 mét.', mana: 8, cooldown: 4 },
-    later: [
-      { level: 4, name: 'Thế Thân', description: 'để lại bóng giả' },
-      { level: 7, name: 'Nhất Kích', description: 'đòn từ chỗ ẩn, mạnh gấp 3' },
+    arts: [
+      { id: 'dash', level: 1, name: 'Phong Bộ', description: 'Lướt nhanh một đoạn chừng 9 mét.', mana: 8, cooldown: 4 },
+      { id: 'decoy', level: 4, name: 'Thế Thân', description: 'Để lại bóng giả 5 giây, yêu thú lao vào bóng thay vì vào bạn.', mana: 20, cooldown: 16 },
+      { id: 'ambush', level: 7, name: 'Nhất Kích', description: 'Chỉ dùng khi đang liễm tức: một nhát chém mạnh gấp 3, vẫn có thể hụt.', mana: 25, cooldown: 8 },
     ],
   },
 ];

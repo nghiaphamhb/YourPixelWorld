@@ -1,5 +1,13 @@
-/** Bảng hướng dẫn: mô tả các cơ chế của game. Thêm hay đổi cơ chế thì sửa GUIDE theo. */
+/**
+ * Cẩm nang cho người chơi. Thêm hay đổi cơ chế thì sửa GUIDE theo; mục yêu thú, công pháp và
+ * vật phẩm tự lấy từ dữ liệu trong src/sim/ nên không phải sửa ở đây.
+ */
+import { BEAST_SPRITES } from '../render/beastSprites.ts';
+import { ITEMS } from '../sim/items.ts';
+import { SPECIES } from '../sim/species.ts';
+import { TECHNIQUES } from '../sim/techniques.ts';
 import { element } from './hud.ts';
+import { pixelCanvas } from './skillIcons.ts';
 
 interface GuideEntry {
   title: string;
@@ -38,16 +46,27 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   {
     heading: 'Chiến đấu',
     entries: [
-      { title: 'Đánh', text: 'Mỗi lần ấn là một nhát chém ra trước mặt. Phải đứng gần và quay mặt đúng phía thì mới trúng, không thì hụt. Có thể tập với cọc gỗ trong làng.' },
+      { title: 'Đánh', text: 'Mỗi lần ấn là một nhát chém ra trước mặt. Phải đứng gần và quay mặt đúng phía thì mới trúng, không thì hụt. Nên tập với cọc gỗ trong làng trước khi ra ngoài.' },
       { title: 'Phòng thủ', text: 'Vòng đỏ khép lại là sắp bị đánh. Giữ phòng thủ thì chỉ chịu 30% sát thương.' },
       { title: 'Nhảy', text: 'Nhảy đúng lúc vòng đỏ khép hết thì né được hoàn toàn. Đang đi vẫn nhảy được, nhưng chạm đất phải nghỉ một chút.' },
-      { title: 'Hồi phục', text: 'Khí huyết tự hồi chậm, thiền định thì hồi nhanh hơn nhiều.' },
+      { title: 'Hồi phục', text: 'Khí huyết tự hồi chậm, thiền định thì hồi nhanh hơn nhiều. Trúng độc thì mất máu dần trong vài giây.' },
+      { title: 'Bỏ mạng', text: 'Yêu thú giết được người, và chết là mất nhân vật. Máu còn một nửa mà chưa thắng thì nên rút.' },
+    ],
+  },
+  {
+    heading: 'Ra ngoài làng',
+    entries: [
+      { title: 'Nơi an toàn', text: 'Quanh làng, tông môn và thành thị không có yêu thú. Ngoài đó thì chỗ nào cũng có thể gặp, kể cả linh địa.' },
+      { title: 'Bị phát hiện', text: 'Dấu "!" đỏ trên đầu yêu thú là nó đã thấy bạn. Chạy đủ xa thì nó bỏ cuộc và về tổ.' },
+      { title: 'Lẻn qua', text: 'Liễm tức thì yêu thú chỉ nhận ra bạn khi ở rất gần, khoảng một phần ba bình thường.' },
+      { title: 'Dọn chỗ ngồi thiền', text: 'Đang thiền thì nhìn rất gần, dễ bị đánh bất ngờ. Hãy hạ yêu thú quanh đó trước: tổ bị dọn thì khoảng 2 năm mới có con khác, và không con nào tới khi bạn còn ở ngay đó.' },
+      { title: 'Yêu đan', text: 'Mở bảng nhân vật (C), mục Túi đồ, bấm Luyện hoá để đổi thành tu vi. Mỗi viên làm mất 15% khí huyết.' },
     ],
   },
   {
     heading: 'Phím tắt',
     entries: [
-      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, giữ E tập trung thần thức, Space nhảy, 1 thiền định, 2 liễm tức, 3 kỹ năng công pháp (Hoả Đạn, Phong Bộ hướng theo con trỏ; bấm nút thì hướng ra trước mặt).' },
+      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, giữ E tập trung thần thức, Space nhảy, 1 thiền định, 2 liễm tức, 3, 4, 5 kỹ năng công pháp. Hoả Đạn và Phong Bộ hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt.' },
       { title: 'Khác', text: 'C mở bảng nhân vật, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
     ],
   },
@@ -63,12 +82,12 @@ export class Guide {
 
   constructor() {
     for (const { heading, entries } of GUIDE) {
-      const title = document.createElement('h3');
-      title.textContent = heading;
-      const list = document.createElement('dl');
-      for (const entry of entries) list.append(...this.describe(entry));
-      this.panel.append(title, list);
+      this.addSection(heading, this.list(entries));
+      if (heading === 'Ra ngoài làng') this.addSection('Yêu thú', ...this.bestiary());
+      if (heading === 'Chiến đấu') this.addSection('Kỹ năng công pháp', this.list(TECHNIQUES.map((t) => ({ title: t.name, text: t.arts.map((a) => `Tầng ${a.level}, ${a.name}: ${a.description}`).join(' ') }))));
     }
+    this.addSection('Vật phẩm', this.list(ITEMS.map((i) => ({ title: i.name, text: i.description }))));
+    this.panel.querySelector('details')!.open = true;
     this.button.addEventListener('click', (e) => {
       this.toggle();
       // Bấm bằng chuột xong thì trả phím Space về cho bản đồ.
@@ -80,6 +99,43 @@ export class Guide {
   toggle(open = this.panel.hidden): void {
     this.panel.hidden = !open;
     this.button.setAttribute('aria-expanded', String(open));
+  }
+
+  private addSection(heading: string, ...content: HTMLElement[]): void {
+    const section = document.createElement('details');
+    const title = document.createElement('summary');
+    title.textContent = heading;
+    section.append(title, ...content);
+    this.panel.append(section);
+  }
+
+  private list(entries: GuideEntry[]): HTMLElement {
+    const list = document.createElement('dl');
+    for (const entry of entries) list.append(...this.describe(entry));
+    return list;
+  }
+
+  private bestiary(): HTMLElement[] {
+    return SPECIES.map((s) => {
+      const { walk, colors } = BEAST_SPRITES[s.id];
+      const make = (tag: string, text: string, className = '') => {
+        const el = document.createElement(tag);
+        el.textContent = text;
+        el.className = className;
+        return el;
+      };
+      const text = document.createElement('div');
+      const loot = s.loot.map((l) => `${ITEMS.find((i) => i.id === l.item)!.name}${l.chance < 1 ? ` (${Math.round(l.chance * 100)}%)` : ''}`);
+      text.append(
+        make('h4', s.name),
+        make('p', `Sống ở ${s.home}. Khí huyết ${s.health}, sát thương ${s.damage}${s.venom ? ', có độc' : ''}. Rơi: ${loot.join(', ')}.`, 'facts'),
+        make('p', s.tip),
+      );
+      const entry = document.createElement('div');
+      entry.className = 'beast';
+      entry.append(pixelCanvas(walk[0], Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, `#${v}`]))), text);
+      return entry;
+    });
   }
 
   private describe({ title, text, planned }: GuideEntry): HTMLElement[] {

@@ -39,7 +39,7 @@ export class Hud {
     this.notice.textContent = text;
     this.notice.hidden = false;
     clearTimeout(this.noticeTimer);
-    this.noticeTimer = window.setTimeout(() => (this.notice.hidden = true), 3500);
+    this.noticeTimer = window.setTimeout(() => (this.notice.hidden = true), Math.max(3500, text.length * 65));
   }
 
   hideNotice(): void {
@@ -47,7 +47,8 @@ export class Hud {
   }
 
   /** Hết thọ nguyên hoặc hết khí huyết: chỉ còn cách bắt đầu lại. */
-  showDeath(text: string): void {
+  showDeath(title: string, text: string): void {
+    element('#death h2').textContent = title;
     element('#death p').textContent = text;
     element('#death').hidden = false;
     element('#restart').focus();
