@@ -4,10 +4,14 @@
  */
 import { BEAST_SPRITES } from '../render/beastSprites.ts';
 import { HERB_SPRITES } from '../render/herbSprites.ts';
+import { TREASURE_SPRITES } from '../render/treasureSprites.ts';
 import { RECIPES } from '../sim/alchemy.ts';
+import { WALK_SPEED } from '../sim/character.ts';
 import { HERBS } from '../sim/herbs.ts';
 import { itemById, ITEMS } from '../sim/items.ts';
 import { SPECIES } from '../sim/species.ts';
+import { MERCHANTS } from '../sim/market.ts';
+import { TREASURES } from '../sim/treasures.ts';
 import { TECHNIQUES } from '../sim/techniques.ts';
 import { element } from './hud.ts';
 import { pixelCanvas } from './skillIcons.ts';
@@ -45,7 +49,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Xung quan', text: 'Vận khí một lúc rồi bấm Space khi vạch trắng nằm trong vùng vàng, ba lần như vậy. Mỗi lần trúng cộng thêm cơ hội.' },
       { title: 'Động tĩnh', text: 'Đang đột phá thì yêu thú nhận ra từ rất xa. Bị đánh trúng, bước đi hay đóng bảng là thất bại, nên dọn sạch xung quanh trước.' },
       { title: 'Thất bại', text: 'Phá bình cảnh hỏng thì mất 30% tu vi của tầng và nửa khí huyết. Đột phá Trúc Cơ hỏng thì chỉ còn 10% khí huyết và già đi 3 tuổi. Phải có 80% khí huyết mới thử lại được.' },
-      { title: 'Đột phá Trúc Cơ', text: 'Tới tầng 10 là thử được ngay, nhưng không có Trúc Cơ Đan thì cơ hội rất thấp. Thành công thì sống tới 200 năm và mở Quét thần thức.' },
+      { title: 'Đột phá Trúc Cơ', text: 'Tới tầng 10 là thử được ngay, nhưng không có Trúc Cơ Đan thì cơ hội rất thấp. Thành công thì sống tới 200 năm, mở Quét thần thức và ngự được pháp bảo để phi hành.' },
     ],
   },
   {
@@ -87,9 +91,27 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     ],
   },
   {
+    heading: 'Phường thị',
+    entries: [
+      { title: 'Tìm chợ', text: 'Phường thị Bến Đá nằm phía đông nam Làng Thanh Thạch. Nhấp vào người đứng trước sạp để mua bán.' },
+      { title: 'Linh thạch', text: 'Tiền của người tu tiên. Bán da thú, yêu đan, linh thảo, đan dược để có linh thạch; số đang có hiện ở mục Túi đồ.' },
+      { title: 'Chuyến hàng', text: 'Mỗi món chỉ có vài cái, bán hết thì phải chờ chuyến hàng năm sau.' },
+      { title: 'Buôn có lời', text: 'Mua nguyên liệu ở chợ về luyện rồi bán lại thì không lời. Tự hái linh thảo rồi luyện thành đan thì bán được giá hơn bán cây.' },
+    ],
+  },
+  {
+    heading: 'Pháp bảo và phi hành',
+    entries: [
+      { title: 'Ngự pháp bảo', text: 'Mở khi đạt Trúc Cơ và có pháp bảo. Mua ở Khí phường trong Phường thị Bến Đá, mua trước Trúc Cơ cũng được. Có nhiều món thì mở Túi đồ, bấm Dùng để đổi.' },
+      { title: 'Phi hành', text: 'Ấn F để bay lên, rồi nhấp chỗ muốn tới. Bay thẳng qua sông biển, núi non, nhà cửa; yêu thú dưới đất không thấy và không với tới.' },
+      { title: 'Linh lực', text: 'Ở trên không thì linh lực cạn dần, kể cả khi đứng yên. Cạn hết thì phải bay tới chỗ đứng được gần nhất để đáp.' },
+      { title: 'Đáp xuống', text: 'Ấn F lần nữa. Đang ở trên nước hay mái nhà thì tự bay tới chỗ trống gần nhất. Phải đáp rồi mới đánh, thiền, luyện đan hay mua bán được.' },
+    ],
+  },
+  {
     heading: 'Phím tắt',
     entries: [
-      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, giữ E quét thần thức, Space nhảy, 1 thiền định, 2 liễm tức, 3, 4, 5 kỹ năng công pháp. Hoả Đạn và Phong Bộ hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt.' },
+      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, giữ E quét thần thức, Space nhảy, F phi hành, 1 thiền định, 2 liễm tức, 3, 4, 5 kỹ năng công pháp. Hoả Đạn và Phong Bộ hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt.' },
       { title: 'Khác', text: 'C mở bảng nhân vật, L luyện đan, R uống Hồi Huyết Đan, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
     ],
   },
@@ -108,6 +130,8 @@ export class Guide {
       this.addSection(heading, this.list(entries));
       if (heading === 'Ra ngoài làng') this.addSection('Yêu thú', ...this.bestiary());
       if (heading === 'Luyện đan') this.addSection('Linh thảo và đan phương', ...this.herbary(), this.list(this.recipes()));
+      if (heading === 'Phường thị') this.addSection('Quầy hàng', this.list(MERCHANTS.map((m) => ({ title: `${m.shop} của ${m.name}`, text: `Bán: ${m.sells.map((o) => `${itemById(o.item).name} (${o.price})`).join(', ')}. Thu mua: ${m.buys.map((id) => itemById(id).name).join(', ')}.` }))));
+      if (heading === 'Pháp bảo và phi hành') this.addSection('Các pháp bảo', ...this.armoury());
       if (heading === 'Chiến đấu') this.addSection('Kỹ năng công pháp', this.list(TECHNIQUES.map((t) => ({ title: t.name, text: t.arts.map((a) => `Tầng ${a.level}, ${a.name}: ${a.description}`).join(' ') }))));
     }
     this.addSection('Vật phẩm', this.list(ITEMS.map((i) => ({ title: i.name, text: i.description }))));
@@ -153,6 +177,14 @@ export class Guide {
     entry.className = 'entry';
     entry.append(pixelCanvas(rows, Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, `#${v}`]))), text);
     return entry;
+  }
+
+  private armoury(): HTMLElement[] {
+    return TREASURES.map((t) => {
+      const { rows, colors } = TREASURE_SPRITES[t.id];
+      const { name, description } = itemById(t.id);
+      return this.illustrated(rows, colors, name, `Nhanh gấp ${(t.speed / WALK_SPEED).toLocaleString('vi', { maximumFractionDigits: 1 })} lần đi bộ, tốn ${t.drain.toLocaleString('vi')} linh lực mỗi giây.`, description);
+    });
   }
 
   private herbary(): HTMLElement[] {

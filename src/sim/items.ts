@@ -4,7 +4,9 @@ export type HerbId = 'blood-herb' | 'qi-flower' | 'night-flower' | 'ice-lotus';
 export type TonicId = 'mend-pill' | 'qi-pill' | 'sense-pill' | 'life-pill';
 export type BreakPillId = 'gate-pill' | 'foundation-pill';
 export type PillId = TonicId | BreakPillId;
-export type ItemId = 'core-low' | 'core-high' | 'pelt' | HerbId | PillId;
+/** Pháp bảo để phi hành; số liệu nằm ở treasures.ts. */
+export type TreasureId = 'flying-sword' | 'wind-fan' | 'cloud-gourd';
+export type ItemId = 'core-low' | 'core-high' | 'pelt' | HerbId | PillId | TreasureId;
 
 export interface Item {
   id: ItemId;
@@ -41,7 +43,10 @@ export const ITEMS: Item[] = [
   { id: 'qi-flower', name: 'Tụ Linh Hoa', description: 'Nguyên liệu Tụ Khí Đan, Phá Chướng Đan, Trúc Cơ Đan.' },
   { id: 'night-flower', name: 'Dạ Minh Hoa', description: 'Nguyên liệu Dưỡng Thần Đan, Phá Chướng Đan, Trúc Cơ Đan.' },
   { id: 'ice-lotus', name: 'Huyền Băng Liên', description: 'Rất hiếm. Nguyên liệu Diên Thọ Đan, Trúc Cơ Đan.' },
-  { id: 'pelt', name: 'Da thú', description: 'Giữ lại, sau này bán được ở phường thị.' },
+  { id: 'pelt', name: 'Da thú', description: 'Bán được ở Phường thị Bến Đá.' },
+  { id: 'flying-sword', name: 'Phi Kiếm', description: 'Pháp bảo phi hành nhanh nhất, nhưng rất tốn linh lực. Cần Trúc Cơ.' },
+  { id: 'wind-fan', name: 'Phong Phiến', description: 'Pháp bảo phi hành cân bằng giữa tốc độ và linh lực. Cần Trúc Cơ.' },
+  { id: 'cloud-gourd', name: 'Vân Hồ Lô', description: 'Pháp bảo phi hành chậm nhất, nhưng ít tốn linh lực nên bay được xa nhất. Cần Trúc Cơ.' },
 ];
 
 const TONICS: ItemId[] = ['mend-pill', 'qi-pill', 'sense-pill', 'life-pill'] satisfies TonicId[];

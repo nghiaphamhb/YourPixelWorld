@@ -1,6 +1,5 @@
 /** Thẻ nhân vật luôn hiện ở góc trái và bảng nhân vật đầy đủ. */
 import { SWORDSMAN } from '../render/characterSprites.ts';
-import type { Stage } from '../sim/cultivation.ts';
 import { DAYS_PER_YEAR, type Cultivator } from '../sim/cultivator.ts';
 import { MAX_ENERGY } from '../sim/spiritSense.ts';
 import { element } from './hud.ts';
@@ -116,21 +115,6 @@ export class CharacterPanel {
     this.text('state', this.describeState(me));
   }
 
-  /** Chỉ dùng ở bản dev: ô chọn tu vi để thử từng mức. */
-  allowPicking(stages: Stage[], onPick: (stage: Stage) => void): void {
-    const select = document.createElement('select');
-    select.id = 'pick-stage';
-    select.append(new Option('Đổi tu vi (chỉ có ở bản dev)', ''), ...stages.map((s) => new Option(s.name, s.id)));
-    select.setAttribute('aria-label', 'Đổi tu vi');
-    select.addEventListener('change', () => {
-      const stage = stages.find((s) => s.id === select.value);
-      select.value = '';
-      select.blur();
-      if (stage) onPick(stage);
-    });
-    this.sheet.append(select);
-  }
-
   private describePace(me: Cultivator): string {
     if (!me.technique) return 'Chưa biết cách tu luyện';
     if (me.gate) return 'Đã chạm bình cảnh, phải đột phá';
@@ -151,6 +135,7 @@ export class CharacterPanel {
       me.qiBoost > 0 && `Tụ Khí Đan còn ${describeDays(me.qiBoost)} thiền`,
       me.senseBoost > 0 && `Dưỡng Thần Đan còn ${Math.ceil(me.senseBoost)} giây`,
       me.hiding && 'Đang liễm tức',
+      me.flying && 'Đang phi hành',
       me.sense.focusing && 'Đang quét thần thức',
       me.sense.blocked === 'exhausted' && 'Thần thức cạn',
       me.health < me.maxHealth * 0.5 && 'Bị thương',

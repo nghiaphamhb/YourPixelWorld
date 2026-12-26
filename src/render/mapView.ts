@@ -43,7 +43,7 @@ export function loadOverview(baseUrl: string): Promise<Texture> {
   });
 }
 
-const makeLabel = (text: string, fill: string) => {
+export const makeLabel = (text: string, fill: string) => {
   const label = new Text({
     text,
     resolution: window.devicePixelRatio * 1.5,
@@ -61,6 +61,8 @@ const makeLabel = (text: string, fill: string) => {
 
 export class MapView {
   selected: Site | undefined;
+  /** Phần đáy màn hình bị thanh kỹ năng che, tính bằng pixel màn hình. */
+  bottomInset = 0;
   /** Thứ đứng ở đây có được viền đỏ không. */
   isScanned: (at: Shape['at']) => boolean = () => false;
 
@@ -121,6 +123,16 @@ export class MapView {
     this.overlay.removeChild(view.marks);
   }
 
+  /** Tên nằm dưới chân địa danh; đang đứng trong địa danh mà chỗ đó ở ngoài màn hình thì kéo vào mép. */
+  private namePlace(site: Site, halfLabel: number, x: number, y: number): [number, number] {
+    const { viewWidth, viewHeight, zoom } = this.camera;
+    const [half, above, below] = frameOf(site).map((v) => v * zoom);
+    const lowest = Math.max(viewHeight - this.bottomInset - 20, y - above);
+    const room = Math.max(0, half - halfLabel);
+    const inside = Math.min(Math.max(x, halfLabel + 10), viewWidth - halfLabel - 10);
+    return [Math.min(Math.max(inside, x - room), x + room), Math.min(y + below + 14, lowest)];
+  }
+
   /** Gọi sau mỗi lần khung nhìn hoặc lựa chọn thay đổi. */
   update(): void {
     const { camera } = this;
@@ -147,7 +159,7 @@ export class MapView {
       const shown = this.isKnown(site);
       label.visible = shown && named;
       label.style.fill = site === this.selected ? '#ffcf6b' : '#ffffff';
-      label.position.set(x, y + frameOf(site)[2] * camera.zoom + 14);
+      if (label.visible) label.position.set(...this.namePlace(site, label.width / 2, x, y));
       dot.visible = shown && !named;
       dot.position.set(x, y);
     }

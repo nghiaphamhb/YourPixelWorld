@@ -9,6 +9,7 @@ const BLOCKS: Record<BrewFailure, string> = {
   mortal: 'Phải vào Luyện Khí mới nhóm được lò đan',
   ingredients: 'Thiếu nguyên liệu',
   mana: 'Không đủ linh lực',
+  flying: 'Đáp xuống đất rồi mới luyện đan được',
 };
 
 export interface AlchemyEvents {

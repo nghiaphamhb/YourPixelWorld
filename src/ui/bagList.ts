@@ -1,10 +1,12 @@
 /** Phần túi đồ trong bảng nhân vật. */
 import type { Cultivator } from '../sim/cultivator.ts';
 import { isTonic, ITEMS, type ItemId } from '../sim/items.ts';
+import { isTreasure } from '../sim/treasures.ts';
 import { element } from './hud.ts';
 
 export class BagList {
   private readonly box = element('#bag');
+  private readonly purse = element('#stones');
   private readonly onUse: (id: ItemId) => void;
   private shown = '';
 
@@ -13,9 +15,10 @@ export class BagList {
   }
 
   update(me: Cultivator): void {
-    const key = JSON.stringify(me.bag);
+    const key = JSON.stringify([me.bag, me.stones, me.treasure?.id, me.flying]);
     if (key === this.shown) return;
     this.shown = key;
+    this.purse.textContent = `Linh thạch: ${me.stones}`;
     const held = ITEMS.filter((i) => me.bag[i.id]);
     if (!held.length) {
       this.box.textContent = 'Chưa có gì. Hái linh thảo, hoặc hạ yêu thú để nhặt yêu đan và da thú.';
@@ -29,9 +32,11 @@ export class BagList {
         name.textContent = `${item.name} × ${me.bag[item.id]}`;
         text.append(name, document.createElement('br'), item.description);
         row.append(text);
-        if (item.cultivation || isTonic(item.id)) {
+        if (item.cultivation || isTonic(item.id) || isTreasure(item.id)) {
+          const using = item.id === me.treasure?.id;
           const button = document.createElement('button');
-          button.textContent = item.cultivation ? 'Luyện hoá' : 'Uống';
+          button.textContent = item.cultivation ? 'Luyện hoá' : isTonic(item.id) ? 'Uống' : using ? 'Đang dùng' : 'Dùng';
+          button.disabled = using || (isTreasure(item.id) && me.flying);
           button.setAttribute('aria-label', `${button.textContent} ${item.name}`);
           button.addEventListener('click', () => this.onUse(item.id));
           row.append(button);

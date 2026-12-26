@@ -67,7 +67,7 @@ export interface Decoy extends Point {
 }
 
 export type ArtSlot = Extract<SkillId, 'art1' | 'art2' | 'art3'>;
-export type ArtFailure = 'locked' | 'cooldown' | 'mana' | 'full-health' | 'no-room' | 'no-target' | 'not-hidden';
+export type ArtFailure = 'locked' | 'cooldown' | 'mana' | 'full-health' | 'no-room' | 'no-target' | 'not-hidden' | 'flying';
 
 /** Tầm với của kiếm về phía trước, và lệch lên xuống tối đa mà vẫn trúng. */
 const REACH = 24;
@@ -143,6 +143,7 @@ export class Combat {
     const { me } = this;
     const art = artOf(slot, me);
     if (!art || lockReason(slot, me) || me.dead) return 'locked';
+    if (me.flying) return 'flying';
     if (this.cooldowns[slot] > 0) return 'cooldown';
     if (me.mana < art.mana) return 'mana';
     const failure = this.perform(art.id, aim);
@@ -242,7 +243,7 @@ export class Combat {
   private suffer(blow: Blow, from: Target): void {
     const { me } = this;
     const here = { x: me.body.x, y: me.body.y };
-    if (me.body.lift >= DODGE_LIFT) {
+    if (me.body.lift + me.body.altitude >= DODGE_LIFT) {
       this.effects.push({ kind: 'dodged', ...here });
       return;
     }

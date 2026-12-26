@@ -7,6 +7,7 @@ import { JUMP_HEIGHT, SWING_SECONDS, type Character } from '../sim/character.ts'
 import type { Camera } from './camera.ts';
 import type { CharacterSprite } from './characterSprites.ts';
 import type { ActorView } from './mapView.ts';
+import { SKY } from './mountView.ts';
 import type { Shape } from './outline.ts';
 import { hash2 } from '../world/noise.ts';
 
@@ -57,10 +58,10 @@ export class CharacterView implements ActorView {
   }
 
   update(camera: Camera): void {
-    const { x, y, facingLeft, destination, lift } = this.character;
+    const { x, y, facingLeft, destination, lift, altitude } = this.character;
     const footX = facingLeft ? this.width - 1 - this.sprite.footX : this.sprite.footX;
-    this.body.zIndex = y;
-    this.body.position.set(x - footX - 0.5, y - this.canvas.height + 0.5);
+    this.body.zIndex = altitude > 0 ? SKY + 1 : y;
+    this.body.position.set(x - footX - 0.5, y - altitude - this.canvas.height + 0.5);
     if (this.character.lying) {
       // Xoay một phần tư vòng nên pixel vẫn thẳng hàng.
       this.body.angle = 90;
@@ -70,7 +71,7 @@ export class CharacterView implements ActorView {
     this.draw(Math.floor(x) - footX, Math.floor(y));
 
     this.marks.clear();
-    const [sx, sy] = camera.toScreen(x, y - this.height - lift);
+    const [sx, sy] = camera.toScreen(x, y - this.height - lift - altitude);
     const mark = this.headMark();
     if (mark === 'player') {
       this.marks.poly([sx - 6, sy - 13, sx + 6, sy - 13, sx, sy - 5]).fill('#ffcf6b').stroke({ color: '#16283f', width: 1.5 });
@@ -101,11 +102,12 @@ export class CharacterView implements ActorView {
 
   /** Vẽ lại khung hình khi bước chân, hướng nhìn hoặc phần bị che thay đổi. */
   private draw(left: number, footY: number): void {
-    const { destination, facingLeft, guarding, lift, sitting, swinging, travelled } = this.character;
+    const { altitude, destination, facingLeft, flight, guarding, lift, seated, sitting, swinging, travelled } = this.character;
     const { idle, walk, sit, guard, strike, colors } = this.sprite;
     const step = Math.floor(travelled / STRIDE) % walk.length;
     const swing = swinging > SWING_SECONDS * 0.6 ? 0 : strike.length - 1;
-    const [pose, rows] = sitting
+    const aloft = altitude > 0;
+    const [pose, rows] = sitting || (aloft && seated)
       ? ['sit', sit]
       : guarding
         ? ['guard', guard]
@@ -113,16 +115,17 @@ export class CharacterView implements ActorView {
           ? [`strike${swing}`, strike[swing]]
           : lift > 0
             ? ['jump', walk[1 % walk.length]]
-            : destination
+            : destination && flight === undefined && !aloft
               ? [`walk${step}`, walk[step]]
               : ['idle', idle];
     /** Hàng trên cùng của người, và hàng chân, trong khung vẽ. */
     const top = JUMP_HEIGHT - Math.round(lift);
     const ground = this.canvas.height - 1;
-    this.shape = { at: this.character, rows, flipped: facingLeft, left, top: footY - ground + top };
-    const isCovered = (i: number, j: number) => this.isCovered(left + i, footY - ground + j, footY);
+    this.shape = { at: this.character, rows, flipped: facingLeft, left, top: footY - ground + top - Math.round(altitude) };
+    // Trên không thì không gì che được, và bóng do MountView vẽ.
+    const isCovered = (i: number, j: number) => !aloft && this.isCovered(left + i, footY - ground + j, footY);
     const covered = rows.flatMap((row, j) => [...row].map((_, i) => isCovered(i, top + j)));
-    const shaded = [...rows[0]].map((_, i) => i >= 2 && !isCovered(i, ground));
+    const shaded = [...rows[0]].map((_, i) => !aloft && i >= 2 && !isCovered(i, ground));
     const key = `${top}|${shaded.map(Number).join('')}|${pose}|${facingLeft}|${covered.map(Number).join('')}`;
     if (key === this.drawn) return;
     this.drawn = key;

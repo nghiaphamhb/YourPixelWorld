@@ -6,17 +6,21 @@ Trả lời người dùng bằng tiếng Việt. Chữ trong game và chú thí
 
 ## Hiện có gì
 
-Xem bản đồ (kéo, zoom, thẻ địa danh, bản đồ nhỏ), một nhân vật đi bộ tới chỗ được nhấp, sương mù che nơi chưa thấy, và thần thức quyết định nhìn xa tới đâu (từ Trúc Cơ mới giữ E để dồn thành cánh quạt được). Có thẻ và bảng nhân vật (phím C), thanh kỹ năng, thiền định để tăng tu vi và tuổi, liễm tức, chết khi hết thọ nguyên. Bản dev có ô đổi tu vi ở cuối bảng nhân vật. Game tự lưu vào trình duyệt.
+Xem bản đồ (kéo, zoom, thẻ địa danh, bản đồ nhỏ), một nhân vật đi bộ tới chỗ được nhấp, sương mù che nơi chưa thấy, và thần thức quyết định nhìn xa tới đâu (từ Trúc Cơ mới giữ E để dồn thành cánh quạt được). Có thẻ và bảng nhân vật (phím C), thanh kỹ năng, thiền định để tăng tu vi và tuổi, liễm tức, chết khi hết thọ nguyên. Bản dev có nút Dev ở cuối bảng nhân vật để chỉnh tu vi, linh thạch, đan dược (`src/ui/devPanel.ts`). Game tự lưu vào trình duyệt.
 
 Người chơi khởi đầu là phàm nhân, gặp Lão Khương trong làng để nhận sách và chọn một trong ba công pháp mở đầu, rồi dẫn khí nhập thể vào Luyện Khí. Chiến đấu thời gian thực: ấn Q là chém một nhát ra trước mặt, có thể hụt, **không có nhắm mục tiêu**; giữ W để đỡ, Space nhảy để né; tập với cọc gỗ trong làng. Mỗi công pháp có ba kỹ năng, mở ở tầng 1, 4 và 7.
 
-Ra khỏi làng có yêu thú: sói rừng, rắn độc, gấu núi. Chúng lảng vảng, đuổi, ra đòn có báo trước, bị liễm tức qua mặt, và giết được người chơi. Hạ chúng thì nhặt được yêu đan (luyện hoá thành tu vi) và da thú (chưa bán được) vào túi đồ. Nút Hướng dẫn mở cẩm nang.
+Ra khỏi làng có yêu thú: sói rừng, rắn độc, gấu núi. Chúng lảng vảng, đuổi, ra đòn có báo trước, bị liễm tức qua mặt, và giết được người chơi. Hạ chúng thì nhặt được yêu đan (luyện hoá thành tu vi) và da thú (bán lấy linh thạch) vào túi đồ. Nút Hướng dẫn mở cẩm nang.
 
 Bốn loài linh thảo mọc theo loại đất, nhấp để đi tới hái. Phím L mở bảng luyện đan: thêm lửa ba lần đúng lúc, trúng mấy lần được mấy viên; bị ngắt giữa chừng là mất mẻ. Có Hồi Huyết Đan (phím R uống nhanh), Tụ Khí Đan, Dưỡng Thần Đan, Diên Thọ Đan, và hai loại chỉ dùng khi đột phá: Phá Chướng Đan, Trúc Cơ Đan.
 
 Đầy tu vi ở Luyện Khí tầng 3, 6, 9 là gặp bình cảnh, ở tầng 10 là cửa ải Trúc Cơ: ô Thiền định thành Đột phá. Bảng đột phá cho thấy từng phần của cơ hội; bắt đầu thì vận khí rồi xung quan ba lần đúng lúc, yêu thú ở xa cũng nhận ra, bị ngắt là thất bại. Thất bại không chết, chỉ bị thương, mất tu vi hoặc tuổi thọ, và được thêm cảm ngộ. Trúc Cơ là đích của bản này, chưa tu luyện tiếp được.
 
-Chưa có, định làm tiếp: phường thị.
+Phường thị Bến Đá có hai quầy: Bà Lục (linh thảo, đan dược) và Thạch Tam (yêu đan, da thú, pháp bảo). Tiền là linh thạch; hàng có hạn, mỗi năm một chuyến.
+
+Trúc Cơ mở khoá pháp bảo: Phi Kiếm, Phong Phiến, Vân Hồ Lô, món nào cũng phi hành được (phím F), khác nhau ở tốc độ và linh lực. Bay thì đi thẳng qua mọi thứ, yêu thú không thấy, nhưng không đánh hay thiền được; cạn linh lực thì tự bay tới chỗ đáp gần nhất.
+
+Chưa có: pháp bảo dùng để đánh, đường tu luyện sau Trúc Cơ, NPC tự tu luyện, tông môn.
 
 Dự định cho MVP: từ Luyện Khí tới Trúc Cơ, thọ nguyên có hạn, NPC tự tu luyện.
 
@@ -36,7 +40,7 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - `tools/build-map/`: biến `data/` thành ảnh và dữ liệu. Chỉ chạy lúc phát triển.
 - `public/map/`: **file sinh ra, không sửa tay**. Có đưa vào git.
 - `src/world/`: dữ liệu bản đồ lúc chạy, bố trí nhà cửa (`buildings.ts`)
-- `src/sim/`: luật chơi; hiện có tìm đường (`navigator.ts`), đi bộ (`character.ts`), khám phá (`exploration.ts`), bậc tu vi và chỉ số (`cultivation.ts`), tu sĩ (`cultivator.ts`), danh sách kỹ năng và điều kiện mở khoá (`skills.ts`), công pháp (`techniques.ts`), đánh nhau (`combat.ts`), cọc gỗ (`trainingDummy.ts`), các loài yêu thú (`species.ts`), hành vi một con (`beast.ts`), tổ trên bản đồ (`wilds.ts`), vật phẩm (`items.ts`), linh thảo (`herbs.ts`), đan phương và mẻ đan (`alchemy.ts`), bình cảnh và đột phá (`breakthrough.ts`), thanh canh lúc dùng chung cho luyện đan và đột phá (`gauge.ts`), ông lão và lời thoại (`village.ts`), đóng gói bản lưu (`saveGame.ts`), thần thức (`spiritSense.ts`)
+- `src/sim/`: luật chơi; hiện có tìm đường (`navigator.ts`), đi bộ (`character.ts`), khám phá (`exploration.ts`), bậc tu vi và chỉ số (`cultivation.ts`), tu sĩ (`cultivator.ts`), danh sách kỹ năng và điều kiện mở khoá (`skills.ts`), công pháp (`techniques.ts`), đánh nhau (`combat.ts`), cọc gỗ (`trainingDummy.ts`), các loài yêu thú (`species.ts`), hành vi một con (`beast.ts`), tổ trên bản đồ (`wilds.ts`), vật phẩm (`items.ts`), linh thảo (`herbs.ts`), đan phương và mẻ đan (`alchemy.ts`), bình cảnh và đột phá (`breakthrough.ts`), thanh canh lúc dùng chung cho luyện đan và đột phá (`gauge.ts`), phường thị và giá cả (`market.ts`), pháp bảo (`treasures.ts`), ông lão và lời thoại (`village.ts`), đóng gói bản lưu (`saveGame.ts`), thần thức (`spiritSense.ts`)
 - `src/render/`: vẽ bằng PixiJS và khung nhìn
 - `src/render/detail/`: vẽ mặt đất chi tiết từng ô, chạy trong luồng nền; không import `pixi.js` hay dùng DOM
 - `src/input/`: chuột, cảm ứng, bàn phím
@@ -63,6 +67,10 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - Việc phải ngồi hay nằm (thiền, giả chết, luyện đan, đột phá) đều bị ngắt qua `rise()` trong `Cultivator`.
 - Yêu thú nhận ra người qua `Cultivator.stealth`; kỹ năng ẩn mình thì đổi ở đó, đừng xét riêng trong `beast.ts`.
 - Cửa ải khai báo bằng `gate` trong `STAGES`; mọi con số về cơ hội, đan, động tĩnh và cái giá nằm ở `GATES` trong `breakthrough.ts`. Bảng đột phá tự lấy phần cơ hội từ đó, còn câu nói về thất bại trong `breakPanel.ts` và `guide.ts` viết tay.
+- Hàng, giá mua ở `MERCHANTS`, giá bán ở `PAYS` trong `market.ts`. Mua nguyên liệu về luyện rồi bán lại không được có lời; `tests/market.test.ts` giữ điều này.
+- Thêm pháp bảo: `TREASURES`, `TREASURE_SPRITES`, `ITEMS`, và một quầy bán nó. Pháp bảo nằm trong túi đồ, món đang dùng là `Cultivator.treasure`.
+- Đang bay là khi `Character.flight` có giá trị; việc gì không làm được trên không thì chặn trong `Cultivator` bằng `flying`. Bản lưu ghi chỗ đáp được, không ghi chỗ đang bay.
+- Người đứng yên để nói chuyện hay mua bán thì thêm vào `locals` trong `main.ts`; tên người và tên tiệm do `NamePlate` vẽ.
 - Công pháp chỉ đổi số qua các trường trong `techniques.ts`. Chữ mô tả `gains`, `costs` viết tay, sửa số thì sửa cả chữ.
 - Luyện Khí có 10 tầng: sơ kỳ 1–3, trung kỳ 4–6, hậu kỳ 7–9, đại viên mãn 10. Tốc độ tu luyện = `qi` của vùng đất (`data/biomes.json`) × linh căn × ngộ tính × công pháp; `qi` nhân thêm ở vùng đất hợp công pháp. Cân bằng: ở linh địa thì linh căn kém tới đại viên mãn được trước khi già, ở làng thì không; `tests/cultivator.test.ts` giữ điều này.
 - **Bản lưu:** thêm thứ gì người chơi có thể mất thì thêm vào `src/sim/saveGame.ts`. Đổi cấu trúc thì tăng `VERSION` và viết bước chuyển từ bản cũ, đừng làm mất bản lưu của người chơi. Tư thế và việc đang làm thì không lưu. Chết là xoá bản lưu.

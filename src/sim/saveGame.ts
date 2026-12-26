@@ -4,12 +4,14 @@ import type { Cultivator } from './cultivator.ts';
 import type { Exploration } from './exploration.ts';
 import type { Picked } from './herbs.ts';
 import { itemById, type Bag, type ItemId } from './items.ts';
+import type { Trade } from './market.ts';
+import { isTreasure } from './treasures.ts';
 import type { Slain } from './wilds.ts';
 import { MAX_ENERGY } from './spiritSense.ts';
 import { techniqueById } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 5;
+const VERSION = 6;
 
 export interface SaveGame {
   version: number;
@@ -40,6 +42,11 @@ export interface SaveGame {
   /** Yêu thú đã hạ và số lần đột phá hỏng, tính cho lần đột phá sắp tới. */
   battles: number;
   failures: number;
+  stones: number;
+  /** Mã pháp bảo đang dùng; null là chưa có. */
+  treasure: string | null;
+  /** Hàng đã mua trong năm nay ở phường thị. */
+  trade: Trade;
   explored: { cols: number; rows: number; cells: string };
 }
 
@@ -68,7 +75,9 @@ function unpack(text: string, length: number): Uint8Array {
   return cells;
 }
 
-export function writeSave(me: Cultivator, exploration: Exploration, land: { slain: Slain; picked: Picked }): string {
+export function writeSave(me: Cultivator, exploration: Exploration, land: { slain: Slain; picked: Picked; trade: Trade }): string {
+  // Đang bay thì lưu chỗ đáp được, để mở lại không rơi giữa biển.
+  const { x, y } = me.flying ? me.body.ground : me.body;
   const save: SaveGame = {
     version: VERSION,
     name: me.name,
@@ -82,8 +91,8 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     health: me.health,
     mana: me.mana,
     energy: me.sense.energy,
-    x: me.body.x,
-    y: me.body.y,
+    x,
+    y,
     facingLeft: me.body.facingLeft,
     bag: me.bag,
     slain: land.slain,
@@ -93,6 +102,9 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     lifePills: me.lifePills,
     battles: me.battles,
     failures: me.failures,
+    stones: me.stones,
+    treasure: me.treasure?.id ?? null,
+    trade: land.trade,
     explored: { cols: exploration.cols, rows: exploration.rows, cells: pack(exploration.clarity) },
   };
   return JSON.stringify(save);
@@ -123,8 +135,15 @@ export function readSave(text: string): SaveGame {
     save.version = 5;
     save.battles = save.failures = 0;
   }
+  // Bản 5 chưa có phường thị và pháp bảo.
+  if (save?.version === 5) {
+    save.version = 6;
+    save.stones = 0;
+    save.treasure = null;
+    save.trade = { year: 0, bought: {} };
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
-  const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.root?.speed, save.qiBoost, save.senseBoost, save.lifePills, save.battles, save.failures];
+  const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.root?.speed, save.qiBoost, save.senseBoost, save.lifePills, save.battles, save.failures, save.stones, save.trade?.year];
   const { bone, wit, soul, agility } = save.stats ?? {};
   if (![...numbers, bone, wit, soul, agility].every(Number.isFinite)) throw new Error('Bản lưu có số bị hỏng');
   if (typeof save.name !== 'string' || typeof save.origin !== 'string') throw new Error('Bản lưu thiếu thân phận');
@@ -134,8 +153,9 @@ export function readSave(text: string): SaveGame {
     itemById(id);
     if (!Number.isInteger(count) || count < 0) throw new Error('Túi đồ bị hỏng');
   }
-  for (const record of [save.slain, save.picked]) {
-    if (!record || !Object.values(record).every(Number.isFinite)) throw new Error('Phần yêu thú đã hạ hoặc linh thảo đã hái bị hỏng');
+  if (save.treasure !== null && !isTreasure(save.treasure)) throw new Error('Pháp bảo bị hỏng');
+  for (const record of [save.slain, save.picked, save.trade.bought]) {
+    if (!record || !Object.values(record).every(Number.isFinite)) throw new Error('Phần yêu thú đã hạ, linh thảo đã hái hoặc hàng đã mua bị hỏng');
   }
   unpack(save.explored.cells, save.explored.cols * save.explored.rows);
   return save;
@@ -156,6 +176,8 @@ export function applySave(save: SaveGame, me: Cultivator, exploration: Explorati
   me.health = between(save.health, me.maxHealth);
   me.mana = between(save.mana, me.maxMana);
   for (const [id, count] of Object.entries(save.bag)) me.bag[id as ItemId] = count;
+  me.stones = save.stones;
+  if (save.treasure !== null) me.equip(save.treasure as ItemId);
   // Đặt lại tầm nhìn theo đan dược còn tác dụng.
   me.stopMeditating();
   me.sense.energy = between(save.energy, MAX_ENERGY);

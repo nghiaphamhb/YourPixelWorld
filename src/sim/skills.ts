@@ -2,7 +2,7 @@
 import type { Cultivator } from './cultivator.ts';
 import type { Art } from './techniques.ts';
 
-export type SkillId = 'attack' | 'guard' | 'jump' | 'meditate' | 'hide' | 'art1' | 'art2' | 'art3' | 'focus';
+export type SkillId = 'attack' | 'guard' | 'jump' | 'meditate' | 'hide' | 'art1' | 'art2' | 'art3' | 'focus' | 'fly';
 
 export interface Skill {
   id: SkillId;
@@ -19,6 +19,7 @@ export const SKILLS: Skill[] = [
   { id: 'attack', name: 'Đánh', code: 'KeyQ', key: 'Q', description: 'Chém một nhát ra trước mặt. Không có ai trong tầm kiếm thì hụt.' },
   { id: 'guard', name: 'Phòng thủ', code: 'KeyW', key: 'W', hold: true, description: 'Giữ để đỡ: chỉ chịu 30% sát thương, nhưng phải đứng yên và không đánh được.' },
   { id: 'focus', name: 'Quét thần thức', code: 'KeyE', key: 'E', hold: true, description: 'Giữ để dồn thần thức về một phía, thấy rất xa nhưng quanh người chỉ còn sát thân. Yêu thú và người bị quét trúng hiện viền đỏ.' },
+  { id: 'fly', name: 'Phi hành', code: 'KeyF', key: 'F', description: 'Ngự pháp bảo bay lên, đi thẳng qua sông biển, nhà cửa và yêu thú. Bay thì tốn linh lực, không đánh hay thiền được. Bấm lần nữa để đáp.' },
   { id: 'jump', name: 'Nhảy', code: 'Space', key: 'Space', description: 'Bật lên khỏi mặt đất. Đang trên không thì đòn đánh quét trượt. Chạm đất phải nghỉ một chút mới nhảy tiếp.' },
   { id: 'meditate', name: 'Thiền định', code: 'Digit1', key: '1', description: 'Ngồi xuống hấp thu linh khí để tăng tu vi. Thời gian trôi nhanh, thần thức thu hẹp. Bước đi là ngừng.' },
   { id: 'hide', name: 'Liễm tức', code: 'Digit2', key: '2', description: 'Giấu khí tức: đi chậm một nửa, thần thức thu hẹp, tốn linh lực. Ra đòn là lộ.' },
@@ -42,6 +43,9 @@ export const canBreak = (me: Cultivator): boolean => me.trial !== undefined || (
 export function lockReason(id: SkillId, me: Cultivator): string | undefined {
   const { level } = me.stage;
   switch (id) {
+    case 'fly':
+      if (level < FOUNDATION_LEVEL) return 'Mở khi đạt Trúc Cơ và có pháp bảo';
+      return me.treasure ? undefined : 'Chưa có pháp bảo, hãy tìm mua ở Phường thị Bến Đá';
     case 'attack':
     case 'guard':
     case 'jump':

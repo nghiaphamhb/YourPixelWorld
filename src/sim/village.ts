@@ -12,10 +12,17 @@ export const BOOK_STORY = [
 ];
 
 /** Lời ông lão khi đã trao sách, đổi theo bước tiếp theo của người chơi. */
-export function elderAdvice(me: Cultivator): string {
-  if (!me.stage.level) return 'Cứ theo sách mà ngồi xuống, dẫn khí vào người. Xong bước ấy là cháu khác bọn lão rồi.';
-  if (me.stage.level < 4) return 'Linh khí trong làng loãng lắm. Nghe nói phía đông nam, quanh Vân Ẩn Tông, linh khí dồi dào hơn nhiều. Mà đi thì cẩn thận: ra khỏi làng là có sói, trên núi còn có gấu. Cái lò đan nhỏ người ấy để lại, cháu cầm luôn đi: gần làng nhiều Chỉ Huyết Thảo, luyện lấy vài viên phòng thân.';
-  if (me.stage.level < 10) return 'Cháu khác hẳn ngày trước rồi. Người ấy từng bảo: hết mỗi kỳ là gặp bình cảnh, cứ ngồi mãi không qua được. Phải ra ngoài va chạm, tìm nơi linh khí dày, rồi hẵng xung quan.';
-  if (me.stage.level === 10) return 'Trong lò đan có khắc một phương thuốc, chữ là Trúc Cơ Đan. Thiếu nó thì mười phần chết chín. Huyền Băng Liên chỉ mọc trên núi cao, cháu nhớ cẩn thận gấu.';
-  return 'Cháu… cháu thành tiên nhân thật rồi. Lão sống tới giờ, thấy được ngày này là mãn nguyện.';
+export function elderAdvice(me: Cultivator): string[] {
+  const { level } = me.stage;
+  if (!level) return ['Cứ theo sách mà ngồi xuống, dẫn khí vào người. Xong bước ấy là cháu khác bọn lão rồi.'];
+  if (level < 4) {
+    return [
+      'Linh khí trong làng loãng lắm. Nghe nói phía đông nam, quanh Vân Ẩn Tông, linh khí dồi dào hơn nhiều. Mà đi thì cẩn thận: ra khỏi làng là có sói, trên núi còn có gấu.',
+      'Cái lò đan nhỏ người ấy để lại, cháu cầm luôn đi: gần làng nhiều Chỉ Huyết Thảo, luyện lấy vài viên phòng thân.',
+      'Săn được da thú, yêu đan thì mang tới Phường thị Bến Đá, cũng ở phía đông nam, mà đổi lấy linh thạch. Tán tu bốn phương mua bán ở đó cả.',
+    ];
+  }
+  if (level < 10) return ['Cháu khác hẳn ngày trước rồi. Người ấy từng bảo: hết mỗi kỳ là gặp bình cảnh, cứ ngồi mãi không qua được. Phải ra ngoài va chạm, tìm nơi linh khí dày, rồi hẵng xung quan.'];
+  if (level === 10) return ['Trong lò đan có khắc một phương thuốc, chữ là Trúc Cơ Đan. Thiếu nó thì mười phần chết chín. Huyền Băng Liên chỉ mọc trên núi cao, cháu nhớ cẩn thận gấu.'];
+  return ['Cháu… cháu thành tiên nhân thật rồi. Lão sống tới giờ, thấy được ngày này là mãn nguyện.', 'Người ấy năm xưa đạp kiếm mà bay. Nghe nói ở Bến Đá có bán pháp bảo như thế: kiếm, quạt, hồ lô, món nào cũng cưỡi gió được.'];
 }

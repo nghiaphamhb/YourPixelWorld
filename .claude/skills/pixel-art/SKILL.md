@@ -47,6 +47,7 @@ Màu có nghĩa: xanh ngọc là tông môn, tím là nguy hiểm và cấm đ�
 - **Cây**: viết một hàm trong `plants.ts` trả về `Stamp` theo màu và seed (mỗi loại có 4 biến thể), thêm vào `SHAPES`, rồi khai báo tỉ lệ và mật độ theo vùng đất trong `FLORA`. Mật độ trên 0.5 thì che gần kín đất.
 - **Nhà, đồ vật**: thêm loại vào `BuildingKind`, đặt vị trí trong `siteLayout` (`src/world/buildings.ts`), vẽ trong `buildingStamps.ts`. Chân nhà `w` × `d` là phần chặn đường; chừa khe ít nhất 32 pixel để người đi lọt. Giữa địa danh phải trống.
 - **Cỏ, hoa, sỏi**: thêm mảng chuỗi vào `DECALS`, mỗi ký tự một màu, `.` là trong suốt.
+- **Pháp bảo**: `src/render/treasureSprites.ts`, nằm ngang, rộng 20–22; `deck` là hàng bàn chân chạm vào.
 - **Linh thảo**: `src/render/herbSprites.ts`, 7–9 × 8, game tự thêm viền sáng nhạt.
 - **Nhân vật**: `src/render/characterSprites.ts`. **Yêu thú**: `src/render/beastSprites.ts`, mỗi loài hai khung bước và một khung ra đòn, vẽ quay sang phải, các khung cùng kích thước. Chúng nằm ở lớp giữa trong `mapView.ts`, không vẽ vào ảnh bản đồ. Vẽ theo thước người cao 14 pixel: sói 15 × 9, rắn 14 × 6, gấu 20 × 13.
 - Cây rộng hơn 54 pixel mỗi bên (kể cả bóng) hoặc cao hơn 110 thì tăng `MAX_SIDE`, `MAX_TALL` trong `painter.ts`.

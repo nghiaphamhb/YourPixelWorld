@@ -54,6 +54,18 @@ export class Navigator {
     return { points: this.straighten(path), end };
   }
 
+  /** Kéo một điểm vào trong thế giới. */
+  clamp(p: Point): Point {
+    const within = (v: number, cells: number) => Math.max(1, Math.min(cells * CELL - 1, v));
+    return { x: within(p.x, this.cols), y: within(p.y, this.rows) };
+  }
+
+  /** Chỗ đứng được gần nhất: chính ô đang ở trên, hoặc tâm ô trống gần nhất. */
+  nearestGround(p: Point): Point {
+    const cell = this.nearestCell(p, () => true);
+    return cell < 0 || cell === this.cellAt(p) ? { x: p.x, y: p.y } : this.center(cell);
+  }
+
   private markAreas(): void {
     let next = 0;
     for (let seed = 0; seed < this.cost.length; seed++) {

@@ -11,6 +11,7 @@ import type { Point } from './navigator.ts';
 import { lockReason } from './skills.ts';
 import type { SpiritSense } from './spiritSense.ts';
 import type { Technique } from './techniques.ts';
+import { isTreasure, TAKEOFF_MANA, treasureById, type Treasure } from './treasures.ts';
 
 export const DAYS_PER_YEAR = 365;
 /** Bình thường một phút thật là một ngày; ngồi thiền thì mỗi giây là 5 ngày. */
@@ -62,13 +63,15 @@ export type RefineFailure = 'none' | 'no-technique' | 'mortal' | 'peak' | 'weak'
 
 export type PillFailure = 'none' | 'mortal' | 'peak' | 'full-health' | 'active' | 'no-effect';
 
-export type BrewFailure = 'mortal' | 'ingredients' | 'mana';
+export type BrewFailure = 'mortal' | 'ingredients' | 'mana' | 'flying';
+
+export type FlightFailure = 'locked' | 'mana';
 
 export type BreakFailure = 'no-gate' | 'weak' | 'busy';
 
 export type MeditationBlock = 'dead' | 'no-technique' | 'peak' | 'bottleneck' | 'no-qi';
 
-export type CultivatorEvent = 'advanced' | 'bottleneck' | 'broke-through' | 'founded' | 'break-failed' | 'sense-drained' | 'mana-drained' | 'tonic-ended' | 'brew-spoiled' | 'died';
+export type CultivatorEvent = 'advanced' | 'bottleneck' | 'broke-through' | 'founded' | 'break-failed' | 'sense-drained' | 'mana-drained' | 'flight-drained' | 'tonic-ended' | 'brew-spoiled' | 'died';
 
 export class Cultivator {
   name: string;
@@ -83,6 +86,8 @@ export class Cultivator {
   health: number;
   mana: number;
   readonly bag: Bag = {};
+  /** Linh thạch, để mua bán ở phường thị. */
+  stones = 0;
   /** Số giây còn trúng độc. */
   venom = 0;
   /** Tụ Khí Đan còn tác dụng bao nhiêu ngày ngồi thiền. */
@@ -99,6 +104,9 @@ export class Cultivator {
   private art: Technique | undefined;
   /** Đã báo là chết rồi. */
   private buried = false;
+  private chosen: Treasure | undefined;
+  /** Đang bay tới chỗ đáp. */
+  private descending = false;
   private sitting = false;
   private shielded = false;
   private veiled = false;
@@ -201,6 +209,44 @@ export class Cultivator {
     return this.feign > 0;
   }
 
+  /** Pháp bảo đang dùng để phi hành. */
+  get treasure(): Treasure | undefined {
+    return this.chosen;
+  }
+
+  get flying(): boolean {
+    return this.body.flight !== undefined;
+  }
+
+  /** Đổi pháp bảo; phải có trong túi và đang ở dưới đất. */
+  equip(id: ItemId): boolean {
+    if (!isTreasure(id) || !this.bag[id] || this.flying) return false;
+    this.chosen = treasureById(id);
+    return true;
+  }
+
+  /** Bay lên. Trả về lý do nếu không được. */
+  takeOff(): FlightFailure | undefined {
+    if (this.dead || this.flying || !this.chosen || lockReason('fly', this)) return 'locked';
+    if (this.mana < TAKEOFF_MANA) return 'mana';
+    this.halt();
+    this.expose();
+    this.shielded = false;
+    this.applyPosture();
+    this.descending = false;
+    this.body.seated = this.chosen.seated;
+    this.body.flight = this.chosen.speed;
+    return undefined;
+  }
+
+  /** Đáp xuống; dưới chân là nước hay nhà thì bay tới chỗ đứng được gần nhất rồi mới đáp. */
+  land(): void {
+    if (!this.flying) return;
+    this.sense.release();
+    this.body.walkTo(this.body.ground);
+    this.descending = true;
+  }
+
   /** Mẻ đan đang luyện. */
   get brew(): Brew | undefined {
     return this.batch;
@@ -208,6 +254,8 @@ export class Cultivator {
 
   /** Yêu thú nhận ra mình ở bao nhiêu phần tầm nhìn của nó; 0 là không thấy, đột phá thì hơn 1. */
   get stealth(): number {
+    // Yêu thú không với tới người trên không.
+    if (this.flying) return 0;
     if (this.attempt) return GATES[this.attempt.kind].loudness;
     return this.feign ? 0 : this.veiled ? HIDING_STEALTH : 1;
   }
@@ -253,7 +301,7 @@ export class Cultivator {
   }
 
   meditate(): boolean {
-    if (this.meditationBlock) return false;
+    if (this.flying || this.meditationBlock) return false;
     this.body.stop();
     this.sense.release();
     this.veiled = false;
@@ -282,7 +330,7 @@ export class Cultivator {
 
   /** Bật hoặc tắt liễm tức; trả về false nếu không đủ linh lực để bật. */
   setHiding(on: boolean): boolean {
-    if (on && (this.dead || lockReason('hide', this) || this.mana < HIDING_MANA)) return false;
+    if (on && (this.dead || this.flying || lockReason('hide', this) || this.mana < HIDING_MANA)) return false;
     if (on) this.rise();
     this.veiled = on;
     this.applyPosture();
@@ -291,7 +339,7 @@ export class Cultivator {
 
   /** Tập trung thần thức về một hướng; phải đứng yên và thôi thiền. */
   focus(angle: number): boolean {
-    if (this.dead || lockReason('focus', this) || !this.sense.focus(angle)) return false;
+    if (this.dead || this.descending || lockReason('focus', this) || !this.sense.focus(angle)) return false;
     this.body.stop();
     this.shielded = false;
     this.stopMeditating();
@@ -300,7 +348,7 @@ export class Cultivator {
 
   /** Giơ hoặc hạ thế phòng thủ; đang đỡ thì đứng yên. */
   setGuard(on: boolean): void {
-    if (on && this.dead) return;
+    if (on && (this.dead || this.flying)) return;
     if (on) {
       this.halt();
       this.sense.release();
@@ -371,6 +419,7 @@ export class Cultivator {
   /** Vì sao chưa luyện được đan phương này; undefined nếu được. */
   brewBlock(recipe: Recipe): BrewFailure | undefined {
     if (!this.current.level) return 'mortal';
+    if (this.flying) return 'flying';
     if (recipe.needs.some(({ item, count }) => (this.bag[item] ?? 0) < count)) return 'ingredients';
     return this.mana < recipe.mana ? 'mana' : undefined;
   }
@@ -402,7 +451,7 @@ export class Cultivator {
   /** Vì sao chưa đột phá được lúc này; undefined nếu được. */
   get breakBlock(): BreakFailure | undefined {
     if (!this.gate || this.dead) return 'no-gate';
-    if (this.batch || this.attempt) return 'busy';
+    if (this.batch || this.attempt || this.flying) return 'busy';
     return this.health < this.maxHealth * BREAK_HEALTH ? 'weak' : undefined;
   }
 
@@ -468,7 +517,7 @@ export class Cultivator {
   }
 
   dash(to: Point, length: number): boolean {
-    if (this.dead || !this.body.dash(to, length)) return false;
+    if (this.dead || this.flying || !this.body.dash(to, length)) return false;
     this.sense.release();
     this.shielded = false;
     this.stopMeditating();
@@ -477,7 +526,7 @@ export class Cultivator {
 
   /** Nhảy lên để né đòn; đang đi thì vẫn đi tiếp. Đang đỡ thì không nhảy được. */
   jump(): boolean {
-    if (this.dead || this.shielded || !this.body.jump()) return false;
+    if (this.dead || this.flying || this.shielded || !this.body.jump()) return false;
     this.sense.release();
     this.stopMeditating();
     return true;
@@ -485,7 +534,7 @@ export class Cultivator {
 
   /** Đứng lại chém một nhát; ra đòn là lộ khí tức. Đang đỡ thì không chém được. */
   swing(): boolean {
-    if (this.dead || this.shielded) return false;
+    if (this.dead || this.flying || this.shielded) return false;
     this.halt();
     this.expose();
     this.body.swing();
@@ -511,6 +560,9 @@ export class Cultivator {
   /** Bước đi là mất tập trung và thôi thiền. Trả về nơi sẽ dừng. */
   walkTo(target: Point): Point {
     if (this.dead) return this.body;
+    // Cạn linh lực thì không đổi hướng được nữa, phải đáp đã.
+    if (this.descending && this.mana <= 0) return this.body.destination ?? this.body;
+    this.descending = false;
     this.sense.release();
     this.shielded = false;
     this.stopMeditating();
@@ -550,6 +602,13 @@ export class Cultivator {
         this.setHiding(false);
         events.push('mana-drained');
       }
+    } else if (this.flying && this.chosen) {
+      this.mana = Math.max(0, this.mana - this.chosen.drain * seconds);
+      if (!this.mana && !this.descending) {
+        this.land();
+        events.push('flight-drained');
+      }
+      if (this.descending && !this.body.destination) this.touchDown();
     } else {
       this.mana = Math.min(this.maxMana, this.mana + (this.sitting ? MEDITATION_RECOVERY : MANA_RECOVERY) * seconds);
     }
@@ -578,12 +637,18 @@ export class Cultivator {
       this.buried = true;
       this.shielded = false;
       this.body.stop();
+      this.touchDown();
       this.sense.release();
       this.stopMeditating();
       this.setHiding(false);
       events.push('died');
     }
     return { visionChanged, events };
+  }
+
+  private touchDown(): void {
+    this.descending = false;
+    this.body.flight = undefined;
   }
 
   /** Cộng tu vi; đủ thì lên bậc, phần dư chuyển sang bậc sau. Gặp bình cảnh thì dừng lại ở đó. */

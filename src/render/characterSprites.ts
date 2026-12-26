@@ -144,6 +144,46 @@ export const ELDER_SPRITE: CharacterSprite = {
   strike: [ELDER_BODY],
 };
 
+const APOTHECARY_BODY = [
+  '...hh....',
+  '..hhhh...',
+  '..hhsss..',
+  '..hhshs..',
+  '..hhssS..',
+  '..hgwgG..',
+  '.ggggGGG.',
+  '.ggwwwGs.',
+  '.sgwwwGG.',
+  '..gwwwG..',
+  '..gwwwG..',
+  '..ggGGG..',
+  '.gggGGGG.',
+  '..k...k..',
+];
+const SMITH_BODY = [
+  '.........',
+  '...rrr...',
+  '..rrrrr..',
+  '..hssss..',
+  '..hsshs..',
+  '..hbbbS..',
+  '.sswwwSSm',
+  '.saaaaAsm',
+  '.saaaaA.c',
+  '.saaaaA.c',
+  '..aaaaA.c',
+  '..aaaaA..',
+  '..ppp.P..',
+  '..kk..kk.',
+];
+/** Người chỉ đứng yên: mọi dáng như nhau. */
+const standing = (rows: string[], colors: Record<string, string>): CharacterSprite => ({ colors, footX: 4, idle: rows, walk: [rows], sit: rows, guard: rows, strike: [rows] });
+
+/** Bà chủ dược phường: tóc búi, áo xanh lá, tạp dề trắng. */
+export const APOTHECARY_SPRITE = standing(APOTHECARY_BODY, { h: '3a2a2a', s: 'f3c9a0', S: 'd39c74', g: '6aa35a', G: '43763f', w: 'f3ecd6', k: '231d2b' });
+/** Ông chủ khí phường: khăn đỏ, râu rậm, tạp dề da, cầm búa. */
+export const SMITH_SPRITE = standing(SMITH_BODY, { r: 'c9513d', h: '241d2e', s: 'd9a273', S: 'b07c50', b: '3a2a2a', w: 'ead9b2', a: '8a5a34', A: '5f3c22', p: '5d6a78', P: '454f5a', k: '231d2b', m: '8d93a3', c: '4b3122' });
+
 /** Cọc gỗ quấn rơm, hai tay ngang để quật. */
 export const DUMMY_SPRITE = {
   colors: { y: 'd9b45a', Y: 'a8823a', r: '9c4a35', w: '8a5f3c', W: '4b3122' } as Record<string, string>,

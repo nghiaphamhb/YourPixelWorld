@@ -2,7 +2,7 @@
 import type { Navigator, Point } from './navigator.ts';
 
 /** Pixel bản đồ mỗi giây trên đất bằng. */
-const WALK_SPEED = 60;
+export const WALK_SPEED = 60;
 const DASH_SPEED = 420;
 /** Một nhát chém kéo dài chừng này giây. */
 export const SWING_SECONDS = 0.3;
@@ -10,6 +10,9 @@ export const SWING_SECONDS = 0.3;
 const JUMP_SECONDS = 0.5;
 export const JUMP_HEIGHT = 12;
 const JUMP_REST = 0.4;
+/** Độ cao khi phi hành, và số pixel lên xuống mỗi giây. */
+export const FLIGHT_HEIGHT = 26;
+const CLIMB_SPEED = 60;
 
 export class Character {
   x: number;
@@ -25,8 +28,14 @@ export class Character {
   veiled = false;
   guarding = false;
   lying = false;
+  /** Phi hành thì ngồi thay vì đứng. */
+  seated = false;
   /** Số giây còn lại của nhát chém đang ra. */
   swinging = 0;
+  /** Tốc độ bay; undefined là đang ở dưới đất. Trên không thì đi thẳng, không vướng gì. */
+  flight: number | undefined;
+  /** Đang cách mặt đất bao nhiêu pixel vì phi hành. */
+  altitude = 0;
 
   /** Số giây đã trôi từ lúc bật nhảy; undefined là đã nghỉ xong. */
   private jumped: number | undefined;
@@ -49,6 +58,11 @@ export class Character {
 
   /** Bắt đầu đi; trả về nơi sẽ dừng lại, có thể khác điểm yêu cầu nếu bị biển chặn. */
   walkTo(target: Point): Point {
+    if (this.flight !== undefined) {
+      const end = this.navigator.clamp(target);
+      this.route = [end];
+      return end;
+    }
     const { points, end } = this.navigator.findRoute(this, target);
     this.route = points;
     this.swinging = 0;
@@ -58,6 +72,11 @@ export class Character {
   stop(): void {
     this.route = [];
     this.swinging = 0;
+  }
+
+  /** Chỗ đứng được ngay dưới chân, hoặc gần nhất nếu dưới chân là nước, nhà cửa. */
+  get ground(): Point {
+    return this.costAt(this.x, this.y) > 0 ? { x: this.x, y: this.y } : this.navigator.nearestGround(this);
   }
 
   swing(): void {
@@ -100,6 +119,8 @@ export class Character {
 
   update(seconds: number): void {
     this.swinging = Math.max(0, this.swinging - seconds);
+    const climb = CLIMB_SPEED * seconds;
+    this.altitude = this.flight === undefined ? Math.max(0, this.altitude - climb) : Math.min(FLIGHT_HEIGHT, this.altitude + climb);
     if (this.jumped !== undefined) {
       this.jumped += seconds;
       if (this.jumped >= JUMP_SECONDS + JUMP_REST) this.jumped = undefined;
@@ -125,7 +146,7 @@ export class Character {
       const dy = next.y - this.y;
       const distance = Math.hypot(dx, dy);
       if (Math.abs(dx) > 0.5) this.facingLeft = dx < 0;
-      const speed = (WALK_SPEED * this.pace) / Math.max(1, this.costAt(this.x, this.y));
+      const speed = this.flight ?? (WALK_SPEED * this.pace) / Math.max(1, this.costAt(this.x, this.y));
       // Mỗi bước tối đa 1 pixel để tốc độ đổi đúng lúc sang loại đất khác.
       const step = Math.min(distance, 1, speed * seconds);
       if (step === distance) {

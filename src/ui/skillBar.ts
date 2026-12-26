@@ -52,6 +52,7 @@ export class SkillBar {
       art3: me.feigning,
       meditate: me.meditating || me.trial !== undefined,
       hide: me.hiding,
+      fly: me.flying,
       focus: me.sense.focusing,
     };
     for (const slot of this.slots) {
@@ -73,7 +74,7 @@ export class SkillBar {
         // Tên dài xuống hai dòng thì thu hình lại cho vừa nút.
         button.classList.toggle('long', label.textContent!.length > 12);
       }
-      const usable = !locked && !(skill.id === 'focus' && me.sense.blocked) && !(art && me.mana < art.mana);
+      const usable = !locked && !(me.flying && skill.id !== 'fly' && skill.id !== 'focus') && !(skill.id === 'focus' && me.sense.blocked) && !(art && me.mana < art.mana);
       this.set(button, 'aria-pressed', String(active[skill.id] ?? false));
       this.set(button, 'aria-disabled', String(!usable));
       const wait = art ? Math.ceil((combat.cooldowns[skill.id as ArtSlot] / art.cooldown) * 100) : 0;
