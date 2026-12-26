@@ -1,11 +1,9 @@
-/** Những nơi nhân vật đã tới gần. Phần còn lại của thế giới bị sương mù che. */
+import type { Vision } from './spiritSense.ts';
+
+/** Những nơi nhân vật đã từng nhìn thấy. Phần còn lại của thế giới bị sương mù che. */
 
 /** Mỗi ô lưới rộng chừng này pixel thế giới. */
 export const FOG_CELL = 32;
-/** Tầm nhìn quanh nhân vật, tính bằng pixel thế giới. */
-export const SIGHT = 240;
-/** Bề rộng dải mờ dần ở rìa tầm nhìn. */
-const FADE = 100;
 /** Độ rõ từ mức này trở lên thì coi là đã khám phá. */
 const SEEN = 128;
 
@@ -23,16 +21,15 @@ export class Exploration {
     this.clarity = new Uint8Array(this.cols * this.rows);
   }
 
-  /** Mở sương quanh một điểm. */
-  reveal(x: number, y: number): void {
+  /** Mở sương ở những chỗ nhìn thấy được từ (x, y). */
+  reveal(x: number, y: number, vision: Vision): void {
     let changed = false;
-    const reach = Math.ceil(SIGHT / FOG_CELL);
+    const reach = Math.ceil(vision.reach / FOG_CELL);
     const column = Math.floor(x / FOG_CELL);
     const row = Math.floor(y / FOG_CELL);
     for (let j = Math.max(0, row - reach); j <= Math.min(this.rows - 1, row + reach); j++) {
       for (let i = Math.max(0, column - reach); i <= Math.min(this.cols - 1, column + reach); i++) {
-        const distance = Math.hypot((i + 0.5) * FOG_CELL - x, (j + 0.5) * FOG_CELL - y);
-        const value = Math.round(Math.max(0, Math.min(1, (SIGHT - distance) / FADE)) * 255);
+        const value = Math.round(vision.clarityAt((i + 0.5) * FOG_CELL - x, (j + 0.5) * FOG_CELL - y) * 255);
         const p = j * this.cols + i;
         if (value > this.clarity[p]) {
           this.clarity[p] = value;

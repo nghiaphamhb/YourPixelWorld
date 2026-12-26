@@ -19,6 +19,15 @@ body { margin: 0; height: 100dvh; overflow: hidden; background: #2d5c9e; }
 #site p { margin: 0; }
 #site .realm { margin-top: 6px; color: var(--gold); }
 #site-close { position: absolute; top: 8px; right: 8px; }
+#sense { bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 6px 8px 6px 12px; white-space: nowrap; }
+#energy { width: 110px; height: 10px; appearance: none; background: #0c1828; border: 1px solid #44617f; border-radius: 3px; overflow: hidden; }
+#energy::-webkit-meter-bar { background: none; border: 0; }
+#energy::-webkit-meter-optimum-value { background: #8cf2e0; }
+#energy::-moz-meter-bar { background: #8cf2e0; }
+#focus { touch-action: none; user-select: none; -webkit-user-select: none; }
+#focus[aria-pressed='true'] { background: #2f6f6a; border-color: #8cf2e0; opacity: 1; }
+#focus[aria-pressed='false'] { opacity: 1; }
+#focus[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 #minimap { position: fixed; right: 10px; bottom: 10px; border: 2px solid #0c1828; border-radius: 4px; cursor: pointer; touch-action: none; }
 button, select { font: inherit; color: inherit; background: #26405f; border: 1px solid #44617f; border-radius: 3px; padding: 3px 9px; cursor: pointer; }
 button:hover, select:hover { background: #31527a; }
@@ -31,5 +40,10 @@ button[aria-pressed='false'] { opacity: 0.6; }
   #tools label { display: none; }
   #goto { flex: 1 1 100%; min-width: 0; }
   #minimap { width: 120px; }
-  #site { bottom: 100px; }
+  #site { bottom: 112px; }
+  #sense { left: 10px; right: 142px; transform: none; flex-wrap: wrap; gap: 6px; padding: 8px; }
+  #sense select { width: 100%; }
+  #stage { flex: 1 1 100%; }
+  #energy { flex: 1 1 60px; width: 60px; }
+  #focus { padding: 8px 12px; }
 }

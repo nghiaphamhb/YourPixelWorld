@@ -6,7 +6,7 @@ Trả lời người dùng bằng tiếng Việt. Chữ trong game và chú thí
 
 ## Hiện có gì
 
-Xem bản đồ (kéo, zoom, chọn địa danh, bản đồ nhỏ), một nhân vật đi bộ tới chỗ được nhấp, và sương mù che nơi chưa đi tới. Tải lại trang là sương phủ lại từ đầu vì chưa lưu. Chưa có tu luyện, chiến đấu, NPC hay lưu game.
+Xem bản đồ (kéo, zoom, chọn địa danh, bản đồ nhỏ), một nhân vật đi bộ tới chỗ được nhấp, sương mù che nơi chưa thấy, và thần thức quyết định nhìn xa tới đâu (giữ Space hoặc nút "Tập trung" để dồn thành cánh quạt). Tu vi mới chỉ là một bậc cố định, đổi được bằng ô chọn ở bản dev. Tải lại trang là sương phủ lại từ đầu vì chưa lưu. Chưa có cách tăng tu vi, chiến đấu, NPC hay lưu game.
 
 Dự định cho MVP: từ Luyện Khí tới Trúc Cơ, thọ nguyên có hạn, NPC tự tu luyện. Kiểu chiến đấu chưa chốt; hỏi người dùng trước khi làm.
 
@@ -26,7 +26,7 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - `tools/build-map/`: biến `data/` thành ảnh và dữ liệu. Chỉ chạy lúc phát triển.
 - `public/map/`: **file sinh ra, không sửa tay**. Có đưa vào git.
 - `src/world/`: dữ liệu bản đồ lúc chạy, bố trí nhà cửa (`buildings.ts`)
-- `src/sim/`: luật chơi; hiện có tìm đường (`navigator.ts`), đi bộ (`character.ts`), khám phá (`exploration.ts`)
+- `src/sim/`: luật chơi; hiện có tìm đường (`navigator.ts`), đi bộ (`character.ts`), khám phá (`exploration.ts`), bậc tu vi (`cultivation.ts`), thần thức (`spiritSense.ts`)
 - `src/render/`: vẽ bằng PixiJS và khung nhìn
 - `src/render/detail/`: vẽ mặt đất chi tiết từng ô, chạy trong luồng nền; không import `pixi.js` hay dùng DOM
 - `src/input/`: chuột, cảm ứng, bàn phím
@@ -38,8 +38,11 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - Luật chơi đặt trong `src/sim/`. `src/sim/` và `src/world/` không import `render/`, `ui/`, `input/` hay `pixi.js`, để chạy được không cần màn hình.
 - `src/` không import `tools/`.
 - **Hai hệ toạ độ.** Bản thiết kế 2000×1250 ô dùng trong `data/` và `public/map/`. Thế giới 16000×10000 pixel (`DETAIL` = 8) dùng trong game. `WorldMap` là nơi duy nhất đổi giữa hai bên.
-- **Mặt đất chi tiết không lưu thành file.** `ChunkLayer` xin luồng nền vẽ các ô 256×256 quanh khung nhìn, chỉ ở phần đã khám phá, và bỏ ô ở xa. Zoom dưới 0.5 chỉ dùng `overview.png`.
+- **Mặt đất chi tiết không lưu thành file.** `ChunkLayer` xin luồng nền vẽ các ô 256×256 quanh khung nhìn, chỉ ở phần đã khám phá, và bỏ ô ở xa. Zoom dưới 0.4 chỉ dùng `overview.png`.
 - **Tỉ lệ lấy người làm thước**: người cao 14 pixel, nên 1 mét chừng 8 pixel. Mọi hình mới phải theo thước này.
+- **Ba mức nhìn:** chưa khám phá thì sương dày; đã khám phá nhưng ngoài thần thức thì tối kín, không thấy địa hình hay người (chỉ bản đồ nhỏ còn giữ hình nơi đã khám phá); trong thần thức thì rõ. Người, yêu thú, linh thảo sau này chỉ được hiện khi `SpiritSense.clarityAt` lớn hơn 0.
+- Công thức vùng nhìn có ở hai nơi: `SpiritSense.clarityAt` và shader trong `src/render/fog.ts`. Sửa thì sửa cả hai.
+- Thuộc tính, công pháp, đan dược ảnh hưởng thần thức qua `SpiritSense.multiplier`, không sửa bảng tu vi.
 - Không để lộ thứ chưa khám phá: địa danh, danh sách "Xem", tên vùng đất đều phải qua `Exploration`. Riêng tên vùng lớn vẫn hiện trên sương để người chơi biết hướng.
 - Hình một pixel chỉ được phụ thuộc vào bản đồ và toạ độ (dùng `hash2`, không dùng `random`), nếu không các ô ghép lại sẽ lệch. `tests/detail.test.ts` kiểm tra điều này.
 - Nhân vật vẽ trên cùng, rồi tự làm mờ những pixel bị vật thể phía trước che, dựa vào `depth` của ô (`ChunkLayer.isCovered`). Không cần xếp lớp theo y.

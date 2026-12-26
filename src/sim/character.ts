@@ -34,6 +34,10 @@ export class Character {
     return end;
   }
 
+  stop(): void {
+    this.route = [];
+  }
+
   update(seconds: number): void {
     while (seconds > 0 && this.route.length) {
       const next = this.route[0];

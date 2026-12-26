@@ -13,7 +13,7 @@ Test tự động không nhìn thấy màn hình. Chỉ nói "đã chạy tốt"
 - Có trình duyệt trong app: `preview_start` với tên `game` (cấu hình ở `.claude/launch.json`).
 - Không có: chạy `npm run dev` ở nền, rồi nhờ người dùng mở http://localhost:5173.
 
-Bản dev có biến `window.game` gồm `{ app, camera, map, mapView, chunks, exploration, player }` để đọc trạng thái. Toạ độ ở đây là pixel thế giới, bằng 8 lần số trong `data/`; lấy địa danh từ `game.map.sites`.
+Bản dev có biến `window.game` gồm `{ app, camera, map, mapView, chunks, exploration, player, sense }` để đọc trạng thái. Toạ độ ở đây là pixel thế giới, bằng 8 lần số trong `data/`; lấy địa danh từ `game.map.sites`.
 
 ## Danh sách thử
 
@@ -26,12 +26,15 @@ Luôn thử phần vừa sửa. Nếu sửa điều khiển hoặc khung nhìn, 
 5. Phím mũi tên, `+`, `-`; các nút; ô "Xem"; bản đồ nhỏ.
 6. Khung điện thoại 375×812: các bảng không đè nhau. Xong thì trả về khung thường.
 
-7. Mặt đất chi tiết: đi xa hoặc kéo xa, ô mới phải hiện đủ, không hở viền; zoom qua mốc 0.5 không bị giật hình.
+7. Mặt đất chi tiết: đi xa hoặc kéo xa, ô mới phải hiện đủ, không hở viền; zoom qua mốc 0.4 không bị giật hình.
 8. Sương mù: đi tới đâu mở tới đó, địa danh chưa tới không có tên, không có trong ô "Xem", không mở thẻ khi nhấp.
+9. Thần thức: đổi tu vi ở ô chọn thì tầm nhìn đổi theo. Giữ Space: cánh quạt vươn về phía con trỏ, khung nhìn lùi ra, viền gợn sóng, quanh người chỉ còn thấy sát thân; thả ra thì khung nhìn về như cũ. Giữ tới cạn thì tự tắt và có câu báo. Nhấp để đi thì mất tập trung.
 
 Chụp ít nhất một ảnh ở toàn cảnh và một ảnh khi zoom gần.
 
-Để khỏi chờ nhân vật đi hết đường, gọi `game.player.update(60)` để tua 60 giây, rồi bấm nút "Nhân vật" để màn hình vẽ lại. Tua như vậy không mở sương dọc đường; muốn mở một chỗ thì gọi `game.exploration.reveal(x, y)`. Chờ khoảng một giây cho các ô mặt đất vẽ xong rồi mới chụp.
+Để khỏi chờ nhân vật đi hết đường, gọi `game.player.update(60)` để tua 60 giây, rồi bấm nút "Nhân vật" để màn hình vẽ lại. Tua như vậy không mở sương dọc đường; muốn mở một chỗ thì gọi `game.exploration.reveal(x, y, game.sense)`. Khi khung trình duyệt bị che, vòng lặp game chạy rất chậm; tự đẩy nó bằng `game.app.ticker.update(game.app.ticker.lastTime + 16.7)` lặp nhiều lần (60 lần là 1 giây), cách này có mở sương dọc đường.
+
+Chờ khoảng một giây cho các ô mặt đất vẽ xong rồi mới chụp.
 
 ## Đo độ mượt
 

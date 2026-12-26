@@ -9,7 +9,7 @@ import { CHUNK, chunkId, chunkOrigin, chunksFor } from './chunkPlan.ts';
 import type { PaintReply, PaintRequest } from './detail/worker.ts';
 
 /** Zoom nhỏ hơn mức này thì chỉ dùng ảnh toàn cảnh. */
-export const DETAIL_ZOOM = 0.5;
+export const DETAIL_ZOOM = 0.4;
 /** Số ô giữ lại ngoài những ô đang cần; mỗi ô tốn khoảng 0,3 MB. */
 const SPARE = 60;
 /** Số việc giao trước cho mỗi luồng nền. Ít thì đổi hướng xem là vẽ ngay chỗ mới. */
