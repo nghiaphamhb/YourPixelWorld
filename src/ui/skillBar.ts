@@ -69,6 +69,8 @@ export class SkillBar {
         slot.icon = icon;
         button.querySelector('canvas')!.replaceWith(pixelCanvas(ICONS[icon].rows, ICONS[icon].colors));
         button.classList.toggle('locked', icon === 'locked');
+        // Tên dài xuống hai dòng thì thu hình lại cho vừa nút.
+        button.classList.toggle('long', label.textContent!.length > 12);
       }
       const usable = !locked && !(skill.id === 'focus' && me.sense.blocked) && !(art && me.mana < art.mana);
       this.set(button, 'aria-pressed', String(active[skill.id] ?? false));

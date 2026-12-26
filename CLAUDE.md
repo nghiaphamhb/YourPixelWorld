@@ -12,7 +12,7 @@ Người chơi khởi đầu là phàm nhân, gặp Lão Khương trong làng đ
 
 Ra khỏi làng có yêu thú: sói rừng, rắn độc, gấu núi. Chúng lảng vảng, đuổi, ra đòn có báo trước, bị liễm tức qua mặt, và giết được người chơi. Hạ chúng thì nhặt được yêu đan (luyện hoá thành tu vi) và da thú (chưa bán được) vào túi đồ. Nút Hướng dẫn mở cẩm nang.
 
-Chưa có, theo thứ tự định làm: linh thảo và đan dược; bình cảnh và đột phá Trúc Cơ (nên Tập trung chưa mở được trong ván thường); phường thị.
+Chưa có, theo thứ tự định làm: linh thảo và đan dược; bình cảnh và đột phá Trúc Cơ (nên Quét thần thức chưa mở được trong ván thường); phường thị.
 
 Dự định cho MVP: từ Luyện Khí tới Trúc Cơ, thọ nguyên có hạn, NPC tự tu luyện.
 
@@ -51,6 +51,7 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - Công thức vùng nhìn có ở hai nơi: `SpiritSense.clarityAt` và shader trong `src/render/fog.ts`. Sửa thì sửa cả hai.
 - `Cultivator` gói cả `Character` và `SpiritSense`. Đi, thiền, tập trung, liễm tức đều gọi qua nó để không giẫm lên nhau; `main.ts` không gọi thẳng `player.walkTo` hay `sense.focus`.
 - Kỹ năng mở hay khoá chỉ do `lockReason` trong `skills.ts` quyết định; `Cultivator` cũng hỏi nó, đừng kiểm tra bậc tu vi rải rác.
+- Quét thần thức là phím E, trong code là `focus`. Thứ tác động được thì `ActorView` của nó phải có `shape` để hiện viền đỏ khi bị quét (`outline.ts`).
 - Thứ đánh được thì cài `Target` trong `combat.ts` và đưa vào `Combat`. `Combat` không vẽ, chỉ ghi `effects` cho `CombatView`. Đòn mạnh phải báo trước để người chơi kịp đỡ.
 - Thêm yêu thú: khai báo trong `SPECIES`, vẽ hình trong `BEAST_SPRITES`. Tổ do `hash2` quyết định nên cố định theo bản đồ; đổi `CELL`, `DENSITY` hay `habitats` là xê dịch tổ, và mã tổ trong bản lưu cũ sẽ lệch.
 - Yêu thú nhận ra người qua `Cultivator.stealth`; kỹ năng ẩn mình thì đổi ở đó, đừng xét riêng trong `beast.ts`.

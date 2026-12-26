@@ -73,6 +73,8 @@ body { margin: 0; height: 100dvh; overflow: hidden; background: #2d5c9e; }
 #skills { bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 6px; }
 .skill { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; width: 58px; height: 70px; padding: 4px 0; font-size: 12px; line-height: 1.2; touch-action: none; user-select: none; -webkit-user-select: none; }
 .skill .pixels { width: 36px; height: 36px; margin-top: 7px; }
+.skill.long { gap: 0; line-height: 1.1; }
+.skill.long .pixels { width: 30px; height: 30px; margin-top: 2px; }
 .skill kbd { position: absolute; top: 2px; right: 4px; font: inherit; font-size: 10px; color: #9fb4cc; }
 .skill[aria-pressed='false'] { opacity: 1; }
 .skill[aria-pressed='true'] { background: #2f6f6a; border-color: #8cf2e0; }
@@ -127,6 +129,7 @@ button[aria-pressed='false'] { opacity: 0.6; }
   #skills { left: 10px; transform: none; flex-wrap: wrap; gap: 4px; width: max-content; max-width: 224px; padding: 4px; }
   .skill { width: 68px; height: 62px; }
   .skill .pixels { width: 30px; height: 30px; margin-top: 2px; }
+  .skill.long .pixels { width: 24px; height: 24px; }
   #dialogue { bottom: 220px; }
   #book-pages { grid-template-columns: 1fr; }
   .skill.locked, .skill kbd { display: none; }

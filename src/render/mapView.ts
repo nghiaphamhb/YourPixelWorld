@@ -4,12 +4,15 @@ import { DETAIL, type Site, type SiteType, type WorldMap } from '../world/map.ts
 import type { Camera } from './camera.ts';
 import type { ChunkLayer } from './chunkLayer.ts';
 import type { Fog } from './fog.ts';
+import { drawOutline, type Shape } from './outline.ts';
 
 /** Thứ chuyển động trên bản đồ. body nằm dưới sương, marks nằm trên màn hình. */
 export interface ActorView {
   /** Đặt zIndex bằng toạ độ y của chân, để ai đứng dưới thì che người đứng trên. */
   readonly body: Container;
   readonly marks: Container;
+  /** Hình đang hiện, để viền đỏ khi quét thần thức; bỏ trống nếu lúc này không tác động được. */
+  readonly shape?: Shape;
   update(camera: Camera): void;
 }
 
@@ -58,6 +61,8 @@ const makeLabel = (text: string, fill: string) => {
 
 export class MapView {
   selected: Site | undefined;
+  /** Thứ đứng ở đây có được viền đỏ không. */
+  isScanned: (at: Shape['at']) => boolean = () => false;
 
   private readonly app: Application;
   private readonly camera: Camera;
@@ -69,6 +74,7 @@ export class MapView {
   /** Địa danh nào người chơi đã biết. */
   private readonly isKnown: (site: Site) => boolean;
   private readonly frame = new Graphics();
+  private readonly outlines = new Graphics();
   private readonly regions: { x: number; y: number; label: Text }[];
   private readonly views: ActorView[] = [];
   private readonly sites: { site: Site; label: Text; dot: Graphics }[];
@@ -98,6 +104,7 @@ export class MapView {
       ...this.regions.map((r) => r.label),
       ...this.sites.flatMap((s) => [s.dot, s.label]),
       this.frame,
+      this.outlines,
     );
     app.stage.addChild(this.world, this.overlay);
   }
@@ -124,7 +131,11 @@ export class MapView {
 
     this.chunks.update(camera);
     this.fog.update(camera);
-    for (const v of this.views) v.update(camera);
+    this.outlines.clear();
+    for (const v of this.views) {
+      v.update(camera);
+      if (v.shape && this.isScanned(v.shape.at)) drawOutline(this.outlines, v.shape, camera);
+    }
     for (const { x, y, label } of this.regions) {
       label.visible = camera.zoom < REGION_NAME_ZOOM;
       label.scale.set(camera.zoom < 0.075 ? 0.75 : 1);

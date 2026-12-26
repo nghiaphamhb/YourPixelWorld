@@ -118,6 +118,7 @@ async function start(): Promise<void> {
   const fog = new Fog(exploration, sense, player);
   const mapView = new MapView(app, map, overview, chunks, fog, camera, (site) => known.has(site));
   const canSee = (p: { x: number; y: number }) => sense.clarityAt(p.x - player.x, p.y - player.y) > VISIBLE;
+  mapView.isScanned = (at) => sense.focusing && at !== player && canSee(at);
   const isCovered = (x: number, y: number, footY: number) => chunks.isCovered(x, y, footY);
   const elder = new Character({ x: home.x + ELDER.dx, y: home.y + ELDER.dy }, navigator, () => 1);
   const dummy = new TrainingDummy({ x: home.x + DUMMY.dx, y: home.y + DUMMY.dy });

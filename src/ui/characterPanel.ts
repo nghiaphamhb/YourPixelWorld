@@ -146,7 +146,7 @@ export class CharacterPanel {
       me.feigning && 'Đang giả chết',
       me.venom > 0 && 'Trúng độc',
       me.hiding && 'Đang liễm tức',
-      me.sense.focusing && 'Đang tập trung thần thức',
+      me.sense.focusing && 'Đang quét thần thức',
       me.sense.blocked === 'exhausted' && 'Thần thức cạn',
       me.health < me.maxHealth * 0.5 && 'Bị thương',
       me.lifespan - me.age < 10 && 'Thọ nguyên sắp cạn',

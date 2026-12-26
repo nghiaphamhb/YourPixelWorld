@@ -5,6 +5,7 @@ import type { TrainingDummy } from '../sim/trainingDummy.ts';
 import type { Camera } from './camera.ts';
 import { DUMMY_SPRITE, SWORDSMAN } from './characterSprites.ts';
 import type { ActorView } from './mapView.ts';
+import type { Shape } from './outline.ts';
 
 const EFFECT_SECONDS = 0.7;
 /** Chữ báo nhặt được đồ thì để lâu hơn cho kịp đọc. */
@@ -46,6 +47,12 @@ export class CombatView implements ActorView {
     texture.source.scaleMode = 'nearest';
     this.body = new Sprite(texture);
     this.marks.addChild(this.shapes);
+  }
+
+  /** Hình của cọc gỗ. */
+  get shape(): Shape | undefined {
+    if (this.dummy.down) return undefined;
+    return { at: this.dummy, rows: DUMMY_SPRITE.rows, flipped: false, left: this.body.x, top: this.body.y };
   }
 
   /** Còn gì đang chuyển động để phải vẽ lại không. */

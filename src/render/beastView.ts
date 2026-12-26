@@ -5,6 +5,7 @@ import type { Wilds } from '../sim/wilds.ts';
 import { BEAST_SPRITES } from './beastSprites.ts';
 import type { CoverTest } from './characterView.ts';
 import type { ActorView, MapView } from './mapView.ts';
+import type { Shape } from './outline.ts';
 
 const STRIDE = 7;
 /** Sau cây hay nhà thì chỉ còn thấp thoáng, nhưng con đang đuổi mình thì phải thấy rõ hơn. */
@@ -15,6 +16,7 @@ const FADE_SECONDS = 2;
 class BeastView implements ActorView {
   readonly body: Sprite;
   readonly marks = new Container();
+  shape: Shape | undefined;
 
   private readonly beast: Beast;
   private readonly isCovered: CoverTest;
@@ -57,6 +59,7 @@ class BeastView implements ActorView {
     const step = beast.moving ? Math.floor(beast.travelled / STRIDE) % walk.length : 0;
     const rows = beast.threat ? strike : walk[step];
     const width = canvas.width;
+    this.shape = beast.down ? undefined : { at: beast, rows, flipped: beast.facingLeft, left, top: foot - rows.length + 1 };
     const covered = rows.flatMap((row, j) => [...row].map((_, i) => this.isCovered(left + i, foot - rows.length + 1 + j, foot)));
     const key = `${beast.threat ? 'strike' : step}|${beast.facingLeft}|${beast.hostile}|${covered.map(Number).join('')}`;
     if (key === this.drawn) return;

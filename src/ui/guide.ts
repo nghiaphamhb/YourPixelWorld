@@ -40,7 +40,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     entries: [
       { title: 'Tầm nhìn', text: 'Chỉ thấy được trong phạm vi thần thức; tu vi và thần hồn càng cao càng xa. Bản đồ nhỏ nhớ những nơi đã đi qua.' },
       { title: 'Thu hẹp', text: 'Thiền định và liễm tức làm thần thức hẹp lại, nên hãy chọn chỗ an toàn để ngồi.' },
-      { title: 'Tập trung', text: 'Mở khi đạt Trúc Cơ: dồn thần thức thành hình cánh quạt, nhìn rất xa về một phía.' },
+      { title: 'Quét thần thức', text: 'Mở khi đạt Trúc Cơ: giữ E để dồn thần thức thành hình cánh quạt, nhìn rất xa về một phía. Yêu thú, người và vật tác động được trong vùng quét hiện viền đỏ, kể cả khi bị cây che.' },
     ],
   },
   {
@@ -66,7 +66,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   {
     heading: 'Phím tắt',
     entries: [
-      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, giữ E tập trung thần thức, Space nhảy, 1 thiền định, 2 liễm tức, 3, 4, 5 kỹ năng công pháp. Hoả Đạn và Phong Bộ hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt.' },
+      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, giữ E quét thần thức, Space nhảy, 1 thiền định, 2 liễm tức, 3, 4, 5 kỹ năng công pháp. Hoả Đạn và Phong Bộ hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt.' },
       { title: 'Khác', text: 'C mở bảng nhân vật, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
     ],
   },

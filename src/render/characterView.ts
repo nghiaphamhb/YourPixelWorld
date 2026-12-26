@@ -7,6 +7,7 @@ import { JUMP_HEIGHT, SWING_SECONDS, type Character } from '../sim/character.ts'
 import type { Camera } from './camera.ts';
 import type { CharacterSprite } from './characterSprites.ts';
 import type { ActorView } from './mapView.ts';
+import type { Shape } from './outline.ts';
 import { hash2 } from '../world/noise.ts';
 
 /** Kiểm tra pixel (x, y) có bị vật thể che, với người đứng ở hàng footY. */
@@ -27,6 +28,7 @@ export class CharacterView implements ActorView {
   readonly body: Sprite;
   /** Đặt trong lớp màn hình: mũi tên trên đầu và dấu nơi đến. */
   readonly marks = new Graphics();
+  shape: Shape | undefined;
 
   private readonly character: Character;
   private readonly isCovered: CoverTest;
@@ -117,6 +119,7 @@ export class CharacterView implements ActorView {
     /** Hàng trên cùng của người, và hàng chân, trong khung vẽ. */
     const top = JUMP_HEIGHT - Math.round(lift);
     const ground = this.canvas.height - 1;
+    this.shape = { at: this.character, rows, flipped: facingLeft, left, top: footY - ground + top };
     const isCovered = (i: number, j: number) => this.isCovered(left + i, footY - ground + j, footY);
     const covered = rows.flatMap((row, j) => [...row].map((_, i) => isCovered(i, top + j)));
     const shaded = [...rows[0]].map((_, i) => i >= 2 && !isCovered(i, ground));

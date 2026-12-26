@@ -28,7 +28,7 @@ Luôn thử phần vừa sửa. Nếu sửa điều khiển hoặc khung nhìn, 
 
 7. Mặt đất chi tiết: đi xa hoặc kéo xa, ô mới phải hiện đủ, không hở viền; zoom qua mốc 0.4 không bị giật hình.
 8. Sương mù: đi tới đâu mở tới đó, địa danh chưa tới không có tên, không mở thẻ khi nhấp.
-9. Thần thức: đổi tu vi ở ô chọn cuối bảng nhân vật thì tầm nhìn đổi theo. Chọn Trúc Cơ rồi giữ E: cánh quạt vươn về phía con trỏ, khung nhìn lùi ra, viền gợn sóng, quanh người chỉ còn thấy sát thân; thả ra thì khung nhìn về như cũ. Giữ tới cạn thì tự tắt và có câu báo. Nhấp để đi thì mất tập trung.
+9. Thần thức: đổi tu vi ở ô chọn cuối bảng nhân vật thì tầm nhìn đổi theo. Chọn Trúc Cơ rồi giữ E: cánh quạt vươn về phía con trỏ, khung nhìn lùi ra, viền gợn sóng, quanh người chỉ còn thấy sát thân; thả ra thì khung nhìn về như cũ. Giữ tới cạn thì tự tắt và có câu báo. Nhấp để đi thì thôi quét. Yêu thú, ông lão, cọc gỗ trong cánh quạt có viền đỏ, thả ra thì mất.
 10. Nhân vật: phím C hoặc nhấp thẻ góc trái mở bảng; đổi tên mà gõ số, dấu cách, chữ c không kích hoạt kỹ năng. Phím 1 thiền định (tuổi và tu vi tăng, có đốm linh khí), phím 2 liễm tức (nhân vật mờ, nhìn gần một nửa). Để thử chết già, đặt `game.me.ageDays = 99.99 * 365` rồi thiền.
 11. Lưu: tải lại trang thì tên, tu vi, tuổi, vị trí và nơi đã khám phá còn nguyên. "Chơi lại từ đầu" phải bấm hai lần. Bản lưu nằm ở `localStorage["your-pixel-world.save"]` của trình duyệt đang thử; **chép lại trước khi thử và trả về sau đó** nếu người dùng có chơi trong trình duyệt này.
 12. Mở đầu: ván mới là phàm nhân, chỉ có Đánh và Phòng thủ. Nhấp ông lão có dấu "!", nghe hết thì sách mở; chọn một thiên, xác nhận, ngồi 20 giây là vào Luyện Khí.
