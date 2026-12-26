@@ -1,10 +1,9 @@
 /** Vẽ yêu thú. Ngoài thần thức thì sương mù đã che kín, ở đây không cần xét. */
 import { Container, Sprite, Texture } from 'pixi.js';
 import type { Beast } from '../sim/beast.ts';
-import type { Wilds } from '../sim/wilds.ts';
+import type { PooledView } from './actorPool.ts';
 import { BEAST_SPRITES } from './beastSprites.ts';
 import type { CoverTest } from './characterView.ts';
-import type { ActorView, MapView } from './mapView.ts';
 import type { Shape } from './outline.ts';
 
 const STRIDE = 7;
@@ -13,7 +12,7 @@ const COVERED_ALPHA = 0.3;
 const COVERED_ALPHA_HOSTILE = 0.7;
 const FADE_SECONDS = 2;
 
-class BeastView implements ActorView {
+export class BeastView implements PooledView {
   readonly body: Sprite;
   readonly marks = new Container();
   shape: Shape | undefined;
@@ -76,35 +75,5 @@ class BeastView implements ActorView {
       }
     });
     this.texture.source.update();
-  }
-}
-
-/** Thêm và bỏ hình theo những con đang có trong Wilds. */
-export class Herd {
-  private readonly views = new Map<Beast, BeastView>();
-  private readonly wilds: Wilds;
-  private readonly mapView: MapView;
-  private readonly isCovered: CoverTest;
-
-  constructor(wilds: Wilds, mapView: MapView, isCovered: CoverTest) {
-    this.wilds = wilds;
-    this.mapView = mapView;
-    this.isCovered = isCovered;
-  }
-
-  sync(): void {
-    const { beasts } = this.wilds;
-    for (const [beast, view] of this.views) {
-      if (beasts.includes(beast)) continue;
-      this.mapView.removeActor(view);
-      view.destroy();
-      this.views.delete(beast);
-    }
-    for (const beast of beasts) {
-      if (this.views.has(beast)) continue;
-      const view = new BeastView(beast, this.isCovered);
-      this.views.set(beast, view);
-      this.mapView.addActor(view);
-    }
   }
 }

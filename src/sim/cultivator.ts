@@ -2,9 +2,10 @@
  * Một tu sĩ: thân phận, chỉ số, tu vi, tuổi thọ và các kỹ năng đang dùng.
  * Gói cả thân xác (Character) và thần thức (SpiritSense) để các kỹ năng không giẫm lên nhau.
  */
+import { Brew, type Recipe } from './alchemy.ts';
 import type { Character } from './character.ts';
 import { STAGES, type SpiritRoot, type Stage, type Stats } from './cultivation.ts';
-import { itemById, type Bag, type ItemId } from './items.ts';
+import { itemById, LIFE_PILLS, LIFE_YEARS, MEND_SHARE, QI_BOOST, QI_BOOST_DAYS, SENSE_BOOST, SENSE_BOOST_SECONDS, type Bag, type ItemId, type PillId } from './items.ts';
 import type { Point } from './navigator.ts';
 import { lockReason } from './skills.ts';
 import type { SpiritSense } from './spiritSense.ts';
@@ -58,9 +59,13 @@ export interface Ground {
 
 export type RefineFailure = 'none' | 'no-technique' | 'mortal' | 'peak' | 'weak';
 
+export type PillFailure = 'none' | 'mortal' | 'peak' | 'full-health' | 'active' | 'no-effect';
+
+export type BrewFailure = 'mortal' | 'ingredients' | 'mana';
+
 export type MeditationBlock = 'dead' | 'no-technique' | 'peak' | 'no-qi';
 
-export type CultivatorEvent = 'advanced' | 'peak' | 'sense-drained' | 'mana-drained' | 'died';
+export type CultivatorEvent = 'advanced' | 'peak' | 'sense-drained' | 'mana-drained' | 'tonic-ended' | 'brew-spoiled' | 'died';
 
 export class Cultivator {
   name: string;
@@ -77,6 +82,12 @@ export class Cultivator {
   readonly bag: Bag = {};
   /** Số giây còn trúng độc. */
   venom = 0;
+  /** Tụ Khí Đan còn tác dụng bao nhiêu ngày ngồi thiền. */
+  qiBoost = 0;
+  /** Dưỡng Thần Đan còn tác dụng bao nhiêu giây. */
+  senseBoost = 0;
+  /** Số Diên Thọ Đan đã uống. */
+  lifePills = 0;
 
   private current: Stage;
   private art: Technique | undefined;
@@ -87,6 +98,9 @@ export class Cultivator {
   private veiled = false;
   /** Số giây giả chết còn lại. */
   private feign = 0;
+  /** Tầm thần thức ở lần cập nhật trước, để biết lúc nào phải mở sương lại. */
+  private lastMultiplier = 0;
+  private batch: Brew | undefined;
   /** Việc xảy ra giữa hai lần cập nhật, báo ở lần sau. */
   private pending: CultivatorEvent[] = [];
   private readonly groundAt: (x: number, y: number) => Ground | undefined;
@@ -102,7 +116,6 @@ export class Cultivator {
     this.groundAt = groundAt;
     this.current = stage;
     sense.setStage(stage);
-    sense.multiplier = identity.stats.soul / 10;
     this.health = this.maxHealth;
     this.mana = this.maxMana;
     this.applyPosture();
@@ -153,7 +166,7 @@ export class Cultivator {
 
   /** Thọ nguyên tính bằng năm, gồm cả phần công pháp cộng trừ. */
   get lifespan(): number {
-    return this.current.lifespan + (this.art?.lifespan ?? 0);
+    return this.current.lifespan + (this.art?.lifespan ?? 0) + this.lifePills * LIFE_YEARS;
   }
 
   get age(): number {
@@ -180,6 +193,11 @@ export class Cultivator {
     return this.feign > 0;
   }
 
+  /** Mẻ đan đang luyện. */
+  get brew(): Brew | undefined {
+    return this.batch;
+  }
+
   /** Yêu thú nhận ra mình ở bao nhiêu phần tầm nhìn của nó; 0 là không thấy. */
   get stealth(): number {
     return this.feign ? 0 : this.veiled ? HIDING_STEALTH : 1;
@@ -196,7 +214,7 @@ export class Cultivator {
   get gainPerDay(): number {
     if (!this.art) return 0;
     if (!this.current.level) return (this.current.need ?? 0) / (AWAKENING_SECONDS * MEDITATION_DAYS_PER_SECOND);
-    return (this.qi * this.root.speed * this.stats.wit * this.art.speed) / 10;
+    return (this.qi * this.root.speed * this.stats.wit * this.art.speed * (this.qiBoost > 0 ? QI_BOOST : 1)) / 10;
   }
 
   /** Vì sao không ngồi thiền được lúc này; undefined nếu được. */
@@ -213,26 +231,31 @@ export class Cultivator {
     this.sense.release();
     this.veiled = false;
     this.shielded = false;
-    this.feign = 0;
+    this.rise();
     this.sitting = true;
     this.applyPosture();
     return true;
   }
 
-  /** Đứng dậy, dù đang thiền hay giả chết. */
+  /** Đứng dậy, dù đang thiền, giả chết hay luyện đan. */
   stopMeditating(): void {
+    this.rise();
+    this.applyPosture();
+  }
+
+  /** Thôi mọi việc phải ngồi hay nằm; bỏ dở mẻ đan thì mất nguyên liệu. */
+  private rise(): void {
     this.sitting = false;
     this.feign = 0;
-    this.applyPosture();
+    if (!this.batch) return;
+    this.batch = undefined;
+    if (!this.dead) this.pending.push('brew-spoiled');
   }
 
   /** Bật hoặc tắt liễm tức; trả về false nếu không đủ linh lực để bật. */
   setHiding(on: boolean): boolean {
     if (on && (this.dead || lockReason('hide', this) || this.mana < HIDING_MANA)) return false;
-    if (on) {
-      this.sitting = false;
-      this.feign = 0;
-    }
+    if (on) this.rise();
     this.veiled = on;
     this.applyPosture();
     return true;
@@ -253,8 +276,7 @@ export class Cultivator {
     if (on) {
       this.halt();
       this.sense.release();
-      this.sitting = false;
-      this.feign = 0;
+      this.rise();
     }
     this.shielded = on;
     this.applyPosture();
@@ -286,6 +308,67 @@ export class Cultivator {
     this.health -= this.maxHealth * CORE_BACKLASH;
     this.gain(cultivation, this.pending);
     return undefined;
+  }
+
+  /** Uống một viên đan trong túi; trả về lý do nếu không uống được. */
+  swallow(id: PillId): PillFailure | undefined {
+    const count = this.bag[id] ?? 0;
+    if (!count || this.dead) return 'none';
+    if (id !== 'mend-pill' && !this.current.level) return 'mortal';
+    switch (id) {
+      case 'mend-pill':
+        if (this.health >= this.maxHealth && !this.venom) return 'full-health';
+        this.venom = 0;
+        this.heal(this.maxHealth * MEND_SHARE);
+        break;
+      case 'qi-pill':
+        if (this.current.need === undefined) return 'peak';
+        if (this.qiBoost > 0) return 'active';
+        this.qiBoost = QI_BOOST_DAYS;
+        break;
+      case 'sense-pill':
+        if (this.senseBoost > 0) return 'active';
+        this.senseBoost = SENSE_BOOST_SECONDS;
+        this.applyPosture();
+        break;
+      case 'life-pill':
+        if (this.lifePills >= LIFE_PILLS) return 'no-effect';
+        this.lifePills++;
+        break;
+    }
+    this.bag[id] = count - 1;
+    return undefined;
+  }
+
+  /** Vì sao chưa luyện được đan phương này; undefined nếu được. */
+  brewBlock(recipe: Recipe): BrewFailure | undefined {
+    if (!this.current.level) return 'mortal';
+    if (recipe.needs.some(({ item, count }) => (this.bag[item] ?? 0) < count)) return 'ingredients';
+    return this.mana < recipe.mana ? 'mana' : undefined;
+  }
+
+  /** Ngồi xuống nhóm lò. Nguyên liệu và linh lực mất ngay. */
+  startBrew(recipe: Recipe, random: () => number): boolean {
+    if (this.dead || this.batch || this.brewBlock(recipe)) return false;
+    this.halt();
+    this.expose();
+    this.shielded = false;
+    for (const { item, count } of recipe.needs) this.bag[item] = (this.bag[item] ?? 0) - count;
+    this.mana -= recipe.mana;
+    this.batch = new Brew(recipe, this.stats.wit, random);
+    this.applyPosture();
+    return true;
+  }
+
+  /** Thêm lửa; xong mẻ thì đan vào túi. Trả về mẻ đan vừa xong. */
+  stoke(): Brew | undefined {
+    const { batch } = this;
+    batch?.stoke();
+    if (!batch?.done) return undefined;
+    this.batch = undefined;
+    for (let i = 0; i < batch.yield; i++) this.take(batch.recipe.pill);
+    this.applyPosture();
+    return batch;
   }
 
   /** Trúng đòn: thiền thì bị ngắt, đang đỡ thì chịu ít hơn. Trả về sát thương thật. */
@@ -366,6 +449,14 @@ export class Cultivator {
       this.health = Math.max(0, this.health - this.maxHealth * VENOM_DAMAGE * Math.min(seconds, this.venom));
       this.venom = Math.max(0, this.venom - seconds);
     }
+    this.batch?.update(seconds);
+    if (this.senseBoost > 0) {
+      this.senseBoost = Math.max(0, this.senseBoost - seconds);
+      if (!this.senseBoost) {
+        this.applyPosture();
+        events.push('tonic-ended');
+      }
+    }
     if (this.feign) {
       this.feign = Math.max(0, this.feign - seconds);
       if (!this.feign) this.applyPosture();
@@ -381,10 +472,17 @@ export class Cultivator {
       this.mana = Math.min(this.maxMana, this.mana + (this.sitting ? MEDITATION_RECOVERY : MANA_RECOVERY) * seconds);
     }
 
-    if (this.sitting) this.gain(this.gainPerDay * days, events);
+    if (this.sitting) {
+      this.gain(this.gainPerDay * days, events);
+      if (this.qiBoost > 0) {
+        this.qiBoost = Math.max(0, this.qiBoost - days);
+        if (!this.qiBoost) events.push('tonic-ended');
+      }
+    }
 
     const wasFocusing = this.sense.focusing;
-    const visionChanged = this.sense.update(seconds);
+    const visionChanged = this.sense.update(seconds) || this.lastMultiplier !== this.sense.multiplier;
+    this.lastMultiplier = this.sense.multiplier;
     if (wasFocusing && this.sense.blocked === 'exhausted') events.push('sense-drained');
     if (this.sense.focusing) this.body.facingLeft = Math.cos(this.sense.angle) < 0;
 
@@ -413,9 +511,10 @@ export class Cultivator {
   }
 
   private applyPosture(): void {
+    this.sense.multiplier = (this.stats.soul / 10) * (this.senseBoost > 0 ? SENSE_BOOST : 1);
     this.sense.scale = this.sitting ? MEDITATION_SENSE : this.veiled ? (this.art?.hidingSense ?? HIDING_SENSE) : 1;
     this.body.pace = (this.stats.agility / 10) * (this.veiled ? HIDING_PACE : 1);
-    this.body.sitting = this.sitting;
+    this.body.sitting = this.sitting || this.batch !== undefined;
     this.body.veiled = this.veiled;
     this.body.guarding = this.shielded;
     this.body.lying = this.feign > 0;

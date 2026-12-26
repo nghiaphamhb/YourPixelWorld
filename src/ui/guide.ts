@@ -3,7 +3,10 @@
  * vật phẩm tự lấy từ dữ liệu trong src/sim/ nên không phải sửa ở đây.
  */
 import { BEAST_SPRITES } from '../render/beastSprites.ts';
-import { ITEMS } from '../sim/items.ts';
+import { HERB_SPRITES } from '../render/herbSprites.ts';
+import { RECIPES } from '../sim/alchemy.ts';
+import { HERBS } from '../sim/herbs.ts';
+import { itemById, ITEMS } from '../sim/items.ts';
 import { SPECIES } from '../sim/species.ts';
 import { TECHNIQUES } from '../sim/techniques.ts';
 import { element } from './hud.ts';
@@ -64,10 +67,20 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     ],
   },
   {
+    heading: 'Luyện đan',
+    entries: [
+      { title: 'Hái linh thảo', text: 'Linh thảo có viền sáng nhạt, mọc rải rác ngoài đồng, mỗi loại đất một loài. Nhấp vào cây là nhân vật tự đi tới hái. Hái rồi vài năm sau mới mọc lại.' },
+      { title: 'Nhóm lò', text: 'Từ Luyện Khí tầng 1, ấn L ở bất cứ đâu để chọn đan phương. Nguyên liệu và linh lực mất ngay khi nhóm lò.' },
+      { title: 'Thêm lửa', text: 'Mỗi mẻ thêm lửa 3 lần. Bấm khi vạch trắng nằm trong vùng vàng, trúng mấy lần được mấy viên. Ngộ tính càng cao thì vùng vàng càng rộng.' },
+      { title: 'Hỏng đan', text: 'Trượt cả 3 lần, bước đi hay bị đánh giữa chừng là mất cả mẻ. Hãy chọn chỗ không có yêu thú.' },
+      { title: 'Uống đan', text: 'Mở bảng nhân vật (C), mục Túi đồ, bấm Uống. Đang đánh nhau thì ấn R để uống nhanh Hồi Huyết Đan.' },
+    ],
+  },
+  {
     heading: 'Phím tắt',
     entries: [
       { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, giữ E quét thần thức, Space nhảy, 1 thiền định, 2 liễm tức, 3, 4, 5 kỹ năng công pháp. Hoả Đạn và Phong Bộ hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt.' },
-      { title: 'Khác', text: 'C mở bảng nhân vật, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
+      { title: 'Khác', text: 'C mở bảng nhân vật, L luyện đan, R uống Hồi Huyết Đan, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
     ],
   },
   {
@@ -84,6 +97,7 @@ export class Guide {
     for (const { heading, entries } of GUIDE) {
       this.addSection(heading, this.list(entries));
       if (heading === 'Ra ngoài làng') this.addSection('Yêu thú', ...this.bestiary());
+      if (heading === 'Luyện đan') this.addSection('Linh thảo và đan phương', ...this.herbary());
       if (heading === 'Chiến đấu') this.addSection('Kỹ năng công pháp', this.list(TECHNIQUES.map((t) => ({ title: t.name, text: t.arts.map((a) => `Tầng ${a.level}, ${a.name}: ${a.description}`).join(' ') }))));
     }
     this.addSection('Vật phẩm', this.list(ITEMS.map((i) => ({ title: i.name, text: i.description }))));
@@ -115,26 +129,38 @@ export class Guide {
     return list;
   }
 
+  /** Một mục có hình bên trái, tên và vài dòng chữ bên phải. */
+  private illustrated(rows: string[], colors: Record<string, string>, name: string, facts: string, tip: string): HTMLElement {
+    const make = (tag: string, text: string, className = '') => {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      el.className = className;
+      return el;
+    };
+    const text = document.createElement('div');
+    text.append(make('h4', name), make('p', facts, 'facts'), make('p', tip));
+    const entry = document.createElement('div');
+    entry.className = 'entry';
+    entry.append(pixelCanvas(rows, Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, `#${v}`]))), text);
+    return entry;
+  }
+
+  private herbary(): HTMLElement[] {
+    return HERBS.map((h) => {
+      const { rows, colors } = HERB_SPRITES[h.id];
+      const recipe = RECIPES.find((r) => r.needs.some((n) => n.item === h.id))!;
+      const needs = recipe.needs.map((n) => `${n.count} ${itemById(n.item).name}`).join(' + ');
+      const pill = itemById(recipe.pill);
+      return this.illustrated(rows, colors, itemById(h.id).name, `Mọc ở ${h.home}. Mọc lại sau ${h.regrowYears} năm.`, `${pill.name}: ${needs}. ${pill.description}`);
+    });
+  }
+
   private bestiary(): HTMLElement[] {
     return SPECIES.map((s) => {
       const { walk, colors } = BEAST_SPRITES[s.id];
-      const make = (tag: string, text: string, className = '') => {
-        const el = document.createElement(tag);
-        el.textContent = text;
-        el.className = className;
-        return el;
-      };
-      const text = document.createElement('div');
-      const loot = s.loot.map((l) => `${ITEMS.find((i) => i.id === l.item)!.name}${l.chance < 1 ? ` (${Math.round(l.chance * 100)}%)` : ''}`);
-      text.append(
-        make('h4', s.name),
-        make('p', `Sống ở ${s.home}. Khí huyết ${s.health}, sát thương ${s.damage}${s.venom ? ', có độc' : ''}. Rơi: ${loot.join(', ')}.`, 'facts'),
-        make('p', s.tip),
-      );
-      const entry = document.createElement('div');
-      entry.className = 'beast';
-      entry.append(pixelCanvas(walk[0], Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, `#${v}`]))), text);
-      return entry;
+      const loot = s.loot.map((l) => `${itemById(l.item).name}${l.chance < 1 ? ` (${Math.round(l.chance * 100)}%)` : ''}`);
+      const facts = `Sống ở ${s.home}. Khí huyết ${s.health}, sát thương ${s.damage}${s.venom ? ', có độc' : ''}. Rơi: ${loot.join(', ')}.`;
+      return this.illustrated(walk[0], colors, s.name, facts, s.tip);
     });
   }
 

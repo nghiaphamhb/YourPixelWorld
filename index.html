@@ -71,12 +71,24 @@
         <dt>Thân pháp</dt><dd><b data-field="agility"></b> tốc độ đi</dd>
       </dl>
       <h3>Túi đồ</h3>
+      <button id="alchemy-open">Luyện đan (phím L)</button>
       <div id="bag"></div>
       <button id="new-game">Chơi lại từ đầu</button>
     </section>
     <section id="guide" class="panel" aria-labelledby="guide-title" hidden>
       <button id="guide-close" aria-label="Đóng">×</button>
       <h2 id="guide-title">Cẩm nang tu tiên</h2>
+    </section>
+    <section id="alchemy" class="panel" aria-labelledby="alchemy-title" hidden>
+      <button id="alchemy-close" aria-label="Đóng">×</button>
+      <h2 id="alchemy-title">Luyện đan</h2>
+      <div id="recipes"></div>
+      <div id="furnace" hidden>
+        <p aria-live="polite"></p>
+        <div id="gauge" aria-hidden="true"></div>
+        <button id="stoke">Thêm lửa (Space)</button>
+        <small>Bấm khi vạch trắng nằm trong vùng vàng. Trúng mấy lần được mấy viên.</small>
+      </div>
     </section>
     <section id="dialogue" class="panel" aria-live="polite" hidden>
       <span class="portrait"></span>

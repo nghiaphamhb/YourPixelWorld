@@ -2,13 +2,14 @@
 import { stageById, type SpiritRoot, type Stats } from './cultivation.ts';
 import type { Cultivator } from './cultivator.ts';
 import type { Exploration } from './exploration.ts';
+import type { Picked } from './herbs.ts';
 import { itemById, type Bag, type ItemId } from './items.ts';
 import type { Slain } from './wilds.ts';
 import { MAX_ENERGY } from './spiritSense.ts';
 import { techniqueById } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 3;
+const VERSION = 4;
 
 export interface SaveGame {
   version: number;
@@ -30,6 +31,12 @@ export interface SaveGame {
   bag: Bag;
   /** Yêu thú đã hạ, để tải lại trang không làm chúng sống lại. */
   slain: Slain;
+  /** Linh thảo đã hái chưa mọc lại. */
+  picked: Picked;
+  /** Tác dụng đan dược: ngày, giây còn lại, và số Diên Thọ Đan đã uống. */
+  qiBoost: number;
+  senseBoost: number;
+  lifePills: number;
   explored: { cols: number; rows: number; cells: string };
 }
 
@@ -58,7 +65,7 @@ function unpack(text: string, length: number): Uint8Array {
   return cells;
 }
 
-export function writeSave(me: Cultivator, exploration: Exploration, slain: Slain): string {
+export function writeSave(me: Cultivator, exploration: Exploration, land: { slain: Slain; picked: Picked }): string {
   const save: SaveGame = {
     version: VERSION,
     name: me.name,
@@ -76,7 +83,11 @@ export function writeSave(me: Cultivator, exploration: Exploration, slain: Slain
     y: me.body.y,
     facingLeft: me.body.facingLeft,
     bag: me.bag,
-    slain,
+    slain: land.slain,
+    picked: land.picked,
+    qiBoost: me.qiBoost,
+    senseBoost: me.senseBoost,
+    lifePills: me.lifePills,
     explored: { cols: exploration.cols, rows: exploration.rows, cells: pack(exploration.clarity) },
   };
   return JSON.stringify(save);
@@ -96,8 +107,14 @@ export function readSave(text: string): SaveGame {
     save.bag = {};
     save.slain = {};
   }
+  // Bản 3 chưa có linh thảo và đan dược.
+  if (save?.version === 3) {
+    save.version = 4;
+    save.picked = {};
+    save.qiBoost = save.senseBoost = save.lifePills = 0;
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
-  const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.root?.speed];
+  const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.root?.speed, save.qiBoost, save.senseBoost, save.lifePills];
   const { bone, wit, soul, agility } = save.stats ?? {};
   if (![...numbers, bone, wit, soul, agility].every(Number.isFinite)) throw new Error('Bản lưu có số bị hỏng');
   if (typeof save.name !== 'string' || typeof save.origin !== 'string') throw new Error('Bản lưu thiếu thân phận');
@@ -107,7 +124,9 @@ export function readSave(text: string): SaveGame {
     itemById(id);
     if (!Number.isInteger(count) || count < 0) throw new Error('Túi đồ bị hỏng');
   }
-  if (!save.slain || !Object.values(save.slain).every(Number.isFinite)) throw new Error('Phần yêu thú đã hạ bị hỏng');
+  for (const record of [save.slain, save.picked]) {
+    if (!record || !Object.values(record).every(Number.isFinite)) throw new Error('Phần yêu thú đã hạ hoặc linh thảo đã hái bị hỏng');
+  }
   unpack(save.explored.cells, save.explored.cols * save.explored.rows);
   return save;
 }
@@ -115,6 +134,9 @@ export function readSave(text: string): SaveGame {
 /** Đưa tiến trình đã lưu vào một nhân vật vừa tạo. canStand cho biết chỗ cũ còn đứng được không. */
 export function applySave(save: SaveGame, me: Cultivator, exploration: Exploration, canStand: (x: number, y: number) => boolean): void {
   if (save.technique !== null) me.learn(techniqueById(save.technique));
+  me.qiBoost = save.qiBoost;
+  me.senseBoost = save.senseBoost;
+  me.lifePills = save.lifePills;
   me.setStage(stageById(save.stage));
   const between = (v: number, max: number) => Math.max(0, Math.min(max, v));
   me.progress = between(save.progress, me.stage.need ?? 0);
@@ -122,6 +144,8 @@ export function applySave(save: SaveGame, me: Cultivator, exploration: Explorati
   me.health = between(save.health, me.maxHealth);
   me.mana = between(save.mana, me.maxMana);
   for (const [id, count] of Object.entries(save.bag)) me.bag[id as ItemId] = count;
+  // Đặt lại tầm nhìn theo đan dược còn tác dụng.
+  me.stopMeditating();
   me.sense.energy = between(save.energy, MAX_ENERGY);
   // Bản đồ có thể đã được sửa từ lần chơi trước.
   if (canStand(save.x, save.y)) {

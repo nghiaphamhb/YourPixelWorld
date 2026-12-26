@@ -6,7 +6,9 @@ import { attachHotkeys } from './input/hotkeys.ts';
 import { Camera } from './render/camera.ts';
 import { ELDER_SPRITE, SWORDSMAN } from './render/characterSprites.ts';
 import { CharacterView } from './render/characterView.ts';
-import { Herd } from './render/beastView.ts';
+import { ActorPool } from './render/actorPool.ts';
+import { BeastView } from './render/beastView.ts';
+import { HerbView } from './render/herbView.ts';
 import { CombatView } from './render/combatView.ts';
 import { ChunkLayer } from './render/chunkLayer.ts';
 import { comfortableZoom, FocusView } from './render/focusView.ts';
@@ -15,19 +17,22 @@ import { loadOverview, MapView } from './render/mapView.ts';
 import { Character } from './sim/character.ts';
 import { Combat, type ArtFailure, type ArtSlot, type Target } from './sim/combat.ts';
 import { POOR_ROOT, stageById, STAGES } from './sim/cultivation.ts';
-import { Cultivator, type RefineFailure, type CultivatorEvent } from './sim/cultivator.ts';
+import { Cultivator, type PillFailure, type RefineFailure, type CultivatorEvent } from './sim/cultivator.ts';
 import { Exploration } from './sim/exploration.ts';
 import { Navigator } from './sim/navigator.ts';
 import { applySave, readSave, writeSave } from './sim/saveGame.ts';
 import { lockReason, type SkillId } from './sim/skills.ts';
 import { SpiritSense } from './sim/spiritSense.ts';
 import { TrainingDummy } from './sim/trainingDummy.ts';
-import { itemById, type ItemId } from './sim/items.ts';
+import type { Beast } from './sim/beast.ts';
+import { Garden, type Herb } from './sim/herbs.ts';
+import { isPill, itemById, type ItemId } from './sim/items.ts';
 import { rollLoot, type SpeciesId } from './sim/species.ts';
-import { Wilds } from './sim/wilds.ts';
+import { Wilds, type Land } from './sim/wilds.ts';
 import { BOOK_STORY, DUMMY, ELDER, elderAdvice } from './sim/village.ts';
 import { SaveSlot } from './storage/saveSlot.ts';
 import { CharacterPanel, describeQi } from './ui/characterPanel.ts';
+import { AlchemyPanel } from './ui/alchemyPanel.ts';
 import { BagList } from './ui/bagList.ts';
 import { Dialogue } from './ui/dialogue.ts';
 import { Guide } from './ui/guide.ts';
@@ -54,6 +59,7 @@ const SITE_REACH = 40;
 const REVEAL_STEP = 12;
 /** Đứng cách người khác chừng này pixel thì nói chuyện được. */
 const TALK_REACH = 30;
+const PICK_REACH = 12;
 /** Nhấp cách người hay cọc gỗ chừng này pixel bản đồ, hoặc màn hình, là trúng. */
 const GRAB_WORLD = 12;
 const GRAB_SCREEN = 20;
@@ -122,12 +128,12 @@ async function start(): Promise<void> {
   const isCovered = (x: number, y: number, footY: number) => chunks.isCovered(x, y, footY);
   const elder = new Character({ x: home.x + ELDER.dx, y: home.y + ELDER.dy }, navigator, () => 1);
   const dummy = new TrainingDummy({ x: home.x + DUMMY.dx, y: home.y + DUMMY.dy });
-  const wilds = new Wilds(
-    { biomeAt: (x, y) => map.biomeAt(x, y), canStand: (x, y) => map.moveCostAt(x, y) > 0, havens: sites.filter((s) => s.type !== 'ruin') },
-    loaded?.slain,
-  );
+  const land: Land = { biomeAt: (x, y) => map.biomeAt(x, y), canStand: (x, y) => map.moveCostAt(x, y) > 0, havens: sites.filter((s) => s.type !== 'ruin') };
+  const wilds = new Wilds(land, loaded?.slain);
+  const garden = new Garden(land, loaded?.picked);
   const combat = new Combat(me, () => [dummy, ...wilds.beasts]);
-  const herd = new Herd(wilds, mapView, isCovered);
+  const herd = new ActorPool(mapView, (beast: Beast) => new BeastView(beast, isCovered));
+  const plants = new ActorPool(mapView, (herb: Herb) => new HerbView(herb, isCovered));
   const combatView = new CombatView(combat, dummy, player, canSee);
   mapView.addActor(new CharacterView(player, isCovered, SWORDSMAN, () => 'player'));
   mapView.addActor(new CharacterView(elder, isCovered, ELDER_SPRITE, () => (!me.technique && canSee(elder) ? 'talk' : undefined)));
@@ -175,13 +181,15 @@ async function start(): Promise<void> {
     if (!first) hud.showNotice(`Đã tìm ra ${found.map((s) => s.name).join(', ')}`);
   };
 
-  /** Đang đi tới để nói chuyện với ông lão. */
-  let visiting = false;
+  /** Đang đi tới để nói chuyện với ông lão, hoặc để hái một cây. */
+  let errand: Character | Herb | undefined;
   /** Chỗ con trỏ đang chỉ trên màn hình. */
   let pointer: [number, number] | undefined;
   const isNear = (thing: { x: number; y: number }, x: number, y: number) =>
     canSee(thing) && Math.hypot(thing.x - x, thing.y - 8 - y) < Math.max(GRAB_WORLD, GRAB_SCREEN / camera.zoom);
-  const thingAt = (x: number, y: number) => (isNear(elder, x, y) ? elder : combat.targets.find((t) => !t.down && isNear(t, x, y)));
+  const herbAt = (x: number, y: number) =>
+    garden.herbs.filter((h) => isNear(h, x, y)).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+  const thingAt = (x: number, y: number): Character | Target | undefined => (isNear(elder, x, y) ? elder : combat.targets.find((t) => !t.down && isNear(t, x, y)));
 
   const book = new TechniqueBook((technique) => {
     if (!me.learn(technique)) return;
@@ -192,13 +200,33 @@ async function start(): Promise<void> {
   });
   const dialogue = new Dialogue();
   const talk = () => {
-    visiting = false;
+    errand = undefined;
     player.stop();
     player.facingLeft = elder.x < player.x;
     elder.facingLeft = !player.facingLeft;
     if (me.technique) dialogue.play(ELDER.name, ELDER_SPRITE, [elderAdvice(me)]);
     else dialogue.play(ELDER.name, ELDER_SPRITE, BOOK_STORY, () => book.show());
     refresh();
+  };
+  const pickHerb = (herb: Herb) => {
+    errand = undefined;
+    player.stop();
+    if (!garden.pick(herb, me.ageDays)) return;
+    const { id } = herb.species;
+    if (me.bag[id] === undefined) hud.showNotice(`Hái được ${herb.name}. ${itemById(id).description} Ấn L để luyện đan.`);
+    me.take(id);
+    combat.effects.push({ kind: 'note', x: herb.x, y: herb.y, text: `+1 ${herb.name}` });
+    save();
+    refresh();
+  };
+  /** Tới nơi thì làm việc đã định; dừng lại giữa đường thì thôi. */
+  const runErrand = () => {
+    if (!errand) return;
+    const away = Math.hypot(errand.x - player.x, errand.y - player.y);
+    if (errand === elder) {
+      if (away < TALK_REACH) talk();
+    } else if (away < PICK_REACH) pickHerb(errand as Herb);
+    else if (!player.destination) errand = undefined;
   };
 
   attachControls(view, camera, {
@@ -210,12 +238,18 @@ async function start(): Promise<void> {
       if (me.dead) return;
       const [wx, wy] = camera.toWorld(x, y);
       const thing = thingAt(wx, wy);
-      visiting = thing === elder;
+      const herb = thing ? undefined : herbAt(wx, wy);
+      errand = thing === elder ? elder : herb;
       dialogue.close();
       if (thing) {
         select(undefined);
         // Dừng ngay bên cạnh, mặt quay về phía đó.
         me.walkTo({ x: thing.x + (player.x < thing.x ? -18 : 18), y: thing.y + (thing === elder ? 4 : 0) });
+        return;
+      }
+      if (herb) {
+        select(undefined);
+        me.walkTo(herb);
         return;
       }
       const reach = Math.max(16, SITE_REACH * camera.zoom);
@@ -237,8 +271,10 @@ async function start(): Promise<void> {
       const [wx, wy] = camera.toWorld(x, y);
       pointer = [x, y];
       const thing = thingAt(wx, wy);
-      view.style.cursor = thing ? 'pointer' : '';
+      const herb = thing ? undefined : herbAt(wx, wy);
+      view.style.cursor = thing || herb ? 'pointer' : '';
       if (thing) return hud.showBiome(thing === elder ? ELDER.name : (thing as Target).name);
+      if (herb) return hud.showBiome(`${herb.name} (nhấp để hái)`);
       const biome = map.biomeAt(wx, wy);
       hud.showBiome(!biome ? 'Ngoài thế giới' : exploration.isExplored(wx, wy) ? biome.name : 'Chưa khám phá');
     },
@@ -246,7 +282,7 @@ async function start(): Promise<void> {
 
   const save = () => {
     if (me.dead) return;
-    const problem = slot.write(writeSave(me, exploration, wilds.remembered(me.ageDays)));
+    const problem = slot.write(writeSave(me, exploration, { slain: wilds.remembered(me.ageDays), picked: garden.remembered(me.ageDays) }));
     if (problem === 'other-tab') hud.showNotice('Game đang mở ở một tab khác, tab này thôi lưu');
     if (problem === 'unavailable') hud.showNotice('Trình duyệt không cho lưu, tiến trình sẽ mất khi đóng trang');
   };
@@ -280,12 +316,53 @@ async function start(): Promise<void> {
     peak: 'Tu vi đã đầy, phải đột phá mới tiến thêm được',
     weak: 'Đang bị thương, luyện hoá lúc này rất nguy hiểm',
   };
-  const bag = new BagList((id: ItemId) => {
-    const failure = me.refine(id);
-    hud.showNotice(failure ? refineFailures[failure] : `Đã luyện hoá ${itemById(id).name}, tu vi +${itemById(id).cultivation}`);
+  const pillFailures: Record<PillFailure, string> = {
+    none: 'Không có viên đan này',
+    mortal: 'Phàm nhân uống vào không chịu nổi, phải vào Luyện Khí đã',
+    peak: 'Tu vi đã đầy, uống cũng phí',
+    'full-health': 'Khí huyết đang đầy',
+    active: 'Viên trước còn tác dụng',
+    'no-effect': 'Đã uống đủ 3 viên, uống nữa không có tác dụng',
+  };
+  const useItem = (id: ItemId) => {
+    if (isPill(id)) {
+      const before = me.health;
+      const failure = me.swallow(id);
+      hud.showNotice(failure ? pillFailures[failure] : `Đã uống ${itemById(id).name}`);
+      if (me.health > before) combat.effects.push({ kind: 'heal', x: player.x, y: player.y, amount: me.health - before });
+    } else {
+      const failure = me.refine(id);
+      hud.showNotice(failure ? refineFailures[failure] : `Đã luyện hoá ${itemById(id).name}, tu vi +${itemById(id).cultivation}`);
+    }
     save();
     refresh();
+  };
+  const bag = new BagList(useItem);
+  const stoke = () => {
+    const batch = me.stoke();
+    if (!batch) return;
+    const { name } = itemById(batch.recipe.pill);
+    hud.showNotice(batch.yield ? `Thành đan: ${batch.yield} viên ${name}` : 'Lửa sai cả ba lần, mẻ đan thành tro');
+    save();
+    refresh();
+  };
+  const alchemy = new AlchemyPanel({
+    onStart(recipe) {
+      errand = undefined;
+      me.startBrew(recipe, Math.random);
+      save();
+      refresh();
+    },
+    onStoke: stoke,
+    onAbandon: () => me.stopMeditating(),
   });
+  const openAlchemy = () => {
+    if (me.dead) return;
+    dialogue.close();
+    panel.toggle(false);
+    alchemy.toggle();
+  };
+  element('#alchemy-open').addEventListener('click', openAlchemy);
   /** Những loài đã báo mẹo trong lần chơi này. */
   const met = new Set<SpeciesId>();
   const meetBeasts = () => {
@@ -297,7 +374,7 @@ async function start(): Promise<void> {
       });
       save();
     }
-    herd.sync();
+    herd.sync(wilds.beasts);
     for (const { alarm, species } of wilds.beasts) {
       if (!alarm || met.has(species.id)) continue;
       met.add(species.id);
@@ -317,7 +394,7 @@ async function start(): Promise<void> {
       me.jump();
       return refresh();
     }
-    visiting = false;
+    errand = undefined;
     if (id === 'attack') {
       combat.attack();
     } else if (id === 'meditate') {
@@ -339,13 +416,16 @@ async function start(): Promise<void> {
   attachHotkeys({
     Digit1: () => useSkill('meditate'),
     Digit2: () => useSkill('hide'),
-    Space: () => useSkill('jump'),
+    Space: () => (me.brew ? stoke() : useSkill('jump')),
+    KeyL: openAlchemy,
+    KeyR: () => useItem('mend-pill'),
     Digit3: () => useSkill('art1', true),
     Digit4: () => useSkill('art2', true),
     Digit5: () => useSkill('art3', true),
     KeyQ: () => useSkill('attack'),
     KeyC: () => panel.toggle(),
     Escape() {
+      alchemy.toggle(false);
       panel.toggle(false);
       guide.toggle(false);
       dialogue.close();
@@ -357,7 +437,7 @@ async function start(): Promise<void> {
     'KeyW',
     () => {
       me.setGuard(true);
-      visiting = false;
+      errand = undefined;
       refresh();
     },
     () => {
@@ -368,7 +448,7 @@ async function start(): Promise<void> {
   attachFocusControls(view, skills.button('focus'), {
     onFocus(angle) {
       if (me.dead || isLocked('focus')) return;
-      visiting = false;
+      errand = undefined;
       if (!me.focus(angle ?? (player.facingLeft ? Math.PI : 0))) {
         hud.showNotice('Thần thức đã cạn, chờ hồi lại');
         return;
@@ -383,6 +463,8 @@ async function start(): Promise<void> {
     advanced: () => hud.showNotice(me.stage.level === 1 ? 'Dẫn khí thành công! Đã vào Luyện Khí, mở Thiền định, Liễm tức và kỹ năng công pháp' : `Tu vi tăng tiến: ${me.stage.name}`),
     peak: () => hud.showNotice('Luyện Khí đại viên mãn! Muốn lên Trúc Cơ phải đột phá, bản này chưa có'),
     'sense-drained': () => hud.showNotice('Thần thức đã cạn'),
+    'tonic-ended': () => hud.showNotice('Đan dược đã hết tác dụng'),
+    'brew-spoiled': () => hud.showNotice('Bỏ dở giữa chừng, mẻ đan hỏng mất'),
     'mana-drained': () => hud.showNotice('Linh lực đã cạn, không giấu được khí tức nữa'),
     died() {
       slot.clear();
@@ -407,16 +489,19 @@ async function start(): Promise<void> {
     const seconds = Math.min(ticker.elapsedMS, 250) / 1000;
     const { visionChanged, events } = me.update(seconds);
     if (!me.dead) meetBeasts();
+    garden.update(player, me.ageDays);
+    plants.sync(garden.herbs);
     combat.update(seconds);
     const animating = combatView.busy || wilds.beasts.some(canSee) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0;
     combatView.tick(seconds);
-    if (visiting && Math.hypot(elder.x - player.x, elder.y - player.y) < TALK_REACH) talk();
+    runErrand();
     for (const event of events) report[event]();
     sinceReveal += seconds;
     const waved = sense.focusing && sinceReveal >= WAVE_SECONDS;
     if (visionChanged || waved || (walking && player.travelled - revealedAt >= REVEAL_STEP)) explore();
     panel.update(me);
     bag.update(me);
+    alchemy.update(me);
     sinceSave += seconds;
     if (sinceSave >= SAVE_SECONDS) {
       sinceSave = 0;
@@ -445,7 +530,7 @@ async function start(): Promise<void> {
       camera.centerOn(player.x, player.y, comfortableZoom(sense.range));
       refresh();
     });
-    Object.assign(window, { game: { app, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds } });
+    Object.assign(window, { game: { app, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, garden } });
   }
 }
 

@@ -13,7 +13,7 @@ Test tự động không nhìn thấy màn hình. Chỉ nói "đã chạy tốt"
 - Có trình duyệt trong app: `preview_start` với tên `game` (cấu hình ở `.claude/launch.json`).
 - Không có: chạy `npm run dev` ở nền, rồi nhờ người dùng mở http://localhost:5173.
 
-Bản dev có biến `window.game` gồm `{ app, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds }` để đọc trạng thái. Toạ độ ở đây là pixel thế giới, bằng 8 lần số trong `data/`; lấy địa danh từ `game.map.sites`.
+Bản dev có biến `window.game` gồm `{ app, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, garden }` để đọc trạng thái. Toạ độ ở đây là pixel thế giới, bằng 8 lần số trong `data/`; lấy địa danh từ `game.map.sites`.
 
 ## Danh sách thử
 
@@ -34,6 +34,7 @@ Luôn thử phần vừa sửa. Nếu sửa điều khiển hoặc khung nhìn, 
 12. Mở đầu: ván mới là phàm nhân, chỉ có Đánh và Phòng thủ. Nhấp ông lão có dấu "!", nghe hết thì sách mở; chọn một thiên, xác nhận, ngồi 20 giây là vào Luyện Khí.
 13. Đánh: nhấp cọc gỗ thì đi tới đứng cạnh, mỗi lần bấm Q là một nhát; quay lưng hoặc đứng xa thì hụt, không hiện số. Vài đòn trúng thì cọc đánh trả: vòng đỏ khép lại thì giữ W để đỡ, hoặc nhảy bằng Space đúng lúc để né (hiện chữ "Né"). Phím 3, 4, 5 là kỹ năng công pháp.
 14. Yêu thú: `game.wilds.beasts` là những con quanh đây; đặt `game.player.x/y` cạnh một con rồi xem nó đuổi (dấu "!" đỏ), báo đòn (vòng đỏ khép lại), và rơi đồ khi bị hạ. Bảng nhân vật có mục Túi đồ, nút Luyện hoá. Để máu thấp cho nó đánh thì hiện bảng "Bỏ mạng" và mất bản lưu.
+15. Linh thảo: `game.garden.herbs` là những cây quanh đây; đứng gần rồi nhấp vào cây thì đi tới hái. Thêm nguyên liệu nhanh bằng `game.me.take('blood-herb')`. Phím L mở luyện đan, Space thêm lửa (không được nhảy), bước đi thì hỏng mẻ. R uống Hồi Huyết Đan.
 
 Thử ván mới mà không đụng bản lưu: mở `http://[::1]:5173`, trình duyệt coi đó là nơi lưu khác với `localhost`. Muốn chụp đúng một khoảnh khắc thì gọi `game.app.ticker.stop()` rồi tự đẩy từng khung hình.
 

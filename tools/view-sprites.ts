@@ -4,6 +4,7 @@
  *   sprites-overview.png   trên ảnh toàn cảnh
  */
 import { BEAST_SPRITES } from '../src/render/beastSprites.ts';
+import { HERB_SPRITES } from '../src/render/herbSprites.ts';
 import { DUMMY_SPRITE, ELDER_SPRITE, SWORDSMAN } from '../src/render/characterSprites.ts';
 import { buildingStamp } from '../src/render/detail/buildingStamps.ts';
 import { FLORA } from '../src/render/detail/plants.ts';
@@ -40,6 +41,7 @@ const people = [
   ...[SWORDSMAN.idle, ...SWORDSMAN.walk, SWORDSMAN.sit, SWORDSMAN.guard, ...SWORDSMAN.strike].map((rows) => stampOf(rows, SWORDSMAN.colors)),
   stampOf(ELDER_SPRITE.idle, ELDER_SPRITE.colors),
   stampOf(DUMMY_SPRITE.rows, DUMMY_SPRITE.colors),
+  ...Object.values(HERB_SPRITES).map((h) => stampOf(h.rows, h.colors)),
   ...Object.values(BEAST_SPRITES).flatMap((b) => [...b.walk, b.strike].map((rows) => stampOf(rows, b.colors))),
 ];
 

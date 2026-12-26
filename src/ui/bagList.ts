@@ -1,15 +1,15 @@
 /** Phần túi đồ trong bảng nhân vật. */
 import type { Cultivator } from '../sim/cultivator.ts';
-import { ITEMS, type ItemId } from '../sim/items.ts';
+import { isPill, ITEMS, type ItemId } from '../sim/items.ts';
 import { element } from './hud.ts';
 
 export class BagList {
   private readonly box = element('#bag');
-  private readonly onRefine: (id: ItemId) => void;
+  private readonly onUse: (id: ItemId) => void;
   private shown = '';
 
-  constructor(onRefine: (id: ItemId) => void) {
-    this.onRefine = onRefine;
+  constructor(onUse: (id: ItemId) => void) {
+    this.onUse = onUse;
   }
 
   update(me: Cultivator): void {
@@ -18,7 +18,7 @@ export class BagList {
     this.shown = key;
     const held = ITEMS.filter((i) => me.bag[i.id]);
     if (!held.length) {
-      this.box.textContent = 'Chưa có gì. Hạ yêu thú sẽ nhặt được yêu đan và da thú.';
+      this.box.textContent = 'Chưa có gì. Hái linh thảo, hoặc hạ yêu thú để nhặt yêu đan và da thú.';
       return;
     }
     this.box.replaceChildren(
@@ -29,10 +29,11 @@ export class BagList {
         name.textContent = `${item.name} × ${me.bag[item.id]}`;
         text.append(name, document.createElement('br'), item.description);
         row.append(text);
-        if (item.cultivation) {
+        if (item.cultivation || isPill(item.id)) {
           const button = document.createElement('button');
-          button.textContent = 'Luyện hoá';
-          button.addEventListener('click', () => this.onRefine(item.id));
+          button.textContent = item.cultivation ? 'Luyện hoá' : 'Uống';
+          button.setAttribute('aria-label', `${button.textContent} ${item.name}`);
+          button.addEventListener('click', () => this.onUse(item.id));
           row.append(button);
         }
         return row;

@@ -145,12 +145,15 @@ export class CharacterPanel {
       me.guarding && 'Đang phòng thủ',
       me.feigning && 'Đang giả chết',
       me.venom > 0 && 'Trúng độc',
+      me.brew && 'Đang luyện đan',
+      me.qiBoost > 0 && `Tụ Khí Đan còn ${describeDays(me.qiBoost)} thiền`,
+      me.senseBoost > 0 && `Dưỡng Thần Đan còn ${Math.ceil(me.senseBoost)} giây`,
       me.hiding && 'Đang liễm tức',
       me.sense.focusing && 'Đang quét thần thức',
       me.sense.blocked === 'exhausted' && 'Thần thức cạn',
       me.health < me.maxHealth * 0.5 && 'Bị thương',
       me.lifespan - me.age < 10 && 'Thọ nguyên sắp cạn',
-    ].filter((s) => s !== false);
+    ].filter((s) => typeof s === 'string');
     return states.join(', ') || 'Bình thường';
   }
 
