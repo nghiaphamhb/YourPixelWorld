@@ -35,6 +35,9 @@ export function artOf(id: SkillId, me: Cultivator): Art | undefined {
   return me.technique?.arts[['art1', 'art2', 'art3'].indexOf(id)];
 }
 
+/** Ô Thiền định đang là ô Đột phá: đã chạm bình cảnh và đủ khoẻ. Bị thương thì vẫn là Thiền định, để dưỡng thương. */
+export const canBreak = (me: Cultivator): boolean => me.trial !== undefined || (me.gate !== undefined && me.breakBlock !== 'weak');
+
 /** Vì sao kỹ năng còn khoá; undefined là đã mở. */
 export function lockReason(id: SkillId, me: Cultivator): string | undefined {
   const { level } = me.stage;

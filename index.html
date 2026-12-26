@@ -85,9 +85,26 @@
       <div id="recipes"></div>
       <div id="furnace" hidden>
         <p aria-live="polite"></p>
-        <div id="gauge" aria-hidden="true"></div>
+        <div class="gauge" aria-hidden="true"></div>
         <button id="stoke">Thêm lửa (Space)</button>
         <small>Bấm khi vạch trắng nằm trong vùng vàng. Trúng mấy lần được mấy viên.</small>
+      </div>
+    </section>
+    <section id="breakthrough" class="panel" aria-labelledby="breakthrough-title" hidden>
+      <button id="breakthrough-close" aria-label="Đóng">×</button>
+      <h2 id="breakthrough-title"></h2>
+      <div id="break-plan">
+        <dl></dl>
+        <label><input id="break-pill" type="checkbox" checked /> <span></span></label>
+        <p id="break-loss"></p>
+        <p>Đột phá gây động tĩnh lớn, yêu thú ở xa cũng kéo tới. Bị đánh trúng hay cử động là thất bại.</p>
+        <button id="break-start"></button>
+      </div>
+      <div id="break-run" hidden>
+        <p aria-live="polite"></p>
+        <div class="gauge" aria-hidden="true"></div>
+        <button id="break-push">Xung quan (Space)</button>
+        <small>Bấm khi vạch trắng nằm trong vùng vàng.</small>
       </div>
     </section>
     <section id="dialogue" class="panel" aria-live="polite" hidden>
@@ -109,6 +126,11 @@
         <button id="book-learn">Đọc</button>
         <button id="book-back">Nghĩ lại</button>
       </div>
+    </section>
+    <section id="ascended" class="panel" role="dialog" aria-labelledby="ascended-title" hidden>
+      <h2 id="ascended-title">Trúc Cơ thành công</h2>
+      <p></p>
+      <button>Đi tiếp</button>
     </section>
     <section id="death" class="panel" role="alertdialog" aria-labelledby="death-title" hidden>
       <h2 id="death-title">Toạ hoá</h2>

@@ -21,18 +21,19 @@ import { Cultivator, type PillFailure, type RefineFailure, type CultivatorEvent 
 import { Exploration } from './sim/exploration.ts';
 import { Navigator } from './sim/navigator.ts';
 import { applySave, readSave, writeSave } from './sim/saveGame.ts';
-import { lockReason, type SkillId } from './sim/skills.ts';
+import { canBreak, lockReason, type SkillId } from './sim/skills.ts';
 import { SpiritSense } from './sim/spiritSense.ts';
 import { TrainingDummy } from './sim/trainingDummy.ts';
 import type { Beast } from './sim/beast.ts';
 import { Garden, type Herb } from './sim/herbs.ts';
-import { isPill, itemById, type ItemId } from './sim/items.ts';
+import { isTonic, itemById, type ItemId } from './sim/items.ts';
 import { rollLoot, type SpeciesId } from './sim/species.ts';
 import { Wilds, type Land } from './sim/wilds.ts';
 import { BOOK_STORY, DUMMY, ELDER, elderAdvice } from './sim/village.ts';
 import { SaveSlot } from './storage/saveSlot.ts';
 import { CharacterPanel, describeQi } from './ui/characterPanel.ts';
 import { AlchemyPanel } from './ui/alchemyPanel.ts';
+import { BreakPanel } from './ui/breakPanel.ts';
 import { BagList } from './ui/bagList.ts';
 import { Dialogue } from './ui/dialogue.ts';
 import { Guide } from './ui/guide.ts';
@@ -313,7 +314,7 @@ async function start(): Promise<void> {
     none: 'Không có yêu đan này',
     'no-technique': 'Chưa có công pháp, không biết cách luyện hoá',
     mortal: 'Phải vào Luyện Khí mới luyện hoá được yêu đan',
-    peak: 'Tu vi đã đầy, phải đột phá mới tiến thêm được',
+    peak: 'Tu vi đã đầy, luyện hoá lúc này chỉ phí',
     weak: 'Đang bị thương, luyện hoá lúc này rất nguy hiểm',
   };
   const pillFailures: Record<PillFailure, string> = {
@@ -325,7 +326,7 @@ async function start(): Promise<void> {
     'no-effect': 'Đã uống đủ 3 viên, uống nữa không có tác dụng',
   };
   const useItem = (id: ItemId) => {
-    if (isPill(id)) {
+    if (isTonic(id)) {
       const before = me.health;
       const failure = me.swallow(id);
       hud.showNotice(failure ? pillFailures[failure] : `Đã uống ${itemById(id).name}`);
@@ -342,7 +343,7 @@ async function start(): Promise<void> {
     const batch = me.stoke();
     if (!batch) return;
     const { name } = itemById(batch.recipe.pill);
-    hud.showNotice(batch.yield ? `Thành đan: ${batch.yield} viên ${name}` : 'Lửa sai cả ba lần, mẻ đan thành tro');
+    hud.showNotice(batch.hits ? `Thành đan: ${batch.hits} viên ${name}` : 'Lửa sai cả ba lần, mẻ đan thành tro');
     save();
     refresh();
   };
@@ -356,8 +357,23 @@ async function start(): Promise<void> {
     onStoke: stoke,
     onAbandon: () => me.stopMeditating(),
   });
+  const push = () => {
+    me.pushBreak(Math.random);
+    refresh();
+  };
+  const breaking = new BreakPanel({
+    onStart(usePill) {
+      errand = undefined;
+      me.startBreak(usePill, Math.random);
+      save();
+      refresh();
+    },
+    onPush: push,
+    onAbandon: () => me.stopMeditating(),
+  });
   const openAlchemy = () => {
     if (me.dead) return;
+    breaking.toggle(false);
     dialogue.close();
     panel.toggle(false);
     alchemy.toggle();
@@ -367,6 +383,7 @@ async function start(): Promise<void> {
   const met = new Set<SpeciesId>();
   const meetBeasts = () => {
     for (const beast of wilds.update(player, me.ageDays)) {
+      me.battles++;
       const loot = rollLoot(beast.species, Math.random);
       loot.forEach((id, i) => {
         me.take(id);
@@ -398,9 +415,13 @@ async function start(): Promise<void> {
     if (id === 'attack') {
       combat.attack();
     } else if (id === 'meditate') {
-      if (me.meditating) me.stopMeditating();
-      else if (me.meditate()) hud.showNotice(me.stage.level ? `Bắt đầu thiền định, linh khí ở đây ${describeQi(me.qi)}` : 'Ngồi yên dẫn khí nhập thể…');
-      else if (me.meditationBlock === 'peak') hud.showNotice('Tu vi đã đầy, phải đột phá mới tiến thêm được');
+      if (canBreak(me)) {
+        dialogue.close();
+        alchemy.toggle(false);
+        breaking.toggle();
+      } else if (me.meditating) me.stopMeditating();
+      else if (me.meditate()) hud.showNotice(me.gate ? 'Ngồi xuống dưỡng thương trước khi đột phá' : me.stage.level ? `Bắt đầu thiền định, linh khí ở đây ${describeQi(me.qi)}` : 'Ngồi yên dẫn khí nhập thể…');
+      else if (me.meditationBlock === 'peak') hud.showNotice('Công pháp mở đầu chỉ dạy tới hết Luyện Khí, chưa có đường tu luyện tiếp');
       else hud.showNotice('Không ngồi thiền ở đây được');
     } else if (id === 'hide') {
       if (!me.setHiding(!me.hiding)) hud.showNotice('Không đủ linh lực');
@@ -416,7 +437,7 @@ async function start(): Promise<void> {
   attachHotkeys({
     Digit1: () => useSkill('meditate'),
     Digit2: () => useSkill('hide'),
-    Space: () => (me.brew ? stoke() : useSkill('jump')),
+    Space: () => (me.brew ? stoke() : me.trial ? push() : useSkill('jump')),
     KeyL: openAlchemy,
     KeyR: () => useItem('mend-pill'),
     Digit3: () => useSkill('art1', true),
@@ -426,6 +447,7 @@ async function start(): Promise<void> {
     KeyC: () => panel.toggle(),
     Escape() {
       alchemy.toggle(false);
+      breaking.toggle(false);
       panel.toggle(false);
       guide.toggle(false);
       dialogue.close();
@@ -461,7 +483,21 @@ async function start(): Promise<void> {
   });
   const report: Record<CultivatorEvent, () => void> = {
     advanced: () => hud.showNotice(me.stage.level === 1 ? 'Dẫn khí thành công! Đã vào Luyện Khí, mở Thiền định, Liễm tức và kỹ năng công pháp' : `Tu vi tăng tiến: ${me.stage.name}`),
-    peak: () => hud.showNotice('Luyện Khí đại viên mãn! Muốn lên Trúc Cơ phải đột phá, bản này chưa có'),
+    bottleneck: () => hud.showNotice(me.gate === 'major' ? 'Luyện Khí đại viên mãn, đã sẵn sàng đột phá Trúc Cơ. Ấn 1 để xem cơ hội' : 'Chạm bình cảnh! Ngồi thêm cũng vô ích, ấn 1 để đột phá'),
+    'broke-through'() {
+      combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
+      hud.showNotice(me.gate === 'major' ? 'Đột phá thành công: Luyện Khí đại viên mãn! Phía trước là Trúc Cơ' : `Đột phá thành công: ${me.stage.name}`);
+      save();
+    },
+    founded() {
+      combat.effects.push({ kind: 'ascend', x: player.x, y: player.y }, { kind: 'blast', x: player.x, y: player.y });
+      hud.showAscension(`${me.name} Trúc Cơ năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Đã mở Quét thần thức: giữ E để nhìn thật xa về một phía. Con đường sau Trúc Cơ chưa có trong bản này, nhưng bạn vẫn đi khắp thế giới được.`);
+      save();
+    },
+    'break-failed'() {
+      hud.showNotice(`Đột phá thất bại, khí tức chạy loạn. ${me.failures <= 3 ? 'Nhưng bạn đã hiểu ra đôi điều, lần sau cơ hội +10%' : 'Hãy dưỡng thương rồi thử lại'}`);
+      save();
+    },
     'sense-drained': () => hud.showNotice('Thần thức đã cạn'),
     'tonic-ended': () => hud.showNotice('Đan dược đã hết tác dụng'),
     'brew-spoiled': () => hud.showNotice('Bỏ dở giữa chừng, mẻ đan hỏng mất'),
@@ -502,6 +538,7 @@ async function start(): Promise<void> {
     panel.update(me);
     bag.update(me);
     alchemy.update(me);
+    breaking.update(me);
     sinceSave += seconds;
     if (sinceSave >= SAVE_SECONDS) {
       sinceSave = 0;

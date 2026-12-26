@@ -40,7 +40,7 @@ test('luyện đan: tốn nguyên liệu và linh lực, trúng lửa mấy lầ
   expect(stokeWell(me)).toBeUndefined();
   // Thêm lửa ngay lập tức thì lửa còn ở đầu thang: trượt.
   expect(me.stoke()).toBeUndefined();
-  expect(stokeWell(me)?.yield).toBe(2);
+  expect(stokeWell(me)?.hits).toBe(2);
   expect([me.bag['mend-pill'], me.brew, me.body.sitting]).toEqual([2, undefined, false]);
 });
 

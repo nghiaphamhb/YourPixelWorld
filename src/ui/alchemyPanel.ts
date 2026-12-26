@@ -1,8 +1,9 @@
 /** Bảng luyện đan: chọn đan phương, rồi thêm lửa đúng lúc. */
-import { RECIPES, STOKES, type Brew, type Recipe } from '../sim/alchemy.ts';
+import { RECIPES, type Brew, type Recipe } from '../sim/alchemy.ts';
 import type { BrewFailure, Cultivator } from '../sim/cultivator.ts';
+import { STROKES } from '../sim/gauge.ts';
 import { itemById } from '../sim/items.ts';
-import { element } from './hud.ts';
+import { element, showGauge } from './hud.ts';
 
 const BLOCKS: Record<BrewFailure, string> = {
   mortal: 'Phải vào Luyện Khí mới nhóm được lò đan',
@@ -22,7 +23,7 @@ export class AlchemyPanel {
   private readonly list = element('#recipes');
   private readonly furnace = element('#furnace');
   private readonly title = element('#furnace p');
-  private readonly gauge = element('#gauge');
+  private readonly gauge = element('#furnace .gauge');
   private readonly stokeButton = element<HTMLButtonElement>('#stoke');
   private readonly events: AlchemyEvents;
   private readonly rows: { recipe: Recipe; needs: HTMLElement; button: HTMLButtonElement }[];
@@ -78,11 +79,8 @@ export class AlchemyPanel {
 
   private showBrew(brew: Brew): void {
     const marks = brew.strokes.map((hit) => (hit ? 'trúng' : 'trượt'));
-    const text = `${itemById(brew.recipe.pill).name}, lửa ${brew.strokes.length + 1}/${STOKES}${marks.length ? ` (${marks.join(', ')})` : ''}`;
+    const text = `${itemById(brew.recipe.pill).name}, lửa ${brew.strokes.length + 1}/${STROKES}${marks.length ? ` (${marks.join(', ')})` : ''}`;
     if (this.title.textContent !== text) this.title.textContent = text;
-    const { style } = this.gauge;
-    style.setProperty('--zone', `${brew.zone * 100}%`);
-    style.setProperty('--width', `${brew.width * 100}%`);
-    style.setProperty('--heat', `${brew.heat * 100}%`);
+    showGauge(this.gauge, brew);
   }
 }

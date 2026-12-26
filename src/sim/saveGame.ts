@@ -9,7 +9,7 @@ import { MAX_ENERGY } from './spiritSense.ts';
 import { techniqueById } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 4;
+const VERSION = 5;
 
 export interface SaveGame {
   version: number;
@@ -37,6 +37,9 @@ export interface SaveGame {
   qiBoost: number;
   senseBoost: number;
   lifePills: number;
+  /** Yêu thú đã hạ và số lần đột phá hỏng, tính cho lần đột phá sắp tới. */
+  battles: number;
+  failures: number;
   explored: { cols: number; rows: number; cells: string };
 }
 
@@ -88,6 +91,8 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     qiBoost: me.qiBoost,
     senseBoost: me.senseBoost,
     lifePills: me.lifePills,
+    battles: me.battles,
+    failures: me.failures,
     explored: { cols: exploration.cols, rows: exploration.rows, cells: pack(exploration.clarity) },
   };
   return JSON.stringify(save);
@@ -113,8 +118,13 @@ export function readSave(text: string): SaveGame {
     save.picked = {};
     save.qiBoost = save.senseBoost = save.lifePills = 0;
   }
+  // Bản 4 chưa có đột phá.
+  if (save?.version === 4) {
+    save.version = 5;
+    save.battles = save.failures = 0;
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
-  const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.root?.speed, save.qiBoost, save.senseBoost, save.lifePills];
+  const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.root?.speed, save.qiBoost, save.senseBoost, save.lifePills, save.battles, save.failures];
   const { bone, wit, soul, agility } = save.stats ?? {};
   if (![...numbers, bone, wit, soul, agility].every(Number.isFinite)) throw new Error('Bản lưu có số bị hỏng');
   if (typeof save.name !== 'string' || typeof save.origin !== 'string') throw new Error('Bản lưu thiếu thân phận');
@@ -137,6 +147,8 @@ export function applySave(save: SaveGame, me: Cultivator, exploration: Explorati
   me.qiBoost = save.qiBoost;
   me.senseBoost = save.senseBoost;
   me.lifePills = save.lifePills;
+  me.battles = save.battles;
+  me.failures = save.failures;
   me.setStage(stageById(save.stage));
   const between = (v: number, max: number) => Math.max(0, Math.min(max, v));
   me.progress = between(save.progress, me.stage.need ?? 0);

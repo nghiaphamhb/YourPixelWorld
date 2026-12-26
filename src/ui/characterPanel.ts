@@ -105,7 +105,7 @@ export class CharacterPanel {
     this.text('health-text', `${number(me.health)} / ${number(me.maxHealth)}`);
     this.text('mana-text', me.maxMana ? `${number(me.mana)} / ${number(me.maxMana)}` : 'Chưa có');
     this.text('energy-text', stage.sense ? `${number(sense.energy)} / ${MAX_ENERGY}` : 'Chưa có');
-    this.text('progress-text', stage.need ? `${number(me.progress)} / ${number(stage.need)}` : 'Đã đầy, cần đột phá');
+    this.text('progress-text', stage.need ? `${number(me.progress)} / ${number(stage.need)}` : me.gate ? 'Viên mãn, cần đột phá' : 'Đã hết đường của công pháp này');
     this.text('qi', describeQi(me.qi));
     this.text('pace', this.describePace(me));
     this.text('bone', stats.bone);
@@ -133,6 +133,7 @@ export class CharacterPanel {
 
   private describePace(me: Cultivator): string {
     if (!me.technique) return 'Chưa biết cách tu luyện';
+    if (me.gate) return 'Đã chạm bình cảnh, phải đột phá';
     if (me.stage.need === undefined) return 'Chưa thể tiến thêm';
     if (!me.gainPerDay) return 'Không tu luyện được ở đây';
     return `${number(me.gainPerDay, 1)} mỗi ngày, còn ${describeDays((me.stage.need - me.progress) / me.gainPerDay)}`;
@@ -146,6 +147,7 @@ export class CharacterPanel {
       me.feigning && 'Đang giả chết',
       me.venom > 0 && 'Trúng độc',
       me.brew && 'Đang luyện đan',
+      me.trial && 'Đang đột phá',
       me.qiBoost > 0 && `Tụ Khí Đan còn ${describeDays(me.qiBoost)} thiền`,
       me.senseBoost > 0 && `Dưỡng Thần Đan còn ${Math.ceil(me.senseBoost)} giây`,
       me.hiding && 'Đang liễm tức',

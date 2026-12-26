@@ -1,4 +1,5 @@
 /** Các bảng HTML nằm trên bản đồ: tên vùng đất, câu báo, thẻ địa danh. */
+import type { Gauge } from '../sim/gauge.ts';
 import type { Site } from '../world/map.ts';
 
 export function element<T extends HTMLElement>(selector: string): T {
@@ -12,6 +13,13 @@ export interface HudEvents {
   onFollow(): void;
 }
 
+/** Đưa thanh canh lúc lên trang; phần vẽ nằm ở lớp .gauge trong style.css. */
+export function showGauge({ style }: HTMLElement, gauge: Gauge): void {
+  style.setProperty('--zone', `${gauge.zone * 100}%`);
+  style.setProperty('--width', `${gauge.width * 100}%`);
+  style.setProperty('--heat', `${gauge.heat * 100}%`);
+}
+
 export class Hud {
   private readonly biome = element('#biome');
   private readonly notice = element('#notice');
@@ -23,6 +31,7 @@ export class Hud {
     this.follow.addEventListener('click', () => events.onFollow());
     element('#site-close').addEventListener('click', () => events.onCloseSite());
     element('#restart').addEventListener('click', () => location.reload());
+    element('#ascended button').addEventListener('click', () => (element('#ascended').hidden = true));
   }
 
   /** Nút đưa khung nhìn về nhân vật, chỉ hiện khi đã kéo đi chỗ khác. */
@@ -52,6 +61,13 @@ export class Hud {
     element('#death p').textContent = text;
     element('#death').hidden = false;
     element('#restart').focus();
+  }
+
+  /** Mừng Trúc Cơ thành công. */
+  showAscension(text: string): void {
+    element('#ascended p').textContent = text;
+    element('#ascended').hidden = false;
+    element('#ascended button').focus();
   }
 
   showSite(site: Site | undefined): void {

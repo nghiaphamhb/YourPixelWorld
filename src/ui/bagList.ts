@@ -1,6 +1,6 @@
 /** Phần túi đồ trong bảng nhân vật. */
 import type { Cultivator } from '../sim/cultivator.ts';
-import { isPill, ITEMS, type ItemId } from '../sim/items.ts';
+import { isTonic, ITEMS, type ItemId } from '../sim/items.ts';
 import { element } from './hud.ts';
 
 export class BagList {
@@ -29,7 +29,7 @@ export class BagList {
         name.textContent = `${item.name} × ${me.bag[item.id]}`;
         text.append(name, document.createElement('br'), item.description);
         row.append(text);
-        if (item.cultivation || isPill(item.id)) {
+        if (item.cultivation || isTonic(item.id)) {
           const button = document.createElement('button');
           button.textContent = item.cultivation ? 'Luyện hoá' : 'Uống';
           button.setAttribute('aria-label', `${button.textContent} ${item.name}`);

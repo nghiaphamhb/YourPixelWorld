@@ -2,7 +2,7 @@
 import type { Combat } from '../sim/combat.ts';
 import type { Cultivator } from '../sim/cultivator.ts';
 import type { ArtSlot } from '../sim/combat.ts';
-import { artOf, lockReason, SKILLS, type Skill, type SkillId } from '../sim/skills.ts';
+import { artOf, canBreak, lockReason, SKILLS, type Skill, type SkillId } from '../sim/skills.ts';
 import { element } from './hud.ts';
 import { ICONS, pixelCanvas, type IconId } from './skillIcons.ts';
 
@@ -50,7 +50,7 @@ export class SkillBar {
       jump: me.body.lift > 0,
       art2: combat.flames > 0 || combat.decoy !== undefined,
       art3: me.feigning,
-      meditate: me.meditating,
+      meditate: me.meditating || me.trial !== undefined,
       hide: me.hiding,
       focus: me.sense.focusing,
     };
@@ -59,8 +59,9 @@ export class SkillBar {
       const art = artOf(skill.id, me);
       const locked = lockReason(skill.id, me);
       const awakening = skill.id === 'meditate' && me.technique && !me.stage.level;
-      const name = awakening ? 'Dẫn khí' : (art?.name ?? skill.name);
-      const icon: IconId = locked ? 'locked' : (art?.id ?? (skill.id as IconId));
+      const breaking = skill.id === 'meditate' && canBreak(me);
+      const name = breaking ? 'Đột phá' : awakening ? 'Dẫn khí' : (art?.name ?? skill.name);
+      const icon: IconId = locked ? 'locked' : breaking ? 'breakthrough' : (art?.id ?? (skill.id as IconId));
       if (label.textContent !== name) {
         label.textContent = name;
         button.title = `${art?.description ?? skill.description} (phím ${skill.key})`;

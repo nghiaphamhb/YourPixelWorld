@@ -148,6 +148,15 @@ export class CombatView implements ActorView {
         const shown = Math.ceil((age / SLASH_SECONDS) * SLASH.length);
         SLASH.slice(0, shown).forEach(([dx, dy], i) => dot(x + (effect.left ? -dx - 1 : dx), y + dy, '#f3ecd6', (i + 1) / shown, 2));
       }
+      if (effect.kind === 'ascend') {
+        // Linh quang bốc lên quanh người.
+        const t = age / EFFECT_SECONDS;
+        for (let i = 0; i < 40; i++) {
+          const angle = (i / 40) * Math.PI * 2;
+          const reach = 10 + (i % 3) * 7;
+          dot(x + Math.cos(angle) * reach, y - t * (30 + (i % 5) * 9) + Math.sin(angle) * reach * 0.4, ['#ffd25e', '#fff3c4', '#8cf2e0'][i % 3], 1 - t, 2 + (i % 2));
+        }
+      }
       if (effect.kind === 'blast') {
         const t = age / EFFECT_SECONDS;
         for (let i = 0; i < 48; i++) {

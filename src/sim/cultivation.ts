@@ -1,4 +1,6 @@
 /** Các bậc tu vi, linh căn và chỉ số gốc. */
+import type { GateKind } from './breakthrough.ts';
+
 export interface Stage {
   id: string;
   name: string;
@@ -6,8 +8,10 @@ export interface Stage {
   level: number;
   /** Bán kính thần thức, tính bằng pixel thế giới (8 pixel là 1 mét); 0 là chưa có thần thức. */
   sense: number;
-  /** Tu vi cần tích để lên bậc sau; undefined là chưa có đường lên tiếp trong bản này. */
+  /** Tu vi cần tích để lên bậc sau; undefined là không tích thêm được nữa. */
   need: number | undefined;
+  /** Tích đủ rồi còn phải đột phá mới lên được bậc sau. */
+  gate?: GateKind;
   /** Thọ nguyên, tính bằng năm. */
   lifespan: number;
 }
@@ -29,8 +33,8 @@ export const STAGES: Stage[] = [
     level: i + 1,
     // Tầng 10 phải còn thấp hơn Trúc Cơ, để đột phá xong thì nhìn xa hơn.
     sense: 180 + 15 * i,
-    // Từ đại viên mãn lên Trúc Cơ phải đột phá, sẽ làm sau.
     need: i + 1 < QI_LEVELS ? Math.round((FIRST_NEED * NEED_GROWTH ** i) / 10) * 10 : undefined,
+    gate: i + 1 === QI_LEVELS ? ('major' as const) : (i + 1) % 3 === 0 ? ('minor' as const) : undefined,
     lifespan: 100,
   })),
   { id: 'truc-co', name: 'Trúc Cơ', level: 11, sense: 375, need: undefined, lifespan: 200 },

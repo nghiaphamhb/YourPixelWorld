@@ -1,6 +1,9 @@
 /** Vật phẩm trong túi đồ. Nguyên liệu chưa dùng tới thì mô tả phải nói rõ. */
 export type HerbId = 'blood-herb' | 'qi-flower' | 'night-flower' | 'ice-lotus';
-export type PillId = 'mend-pill' | 'qi-pill' | 'sense-pill' | 'life-pill';
+/** Đan uống lúc nào cũng được, và đan chỉ dùng khi đột phá. */
+export type TonicId = 'mend-pill' | 'qi-pill' | 'sense-pill' | 'life-pill';
+export type BreakPillId = 'gate-pill' | 'foundation-pill';
+export type PillId = TonicId | BreakPillId;
 export type ItemId = 'core-low' | 'core-high' | 'pelt' | HerbId | PillId;
 
 export interface Item {
@@ -30,17 +33,19 @@ export const ITEMS: Item[] = [
   { id: 'qi-pill', name: 'Tụ Khí Đan', description: 'Tu luyện nhanh hơn 50% trong 1 năm ngồi thiền.' },
   { id: 'sense-pill', name: 'Dưỡng Thần Đan', description: 'Thần thức xa hơn 25% trong 3 phút.' },
   { id: 'life-pill', name: 'Diên Thọ Đan', description: 'Thọ nguyên +5 năm. Cả đời chỉ 3 viên đầu có tác dụng.' },
-  { id: 'core-low', name: 'Yêu đan hạ phẩm', description: 'Luyện hoá được 150 tu vi, hoặc dùng luyện Tụ Khí Đan.', cultivation: 150 },
-  { id: 'core-high', name: 'Yêu đan trung phẩm', description: 'Luyện hoá được 700 tu vi, hoặc dùng luyện Diên Thọ Đan.', cultivation: 700 },
+  { id: 'gate-pill', name: 'Phá Chướng Đan', description: 'Dùng khi phá bình cảnh Luyện Khí: cơ hội +25%.' },
+  { id: 'foundation-pill', name: 'Trúc Cơ Đan', description: 'Dùng khi đột phá Trúc Cơ: cơ hội +45%.' },
+  { id: 'core-low', name: 'Yêu đan hạ phẩm', description: 'Luyện hoá được 150 tu vi, hoặc để luyện đan.', cultivation: 150 },
+  { id: 'core-high', name: 'Yêu đan trung phẩm', description: 'Luyện hoá được 700 tu vi, hoặc để luyện đan.', cultivation: 700 },
   { id: 'blood-herb', name: 'Chỉ Huyết Thảo', description: 'Nguyên liệu Hồi Huyết Đan.' },
-  { id: 'qi-flower', name: 'Tụ Linh Hoa', description: 'Nguyên liệu Tụ Khí Đan.' },
-  { id: 'night-flower', name: 'Dạ Minh Hoa', description: 'Nguyên liệu Dưỡng Thần Đan.' },
-  { id: 'ice-lotus', name: 'Huyền Băng Liên', description: 'Nguyên liệu Diên Thọ Đan, rất hiếm.' },
+  { id: 'qi-flower', name: 'Tụ Linh Hoa', description: 'Nguyên liệu Tụ Khí Đan, Phá Chướng Đan, Trúc Cơ Đan.' },
+  { id: 'night-flower', name: 'Dạ Minh Hoa', description: 'Nguyên liệu Dưỡng Thần Đan, Phá Chướng Đan, Trúc Cơ Đan.' },
+  { id: 'ice-lotus', name: 'Huyền Băng Liên', description: 'Rất hiếm. Nguyên liệu Diên Thọ Đan, Trúc Cơ Đan.' },
   { id: 'pelt', name: 'Da thú', description: 'Giữ lại, sau này bán được ở phường thị.' },
 ];
 
-const PILLS: ItemId[] = ['mend-pill', 'qi-pill', 'sense-pill', 'life-pill'] satisfies PillId[];
-export const isPill = (id: ItemId): id is PillId => PILLS.includes(id);
+const TONICS: ItemId[] = ['mend-pill', 'qi-pill', 'sense-pill', 'life-pill'] satisfies TonicId[];
+export const isTonic = (id: ItemId): id is TonicId => TONICS.includes(id);
 
 export function itemById(id: string): Item {
   const item = ITEMS.find((i) => i.id === id);

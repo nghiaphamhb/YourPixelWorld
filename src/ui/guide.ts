@@ -31,11 +31,21 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     heading: 'Tu luyện',
     entries: [
       { title: 'Tốc độ tu luyện', text: 'Linh khí nơi ngồi × linh căn × ngộ tính × công pháp. Linh địa dồi dào gấp 4 lần đồng cỏ; mỗi công pháp lại hợp một loại đất riêng.' },
-      { title: 'Cảnh giới', text: 'Phàm nhân, rồi Luyện Khí 10 tầng: sơ kỳ 1–3, trung kỳ 4–6, hậu kỳ 7–9, tầng 10 là đại viên mãn. Lên tầng thì khí huyết, linh lực, sức đánh và thần thức đều tăng.' },
+      { title: 'Cảnh giới', text: 'Phàm nhân, rồi Luyện Khí 10 tầng, sau đó là Trúc Cơ. Luyện Khí chia sơ kỳ 1–3, trung kỳ 4–6, hậu kỳ 7–9, tầng 10 là đại viên mãn. Lên tầng thì khí huyết, linh lực, sức đánh và thần thức đều tăng.' },
       { title: 'Thọ nguyên', text: 'Khi thiền, mỗi giây là 5 ngày. Hết thọ nguyên hoặc hết khí huyết là chết, phải chơi lại từ đầu.' },
-      { title: 'Đột phá Trúc Cơ', text: 'Đại viên mãn rồi phải đột phá mới lên được.', planned: true },
       { title: 'Nguyên Anh', text: 'Có thể xuất khiếu và cướp xác. Cướp xác chỉ được một lần duy nhất.', planned: true },
       { title: 'Hoá Thần', text: 'Có thể lĩnh ngộ đại đạo.', planned: true },
+    ],
+  },
+  {
+    heading: 'Đột phá',
+    entries: [
+      { title: 'Bình cảnh', text: 'Đầy tu vi ở tầng 3, 6, 9 thì ngồi thiền không lên được nữa. Ô Thiền định đổi thành Đột phá, bấm vào để xem cơ hội và cái giá.' },
+      { title: 'Tăng cơ hội', text: 'Chọn nơi linh khí dồi dào, hạ yêu thú để có thực chiến, dùng Phá Chướng Đan. Mỗi lần thất bại cũng cho 10% cảm ngộ, tối đa 30%.' },
+      { title: 'Xung quan', text: 'Vận khí một lúc rồi bấm Space khi vạch trắng nằm trong vùng vàng, ba lần như vậy. Mỗi lần trúng cộng thêm cơ hội.' },
+      { title: 'Động tĩnh', text: 'Đang đột phá thì yêu thú nhận ra từ rất xa. Bị đánh trúng, bước đi hay đóng bảng là thất bại, nên dọn sạch xung quanh trước.' },
+      { title: 'Thất bại', text: 'Phá bình cảnh hỏng thì mất 30% tu vi của tầng và nửa khí huyết. Đột phá Trúc Cơ hỏng thì chỉ còn 10% khí huyết và già đi 3 tuổi. Phải có 80% khí huyết mới thử lại được.' },
+      { title: 'Đột phá Trúc Cơ', text: 'Tới tầng 10 là thử được ngay, nhưng không có Trúc Cơ Đan thì cơ hội rất thấp. Thành công thì sống tới 200 năm và mở Quét thần thức.' },
     ],
   },
   {
@@ -97,7 +107,7 @@ export class Guide {
     for (const { heading, entries } of GUIDE) {
       this.addSection(heading, this.list(entries));
       if (heading === 'Ra ngoài làng') this.addSection('Yêu thú', ...this.bestiary());
-      if (heading === 'Luyện đan') this.addSection('Linh thảo và đan phương', ...this.herbary());
+      if (heading === 'Luyện đan') this.addSection('Linh thảo và đan phương', ...this.herbary(), this.list(this.recipes()));
       if (heading === 'Chiến đấu') this.addSection('Kỹ năng công pháp', this.list(TECHNIQUES.map((t) => ({ title: t.name, text: t.arts.map((a) => `Tầng ${a.level}, ${a.name}: ${a.description}`).join(' ') }))));
     }
     this.addSection('Vật phẩm', this.list(ITEMS.map((i) => ({ title: i.name, text: i.description }))));
@@ -148,10 +158,14 @@ export class Guide {
   private herbary(): HTMLElement[] {
     return HERBS.map((h) => {
       const { rows, colors } = HERB_SPRITES[h.id];
-      const recipe = RECIPES.find((r) => r.needs.some((n) => n.item === h.id))!;
-      const needs = recipe.needs.map((n) => `${n.count} ${itemById(n.item).name}`).join(' + ');
-      const pill = itemById(recipe.pill);
-      return this.illustrated(rows, colors, itemById(h.id).name, `Mọc ở ${h.home}. Mọc lại sau ${h.regrowYears} năm.`, `${pill.name}: ${needs}. ${pill.description}`);
+      return this.illustrated(rows, colors, itemById(h.id).name, `Mọc ở ${h.home}. Mọc lại sau ${h.regrowYears} năm.`, itemById(h.id).description);
+    });
+  }
+
+  private recipes(): GuideEntry[] {
+    return RECIPES.map((r) => {
+      const { name, description } = itemById(r.pill);
+      return { title: name, text: `${r.needs.map((n) => `${n.count} ${itemById(n.item).name}`).join(' + ')}. ${description}` };
     });
   }
 

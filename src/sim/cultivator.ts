@@ -3,9 +3,10 @@
  * Gói cả thân xác (Character) và thần thức (SpiritSense) để các kỹ năng không giẫm lên nhau.
  */
 import { Brew, type Recipe } from './alchemy.ts';
+import { BREAK_HEALTH, breakFactors, GATES, totalOdds, Trial, type GateKind } from './breakthrough.ts';
 import type { Character } from './character.ts';
 import { STAGES, type SpiritRoot, type Stage, type Stats } from './cultivation.ts';
-import { itemById, LIFE_PILLS, LIFE_YEARS, MEND_SHARE, QI_BOOST, QI_BOOST_DAYS, SENSE_BOOST, SENSE_BOOST_SECONDS, type Bag, type ItemId, type PillId } from './items.ts';
+import { itemById, LIFE_PILLS, LIFE_YEARS, MEND_SHARE, QI_BOOST, QI_BOOST_DAYS, SENSE_BOOST, SENSE_BOOST_SECONDS, type Bag, type ItemId, type TonicId } from './items.ts';
 import type { Point } from './navigator.ts';
 import { lockReason } from './skills.ts';
 import type { SpiritSense } from './spiritSense.ts';
@@ -63,9 +64,11 @@ export type PillFailure = 'none' | 'mortal' | 'peak' | 'full-health' | 'active' 
 
 export type BrewFailure = 'mortal' | 'ingredients' | 'mana';
 
-export type MeditationBlock = 'dead' | 'no-technique' | 'peak' | 'no-qi';
+export type BreakFailure = 'no-gate' | 'weak' | 'busy';
 
-export type CultivatorEvent = 'advanced' | 'peak' | 'sense-drained' | 'mana-drained' | 'tonic-ended' | 'brew-spoiled' | 'died';
+export type MeditationBlock = 'dead' | 'no-technique' | 'peak' | 'bottleneck' | 'no-qi';
+
+export type CultivatorEvent = 'advanced' | 'bottleneck' | 'broke-through' | 'founded' | 'break-failed' | 'sense-drained' | 'mana-drained' | 'tonic-ended' | 'brew-spoiled' | 'died';
 
 export class Cultivator {
   name: string;
@@ -88,6 +91,9 @@ export class Cultivator {
   senseBoost = 0;
   /** Số Diên Thọ Đan đã uống. */
   lifePills = 0;
+  /** Số yêu thú đã hạ và số lần đột phá hỏng kể từ lần đột phá thành công gần nhất. */
+  battles = 0;
+  failures = 0;
 
   private current: Stage;
   private art: Technique | undefined;
@@ -101,6 +107,7 @@ export class Cultivator {
   /** Tầm thần thức ở lần cập nhật trước, để biết lúc nào phải mở sương lại. */
   private lastMultiplier = 0;
   private batch: Brew | undefined;
+  private attempt: Trial | undefined;
   /** Việc xảy ra giữa hai lần cập nhật, báo ở lần sau. */
   private pending: CultivatorEvent[] = [];
   private readonly groundAt: (x: number, y: number) => Ground | undefined;
@@ -141,6 +148,7 @@ export class Cultivator {
 
   /** Đặt thẳng bậc tu vi, bắt đầu lại từ đầu bậc đó. */
   setStage(stage: Stage): void {
+    this.attempt = undefined;
     this.current = stage;
     this.progress = 0;
     this.sense.setStage(stage);
@@ -198,9 +206,26 @@ export class Cultivator {
     return this.batch;
   }
 
-  /** Yêu thú nhận ra mình ở bao nhiêu phần tầm nhìn của nó; 0 là không thấy. */
+  /** Yêu thú nhận ra mình ở bao nhiêu phần tầm nhìn của nó; 0 là không thấy, đột phá thì hơn 1. */
   get stealth(): number {
+    if (this.attempt) return GATES[this.attempt.kind].loudness;
     return this.feign ? 0 : this.veiled ? HIDING_STEALTH : 1;
+  }
+
+  /** Lần đột phá đang diễn ra. */
+  get trial(): Trial | undefined {
+    return this.attempt;
+  }
+
+  /** Cửa ải đang chắn trước mặt: đã tích đủ tu vi mà còn phải đột phá. */
+  get gate(): GateKind | undefined {
+    const { gate, need } = this.current;
+    return need === undefined || this.progress >= need ? gate : undefined;
+  }
+
+  /** Không tích thêm tu vi được nữa. */
+  private get full(): boolean {
+    return this.current.need === undefined || this.gate !== undefined;
   }
 
   /** Linh khí ở chỗ đang đứng, đã tính vùng đất hợp công pháp; đồng cỏ thường là 1. */
@@ -221,6 +246,8 @@ export class Cultivator {
   get meditationBlock(): MeditationBlock | undefined {
     if (this.dead) return 'dead';
     if (!this.art) return 'no-technique';
+    // Chạm bình cảnh thì chỉ còn ngồi để dưỡng thương.
+    if (this.gate) return this.health < this.maxHealth ? undefined : 'bottleneck';
     if (this.current.need === undefined) return 'peak';
     return this.gainPerDay > 0 ? undefined : 'no-qi';
   }
@@ -237,16 +264,17 @@ export class Cultivator {
     return true;
   }
 
-  /** Đứng dậy, dù đang thiền, giả chết hay luyện đan. */
+  /** Đứng dậy, dù đang thiền, giả chết, luyện đan hay đột phá. */
   stopMeditating(): void {
     this.rise();
     this.applyPosture();
   }
 
-  /** Thôi mọi việc phải ngồi hay nằm; bỏ dở mẻ đan thì mất nguyên liệu. */
+  /** Thôi mọi việc phải ngồi hay nằm; bỏ dở mẻ đan thì mất nguyên liệu, bỏ dở đột phá là thất bại. */
   private rise(): void {
     this.sitting = false;
     this.feign = 0;
+    if (this.attempt) this.failBreak(this.attempt);
     if (!this.batch) return;
     this.batch = undefined;
     if (!this.dead) this.pending.push('brew-spoiled');
@@ -302,7 +330,7 @@ export class Cultivator {
     if (!cultivation || !count || this.dead) return 'none';
     if (!this.art) return 'no-technique';
     if (!this.current.level) return 'mortal';
-    if (this.current.need === undefined) return 'peak';
+    if (this.full) return 'peak';
     if (this.health < this.maxHealth * REFINE_HEALTH) return 'weak';
     this.bag[id] = count - 1;
     this.health -= this.maxHealth * CORE_BACKLASH;
@@ -311,7 +339,7 @@ export class Cultivator {
   }
 
   /** Uống một viên đan trong túi; trả về lý do nếu không uống được. */
-  swallow(id: PillId): PillFailure | undefined {
+  swallow(id: TonicId): PillFailure | undefined {
     const count = this.bag[id] ?? 0;
     if (!count || this.dead) return 'none';
     if (id !== 'mend-pill' && !this.current.level) return 'mortal';
@@ -322,7 +350,7 @@ export class Cultivator {
         this.heal(this.maxHealth * MEND_SHARE);
         break;
       case 'qi-pill':
-        if (this.current.need === undefined) return 'peak';
+        if (this.full) return 'peak';
         if (this.qiBoost > 0) return 'active';
         this.qiBoost = QI_BOOST_DAYS;
         break;
@@ -349,7 +377,7 @@ export class Cultivator {
 
   /** Ngồi xuống nhóm lò. Nguyên liệu và linh lực mất ngay. */
   startBrew(recipe: Recipe, random: () => number): boolean {
-    if (this.dead || this.batch || this.brewBlock(recipe)) return false;
+    if (this.dead || this.batch || this.attempt || this.brewBlock(recipe)) return false;
     this.halt();
     this.expose();
     this.shielded = false;
@@ -363,12 +391,65 @@ export class Cultivator {
   /** Thêm lửa; xong mẻ thì đan vào túi. Trả về mẻ đan vừa xong. */
   stoke(): Brew | undefined {
     const { batch } = this;
-    batch?.stoke();
+    batch?.press();
     if (!batch?.done) return undefined;
     this.batch = undefined;
-    for (let i = 0; i < batch.yield; i++) this.take(batch.recipe.pill);
+    for (let i = 0; i < batch.hits; i++) this.take(batch.recipe.pill);
     this.applyPosture();
     return batch;
+  }
+
+  /** Vì sao chưa đột phá được lúc này; undefined nếu được. */
+  get breakBlock(): BreakFailure | undefined {
+    if (!this.gate || this.dead) return 'no-gate';
+    if (this.batch || this.attempt) return 'busy';
+    return this.health < this.maxHealth * BREAK_HEALTH ? 'weak' : undefined;
+  }
+
+  /** Ngồi xuống đột phá; đan dược mất ngay. Bị ngắt giữa chừng là thất bại. */
+  startBreak(usePill: boolean, random: () => number): boolean {
+    const { gate } = this;
+    if (!gate || this.breakBlock) return false;
+    const { pill } = GATES[gate];
+    const count = this.bag[pill] ?? 0;
+    if (usePill && !count) return false;
+    const odds = totalOdds(breakFactors(this, gate, usePill));
+    this.halt();
+    this.expose();
+    this.shielded = false;
+    if (usePill) this.bag[pill] = count - 1;
+    this.attempt = new Trial(gate, odds, this.stats.wit, random);
+    this.applyPosture();
+    return true;
+  }
+
+  /** Xung quan; xong lần cuối thì biết thành hay bại, báo qua sự kiện. */
+  pushBreak(random: () => number): void {
+    const { attempt } = this;
+    attempt?.press();
+    if (!attempt?.done) return;
+    if (random() * 100 >= attempt.odds) {
+      this.failBreak(attempt);
+      this.applyPosture();
+      return;
+    }
+    this.setStage(STAGES[STAGES.indexOf(this.current) + 1]);
+    this.battles = 0;
+    this.failures = 0;
+    this.applyPosture();
+    this.pending.push(attempt.kind === 'major' ? 'founded' : 'broke-through');
+  }
+
+  /** Khí tức chạy loạn: bị thương nhưng không chết ngay, và rút ra được chút cảm ngộ. */
+  private failBreak(attempt: Trial): void {
+    this.attempt = undefined;
+    if (this.dead) return;
+    const { wound, progressLoss, years } = GATES[attempt.kind];
+    this.health = Math.max(Math.min(this.health, this.maxHealth * 0.1), this.health - this.maxHealth * wound);
+    this.progress -= (this.current.need ?? 0) * progressLoss;
+    this.ageDays += years * DAYS_PER_YEAR;
+    this.failures++;
+    this.pending.push('break-failed');
   }
 
   /** Trúng đòn: thiền thì bị ngắt, đang đỡ thì chịu ít hơn. Trả về sát thương thật. */
@@ -450,6 +531,7 @@ export class Cultivator {
       this.venom = Math.max(0, this.venom - seconds);
     }
     this.batch?.update(seconds);
+    this.attempt?.update(seconds);
     if (this.senseBoost > 0) {
       this.senseBoost = Math.max(0, this.senseBoost - seconds);
       if (!this.senseBoost) {
@@ -473,10 +555,16 @@ export class Cultivator {
     }
 
     if (this.sitting) {
-      this.gain(this.gainPerDay * days, events);
-      if (this.qiBoost > 0) {
+      const { full } = this;
+      if (!full) this.gain(this.gainPerDay * days, events);
+      // Đan dược không phí vào lúc chỉ ngồi dưỡng thương.
+      if (!full && this.qiBoost > 0) {
         this.qiBoost = Math.max(0, this.qiBoost - days);
         if (!this.qiBoost) events.push('tonic-ended');
+      }
+      if (this.gate && this.health >= this.maxHealth) {
+        this.stopMeditating();
+        events.push('bottleneck');
       }
     }
 
@@ -498,15 +586,19 @@ export class Cultivator {
     return { visionChanged, events };
   }
 
-  /** Cộng tu vi; đủ thì lên bậc, phần dư chuyển sang bậc sau. */
+  /** Cộng tu vi; đủ thì lên bậc, phần dư chuyển sang bậc sau. Gặp bình cảnh thì dừng lại ở đó. */
   private gain(amount: number, events: CultivatorEvent[]): void {
     this.progress += amount;
     while (this.current.need !== undefined && this.progress >= this.current.need) {
+      if (this.current.gate) {
+        this.progress = this.current.need;
+        if (!this.sitting) events.push('bottleneck');
+        return;
+      }
       const rest = this.progress - this.current.need;
       this.setStage(STAGES[STAGES.indexOf(this.current) + 1]);
       events.push('advanced');
-      if (this.current.need === undefined) events.push('peak');
-      else this.progress = rest;
+      this.progress = rest;
     }
   }
 
@@ -514,7 +606,7 @@ export class Cultivator {
     this.sense.multiplier = (this.stats.soul / 10) * (this.senseBoost > 0 ? SENSE_BOOST : 1);
     this.sense.scale = this.sitting ? MEDITATION_SENSE : this.veiled ? (this.art?.hidingSense ?? HIDING_SENSE) : 1;
     this.body.pace = (this.stats.agility / 10) * (this.veiled ? HIDING_PACE : 1);
-    this.body.sitting = this.sitting || this.batch !== undefined;
+    this.body.sitting = this.sitting || this.batch !== undefined || this.attempt !== undefined;
     this.body.veiled = this.veiled;
     this.body.guarding = this.shielded;
     this.body.lying = this.feign > 0;

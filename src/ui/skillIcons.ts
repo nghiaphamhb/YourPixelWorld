@@ -1,7 +1,7 @@
 /** Biểu tượng kỹ năng, 12×12 pixel; mỗi ký tự tra màu trong `colors`, `.` là trong suốt. */
 import type { ArtId } from '../sim/techniques.ts';
 
-export type IconId = 'attack' | 'guard' | 'jump' | 'focus' | 'meditate' | 'hide' | 'locked' | ArtId;
+export type IconId = 'attack' | 'guard' | 'jump' | 'focus' | 'meditate' | 'hide' | 'locked' | 'breakthrough' | ArtId;
 
 interface Icon {
   colors: Record<string, string>;
@@ -64,6 +64,10 @@ export const ICONS: Record<IconId, Icon> = {
   meditate: {
     colors: { a: '#f3c9a0', b: '#5f7fd6', c: '#3a4f9e', h: '#241d2e', g: '#ffd25e' },
     rows: ['..g..hh..g..', '....hhhh....', 'g...haaa...g', '.....aa.....', '...bbbbbb...', '..bbbbbbcc..', '..bb.bb.cc..', '..bbaaaacc..', '.bbbbbbbccc.', 'bbbbbbbccccc', '.cccccccccc.', '............'],
+  },
+  breakthrough: {
+    colors: { a: '#ffd25e', w: '#ffffff', b: '#c98a2e', c: '#8cf2e0' },
+    rows: ['.....ww.....', '....awwa....', '...aawwaa...', '..aaawwaaa..', '.bb..ww..bb.', '.....ww.....', 'c....ww....c', '.c..awwa..c.', '..c.awwa.c..', '...bbaabb...', '..bbbbbbbb..', '............'],
   },
   hide: {
     colors: { a: '#7b86a8', b: '#241d2e', c: '#4a5475' },

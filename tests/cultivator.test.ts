@@ -55,19 +55,31 @@ test('thiền định tăng tu vi và tuổi, linh địa nhanh hơn, đủ thì
   expect(rich.sense.multiplier).toBe(1);
 });
 
+/** Ngồi thiền tới khi không ngồi được nữa; gặp bình cảnh thì vượt qua luôn, trừ cửa ải Trúc Cơ. */
+function cultivate(c: Cultivator): void {
+  c.meditate();
+  for (let t = 0; t < 40000 && !c.dead && (c.meditating || c.gate === 'minor'); t++) {
+    if (c.gate === 'minor' && !c.meditating) {
+      c.setStage(STAGES[STAGES.indexOf(c.stage) + 1]);
+      c.meditate();
+    }
+    c.update(0.25);
+  }
+}
+
 test('linh căn kém vẫn tới đại viên mãn được ở linh địa, nhưng ngồi ở làng thì không kịp', () => {
   const reach = (richness: number) => {
     qi = richness;
     const c = hero();
-    c.meditate();
-    for (let t = 0; t < 40000 && !c.dead && c.meditating; t++) c.update(0.25);
+    cultivate(c);
     return c;
   };
   const rich = reach(4);
   expect(rich.stage.id).toBe('luyen-khi-10');
   expect(rich.age).toBeGreaterThan(35);
   expect(rich.age).toBeLessThan(65);
-  expect(rich.meditationBlock).toBe('peak');
+  expect([rich.meditationBlock, rich.gate]).toEqual(['bottleneck', 'major']);
+  expect(hero('truc-co').meditationBlock).toBe('peak');
   const poor = reach(1);
   expect(poor.dead).toBe(true);
   expect(poor.stage.level).toBeLessThan(10);
@@ -156,8 +168,7 @@ test('ba công pháp khác nhau đúng như mô tả, và đều tới được 
   ground = 'spirit-land';
   qi = 4;
   for (const c of [green, red, dark]) {
-    c.meditate();
-    for (let t = 0; t < 40000 && !c.dead && c.meditating; t++) c.update(0.25);
+    cultivate(c);
     expect(c.stage.id).toBe('luyen-khi-10');
   }
   dark.setHiding(true);

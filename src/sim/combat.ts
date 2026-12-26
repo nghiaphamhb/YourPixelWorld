@@ -49,7 +49,7 @@ export type Effect =
   | { kind: 'slash'; x: number; y: number; left: boolean }
   | { kind: 'hit' | 'hurt' | 'blocked' | 'heal'; x: number; y: number; amount: number }
   | { kind: 'note'; x: number; y: number; text: string }
-  | { kind: 'burst' | 'blast' | 'vines' | 'dust' | 'dodged'; x: number; y: number };
+  | { kind: 'burst' | 'blast' | 'ascend' | 'vines' | 'dust' | 'dodged'; x: number; y: number };
 
 export interface Bolt extends Point {
   /** Hướng bay, dài 1. */
