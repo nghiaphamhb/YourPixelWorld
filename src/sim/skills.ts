@@ -1,5 +1,7 @@
-/** Danh sách kỹ năng hiện trên thanh kỹ năng, theo thứ tự các ô. */
-export type SkillId = 'focus' | 'meditate' | 'hide';
+/** Các ô trên thanh kỹ năng, theo thứ tự: tên, phím, và điều kiện mở khoá. */
+import type { Cultivator } from './cultivator.ts';
+
+export type SkillId = 'attack' | 'guard' | 'jump' | 'meditate' | 'hide' | 'art1' | 'art2' | 'art3' | 'focus';
 
 export interface Skill {
   id: SkillId;
@@ -8,14 +10,44 @@ export interface Skill {
   code: string;
   key: string;
   description: string;
+  /** Giữ để dùng thay vì bấm một lần. */
+  hold?: boolean;
 }
 
-/** Ai cũng có, không cần công pháp. */
-export const COMMON_SKILLS: Skill[] = [
-  { id: 'focus', name: 'Tập trung', code: 'Space', key: 'Space', description: 'Giữ để dồn thần thức về một phía, thấy rất xa nhưng quanh người chỉ còn sát thân. Chỉ hướng bằng chuột hoặc kéo ngón tay.' },
+export const SKILLS: Skill[] = [
+  { id: 'attack', name: 'Đánh', code: 'KeyQ', key: 'Q', description: 'Chém một nhát ra trước mặt. Không có ai trong tầm kiếm thì hụt.' },
+  { id: 'guard', name: 'Phòng thủ', code: 'KeyW', key: 'W', hold: true, description: 'Giữ để đỡ: chỉ chịu 30% sát thương, nhưng phải đứng yên và không đánh được.' },
+  { id: 'focus', name: 'Tập trung', code: 'KeyE', key: 'E', hold: true, description: 'Giữ để dồn thần thức về một phía, thấy rất xa nhưng quanh người chỉ còn sát thân.' },
+  { id: 'jump', name: 'Nhảy', code: 'Space', key: 'Space', description: 'Bật lên khỏi mặt đất. Đang trên không thì đòn đánh quét trượt. Chạm đất phải nghỉ một chút mới nhảy tiếp.' },
   { id: 'meditate', name: 'Thiền định', code: 'Digit1', key: '1', description: 'Ngồi xuống hấp thu linh khí để tăng tu vi. Thời gian trôi nhanh, thần thức thu hẹp. Bước đi là ngừng.' },
-  { id: 'hide', name: 'Liễm tức', code: 'Digit2', key: '2', description: 'Giấu khí tức: đi chậm một nửa, phạm vi thần thức giảm một nửa, tốn linh lực.' },
+  { id: 'hide', name: 'Liễm tức', code: 'Digit2', key: '2', description: 'Giấu khí tức: đi chậm một nửa, thần thức thu hẹp, tốn linh lực. Ra đòn là lộ.' },
+  { id: 'art1', name: 'Tầng 1', code: 'Digit3', key: '3', description: 'Kỹ năng riêng của công pháp.' },
+  { id: 'art2', name: 'Tầng 4', code: 'Digit4', key: '4', description: 'Kỹ năng tầng 4 của công pháp.' },
+  { id: 'art3', name: 'Tầng 7', code: 'Digit5', key: '5', description: 'Kỹ năng tầng 7 của công pháp.' },
 ];
 
-/** Số ô dành cho kỹ năng của công pháp; hiện chưa có công pháp nào nên đều khoá. */
-export const TECHNIQUE_SLOTS = ['3', '4', '5'];
+const QI_LEVEL = 1;
+export const FOUNDATION_LEVEL = 11;
+
+/** Vì sao kỹ năng còn khoá; undefined là đã mở. */
+export function lockReason(id: SkillId, me: Cultivator): string | undefined {
+  const { level } = me.stage;
+  switch (id) {
+    case 'attack':
+    case 'guard':
+    case 'jump':
+      return undefined;
+    case 'meditate':
+      return me.technique ? undefined : 'Chưa có công pháp, không biết cách nạp linh khí';
+    case 'hide':
+      return level >= QI_LEVEL ? undefined : 'Mở khi vào Luyện Khí';
+    case 'art1':
+      if (!me.technique) return 'Chưa có công pháp';
+      return level >= QI_LEVEL ? undefined : 'Mở khi vào Luyện Khí';
+    case 'art2':
+    case 'art3':
+      return 'Kỹ năng này chưa có trong bản hiện tại';
+    case 'focus':
+      return level >= FOUNDATION_LEVEL ? undefined : 'Mở khi đạt Trúc Cơ';
+  }
+}

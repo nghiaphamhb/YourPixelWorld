@@ -1,12 +1,38 @@
 /** Biểu tượng kỹ năng, 12×12 pixel; mỗi ký tự tra màu trong `colors`, `.` là trong suốt. */
-import type { SkillId } from '../sim/skills.ts';
+import type { ArtId } from '../sim/techniques.ts';
+
+export type IconId = 'attack' | 'guard' | 'jump' | 'focus' | 'meditate' | 'hide' | 'locked' | ArtId;
 
 interface Icon {
   colors: Record<string, string>;
   rows: string[];
 }
 
-export const ICONS: Record<SkillId | 'locked', Icon> = {
+export const ICONS: Record<IconId, Icon> = {
+  attack: {
+    colors: { a: '#e8eef5', b: '#8d93a3', g: '#e0b04c', k: '#4b3122' },
+    rows: ['..........aa', '.........aab', '........aab.', '.......aab..', '......aab...', '.....aab....', '....aab.....', 'g..aab......', 'gggab.......', '.kgg........', 'kk.gg.......', 'k...........'],
+  },
+  guard: {
+    colors: { a: '#6f93ea', b: '#3a4f9e', g: '#ffd25e', w: '#e8eef5' },
+    rows: ['............', '.gggggggggg.', '.gaaawbbbbg.', '.gaaawbbbbg.', '.gaaawbbbbg.', '.gwwwwwwwwg.', '.gaaawbbbbg.', '.gaaawbbbbg.', '..gaawbbbg..', '...gawbbg...', '....gggg....', '............'],
+  },
+  jump: {
+    colors: { a: '#ffd25e', b: '#c98a2e', c: '#7b86a8' },
+    rows: ['............', '.....aa.....', '....aaaa....', '...aaaaaa...', '..aaaaaaaa..', '....aaab....', '....aaab....', '....aaab....', '............', '.....cc.....', '..cccccccc..', '............'],
+  },
+  heal: {
+    colors: { a: '#74d3b0', b: '#2f8f6a', w: '#d8ffe0', t: '#5c3e2a' },
+    rows: ['............', '.......aaa..', '..aa..aaaab.', '.aaaa.aaabb.', '.aawaaaabb..', '.abaaawbb...', '..bbaatb....', '....btt.....', '.....tt.....', '.....tt.....', '....tttt....', '............'],
+  },
+  firebolt: {
+    colors: { a: '#ff7a26', b: '#c93a1e', w: '#ffe9b0', y: '#ffd25e' },
+    rows: ['............', 'b.....bbb...', '.b..bbaaab..', '..bbaaayyab.', 'b.baaayywyab', '.bbaaaywwyab', '..baaaywwyab', '.b.baaayyyab', '...bbaaaaab.', '..b..bbbbb..', '.b..........', '............'],
+  },
+  dash: {
+    colors: { a: '#c3cedb', b: '#7b86a8', w: '#f3ecd6' },
+    rows: ['............', '......wwww..', '..aaaaw..ww.', '.........ww.', 'bbbbbbbbww..', '............', '.aaaaaaaaaw.', '..........ww', '...bbbbb..ww', '........www.', '.aaaaa......', '............'],
+  },
   focus: {
     colors: { a: '#8cf2e0', b: '#f3ecd6', c: '#2f6f6a', d: '#16283f' },
     rows: ['............', '............', '....aaaa....', '..aabbbbaa..', '.abbbccbbba.', 'abbbcddcbbba', 'abbbcddcbbba', '.abbbccbbba.', '..aabbbbaa..', '....aaaa....', '............', '............'],

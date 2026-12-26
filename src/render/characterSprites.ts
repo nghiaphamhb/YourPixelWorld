@@ -9,6 +9,9 @@ export interface CharacterSprite {
   walk: string[][];
   /** Ngồi thiền, mắt nhắm. */
   sit: string[];
+  guard: string[];
+  /** Hai khung của một nhát chém: vung lên, chém xuống. */
+  strike: string[][];
 }
 
 const BODY = [
@@ -45,6 +48,55 @@ const SIT = [
   '.RrrrRRR.',
 ];
 
+const GUARD = [
+  '....jh...',
+  '...hhh..Q',
+  '..hHhhh.Q',
+  '..hHsss.Q',
+  '..hhshs.Q',
+  '..hhssS.Q',
+  '..hwrwR.Q',
+  '..rrrwRRQ',
+  '..rrrRRsg',
+  '..hgggg..',
+  '..rrrRR..',
+  '..rrrRR..',
+  '.rrrrRRR.',
+  '..k...k..',
+];
+const RAISE = [
+  '....jh..Q',
+  '...hhh..Q',
+  '..hHhhhQ.',
+  '..hHsssg.',
+  '..hhshss.',
+  '..hhssSR.',
+  '..hwrwRR.',
+  '..rrrwR..',
+  '..rrrRR..',
+  '..hgggg..',
+  '..rrrRR..',
+  '..rrrRRR.',
+  '.rrrrRRR.',
+  '..k....k.',
+];
+const CUT = [
+  '....jh...',
+  '...hhh...',
+  '..hHhhh..',
+  '..hHsss..',
+  '..hhshs..',
+  '..hhssS..',
+  '..hwrwR..',
+  '..rrrwRRs',
+  '..rrrRR.g',
+  '..hgggg.Q',
+  '..rrrRR..',
+  '..rrrRRR.',
+  '.rrrrRRR.',
+  '.k.....k.',
+];
+
 /** Kiếm tu áo lam: tóc dài búi trâm ngọc, đai vàng, kiếm đeo sau lưng. */
 export const SWORDSMAN: CharacterSprite = {
   colors: {
@@ -60,4 +112,58 @@ export const SWORDSMAN: CharacterSprite = {
   idle: STAND,
   walk: [STEP, STAND, PASS, STAND],
   sit: SIT,
+  guard: GUARD,
+  strike: [RAISE, CUT],
+};
+
+const ELDER_BODY = [
+  '.........',
+  '...www...',
+  '..wwwww..',
+  '..wwsss..',
+  '..wwshs..',
+  '..wsssS.c',
+  '..bwwwB.c',
+  '.bbbwwBsc',
+  '.bbbwBB.c',
+  '.bbggg..c',
+  '.bbbBB..c',
+  '.bbbBB..c',
+  '.bbbBBB.c',
+  '..k..k..c',
+];
+
+/** Ông lão trong làng: tóc râu bạc, áo nâu, chống gậy. Chỉ đứng yên nên mọi dáng như nhau. */
+export const ELDER_SPRITE: CharacterSprite = {
+  colors: { w: 'e8e4dc', s: 'e0b48c', S: 'b98a63', h: '241d2e', b: '8a6a4a', B: '5f4630', g: 'c9b27a', c: '4b3122', k: '231d2b' },
+  footX: 4,
+  idle: ELDER_BODY,
+  walk: [ELDER_BODY],
+  sit: ELDER_BODY,
+  guard: ELDER_BODY,
+  strike: [ELDER_BODY],
+};
+
+/** Cọc gỗ quấn rơm, hai tay ngang để quật. */
+export const DUMMY_SPRITE = {
+  colors: { y: 'd9b45a', Y: 'a8823a', r: '9c4a35', w: '8a5f3c', W: '4b3122' } as Record<string, string>,
+  rows: [
+    '.....yyyyy.....',
+    '....yyyyyYY....',
+    '....yyyyyYY....',
+    '.....rrrrr.....',
+    '......wwW......',
+    'wwwwwwwwwwwwwwW',
+    'WWWWWWWWWWWWWWW',
+    '.....yyyyY.....',
+    '....yyyyyYY....',
+    '....rrrrrrr....',
+    '....yyyyyYY....',
+    '....yyyyyYY....',
+    '.....yyyyY.....',
+    '......wwW......',
+    '......wwW......',
+    '......wwW......',
+    '....WWwwWWW....',
+  ],
 };

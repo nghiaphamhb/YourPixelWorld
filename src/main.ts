@@ -1,32 +1,39 @@
 import { Application } from 'pixi.js';
 import { attachFocusControls } from './input/focusControls.ts';
 import { attachControls } from './input/controls.ts';
+import { attachHold } from './input/holdControls.ts';
 import { attachHotkeys } from './input/hotkeys.ts';
 import { Camera } from './render/camera.ts';
-import { SWORDSMAN } from './render/characterSprites.ts';
+import { ELDER_SPRITE, SWORDSMAN } from './render/characterSprites.ts';
 import { CharacterView } from './render/characterView.ts';
+import { CombatView } from './render/combatView.ts';
 import { ChunkLayer } from './render/chunkLayer.ts';
 import { comfortableZoom, FocusView } from './render/focusView.ts';
 import { Fog } from './render/fog.ts';
 import { loadOverview, MapView } from './render/mapView.ts';
 import { Character } from './sim/character.ts';
+import { Combat, type ArtFailure } from './sim/combat.ts';
 import { POOR_ROOT, stageById, STAGES } from './sim/cultivation.ts';
 import { Cultivator, type CultivatorEvent } from './sim/cultivator.ts';
 import { Exploration } from './sim/exploration.ts';
 import { Navigator } from './sim/navigator.ts';
 import { applySave, readSave, writeSave } from './sim/saveGame.ts';
-import type { SkillId } from './sim/skills.ts';
+import { lockReason, type SkillId } from './sim/skills.ts';
 import { SpiritSense } from './sim/spiritSense.ts';
+import { TrainingDummy } from './sim/trainingDummy.ts';
+import { BOOK_STORY, DUMMY, ELDER, elderAdvice } from './sim/village.ts';
 import { SaveSlot } from './storage/saveSlot.ts';
 import { CharacterPanel, describeQi } from './ui/characterPanel.ts';
+import { Dialogue } from './ui/dialogue.ts';
 import { Guide } from './ui/guide.ts';
 import { element, Hud } from './ui/hud.ts';
 import { Minimap } from './ui/minimap.ts';
 import { SkillBar } from './ui/skillBar.ts';
+import { TechniqueBook } from './ui/techniqueBook.ts';
 import { loadMapFiles, WorldMap, type Site } from './world/map.ts';
 
 const START_SITE = 'lang-thanh-thach';
-const START_STAGE = 'luyen-khi-1';
+const START_STAGE = 'pham-nhan';
 const HERO = {
   name: 'Vô Danh',
   origin: 'Con nhà nông ở Làng Thanh Thạch',
@@ -40,6 +47,13 @@ const NEAR_ENOUGH = 60;
 const SITE_REACH = 40;
 /** Đi được chừng này pixel thì mở thêm sương. */
 const REVEAL_STEP = 12;
+/** Đứng cách người khác chừng này pixel thì nói chuyện được. */
+const TALK_REACH = 30;
+/** Nhấp cách người hay cọc gỗ chừng này pixel bản đồ, hoặc màn hình, là trúng. */
+const GRAB_WORLD = 12;
+const GRAB_SCREEN = 20;
+/** Độ rõ tối thiểu để coi là nhìn thấy. */
+const VISIBLE = 0.3;
 /** Đang tập trung thì viền gợn sóng, cứ chừng này giây mở sương lại một lần. */
 const WAVE_SECONDS = 0.1;
 /** Tự lưu sau mỗi chừng này giây. */
@@ -94,11 +108,19 @@ async function start(): Promise<void> {
     }
   }
   const identity = loaded ? { ...loaded, age: 0 } : HERO;
-  const me = new Cultivator(identity, stageById(START_STAGE), player, sense, (x, y) => map.biomeAt(x, y)?.qi ?? 0);
+  const me = new Cultivator(identity, stageById(START_STAGE), player, sense, (x, y) => map.biomeAt(x, y));
   if (loaded) applySave(loaded, me, exploration, (x, y) => map.moveCostAt(x, y) > 0);
   const fog = new Fog(exploration, sense, player);
   const mapView = new MapView(app, map, overview, chunks, fog, camera, (site) => known.has(site));
-  mapView.addCharacter(new CharacterView(player, (x, y, footY) => chunks.isCovered(x, y, footY), SWORDSMAN));
+  const canSee = (p: { x: number; y: number }) => sense.clarityAt(p.x - player.x, p.y - player.y) > VISIBLE;
+  const isCovered = (x: number, y: number, footY: number) => chunks.isCovered(x, y, footY);
+  const elder = new Character({ x: home.x + ELDER.dx, y: home.y + ELDER.dy }, navigator, () => 1);
+  const dummy = new TrainingDummy({ x: home.x + DUMMY.dx, y: home.y + DUMMY.dy });
+  const combat = new Combat(me, [dummy]);
+  const combatView = new CombatView(combat, dummy, canSee);
+  mapView.addActor(new CharacterView(player, isCovered, SWORDSMAN, () => 'player'));
+  mapView.addActor(new CharacterView(elder, isCovered, ELDER_SPRITE, () => (!me.technique && canSee(elder) ? 'talk' : undefined)));
+  mapView.addActor(combatView);
   /** Khung nhìn có đang bám theo nhân vật không. Tự kéo bản đồ thì thôi bám. */
   let following = true;
 
@@ -142,12 +164,49 @@ async function start(): Promise<void> {
     if (!first) hud.showNotice(`Đã tìm ra ${found.map((s) => s.name).join(', ')}`);
   };
 
+  /** Đang đi tới để nói chuyện với ông lão. */
+  let visiting = false;
+  /** Chỗ con trỏ đang chỉ trên màn hình. */
+  let pointer: [number, number] | undefined;
+  const isNear = (thing: { x: number; y: number }, x: number, y: number) =>
+    canSee(thing) && Math.hypot(thing.x - x, thing.y - 8 - y) < Math.max(GRAB_WORLD, GRAB_SCREEN / camera.zoom);
+  const thingAt = (x: number, y: number) => (isNear(elder, x, y) ? elder : combat.targets.find((t) => !t.down && isNear(t, x, y)));
+
+  const book = new TechniqueBook((technique) => {
+    if (!me.learn(technique)) return;
+    if (!me.stage.level && me.meditate()) hud.showNotice(`Đã học ${technique.name}. Ngồi yên dẫn khí nhập thể…`);
+    else hud.showNotice(`Đã học ${technique.name}`);
+    save();
+    refresh();
+  });
+  const dialogue = new Dialogue();
+  const talk = () => {
+    visiting = false;
+    player.stop();
+    player.facingLeft = elder.x < player.x;
+    elder.facingLeft = !player.facingLeft;
+    if (me.technique) dialogue.play(ELDER.name, ELDER_SPRITE, [elderAdvice(me)]);
+    else dialogue.play(ELDER.name, ELDER_SPRITE, BOOK_STORY, () => book.show());
+    refresh();
+  };
+
   attachControls(view, camera, {
     onChange: refresh,
     onPan() {
       following = false;
     },
     onTap(x, y) {
+      if (me.dead) return;
+      const [wx, wy] = camera.toWorld(x, y);
+      const thing = thingAt(wx, wy);
+      visiting = thing === elder;
+      dialogue.close();
+      if (thing) {
+        select(undefined);
+        // Dừng ngay bên cạnh, mặt quay về phía đó.
+        me.walkTo({ x: thing.x + (player.x < thing.x ? -18 : 18), y: thing.y + (thing === elder ? 4 : 0) });
+        return;
+      }
       const reach = Math.max(16, SITE_REACH * camera.zoom);
       const distance = (s: Site) => {
         const [sx, sy] = camera.toScreen(s.x, s.y);
@@ -156,8 +215,6 @@ async function start(): Promise<void> {
       const nearest = [...known].sort((a, b) => distance(a) - distance(b))[0];
       select(nearest && distance(nearest) < reach ? nearest : undefined);
 
-      const [wx, wy] = camera.toWorld(x, y);
-      if (me.dead) return;
       const end = me.walkTo({ x: wx, y: wy });
       if (Math.hypot(end.x - wx, end.y - wy) > NEAR_ENOUGH) {
         hud.showNotice('Không đi bộ tới đó được, sẽ dừng ở chỗ gần nhất');
@@ -167,6 +224,10 @@ async function start(): Promise<void> {
     },
     onHover(x, y) {
       const [wx, wy] = camera.toWorld(x, y);
+      pointer = [x, y];
+      const thing = thingAt(wx, wy);
+      view.style.cursor = thing ? 'pointer' : '';
+      if (thing) return hud.showBiome(thing === elder ? ELDER.name : (thing as TrainingDummy).name);
       const biome = map.biomeAt(wx, wy);
       hud.showBiome(!biome ? 'Ngoài thế giới' : exploration.isExplored(wx, wy) ? biome.name : 'Chưa khám phá');
     },
@@ -192,34 +253,80 @@ async function start(): Promise<void> {
     },
   });
   const focusView = new FocusView();
-  const useSkill = (id: SkillId) => {
-    if (me.dead) return;
-    if (id === 'meditate') {
+  const artFailures: Record<ArtFailure, string> = {
+    locked: 'Kỹ năng này chưa mở',
+    cooldown: 'Kỹ năng chưa hồi xong',
+    mana: 'Không đủ linh lực',
+    'full-health': 'Khí huyết đang đầy',
+    'no-room': 'Bị chặn, không lướt được',
+  };
+  /** Báo vì sao còn khoá; trả về true nếu khoá. */
+  const isLocked = (id: SkillId) => {
+    const reason = lockReason(id, me);
+    if (reason) hud.showNotice(reason);
+    return reason !== undefined;
+  };
+  /** byKey: dùng bằng phím thì con trỏ còn ở trên bản đồ, nhắm theo nó được. */
+  const useSkill = (id: SkillId, byKey = false) => {
+    if (me.dead || isLocked(id)) return;
+    if (id === 'jump') {
+      me.jump();
+      return refresh();
+    }
+    visiting = false;
+    if (id === 'attack') {
+      combat.attack();
+    } else if (id === 'meditate') {
       if (me.meditating) me.stopMeditating();
-      else if (me.meditate()) hud.showNotice(`Bắt đầu thiền định, linh khí ở đây ${describeQi(me.qi)}`);
+      else if (me.meditate()) hud.showNotice(me.stage.level ? `Bắt đầu thiền định, linh khí ở đây ${describeQi(me.qi)}` : 'Ngồi yên dẫn khí nhập thể…');
       else if (me.meditationBlock === 'peak') hud.showNotice('Tu vi đã đầy, phải đột phá mới tiến thêm được');
       else hud.showNotice('Không ngồi thiền ở đây được');
     } else if (id === 'hide') {
-      if (!me.setHiding(!me.hiding)) hud.showNotice(me.maxMana ? 'Không đủ linh lực' : 'Phàm nhân chưa có linh lực');
+      if (!me.setHiding(!me.hiding)) hud.showNotice('Không đủ linh lực');
+    } else if (id === 'art1') {
+      const [x, y] = byKey && pointer ? camera.toWorld(...pointer) : [];
+      const failure = combat.useArt(x === undefined || y === undefined ? undefined : { x, y });
+      if (failure) hud.showNotice(artFailures[failure]);
     }
     refresh();
   };
-  const skills = new SkillBar(useSkill);
+  const skills = new SkillBar((id) => useSkill(id));
   const guide = new Guide();
   attachHotkeys({
     Digit1: () => useSkill('meditate'),
     Digit2: () => useSkill('hide'),
+    Space: () => useSkill('jump'),
+    Digit3: () => useSkill('art1', true),
+    Digit4: () => useSkill('art2'),
+    Digit5: () => useSkill('art3'),
+    KeyQ: () => useSkill('attack'),
     KeyC: () => panel.toggle(),
     Escape() {
       panel.toggle(false);
       guide.toggle(false);
+      dialogue.close();
+      book.close();
     },
   });
+  attachHold(
+    skills.button('guard'),
+    'KeyW',
+    () => {
+      me.setGuard(true);
+      visiting = false;
+      refresh();
+    },
+    () => {
+      me.setGuard(false);
+      refresh();
+    },
+  );
   attachFocusControls(view, skills.button('focus'), {
     onFocus(angle) {
-      if (me.dead) return;
+      if (me.dead || isLocked('focus')) return;
+      visiting = false;
       if (!me.focus(angle ?? (player.facingLeft ? Math.PI : 0))) {
-        hud.showNotice(sense.blocked === 'no-sense' ? 'Phàm nhân chưa có thần thức' : 'Thần thức đã cạn, chờ hồi lại');
+        hud.showNotice('Thần thức đã cạn, chờ hồi lại');
         return;
       }
       following = true;
@@ -229,7 +336,7 @@ async function start(): Promise<void> {
     onRelease: () => sense.release(),
   });
   const report: Record<CultivatorEvent, () => void> = {
-    advanced: () => hud.showNotice(`Tu vi tăng tiến: ${me.stage.name}`),
+    advanced: () => hud.showNotice(me.stage.level === 1 ? 'Dẫn khí thành công! Đã vào Luyện Khí, mở Thiền định, Liễm tức và kỹ năng công pháp' : `Tu vi tăng tiến: ${me.stage.name}`),
     peak: () => hud.showNotice('Luyện Khí đại viên mãn! Muốn lên Trúc Cơ phải đột phá, bản này chưa có'),
     'sense-drained': () => hud.showNotice('Thần thức đã cạn'),
     'mana-drained': () => hud.showNotice('Linh lực đã cạn, không giấu được khí tức nữa'),
@@ -249,10 +356,14 @@ async function start(): Promise<void> {
   let sinceSave = 0;
   app.ticker.add((ticker) => {
     fog.drift(ticker.elapsedMS / 1000);
-    const walking = player.destination !== undefined;
+    const walking = player.destination !== undefined || player.dashing;
     // Chuyển tab rồi quay lại không làm nhân vật nhảy một quãng dài.
     const seconds = Math.min(ticker.elapsedMS, 250) / 1000;
     const { visionChanged, events } = me.update(seconds);
+    combat.update(seconds);
+    const animating = combatView.busy || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0;
+    combatView.tick(seconds);
+    if (visiting && Math.hypot(elder.x - player.x, elder.y - player.y) < TALK_REACH) talk();
     for (const event of events) report[event]();
     sinceReveal += seconds;
     const waved = sense.focusing && sinceReveal >= WAVE_SECONDS;
@@ -263,17 +374,18 @@ async function start(): Promise<void> {
       sinceSave = 0;
       save();
     }
-    skills.update(me);
+    skills.update(me, combat);
     hud.offerFollow(!following);
     const leading = focusView.update(camera, sense, player);
-    if (!dirty && !walking && !leading && !visionChanged && !me.meditating) return;
+    if (!dirty && !walking && !leading && !visionChanged && !me.meditating && !animating) return;
     if (following && !leading) camera.centerOn(player.x, player.y);
     dirty = false;
     mapView.update();
     minimap.update();
   });
   if (saveBroken) hud.showNotice('Không đọc được bản lưu cũ, bắt đầu lại từ đầu');
-  else if (loaded) hud.showNotice(`Chào mừng trở lại, ${me.name}`);
+  else if (loaded && me.technique) hud.showNotice(`Chào mừng trở lại, ${me.name}`);
+  else hud.showNotice('Ông lão trong làng có chuyện muốn nói với bạn');
   hud.showBiome('Nhấp để đi, kéo để xem, cuộn để zoom');
 
   // Chỉ có ở bản dev: ô đổi tu vi, và biến game cho skill playtest đọc trạng thái.
@@ -285,7 +397,7 @@ async function start(): Promise<void> {
       camera.centerOn(player.x, player.y, comfortableZoom(sense.range));
       refresh();
     });
-    Object.assign(window, { game: { app, camera, map, mapView, chunks, exploration, player, sense, me } });
+    Object.assign(window, { game: { app, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder } });
   }
 }
 

@@ -5,6 +5,7 @@ import { Cultivator } from '../src/sim/cultivator.ts';
 import { Exploration } from '../src/sim/exploration.ts';
 import { Navigator } from '../src/sim/navigator.ts';
 import { applySave, readSave, writeSave } from '../src/sim/saveGame.ts';
+import { techniqueById } from '../src/sim/techniques.ts';
 import { SpiritSense } from '../src/sim/spiritSense.ts';
 
 const navigator = new Navigator(16000, 10000, () => 1);
@@ -12,13 +13,14 @@ function world() {
   const stage = stageById('luyen-khi-1');
   const body = new Character({ x: 2400, y: 5600 }, navigator, () => 1);
   const identity = { name: 'Vô Danh', origin: 'Làng', age: 16, root: POOR_ROOT, stats: { bone: 8, wit: 11, soul: 12, agility: 10 } };
-  const me = new Cultivator(identity, stage, body, new SpiritSense(stage), () => 4);
+  const me = new Cultivator(identity, stage, body, new SpiritSense(stage), () => ({ key: 'spirit-land', qi: 4 }));
   return { me, exploration: new Exploration(16000, 10000) };
 }
 
 function played() {
   const w = world();
   w.me.name = 'Lâm "Mộc" 木';
+  w.me.learn(techniqueById('truong-thanh'));
   w.me.meditate();
   for (let i = 0; i < 40 * 30; i++) w.me.update(1 / 30);
   w.me.setHiding(true);
@@ -59,6 +61,7 @@ test('bản lưu hỏng thì báo lỗi thay vì chơi tiếp với số sai', (
     '', '{', 'null', '[]',
     { ...good, version: 99 },
     { ...good, stage: 'khong-co' },
+    { ...good, technique: 'khong-co' },
     { ...good, ageDays: null },
     { ...good, stats: undefined },
     { ...good, name: 5 },
@@ -73,4 +76,13 @@ test('chỗ cũ không còn đứng được thì về nơi xuất phát', () =>
   applySave(readSave(writeSave(me, exploration)), after.me, after.exploration, () => false);
   expect([after.me.body.x, after.me.body.y]).toEqual([2400, 5600]);
   expect(after.me.stage.id).toBe('luyen-khi-2');
+});
+
+test('bản lưu cũ chưa có công pháp vẫn đọc được, giữ nguyên tu vi', () => {
+  const { me, exploration } = played();
+  const { technique: _, ...old } = JSON.parse(writeSave(me, exploration));
+  const after = world();
+  applySave(readSave(JSON.stringify({ ...old, version: 1 })), after.me, after.exploration, () => true);
+  expect([after.me.stage.id, after.me.technique]).toEqual(['luyen-khi-2', undefined]);
+  expect(after.me.learn(techniqueById('xich-viem'))).toBe(true);
 });

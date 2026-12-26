@@ -27,12 +27,13 @@ export const STAGES: Stage[] = [
     id: `luyen-khi-${i + 1}`,
     name: `Luyện Khí tầng ${i + 1} (${periodOf(i + 1)})`,
     level: i + 1,
-    sense: 240 + 40 * i,
+    // Tầng 10 phải còn thấp hơn Trúc Cơ, để đột phá xong thì nhìn xa hơn.
+    sense: 180 + 15 * i,
     // Từ đại viên mãn lên Trúc Cơ phải đột phá, sẽ làm sau.
     need: i + 1 < QI_LEVELS ? Math.round((FIRST_NEED * NEED_GROWTH ** i) / 10) * 10 : undefined,
     lifespan: 100,
   })),
-  { id: 'truc-co', name: 'Trúc Cơ', level: 11, sense: 1000, need: undefined, lifespan: 200 },
+  { id: 'truc-co', name: 'Trúc Cơ', level: 11, sense: 375, need: undefined, lifespan: 200 },
 ];
 
 export function stageById(id: string): Stage {

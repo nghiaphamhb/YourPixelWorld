@@ -13,7 +13,7 @@ Test tự động không nhìn thấy màn hình. Chỉ nói "đã chạy tốt"
 - Có trình duyệt trong app: `preview_start` với tên `game` (cấu hình ở `.claude/launch.json`).
 - Không có: chạy `npm run dev` ở nền, rồi nhờ người dùng mở http://localhost:5173.
 
-Bản dev có biến `window.game` gồm `{ app, camera, map, mapView, chunks, exploration, player, sense, me }` để đọc trạng thái. Toạ độ ở đây là pixel thế giới, bằng 8 lần số trong `data/`; lấy địa danh từ `game.map.sites`.
+Bản dev có biến `window.game` gồm `{ app, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder }` để đọc trạng thái. Toạ độ ở đây là pixel thế giới, bằng 8 lần số trong `data/`; lấy địa danh từ `game.map.sites`.
 
 ## Danh sách thử
 
@@ -28,9 +28,13 @@ Luôn thử phần vừa sửa. Nếu sửa điều khiển hoặc khung nhìn, 
 
 7. Mặt đất chi tiết: đi xa hoặc kéo xa, ô mới phải hiện đủ, không hở viền; zoom qua mốc 0.4 không bị giật hình.
 8. Sương mù: đi tới đâu mở tới đó, địa danh chưa tới không có tên, không mở thẻ khi nhấp.
-9. Thần thức: đổi tu vi ở ô chọn cuối bảng nhân vật thì tầm nhìn đổi theo. Giữ Space: cánh quạt vươn về phía con trỏ, khung nhìn lùi ra, viền gợn sóng, quanh người chỉ còn thấy sát thân; thả ra thì khung nhìn về như cũ. Giữ tới cạn thì tự tắt và có câu báo. Nhấp để đi thì mất tập trung.
+9. Thần thức: đổi tu vi ở ô chọn cuối bảng nhân vật thì tầm nhìn đổi theo. Chọn Trúc Cơ rồi giữ E: cánh quạt vươn về phía con trỏ, khung nhìn lùi ra, viền gợn sóng, quanh người chỉ còn thấy sát thân; thả ra thì khung nhìn về như cũ. Giữ tới cạn thì tự tắt và có câu báo. Nhấp để đi thì mất tập trung.
 10. Nhân vật: phím C hoặc nhấp thẻ góc trái mở bảng; đổi tên mà gõ số, dấu cách, chữ c không kích hoạt kỹ năng. Phím 1 thiền định (tuổi và tu vi tăng, có đốm linh khí), phím 2 liễm tức (nhân vật mờ, nhìn gần một nửa). Để thử chết già, đặt `game.me.ageDays = 99.99 * 365` rồi thiền.
 11. Lưu: tải lại trang thì tên, tu vi, tuổi, vị trí và nơi đã khám phá còn nguyên. "Chơi lại từ đầu" phải bấm hai lần. Bản lưu nằm ở `localStorage["your-pixel-world.save"]` của trình duyệt đang thử; **chép lại trước khi thử và trả về sau đó** nếu người dùng có chơi trong trình duyệt này.
+12. Mở đầu: ván mới là phàm nhân, chỉ có Đánh và Phòng thủ. Nhấp ông lão có dấu "!", nghe hết thì sách mở; chọn một thiên, xác nhận, ngồi 20 giây là vào Luyện Khí.
+13. Đánh: nhấp cọc gỗ thì đi tới đứng cạnh, mỗi lần bấm Q là một nhát; quay lưng hoặc đứng xa thì hụt, không hiện số. Vài đòn trúng thì cọc đánh trả: vòng đỏ khép lại thì giữ W để đỡ, hoặc nhảy bằng Space đúng lúc để né (hiện chữ "Né"). Phím 3 là kỹ năng công pháp.
+
+Thử ván mới mà không đụng bản lưu: mở `http://[::1]:5173`, trình duyệt coi đó là nơi lưu khác với `localhost`. Muốn chụp đúng một khoảnh khắc thì gọi `game.app.ticker.stop()` rồi tự đẩy từng khung hình.
 
 Chụp ít nhất một ảnh ở toàn cảnh và một ảnh khi zoom gần.
 

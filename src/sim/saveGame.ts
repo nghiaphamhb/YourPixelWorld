@@ -3,9 +3,10 @@ import { stageById, type SpiritRoot, type Stats } from './cultivation.ts';
 import type { Cultivator } from './cultivator.ts';
 import type { Exploration } from './exploration.ts';
 import { MAX_ENERGY } from './spiritSense.ts';
+import { techniqueById } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 1;
+const VERSION = 2;
 
 export interface SaveGame {
   version: number;
@@ -14,6 +15,8 @@ export interface SaveGame {
   root: SpiritRoot;
   stats: Stats;
   stage: string;
+  /** Mã công pháp; null là chưa học. */
+  technique: string | null;
   progress: number;
   ageDays: number;
   health: number;
@@ -58,6 +61,7 @@ export function writeSave(me: Cultivator, exploration: Exploration): string {
     root: me.root,
     stats: me.stats,
     stage: me.stage.id,
+    technique: me.technique?.id ?? null,
     progress: me.progress,
     ageDays: me.ageDays,
     health: me.health,
@@ -74,18 +78,25 @@ export function writeSave(me: Cultivator, exploration: Exploration): string {
 /** Đọc bản lưu; báo lỗi nếu hỏng, để nơi gọi giữ lại bản gốc thay vì ghi đè. */
 export function readSave(text: string): SaveGame {
   const save = JSON.parse(text) as SaveGame;
+  // Bản 1 chưa có công pháp: giữ nguyên tu vi, tới gặp ông lão để chọn.
+  if (save?.version === 1) {
+    save.version = 2;
+    save.technique = null;
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
   const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.root?.speed];
   const { bone, wit, soul, agility } = save.stats ?? {};
   if (![...numbers, bone, wit, soul, agility].every(Number.isFinite)) throw new Error('Bản lưu có số bị hỏng');
   if (typeof save.name !== 'string' || typeof save.origin !== 'string') throw new Error('Bản lưu thiếu thân phận');
   stageById(save.stage);
+  if (save.technique !== null) techniqueById(save.technique);
   unpack(save.explored.cells, save.explored.cols * save.explored.rows);
   return save;
 }
 
 /** Đưa tiến trình đã lưu vào một nhân vật vừa tạo. canStand cho biết chỗ cũ còn đứng được không. */
 export function applySave(save: SaveGame, me: Cultivator, exploration: Exploration, canStand: (x: number, y: number) => boolean): void {
+  if (save.technique !== null) me.learn(techniqueById(save.technique));
   me.setStage(stageById(save.stage));
   const between = (v: number, max: number) => Math.max(0, Math.min(max, v));
   me.progress = between(save.progress, me.stage.need ?? 0);

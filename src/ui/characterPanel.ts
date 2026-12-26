@@ -97,9 +97,11 @@ export class CharacterPanel {
     this.meter('progress', stage.need ? me.progress : 1, stage.need ?? 1);
     if (this.sheet.hidden) return;
 
-    this.text('lifespan', `${Math.floor(me.age)} / ${stage.lifespan} tuổi`);
+    this.text('lifespan', `${Math.floor(me.age)} / ${me.lifespan} tuổi`);
     this.text('origin', me.origin);
     this.text('root', me.root.name);
+    this.text('technique', me.technique?.name ?? 'Chưa có');
+    this.text('attack', number(me.attackPower, 1));
     this.text('health-text', `${number(me.health)} / ${number(me.maxHealth)}`);
     this.text('mana-text', me.maxMana ? `${number(me.mana)} / ${number(me.maxMana)}` : 'Chưa có');
     this.text('energy-text', stage.sense ? `${number(sense.energy)} / ${MAX_ENERGY}` : 'Chưa có');
@@ -130,6 +132,7 @@ export class CharacterPanel {
   }
 
   private describePace(me: Cultivator): string {
+    if (!me.technique) return 'Chưa biết cách tu luyện';
     if (me.stage.need === undefined) return 'Chưa thể tiến thêm';
     if (!me.gainPerDay) return 'Không tu luyện được ở đây';
     return `${number(me.gainPerDay, 1)} mỗi ngày, còn ${describeDays((me.stage.need - me.progress) / me.gainPerDay)}`;
@@ -139,11 +142,12 @@ export class CharacterPanel {
     if (me.dead) return 'Đã toạ hoá';
     const states = [
       me.meditating && 'Đang thiền định',
+      me.guarding && 'Đang phòng thủ',
       me.hiding && 'Đang liễm tức',
       me.sense.focusing && 'Đang tập trung thần thức',
       me.sense.blocked === 'exhausted' && 'Thần thức cạn',
       me.health < me.maxHealth * 0.5 && 'Bị thương',
-      me.stage.lifespan - me.age < 10 && 'Thọ nguyên sắp cạn',
+      me.lifespan - me.age < 10 && 'Thọ nguyên sắp cạn',
     ].filter((s) => s !== false);
     return states.join(', ') || 'Bình thường';
   }

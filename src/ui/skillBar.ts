@@ -1,62 +1,82 @@
-/** Thanh kỹ năng ở cuối màn hình: kỹ năng ai cũng có, rồi các ô chờ công pháp. */
+/** Thanh kỹ năng ở cuối màn hình. Ô còn khoá vẫn bấm được để biết khi nào mở. */
+import type { Combat } from '../sim/combat.ts';
 import type { Cultivator } from '../sim/cultivator.ts';
-import { COMMON_SKILLS, TECHNIQUE_SLOTS, type SkillId } from '../sim/skills.ts';
+import { lockReason, SKILLS, type Skill, type SkillId } from '../sim/skills.ts';
 import { element } from './hud.ts';
-import { ICONS, pixelCanvas } from './skillIcons.ts';
+import { ICONS, pixelCanvas, type IconId } from './skillIcons.ts';
+
+interface Slot {
+  skill: Skill;
+  button: HTMLButtonElement;
+  label: HTMLElement;
+  icon: IconId | undefined;
+}
 
 export class SkillBar {
-  private readonly buttons = new Map<SkillId, HTMLButtonElement>();
+  private readonly slots: Slot[];
 
-  /** Kỹ năng giữ (tập trung) có cách bấm riêng nên không gọi onUse. */
+  /** Kỹ năng giữ có cách bấm riêng nên không gọi onUse. */
   constructor(onUse: (id: SkillId) => void) {
-    const bar = element('#skills');
-    for (const skill of COMMON_SKILLS) {
-      const button = this.slot(skill.name, skill.key, skill.id);
+    this.slots = SKILLS.map((skill) => {
+      const button = document.createElement('button');
+      button.className = 'skill';
       button.id = `skill-${skill.id}`;
-      button.title = `${skill.description} (phím ${skill.key})`;
-      if (skill.id !== 'focus') {
+      const label = document.createElement('span');
+      const badge = document.createElement('kbd');
+      badge.textContent = skill.key;
+      badge.ariaHidden = 'true';
+      button.append(document.createElement('canvas'), label, badge);
+      if (!skill.hold) {
         button.addEventListener('click', (e) => {
           onUse(skill.id);
           // Bấm bằng chuột xong thì trả phím Space về cho bản đồ.
           if (e.detail) button.blur();
         });
       }
-      this.buttons.set(skill.id, button);
-      bar.append(button);
-    }
-    for (const key of TECHNIQUE_SLOTS) {
-      const button = this.slot('Chưa có', key, 'locked');
-      button.disabled = true;
-      button.classList.add('locked');
-      button.title = 'Ô dành cho kỹ năng của công pháp';
-      bar.append(button);
-    }
+      return { skill, button, label, icon: undefined };
+    });
+    element('#skills').append(...this.slots.map((s) => s.button));
   }
 
   button(id: SkillId): HTMLButtonElement {
-    return this.buttons.get(id)!;
+    return this.slots.find((s) => s.skill.id === id)!.button;
   }
 
-  update(me: Cultivator): void {
-    // Không tắt hẳn nút, để bấm vào còn biết vì sao không dùng được.
-    const show = (id: SkillId, on: boolean, usable: boolean) => {
-      this.button(id).setAttribute('aria-pressed', String(on));
-      this.button(id).setAttribute('aria-disabled', String(!usable));
+  update(me: Cultivator, combat: Combat): void {
+    const active: Partial<Record<SkillId, boolean>> = {
+      attack: me.body.swinging > 0,
+      guard: me.guarding,
+      jump: me.body.lift > 0,
+      meditate: me.meditating,
+      hide: me.hiding,
+      focus: me.sense.focusing,
     };
-    show('focus', me.sense.focusing, !me.sense.blocked);
-    show('meditate', me.meditating, me.meditating || !me.meditationBlock);
-    show('hide', me.hiding, me.maxMana > 0);
+    for (const slot of this.slots) {
+      const { skill, button, label } = slot;
+      const art = skill.id === 'art1' ? me.technique?.art : undefined;
+      const later = me.technique?.later[skill.id === 'art2' ? 0 : skill.id === 'art3' ? 1 : -1];
+      const locked = lockReason(skill.id, me);
+      const awakening = skill.id === 'meditate' && me.technique && !me.stage.level;
+      const name = awakening ? 'Dẫn khí' : (art?.name ?? later?.name ?? skill.name);
+      const icon: IconId = locked ? 'locked' : (art?.id ?? (skill.id as IconId));
+      if (label.textContent !== name) {
+        label.textContent = name;
+        button.title = `${art?.description ?? skill.description} (phím ${skill.key})`;
+      }
+      if (slot.icon !== icon) {
+        slot.icon = icon;
+        button.querySelector('canvas')!.replaceWith(pixelCanvas(ICONS[icon].rows, ICONS[icon].colors));
+        button.classList.toggle('locked', icon === 'locked');
+      }
+      const usable = !locked && !(skill.id === 'focus' && me.sense.blocked) && !(art && me.mana < art.mana);
+      this.set(button, 'aria-pressed', String(active[skill.id] ?? false));
+      this.set(button, 'aria-disabled', String(!usable));
+      const wait = art ? Math.ceil((combat.cooldown / art.cooldown) * 100) : 0;
+      if (button.style.getPropertyValue('--wait') !== `${wait}%`) button.style.setProperty('--wait', `${wait}%`);
+    }
   }
 
-  private slot(name: string, key: string, icon: SkillId | 'locked'): HTMLButtonElement {
-    const button = document.createElement('button');
-    button.className = 'skill';
-    const label = document.createElement('span');
-    label.textContent = name;
-    const badge = document.createElement('kbd');
-    badge.textContent = key;
-    badge.ariaHidden = 'true';
-    button.append(pixelCanvas(ICONS[icon].rows, ICONS[icon].colors), label, badge);
-    return button;
+  private set(el: HTMLElement, name: string, value: string): void {
+    if (el.getAttribute(name) !== value) el.setAttribute(name, value);
   }
 }

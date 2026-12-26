@@ -6,7 +6,7 @@
 import type { Stage } from './cultivation.ts';
 
 /** Tầm mắt thường, ai cũng có. */
-export const EYESIGHT = 160;
+export const EYESIGHT = 120;
 /** Khi tập trung thì chỉ còn biết chừng này quanh người, khoảng 5 mét. */
 export const FOCUS_RADIUS = 40;
 /** Góc mở của cánh quạt. */

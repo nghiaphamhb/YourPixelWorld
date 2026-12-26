@@ -2,9 +2,16 @@
 import { type Application, Assets, Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
 import { DETAIL, type Site, type SiteType, type WorldMap } from '../world/map.ts';
 import type { Camera } from './camera.ts';
-import type { CharacterView } from './characterView.ts';
 import type { ChunkLayer } from './chunkLayer.ts';
 import type { Fog } from './fog.ts';
+
+/** Thứ chuyển động trên bản đồ. body nằm dưới sương, marks nằm trên màn hình. */
+export interface ActorView {
+  /** Đặt zIndex bằng toạ độ y của chân, để ai đứng dưới thì che người đứng trên. */
+  readonly body: Container;
+  readonly marks: Container;
+  update(camera: Camera): void;
+}
 
 /** Từ mức zoom này hiện tên địa danh, dưới mức này chỉ hiện chấm. */
 const SITE_NAME_ZOOM = 0.1;
@@ -58,12 +65,12 @@ export class MapView {
   private readonly overlay = new Container();
   private readonly chunks: ChunkLayer;
   private readonly fog: Fog;
-  private readonly actors = new Container();
+  private readonly actors = new Container({ sortableChildren: true });
   /** Địa danh nào người chơi đã biết. */
   private readonly isKnown: (site: Site) => boolean;
   private readonly frame = new Graphics();
   private readonly regions: { x: number; y: number; label: Text }[];
-  private readonly characters: CharacterView[] = [];
+  private readonly views: ActorView[] = [];
   private readonly sites: { site: Site; label: Text; dot: Graphics }[];
 
   constructor(app: Application, map: WorldMap, overview: Texture, chunks: ChunkLayer, fog: Fog, camera: Camera, isKnown: (site: Site) => boolean) {
@@ -95,8 +102,8 @@ export class MapView {
     app.stage.addChild(this.world, this.overlay);
   }
 
-  addCharacter(view: CharacterView): void {
-    this.characters.push(view);
+  addActor(view: ActorView): void {
+    this.views.push(view);
     this.actors.addChild(view.body);
     this.overlay.addChild(view.marks);
   }
@@ -111,7 +118,7 @@ export class MapView {
 
     this.chunks.update(camera);
     this.fog.update(camera);
-    for (const c of this.characters) c.update(camera);
+    for (const v of this.views) v.update(camera);
     for (const { x, y, label } of this.regions) {
       label.visible = camera.zoom < REGION_NAME_ZOOM;
       label.scale.set(camera.zoom < 0.075 ? 0.75 : 1);

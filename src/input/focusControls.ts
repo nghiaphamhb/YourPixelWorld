@@ -1,8 +1,9 @@
-/** Giữ phím Space hoặc giữ nút để tập trung thần thức; con trỏ hoặc ngón tay chỉ hướng. */
+/** Giữ phím E hoặc giữ nút để tập trung thần thức; con trỏ hoặc ngón tay chỉ hướng. */
 import { isTyping } from './typing.ts';
 
 /** Kéo khỏi chỗ đặt ngón quá số pixel này mới tính là chỉ hướng. */
 const AIM_SLOP = 10;
+const FOCUS_KEY = 'KeyE';
 
 export interface FocusEvents {
   /** angle là undefined nếu chưa chỉ hướng nào. */
@@ -23,11 +24,8 @@ export function attachFocusControls(view: HTMLElement, button: HTMLElement, even
     if (byKey) events.onAim(pointer);
   });
 
-  /** Space đang dùng để bấm một nút khác. */
-  const isPressing = (e: KeyboardEvent) =>
-    e.target instanceof HTMLButtonElement && e.target !== button && e.target.matches(':focus-visible');
   window.addEventListener('keydown', (e) => {
-    if (e.code !== 'Space' || e.ctrlKey || e.metaKey || e.altKey || isTyping(e) || isPressing(e)) return;
+    if (e.code !== FOCUS_KEY || e.ctrlKey || e.metaKey || e.altKey || isTyping(e)) return;
     e.preventDefault();
     if (e.repeat || byKey) return;
     byKey = true;
@@ -39,7 +37,7 @@ export function attachFocusControls(view: HTMLElement, button: HTMLElement, even
     events.onRelease();
   };
   window.addEventListener('keyup', (e) => {
-    if (e.code !== 'Space' || !byKey) return;
+    if (e.code !== FOCUS_KEY || !byKey) return;
     e.preventDefault();
     releaseKey();
   });

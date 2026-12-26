@@ -3,17 +3,22 @@ import { Character } from '../src/sim/character.ts';
 import { POOR_ROOT, stageById, STAGES } from '../src/sim/cultivation.ts';
 import { Cultivator, type CultivatorEvent } from '../src/sim/cultivator.ts';
 import { Navigator } from '../src/sim/navigator.ts';
+import { TECHNIQUES, techniqueById } from '../src/sim/techniques.ts';
 import { SpiritSense } from '../src/sim/spiritSense.ts';
 
 let qi = 1;
+let ground = 'grassland';
 beforeEach(() => {
   qi = 1;
+  ground = 'grassland';
 });
 
-function hero(stage = 'luyen-khi-1', age = 16): Cultivator {
+function hero(stage = 'luyen-khi-1', age = 16, technique: string | undefined = 'truong-thanh'): Cultivator {
   const body = new Character({ x: 1000, y: 1000 }, new Navigator(4000, 3200, () => 1), () => 1);
   const identity = { name: 'Thử', origin: 'Làng', age, root: POOR_ROOT, stats: { bone: 10, wit: 10, soul: 10, agility: 10 } };
-  return new Cultivator(identity, stageById(stage), body, new SpiritSense(stageById(stage)), () => qi);
+  const c = new Cultivator(identity, stageById(stage), body, new SpiritSense(stageById(stage)), () => ({ key: ground, qi }));
+  if (technique) c.learn(techniqueById(technique));
+  return c;
 }
 
 function run(c: Cultivator, seconds: number): CultivatorEvent[] {
@@ -69,7 +74,7 @@ test('linh căn kém vẫn tới đại viên mãn được ở linh địa, nh�
 });
 
 test('hết thọ nguyên thì chết, và không làm được gì nữa', () => {
-  const c = hero('luyen-khi-1', 99.9);
+  const c = hero('luyen-khi-1', 119.9);
   c.meditate();
   expect(run(c, 10)).toEqual(['died']);
   expect([c.meditating, c.meditate(), c.setHiding(true), c.focus(0)]).toEqual([false, false, false, false]);
@@ -100,22 +105,62 @@ test('liễm tức giảm một nửa thần thức và tốc độ, kể cả k
   expect(hero('pham-nhan').setHiding(true)).toBe(false);
 });
 
-test('mỗi lúc một việc: đi, thiền, tập trung và liễm tức thay nhau đúng cách', () => {
+test('mỗi lúc một việc: đi, thiền, đỡ đòn và liễm tức thay nhau đúng cách', () => {
   const c = hero();
   c.walkTo({ x: 1500, y: 1000 });
   c.meditate();
   expect(c.body.destination).toBeUndefined();
-  c.focus(0);
-  expect([c.meditating, c.sense.focusing]).toEqual([false, true]);
-  c.meditate();
-  expect(c.sense.focusing).toBe(false);
   c.setHiding(true);
   expect(c.meditating).toBe(false);
   c.meditate();
   expect(c.hiding).toBe(false);
+  c.setGuard(true);
+  expect([c.meditating, c.guarding, c.body.guarding]).toEqual([false, true, true]);
   c.walkTo({ x: 1500, y: 1000 });
-  expect([c.meditating, c.body.sitting]).toEqual([false, false]);
+  expect([c.guarding, c.meditating, c.body.sitting]).toEqual([false, false, false]);
   c.body.stop();
   qi = 0;
   expect(c.meditate()).toBe(false);
+});
+
+test('tập trung thần thức chỉ mở khi đạt Trúc Cơ', () => {
+  expect(hero('luyen-khi-10').focus(0)).toBe(false);
+  const c = hero('truc-co');
+  c.walkTo({ x: 1500, y: 1000 });
+  expect(c.focus(0)).toBe(true);
+  expect(c.body.destination).toBeUndefined();
+});
+
+test('phàm nhân chưa có công pháp thì không tu luyện được; có rồi thì dẫn khí vào Luyện Khí ở bất cứ đâu', () => {
+  const c = hero('pham-nhan', 16, '');
+  expect([c.meditate(), c.meditationBlock, c.setHiding(true)]).toEqual([false, 'no-technique', false]);
+  expect(c.learn(techniqueById('vo-anh'))).toBe(true);
+  expect(c.learn(techniqueById('xich-viem'))).toBe(false);
+  expect(c.technique?.id).toBe('vo-anh');
+  qi = 0;
+  expect(c.meditate()).toBe(true);
+  expect(run(c, 19)).toEqual([]);
+  expect(run(c, 1.2)).toEqual(['advanced']);
+  expect(c.stage.id).toBe('luyen-khi-1');
+});
+
+test('ba công pháp khác nhau đúng như mô tả, và đều tới được đại viên mãn ở linh địa', () => {
+  const [green, red, dark] = TECHNIQUES.map((t) => hero('luyen-khi-1', 16, t.id));
+  expect([green.lifespan, red.lifespan, dark.lifespan]).toEqual([120, 85, 100]);
+  expect(dark.maxHealth).toBeLessThan(green.maxHealth);
+  expect(red.attackPower).toBeGreaterThan(dark.attackPower);
+  expect(red.gainPerDay / green.gainPerDay).toBeCloseTo(1.25);
+  ground = 'desert';
+  qi = 0.5;
+  expect([green.qi, red.qi, dark.qi]).toEqual([0.5, 1.5, 0.5]);
+  ground = 'spirit-land';
+  qi = 4;
+  for (const c of [green, red, dark]) {
+    c.meditate();
+    for (let t = 0; t < 40000 && !c.dead && c.meditating; t++) c.update(0.25);
+    expect(c.stage.id).toBe('luyen-khi-10');
+  }
+  dark.setHiding(true);
+  green.setHiding(true);
+  expect([dark.sense.scale, green.sense.scale]).toEqual([0.75, 0.5]);
 });

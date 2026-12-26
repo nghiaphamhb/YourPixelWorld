@@ -52,13 +52,14 @@
       <dl>
         <dt>Tu vi</dt><dd><span class="meter progress" data-field="progress" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Tu vi"></span><span data-field="progress-text"></span></dd>
         <dt>Linh căn</dt><dd data-field="root"></dd>
-        <dt>Công pháp</dt><dd>Chưa có</dd>
+        <dt>Công pháp</dt><dd data-field="technique"></dd>
         <dt>Linh khí ở đây</dt><dd data-field="qi"></dd>
         <dt>Thiền ở đây</dt><dd data-field="pace"></dd>
       </dl>
       <h3>Thể trạng</h3>
       <dl>
         <dt>Khí huyết</dt><dd><span class="meter health" data-field="health" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Khí huyết"></span><span data-field="health-text"></span></dd>
+        <dt>Sức đánh</dt><dd data-field="attack"></dd>
         <dt>Linh lực</dt><dd><span class="meter mana" data-field="mana" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Linh lực"></span><span data-field="mana-text"></span></dd>
         <dt>Thần thức</dt><dd><span class="meter energy" data-field="energy" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Thần thức"></span><span data-field="energy-text"></span></dd>
       </dl>
@@ -74,7 +75,26 @@
     <section id="guide" class="panel" aria-labelledby="guide-title" hidden>
       <button id="guide-close" aria-label="Đóng">×</button>
       <h2 id="guide-title">Hướng dẫn</h2>
-      <dl></dl>
+    </section>
+    <section id="dialogue" class="panel" aria-live="polite" hidden>
+      <span class="portrait"></span>
+      <div>
+        <h2></h2>
+        <p></p>
+        <button id="dialogue-next"></button>
+      </div>
+      <button id="dialogue-close" aria-label="Đóng">×</button>
+    </section>
+    <section id="book" class="panel" role="dialog" aria-labelledby="book-title" hidden>
+      <button id="book-close" aria-label="Đóng">×</button>
+      <h2 id="book-title">Cuốn sách của tiên nhân</h2>
+      <p>Ba thiên công pháp mở đầu, chỉ đọc được một. Cả ba dạy tới hết Luyện Khí.</p>
+      <div id="book-pages"></div>
+      <div id="book-confirm" hidden>
+        <p></p>
+        <button id="book-learn">Đọc</button>
+        <button id="book-back">Nghĩ lại</button>
+      </div>
     </section>
     <section id="death" class="panel" role="alertdialog" aria-labelledby="death-title" hidden>
       <h2 id="death-title">Toạ hoá</h2>
