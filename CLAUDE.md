@@ -64,7 +64,7 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - Thêm yêu thú: khai báo trong `SPECIES`, vẽ hình trong `BEAST_SPRITES`. Tổ do `hash2` quyết định nên cố định theo bản đồ; đổi `CELL`, `DENSITY` hay `habitats` là xê dịch tổ, và mã tổ trong bản lưu cũ sẽ lệch.
 - Thêm linh thảo hay đan dược: `HERBS`, `HERB_SPRITES`, `RECIPES`, `ITEMS`, và tác dụng trong `Cultivator.swallow` (đan chỉ dùng khi đột phá là `BreakPillId`, không uống được). Vị trí cây cũng cố định theo `hash2`, cùng lưu ý như tổ yêu thú.
 - Hình đến rồi đi theo chỗ đứng (yêu thú, linh thảo) thì dùng `ActorPool`.
-- Việc phải ngồi hay nằm (thiền, giả chết, luyện đan, đột phá) đều bị ngắt qua `rise()` trong `Cultivator`.
+- Việc phải ngồi hay nằm (thiền, giả chết, luyện đan, đột phá) đều bị ngắt qua `rise()` trong `Cultivator`. Lên Trúc Cơ vẫn ngồi thiền được, chỉ để dưỡng thương và hồi linh lực. Phím L và 1 không được ngắt mẻ đan hay lần đột phá đang dở.
 - Yêu thú nhận ra người qua `Cultivator.stealth`; kỹ năng ẩn mình thì đổi ở đó, đừng xét riêng trong `beast.ts`.
 - Cửa ải khai báo bằng `gate` trong `STAGES`; mọi con số về cơ hội, đan, động tĩnh và cái giá nằm ở `GATES` trong `breakthrough.ts`. Bảng đột phá tự lấy phần cơ hội từ đó, còn câu nói về thất bại trong `breakPanel.ts` và `guide.ts` viết tay.
 - Hàng, giá mua ở `MERCHANTS`, giá bán ở `PAYS` trong `market.ts`. Mua nguyên liệu về luyện rồi bán lại không được có lời; `tests/market.test.ts` giữ điều này.
@@ -72,7 +72,7 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - Đang bay là khi `Character.flight` có giá trị; việc gì không làm được trên không thì chặn trong `Cultivator` bằng `flying`. Bản lưu ghi chỗ đáp được, không ghi chỗ đang bay.
 - Người đứng yên để nói chuyện hay mua bán thì thêm vào `locals` trong `main.ts`; tên người và tên tiệm do `NamePlate` vẽ.
 - Công pháp chỉ đổi số qua các trường trong `techniques.ts`. Chữ mô tả `gains`, `costs` viết tay, sửa số thì sửa cả chữ.
-- Luyện Khí có 10 tầng: sơ kỳ 1–3, trung kỳ 4–6, hậu kỳ 7–9, đại viên mãn 10. Tốc độ tu luyện = `qi` của vùng đất (`data/biomes.json`) × linh căn × ngộ tính × công pháp; `qi` nhân thêm ở vùng đất hợp công pháp. Cân bằng: ở linh địa thì linh căn kém tới đại viên mãn được trước khi già, ở làng thì không; `tests/cultivator.test.ts` giữ điều này.
+- Luyện Khí có 10 tầng: sơ kỳ 1–3, trung kỳ 4–6, hậu kỳ 7–9, đại viên mãn 10. Tốc độ tu luyện = `qi` của vùng đất (`data/biomes.json`) × linh căn × ngộ tính × công pháp; `qi` nhân thêm ở vùng đất hợp công pháp. Cân bằng: ở linh địa thì linh căn kém tới đại viên mãn khi còn trẻ, ngồi lì ở làng thì tới nơi đã già (trên 75 tuổi) hoặc chết trước đó. Tu vi cần tăng gấp rưỡi mỗi tầng tới tầng 6, từ tầng 7 chỉ tăng 15% để bớt ngồi chờ; `tests/cultivator.test.ts` giữ điều này.
 - **Bản lưu:** thêm thứ gì người chơi có thể mất thì thêm vào `src/sim/saveGame.ts`. Đổi cấu trúc thì tăng `VERSION` và viết bước chuyển từ bản cũ, đừng làm mất bản lưu của người chơi. Tư thế và việc đang làm thì không lưu. Chết là xoá bản lưu.
 - Chỉ thêm chỉ số khi nó có tác dụng thật trong game.
 - Thuộc tính, công pháp, đan dược ảnh hưởng thần thức qua `SpiritSense.multiplier`, không sửa bảng tu vi.

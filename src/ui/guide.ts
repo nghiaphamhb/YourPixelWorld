@@ -36,7 +36,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     entries: [
       { title: 'Tốc độ tu luyện', text: 'Linh khí nơi ngồi × linh căn × ngộ tính × công pháp. Linh địa dồi dào gấp 4 lần đồng cỏ; mỗi công pháp lại hợp một loại đất riêng.' },
       { title: 'Cảnh giới', text: 'Phàm nhân, rồi Luyện Khí 10 tầng, sau đó là Trúc Cơ. Luyện Khí chia sơ kỳ 1–3, trung kỳ 4–6, hậu kỳ 7–9, tầng 10 là đại viên mãn. Lên tầng thì khí huyết, linh lực, sức đánh và thần thức đều tăng.' },
-      { title: 'Thọ nguyên', text: 'Khi thiền, mỗi giây là 5 ngày. Hết thọ nguyên hoặc hết khí huyết là chết, phải chơi lại từ đầu.' },
+      { title: 'Thọ nguyên', text: 'Khi thiền, mỗi giây là 5 ngày. Còn 10 năm và còn 1 năm thì được báo, đang thiền sẽ tự đứng dậy. Hết thọ nguyên hoặc hết khí huyết là chết, phải chơi lại từ đầu.' },
       { title: 'Nguyên Anh', text: 'Có thể xuất khiếu và cướp xác. Cướp xác chỉ được một lần duy nhất.', planned: true },
       { title: 'Hoá Thần', text: 'Có thể lĩnh ngộ đại đạo.', planned: true },
     ],
@@ -64,9 +64,9 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     heading: 'Chiến đấu',
     entries: [
       { title: 'Đánh', text: 'Mỗi lần ấn là một nhát chém ra trước mặt. Phải đứng gần và quay mặt đúng phía thì mới trúng, không thì hụt. Nên tập với cọc gỗ trong làng trước khi ra ngoài.' },
-      { title: 'Phòng thủ', text: 'Vòng đỏ khép lại là sắp bị đánh. Giữ phòng thủ thì chỉ chịu 30% sát thương.' },
+      { title: 'Phòng thủ', text: 'Vòng đỏ khép lại là sắp bị đánh. Giữ phòng thủ thì chỉ chịu 30% sát thương. Tung pháp thuật tấn công là hạ thế đỡ, phải giữ lại từ đầu.' },
       { title: 'Nhảy', text: 'Nhảy đúng lúc vòng đỏ khép hết thì né được hoàn toàn. Đang đi vẫn nhảy được, nhưng chạm đất phải nghỉ một chút.' },
-      { title: 'Hồi phục', text: 'Khí huyết tự hồi chậm, thiền định thì hồi nhanh hơn nhiều. Trúng độc thì mất máu dần trong vài giây.' },
+      { title: 'Hồi phục', text: 'Khí huyết tự hồi chậm, thiền định thì hồi nhanh hơn nhiều, lên Trúc Cơ vẫn ngồi được để dưỡng thương. Trúng độc thì mất máu dần trong vài giây.' },
       { title: 'Bỏ mạng', text: 'Yêu thú giết được người, và chết là mất nhân vật. Máu còn một nửa mà chưa thắng thì nên rút.' },
     ],
   },

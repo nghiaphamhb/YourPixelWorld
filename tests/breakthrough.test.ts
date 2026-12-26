@@ -100,6 +100,15 @@ test('thất bại thì bị thương, mất tu vi hoặc tuổi thọ, nhưng k
   expect([major.health, major.breakBlock, canBreak(major)]).toEqual([major.maxHealth, undefined, true]);
 });
 
+test('đột phá hỏng lúc gần hết thọ nguyên thì già đi ít hơn, không chết ngay', () => {
+  const me = hero('luyen-khi-10');
+  me.ageDays = (me.lifespan - 2) * 365;
+  me.startBreak(false, half);
+  push(me, 0.99);
+  expect([me.dead, me.failures]).toEqual([false, 1]);
+  expect(me.lifespan - me.age).toBeLessThanOrEqual(1);
+});
+
 test('bị đánh, bước đi hay đứng dậy giữa chừng là thất bại; chết thì thôi', () => {
   for (const disturb of [(m: Cultivator) => m.takeHit(1), (m: Cultivator) => m.walkTo({ x: 1100, y: 1000 }), (m: Cultivator) => m.stopMeditating(), (m: Cultivator) => m.setHiding(true)]) {
     const me = hero('luyen-khi-9');

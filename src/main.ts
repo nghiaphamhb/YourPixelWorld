@@ -23,7 +23,7 @@ import { Cultivator, type PillFailure, type RefineFailure, type CultivatorEvent 
 import { Exploration } from './sim/exploration.ts';
 import { Navigator } from './sim/navigator.ts';
 import { applySave, readSave, writeSave } from './sim/saveGame.ts';
-import { canBreak, lockReason, type SkillId } from './sim/skills.ts';
+import { FOUNDATION_LEVEL, canBreak, lockReason, type SkillId } from './sim/skills.ts';
 import { SpiritSense } from './sim/spiritSense.ts';
 import { TrainingDummy } from './sim/trainingDummy.ts';
 import type { Beast } from './sim/beast.ts';
@@ -456,7 +456,8 @@ async function start(): Promise<void> {
     onAbandon: () => me.stopMeditating(),
   });
   const openAlchemy = () => {
-    if (me.dead) return;
+    // Bấm nhầm phím giữa chừng không được làm hỏng mẻ đan hay lần đột phá; muốn bỏ thì đóng bảng.
+    if (me.dead || me.brew || me.trial) return;
     breaking.toggle(false);
     dialogue.close();
     stall.close();
@@ -492,6 +493,7 @@ async function start(): Promise<void> {
   /** byKey: dùng bằng phím thì con trỏ còn ở trên bản đồ, nhắm theo nó được. */
   const useSkill = (id: SkillId, byKey = false) => {
     if (me.dead || isLocked(id)) return;
+    if (id === 'meditate' && (me.brew || me.trial)) return;
     if (id === 'fly') {
       errand = undefined;
       if (me.flying) me.land();
@@ -519,8 +521,8 @@ async function start(): Promise<void> {
         alchemy.toggle(false);
         breaking.toggle();
       } else if (me.meditating) me.stopMeditating();
-      else if (me.meditate()) hud.showNotice(me.gate ? 'Ngồi xuống dưỡng thương trước khi đột phá' : me.stage.level ? `Bắt đầu thiền định, linh khí ở đây ${describeQi(me.qi)}` : 'Ngồi yên dẫn khí nhập thể…');
-      else if (me.meditationBlock === 'peak') hud.showNotice('Công pháp mở đầu chỉ dạy tới hết Luyện Khí, chưa có đường tu luyện tiếp');
+      else if (me.meditate()) hud.showNotice(me.gate ? 'Ngồi xuống dưỡng thương trước khi đột phá' : me.stage.need === undefined ? 'Ngồi xuống dưỡng thương và hồi linh lực' : me.stage.level ? `Bắt đầu thiền định, linh khí ở đây ${describeQi(me.qi)}` : 'Ngồi yên dẫn khí nhập thể…');
+      else if (me.meditationBlock === 'peak') hud.showNotice('Khí huyết và linh lực đang đầy. Công pháp mở đầu chỉ dạy tới hết Luyện Khí, chưa có đường tu luyện tiếp');
       else hud.showNotice('Không ngồi thiền ở đây được');
     } else if (id === 'hide') {
       if (!me.setHiding(!me.hiding)) hud.showNotice('Không đủ linh lực');
@@ -574,7 +576,8 @@ async function start(): Promise<void> {
       if (me.dead || isLocked('focus')) return;
       errand = undefined;
       if (!me.focus(angle ?? (player.facingLeft ? Math.PI : 0))) {
-        hud.showNotice('Thần thức đã cạn, chờ hồi lại');
+        // Đang đáp xuống cũng không quét được, nhưng không phải vì cạn.
+        if (sense.blocked === 'exhausted') hud.showNotice('Thần thức đã cạn, chờ hồi lại');
         return;
       }
       following = true;
@@ -602,6 +605,7 @@ async function start(): Promise<void> {
     },
     'sense-drained': () => hud.showNotice('Thần thức đã cạn'),
     'tonic-ended': () => hud.showNotice('Đan dược đã hết tác dụng'),
+    aging: () => hud.showNotice(`Thọ nguyên chỉ còn ${Math.ceil(me.lifespan - me.age)} năm. ${me.stage.level >= FOUNDATION_LEVEL ? 'Diên Thọ Đan' : 'Đột phá Trúc Cơ hoặc Diên Thọ Đan'} mới giúp sống thêm được`),
     'brew-spoiled': () => hud.showNotice('Bỏ dở giữa chừng, mẻ đan hỏng mất'),
     'flight-drained': () => hud.showNotice('Linh lực đã cạn, đang tìm chỗ đáp'),
     'mana-drained': () => hud.showNotice('Linh lực đã cạn, không giấu được khí tức nữa'),

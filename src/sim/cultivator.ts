@@ -37,6 +37,9 @@ const HEALING_PER_SECOND = 0.005;
 /** Phần sát thương còn chịu khi phòng thủ. */
 export const GUARDED_DAMAGE = 0.3;
 
+/** Thọ nguyên còn đúng chừng này năm thì báo, và đứng dậy nếu đang thiền. */
+const AGE_WARNINGS = [10, 1];
+
 /** Đang liễm tức thì yêu thú chỉ thấy trong chừng này phần tầm nhìn của nó. */
 const HIDING_STEALTH = 0.35;
 /** Phần khí huyết tối đa mất mỗi giây khi trúng độc. */
@@ -71,7 +74,7 @@ export type BreakFailure = 'no-gate' | 'weak' | 'busy';
 
 export type MeditationBlock = 'dead' | 'no-technique' | 'peak' | 'bottleneck' | 'no-qi';
 
-export type CultivatorEvent = 'advanced' | 'bottleneck' | 'broke-through' | 'founded' | 'break-failed' | 'sense-drained' | 'mana-drained' | 'flight-drained' | 'tonic-ended' | 'brew-spoiled' | 'died';
+export type CultivatorEvent = 'advanced' | 'bottleneck' | 'broke-through' | 'founded' | 'break-failed' | 'sense-drained' | 'mana-drained' | 'flight-drained' | 'tonic-ended' | 'brew-spoiled' | 'aging' | 'died';
 
 export class Cultivator {
   name: string;
@@ -102,6 +105,8 @@ export class Cultivator {
 
   private current: Stage;
   private art: Technique | undefined;
+  /** Thọ nguyên còn lại ở lần cập nhật trước, để báo đúng lúc vừa xuống dưới mốc. */
+  private yearsLeft: number | undefined;
   /** Đã báo là chết rồi. */
   private buried = false;
   private chosen: Treasure | undefined;
@@ -164,6 +169,7 @@ export class Cultivator {
     this.mana = this.maxMana;
     if (stage.need === undefined) this.stopMeditating();
     if (!this.maxMana) this.setHiding(false);
+    this.applyPosture();
   }
 
   get maxHealth(): number {
@@ -276,6 +282,11 @@ export class Cultivator {
     return this.current.need === undefined || this.gate !== undefined;
   }
 
+  /** Khí huyết và linh lực đều đầy. */
+  private get rested(): boolean {
+    return this.health >= this.maxHealth && this.mana >= this.maxMana;
+  }
+
   /** Linh khí ở chỗ đang đứng, đã tính vùng đất hợp công pháp; đồng cỏ thường là 1. */
   get qi(): number {
     const ground = this.groundAt(this.body.x, this.body.y);
@@ -296,7 +307,7 @@ export class Cultivator {
     if (!this.art) return 'no-technique';
     // Chạm bình cảnh thì chỉ còn ngồi để dưỡng thương.
     if (this.gate) return this.health < this.maxHealth ? undefined : 'bottleneck';
-    if (this.current.need === undefined) return 'peak';
+    if (this.current.need === undefined) return this.rested ? 'peak' : undefined;
     return this.gainPerDay > 0 ? undefined : 'no-qi';
   }
 
@@ -331,7 +342,10 @@ export class Cultivator {
   /** Bật hoặc tắt liễm tức; trả về false nếu không đủ linh lực để bật. */
   setHiding(on: boolean): boolean {
     if (on && (this.dead || this.flying || lockReason('hide', this) || this.mana < HIDING_MANA)) return false;
-    if (on) this.rise();
+    if (on) {
+      this.rise();
+      this.shielded = false;
+    }
     this.veiled = on;
     this.applyPosture();
     return true;
@@ -496,7 +510,8 @@ export class Cultivator {
     const { wound, progressLoss, years } = GATES[attempt.kind];
     this.health = Math.max(Math.min(this.health, this.maxHealth * 0.1), this.health - this.maxHealth * wound);
     this.progress -= (this.current.need ?? 0) * progressLoss;
-    this.ageDays += years * DAYS_PER_YEAR;
+    // Già đi nhưng không chết vì đột phá: luôn chừa lại ít nhất một năm, nếu trước đó còn chừng ấy.
+    this.ageDays += Math.min(years, Math.max(0, this.lifespan - this.age - 1)) * DAYS_PER_YEAR;
     this.failures++;
     this.pending.push('break-failed');
   }
@@ -541,8 +556,9 @@ export class Cultivator {
     return true;
   }
 
-  /** Quay về phía dx rồi thi triển pháp thuật tấn công; cũng làm lộ khí tức. */
+  /** Quay về phía dx rồi thi triển pháp thuật tấn công; làm lộ khí tức và phải hạ thế đỡ. */
   cast(dx: number): void {
+    this.shielded = false;
     this.expose();
     this.body.facingLeft = dx < 0;
   }
@@ -624,7 +640,15 @@ export class Cultivator {
       if (this.gate && this.health >= this.maxHealth) {
         this.stopMeditating();
         events.push('bottleneck');
-      }
+      } else if (this.current.need === undefined && this.rested) this.stopMeditating();
+    }
+
+    const left = this.lifespan - this.age;
+    const before = this.yearsLeft ?? left;
+    this.yearsLeft = left;
+    if (!this.dead && AGE_WARNINGS.some((mark) => before > mark && left <= mark)) {
+      if (this.sitting) this.stopMeditating();
+      events.push('aging');
     }
 
     const wasFocusing = this.sense.focusing;

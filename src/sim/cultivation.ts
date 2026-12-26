@@ -17,9 +17,17 @@ export interface Stage {
 }
 
 const QI_LEVELS = 10;
-/** Tu vi để lên tầng 2; mỗi tầng sau cần gấp rưỡi. */
+/** Tu vi để lên tầng 2; tới tầng 6 thì mỗi tầng cần gấp rưỡi tầng trước. */
 const FIRST_NEED = 300;
 const NEED_GROWTH = 1.5;
+/** Hậu kỳ chỉ tăng nhẹ, để không phải ngồi chờ quá lâu. */
+const LATE_LEVEL = 7;
+const LATE_GROWTH = 1.15;
+
+function needOf(level: number): number {
+  const late = Math.max(0, level - LATE_LEVEL + 1);
+  return Math.round((FIRST_NEED * NEED_GROWTH ** (level - 1 - late) * LATE_GROWTH ** late) / 10) * 10;
+}
 
 /** Luyện Khí chia bốn kỳ: ba tầng một kỳ, tầng 10 là đại viên mãn. */
 const periodOf = (level: number) => ['sơ kỳ', 'trung kỳ', 'hậu kỳ', 'đại viên mãn'][Math.floor((level - 1) / 3)];
@@ -33,7 +41,7 @@ export const STAGES: Stage[] = [
     level: i + 1,
     // Tầng 10 phải còn thấp hơn Trúc Cơ, để đột phá xong thì nhìn xa hơn.
     sense: 180 + 15 * i,
-    need: i + 1 < QI_LEVELS ? Math.round((FIRST_NEED * NEED_GROWTH ** i) / 10) * 10 : undefined,
+    need: i + 1 < QI_LEVELS ? needOf(i + 1) : undefined,
     gate: i + 1 === QI_LEVELS ? ('major' as const) : (i + 1) % 3 === 0 ? ('minor' as const) : undefined,
     lifespan: 100,
   })),

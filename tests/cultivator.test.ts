@@ -58,16 +58,18 @@ test('thiền định tăng tu vi và tuổi, linh địa nhanh hơn, đủ thì
 /** Ngồi thiền tới khi không ngồi được nữa; gặp bình cảnh thì vượt qua luôn, trừ cửa ải Trúc Cơ. */
 function cultivate(c: Cultivator): void {
   c.meditate();
-  for (let t = 0; t < 40000 && !c.dead && (c.meditating || c.gate === 'minor'); t++) {
+  for (let t = 0; t < 40000 && !c.dead && (c.meditating || c.gate === 'minor' || c.lifespan - c.age <= 10); t++) {
     if (c.gate === 'minor' && !c.meditating) {
       c.setStage(STAGES[STAGES.indexOf(c.stage) + 1]);
       c.meditate();
     }
+    // Sắp hết thọ nguyên thì tự đứng dậy một lần; vẫn ngồi tiếp.
+    else if (!c.meditating) c.meditate();
     c.update(0.25);
   }
 }
 
-test('linh căn kém vẫn tới đại viên mãn được ở linh địa, nhưng ngồi ở làng thì không kịp', () => {
+test('linh căn kém vẫn tới đại viên mãn lúc còn trẻ ở linh địa, còn ngồi lì ở làng thì đã già', () => {
   const reach = (richness: number) => {
     qi = richness;
     const c = hero();
@@ -76,23 +78,61 @@ test('linh căn kém vẫn tới đại viên mãn được ở linh địa, nh�
   };
   const rich = reach(4);
   expect(rich.stage.id).toBe('luyen-khi-10');
-  expect(rich.age).toBeGreaterThan(35);
-  expect(rich.age).toBeLessThan(65);
+  expect(rich.age).toBeGreaterThan(30);
+  expect(rich.age).toBeLessThan(45);
   expect([rich.meditationBlock, rich.gate]).toEqual(['bottleneck', 'major']);
   expect(hero('truc-co').meditationBlock).toBe('peak');
   const poor = reach(1);
-  expect(poor.dead).toBe(true);
-  expect(poor.stage.level).toBeLessThan(10);
+  expect(poor.age).toBeGreaterThan(75);
+});
+
+test('hậu kỳ cần nhiều tu vi hơn trung kỳ, nhưng chỉ tăng nhẹ mỗi tầng', () => {
+  const needs = STAGES.slice(6, 10).map((s) => s.need!);
+  for (let i = 1; i < needs.length; i++) {
+    expect(needs[i] / needs[i - 1]).toBeGreaterThan(1.1);
+    expect(needs[i] / needs[i - 1]).toBeLessThan(1.2);
+  }
 });
 
 test('hết thọ nguyên thì chết, và không làm được gì nữa', () => {
-  const c = hero('luyen-khi-1', 119.9);
+  const c = hero();
+  c.ageDays = 119.9 * 365;
   c.meditate();
   expect(run(c, 10)).toEqual(['died']);
   expect([c.meditating, c.meditate(), c.setHiding(true), c.focus(0)]).toEqual([false, false, false, false]);
   c.walkTo({ x: 1500, y: 1000 });
   run(c, 1);
   expect(c.body.x).toBe(1000);
+});
+
+test('sắp hết thọ nguyên thì đứng dậy và báo một lần ở mỗi mốc', () => {
+  const c = hero();
+  c.ageDays = 109.95 * 365;
+  c.update(0);
+  c.meditate();
+  expect(run(c, 10)).toEqual(['aging']);
+  expect([c.meditating, c.dead]).toEqual([false, false]);
+  c.meditate();
+  run(c, 5);
+  expect(c.meditating).toBe(true);
+});
+
+test('Trúc Cơ vẫn ngồi thiền để hồi khí huyết và linh lực, đầy thì đứng dậy', () => {
+  const c = hero('truc-co');
+  c.health = c.maxHealth / 2;
+  c.mana = 0;
+  expect(c.meditate()).toBe(true);
+  for (let t = 0; t < 6000 && c.meditating; t++) c.update(1 / 30);
+  expect([c.health, c.mana, c.meditating, c.meditationBlock]).toEqual([c.maxHealth, c.maxMana, false, 'peak']);
+});
+
+test('đang giơ đỡ mà liễm tức hay ra pháp thuật thì hạ thế đỡ', () => {
+  for (const act of [(c: Cultivator) => c.setHiding(true), (c: Cultivator) => c.cast(1)]) {
+    const c = hero();
+    c.setGuard(true);
+    act(c);
+    expect([c.guarding, c.body.guarding]).toEqual([false, false]);
+  }
 });
 
 test('liễm tức giảm một nửa thần thức và tốc độ, kể cả khi chỉ có mắt thường; cạn linh lực thì tắt', () => {
