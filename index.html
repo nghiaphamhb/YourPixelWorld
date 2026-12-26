@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>YourPixelWorld</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/ui/style.css" />
+  </head>
+  <body>
+    <main id="view" aria-label="Bản đồ thế giới tu tiên"></main>
+    <div id="biome" class="panel">Đang mở bản đồ…</div>
+    <nav id="tools" class="panel">
+      <label for="goto">Xem</label>
+      <select id="goto"><option value="">Chọn địa danh</option></select>
+      <button id="zoom-out" aria-label="Thu nhỏ">−</button>
+      <button id="zoom-in" aria-label="Phóng to">+</button>
+      <button id="follow">Nhân vật</button>
+      <button id="fit">Toàn cảnh</button>
+      <button id="labels" aria-pressed="true">Tên</button>
+    </nav>
+    <div id="notice" class="panel" role="status" hidden></div>
+    <section id="site" class="panel" aria-live="polite" hidden>
+      <button id="site-close" aria-label="Đóng">×</button>
+      <h2></h2>
+      <p class="description"></p>
+      <p class="realm"></p>
+    </section>
+    <canvas id="minimap" width="200" height="125" aria-hidden="true"></canvas>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

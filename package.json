@@ -1,0 +1,30 @@
+{
+  "name": "your-pixel-world",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "tsc --noEmit && vitest run",
+    "build-map": "node tools/build-map/index.ts",
+    "view-map": "node tools/view-map.ts",
+    "view-sprites": "node tools/view-sprites.ts"
+  },
+  "dependencies": {
+    "pixi.js": "^8.24.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pngjs": "^6.0.5",
+    "pngjs": "^7.0.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

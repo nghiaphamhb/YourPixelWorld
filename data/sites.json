@@ -1,0 +1,19 @@
+[
+  { "id": "lang-thanh-thach", "name": "Làng Thanh Thạch", "type": "village", "x": 300, "y": 700, "realm": "Phàm nhân", "description": "Làng nghèo dưới chân núi. Nơi câu chuyện bắt đầu." },
+  { "id": "van-an-tong", "name": "Vân Ẩn Tông", "type": "sect", "x": 402, "y": 826, "realm": "Luyện Khí", "description": "Tông môn nhỏ nhận cả đệ tử linh căn kém." },
+  { "id": "phuong-thi-ben-da", "name": "Phường thị Bến Đá", "type": "city", "x": 474, "y": 812, "realm": "Luyện Khí", "description": "Chợ của tán tu: linh dược, phù chú và kẻ rình mồi." },
+  { "id": "cam-dia-huyet-nguyet", "name": "Cấm địa Huyết Nguyệt", "type": "ruin", "x": 570, "y": 760, "realm": "Luyện Khí tầng 10", "description": "Chỉ mở vài ngày mỗi lần. Người vào nhiều, người ra ít." },
+  { "id": "van-doc-trach", "name": "Vạn Độc Trạch", "type": "ruin", "x": 240, "y": 900, "realm": "Trúc Cơ", "description": "Đầm lầy đầy độc trùng và linh thảo hiếm." },
+  { "id": "cang-vong-hai", "name": "Cảng Vọng Hải", "type": "port", "x": 680, "y": 900, "realm": "Trúc Cơ", "description": "Bến thuyền đi Toái Tinh Hải." },
+  { "id": "ma-uyen", "name": "Ma Uyên", "type": "ruin", "x": 180, "y": 390, "realm": "Kết Đan", "description": "Đất bị ma khí ăn mòn quanh một miệng núi lửa." },
+  { "id": "vuong-truong-thuong-lang", "name": "Vương trướng Thương Lang", "type": "city", "x": 770, "y": 470, "realm": "Trúc Cơ", "description": "Các bộ tộc du mục và pháp sư thảo nguyên." },
+  { "id": "co-thanh-lau-sa", "name": "Cổ thành Lâu Sa", "type": "ruin", "x": 1130, "y": 480, "realm": "Kết Đan", "description": "Thành cổ bị cát vùi, trận pháp vẫn còn chạy." },
+  { "id": "thien-do", "name": "Thiên Đô", "type": "city", "x": 1451, "y": 550, "size": 3, "realm": "Kết Đan", "description": "Kinh đô Đại Huyền, thành lớn nhất thế gian." },
+  { "id": "thien-tru-son", "name": "Thiên Trụ Sơn", "type": "sect", "x": 1635, "y": 512, "realm": "Nguyên Anh", "description": "Linh mạch mạnh nhất, nơi ẩn cư của các lão quái." },
+  { "id": "thai-hu-kiem-phai", "name": "Thái Hư Kiếm Phái", "type": "sect", "x": 1681, "y": 657, "realm": "Kết Đan", "description": "Kiếm tu trấn giữ phía đông." },
+  { "id": "cang-dong-lam", "name": "Cảng Đông Lâm", "type": "port", "x": 1600, "y": 860, "realm": "Kết Đan", "description": "Cửa biển phía nam của Đại Huyền." },
+  { "id": "han-nguyet-cung", "name": "Hàn Nguyệt Cung", "type": "sect", "x": 1010, "y": 170, "realm": "Nguyên Anh", "description": "Cung điện trên băng, giữ công pháp hàn băng." },
+  { "id": "thanh-toai-tinh", "name": "Thành Toái Tinh", "type": "city", "x": 1080, "y": 945, "realm": "Trúc Cơ", "description": "Đảo trung tâm, luật lệ do kẻ mạnh đặt ra." },
+  { "id": "co-tran-truyen-tong", "name": "Cổ trận truyền tống", "type": "ruin", "x": 1340, "y": 1080, "realm": "Kết Đan", "description": "Trận pháp hỏng, từng nối hai bờ thế giới." },
+  { "id": "dao-van-thu", "name": "Đảo Vạn Thú", "type": "ruin", "x": 1790, "y": 1110, "realm": "Nguyên Anh", "description": "Lãnh địa của yêu thú đã khai linh trí." }
+]

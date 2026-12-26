@@ -1,0 +1,64 @@
+/** Những nơi nhân vật đã tới gần. Phần còn lại của thế giới bị sương mù che. */
+
+/** Mỗi ô lưới rộng chừng này pixel thế giới. */
+export const FOG_CELL = 32;
+/** Tầm nhìn quanh nhân vật, tính bằng pixel thế giới. */
+export const SIGHT = 240;
+/** Bề rộng dải mờ dần ở rìa tầm nhìn. */
+const FADE = 100;
+/** Độ rõ từ mức này trở lên thì coi là đã khám phá. */
+const SEEN = 128;
+
+export class Exploration {
+  readonly cols: number;
+  readonly rows: number;
+  /** Độ rõ của từng ô: 0 là sương dày, 255 là thấy hẳn. Chỉ tăng, không giảm. */
+  readonly clarity: Uint8Array;
+  /** Tăng mỗi khi có ô rõ thêm, để phần vẽ biết lúc nào cần cập nhật. */
+  version = 0;
+
+  constructor(width: number, height: number) {
+    this.cols = Math.ceil(width / FOG_CELL);
+    this.rows = Math.ceil(height / FOG_CELL);
+    this.clarity = new Uint8Array(this.cols * this.rows);
+  }
+
+  /** Mở sương quanh một điểm. */
+  reveal(x: number, y: number): void {
+    let changed = false;
+    const reach = Math.ceil(SIGHT / FOG_CELL);
+    const column = Math.floor(x / FOG_CELL);
+    const row = Math.floor(y / FOG_CELL);
+    for (let j = Math.max(0, row - reach); j <= Math.min(this.rows - 1, row + reach); j++) {
+      for (let i = Math.max(0, column - reach); i <= Math.min(this.cols - 1, column + reach); i++) {
+        const distance = Math.hypot((i + 0.5) * FOG_CELL - x, (j + 0.5) * FOG_CELL - y);
+        const value = Math.round(Math.max(0, Math.min(1, (SIGHT - distance) / FADE)) * 255);
+        const p = j * this.cols + i;
+        if (value > this.clarity[p]) {
+          this.clarity[p] = value;
+          changed = true;
+        }
+      }
+    }
+    if (changed) this.version++;
+  }
+
+  isExplored(x: number, y: number): boolean {
+    const i = Math.floor(x / FOG_CELL);
+    const j = Math.floor(y / FOG_CELL);
+    return i >= 0 && j >= 0 && i < this.cols && j < this.rows && this.clarity[j * this.cols + i] >= SEEN;
+  }
+
+  /** Khung size×size có góc ở (x, y) có chỗ nào không bị sương che kín? */
+  touches(x: number, y: number, size: number): boolean {
+    // Nới một ô vì sương được làm mờ giữa các ô kề nhau.
+    const x1 = Math.min(this.cols - 1, Math.floor((x + size - 1) / FOG_CELL) + 1);
+    const y1 = Math.min(this.rows - 1, Math.floor((y + size - 1) / FOG_CELL) + 1);
+    for (let j = Math.max(0, Math.floor(y / FOG_CELL) - 1); j <= y1; j++) {
+      for (let i = Math.max(0, Math.floor(x / FOG_CELL) - 1); i <= x1; i++) {
+        if (this.clarity[j * this.cols + i]) return true;
+      }
+    }
+    return false;
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "seed": "pham-gioi",
+  "width": 2000,
+  "height": 1250,
+  "land": [
+    { "x": 420, "y": 780, "rx": 330, "ry": 300 },
+    { "x": 300, "y": 620, "rx": 220, "ry": 200 },
+    { "x": 760, "y": 480, "rx": 330, "ry": 220 },
+    { "x": 1120, "y": 470, "rx": 260, "ry": 200 },
+    { "x": 1530, "y": 520, "rx": 340, "ry": 300 },
+    { "x": 1680, "y": 700, "rx": 180, "ry": 190 },
+    { "x": 950, "y": 170, "rx": 520, "ry": 120 },
+    { "x": 1500, "y": 190, "rx": 300, "ry": 120 },
+    { "x": 1000, "y": 300, "rx": 200, "ry": 120 },
+    { "x": 170, "y": 340, "rx": 150, "ry": 170 },
+    { "x": 1080, "y": 930, "rx": 80, "ry": 58 },
+    { "x": 960, "y": 860, "rx": 38, "ry": 28 },
+    { "x": 1190, "y": 850, "rx": 45, "ry": 30 },
+    { "x": 1010, "y": 1030, "rx": 50, "ry": 32 },
+    { "x": 1170, "y": 1030, "rx": 40, "ry": 30 },
+    { "x": 900, "y": 980, "rx": 34, "ry": 26 },
+    { "x": 1280, "y": 950, "rx": 50, "ry": 38 },
+    { "x": 1090, "y": 1110, "rx": 42, "ry": 26 },
+    { "x": 1340, "y": 1080, "rx": 62, "ry": 42 },
+    { "x": 1230, "y": 1140, "rx": 36, "ry": 22 },
+    { "x": 870, "y": 1100, "rx": 45, "ry": 30 },
+    { "x": 1460, "y": 1010, "rx": 36, "ry": 28 },
+    { "x": 1000, "y": 770, "rx": 28, "ry": 20 },
+    { "x": 1560, "y": 1130, "rx": 70, "ry": 45 },
+    { "x": 760, "y": 1150, "rx": 40, "ry": 24 },
+    { "x": 1800, "y": 1080, "rx": 120, "ry": 85 }
+  ],
+  "mountains": [
+    { "width": 34, "points": [[420,500],[520,560],[620,600],[660,700]] },
+    { "width": 24, "points": [[330,760],[400,715],[460,760]] },
+    { "width": 38, "points": [[1480,420],[1560,470],[1590,560],[1540,630]] },
+    { "width": 30, "points": [[780,250],[940,290],[1100,270],[1250,300]] },
+    { "width": 24, "points": [[120,290],[190,330],[230,430]] },
+    { "width": 24, "points": [[1740,560],[1760,680],[1700,790]] },
+    { "width": 24, "points": [[1270,380],[1290,480],[1260,580]] },
+    { "width": 22, "points": [[420,960],[520,945],[600,870]] },
+    { "width": 24, "points": [[1790,1070],[1820,1090]] },
+    { "width": 9, "points": [[1070,925],[1090,930]] }
+  ],
+  "climate": [
+    { "x": 420, "y": 780, "temperature": 0.6, "wetness": 0.66 },
+    { "x": 450, "y": 980, "temperature": 0.95, "wetness": 0.8 },
+    { "x": 250, "y": 900, "temperature": 0.6, "wetness": 1.05 },
+    { "x": 760, "y": 480, "temperature": 0.6, "wetness": 0.36 },
+    { "x": 1120, "y": 470, "temperature": 1, "wetness": 0.05 },
+    { "x": 1530, "y": 520, "temperature": 0.6, "wetness": 0.62 },
+    { "x": 1700, "y": 740, "temperature": 0.95, "wetness": 0.7 },
+    { "x": 950, "y": 140, "temperature": 0, "wetness": 0.5 },
+    { "x": 1500, "y": 150, "temperature": 0, "wetness": 0.5 },
+    { "x": 950, "y": 320, "temperature": 0.27, "wetness": 0.5 },
+    { "x": 1080, "y": 930, "temperature": 0.95, "wetness": 0.62 },
+    { "x": 1560, "y": 1130, "temperature": 0.95, "wetness": 0.5 },
+    { "x": 1800, "y": 1080, "temperature": 0.95, "wetness": 0.9 }
+  ],
+  "demonLand": [
+    { "x": 175, "y": 350, "rx": 150, "ry": 165 }
+  ],
+  "volcanoes": [
+    { "x": 185, "y": 335, "radius": 17 },
+    { "x": 1805, "y": 1080, "radius": 17 }
+  ],
+  "spiritLands": [
+    { "x": 402, "y": 820, "radius": 34 },
+    { "x": 1605, "y": 505, "radius": 52 },
+    { "x": 1080, "y": 945, "radius": 24 },
+    { "x": 1700, "y": 640, "radius": 30 },
+    { "x": 640, "y": 800, "radius": 24 },
+    { "x": 1010, "y": 170, "radius": 26 }
+  ],
+  "bloodForests": [
+    { "x": 570, "y": 760, "radius": 34 }
+  ],
+  "roads": [
+    { "from": "lang-thanh-thach", "to": "van-an-tong" },
+    { "from": "van-an-tong", "to": "phuong-thi-ben-da" },
+    { "from": "phuong-thi-ben-da", "to": "cam-dia-huyet-nguyet" },
+    { "from": "phuong-thi-ben-da", "to": "cang-vong-hai" },
+    { "from": "lang-thanh-thach", "to": "van-doc-trach" },
+    { "from": "vuong-truong-thuong-lang", "to": "co-thanh-lau-sa" },
+    { "from": "co-thanh-lau-sa", "to": "thien-do" },
+    { "from": "thien-do", "to": "thien-tru-son" },
+    { "from": "thien-do", "to": "thai-hu-kiem-phai" },
+    { "from": "thien-do", "to": "cang-dong-lam" },
+    { "from": "phuong-thi-ben-da", "to": "vuong-truong-thuong-lang" }
+  ]
+}

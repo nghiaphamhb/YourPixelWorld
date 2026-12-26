@@ -1,0 +1,139 @@
+/** Vẽ bản đồ bằng PixiJS. Thứ tự lớp: ảnh toàn cảnh → mặt đất chi tiết → nhân vật (tự che theo depth) → sương mù → tên địa danh. */
+import { type Application, Assets, Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
+import { DETAIL, type Site, type SiteType, type WorldMap } from '../world/map.ts';
+import type { Camera } from './camera.ts';
+import type { CharacterView } from './characterView.ts';
+import type { ChunkLayer } from './chunkLayer.ts';
+import type { Fog } from './fog.ts';
+
+/** Từ mức zoom này hiện tên địa danh, dưới mức này chỉ hiện chấm. */
+const SITE_NAME_ZOOM = 0.1;
+/** Từ mức zoom này ẩn tên vùng. */
+const REGION_NAME_ZOOM = 0.2;
+/** Khung bao địa danh quanh tâm: nửa bề rộng, phía trên, phía dưới. */
+const FRAMES: Record<Exclude<SiteType, 'city'>, [number, number, number]> = {
+  village: [238, 156, 156],
+  sect: [208, 218, 172],
+  ruin: [128, 132, 110],
+  port: [136, 110, 180],
+};
+const frameOf = ({ type, size }: Site) =>
+  type === 'city' ? [92 * size + 56, 76 * size + 90, 76 * size + 70] : FRAMES[type];
+
+export function loadOverview(baseUrl: string): Promise<Texture> {
+  // Phóng to thì giữ cạnh pixel sắc, thu nhỏ thì làm mượt để cây không nhấp nháy.
+  return Assets.load<Texture>({
+    src: `${baseUrl}overview.png`,
+    data: {
+      autoGenerateMipmaps: true,
+      magFilter: 'nearest',
+      minFilter: 'linear',
+      mipmapFilter: 'linear',
+    },
+  });
+}
+
+const makeLabel = (text: string, fill: string) => {
+  const label = new Text({
+    text,
+    resolution: window.devicePixelRatio * 1.5,
+    style: {
+      fontFamily: 'system-ui, sans-serif',
+      fontSize: 18,
+      fontWeight: '600',
+      fill,
+      stroke: { color: '#16283f', width: 4, join: 'round' },
+    },
+  });
+  label.anchor.set(0.5);
+  return label;
+};
+
+export class MapView {
+  labelsVisible = true;
+  selected: Site | undefined;
+
+  private readonly app: Application;
+  private readonly camera: Camera;
+  private readonly world = new Container();
+  private readonly overlay = new Container();
+  private readonly chunks: ChunkLayer;
+  private readonly fog: Fog;
+  private readonly actors = new Container();
+  /** Địa danh nào người chơi đã biết. */
+  private readonly isKnown: (site: Site) => boolean;
+  private readonly frame = new Graphics();
+  private readonly regions: { x: number; y: number; label: Text }[];
+  private readonly characters: CharacterView[] = [];
+  private readonly sites: { site: Site; label: Text; dot: Graphics }[];
+
+  constructor(app: Application, map: WorldMap, overview: Texture, chunks: ChunkLayer, fog: Fog, camera: Camera, isKnown: (site: Site) => boolean) {
+    this.app = app;
+    this.camera = camera;
+    this.chunks = chunks;
+    this.fog = fog;
+    this.isKnown = isKnown;
+    const backdrop = new Sprite(overview);
+    backdrop.scale.set(DETAIL);
+    this.world.addChild(backdrop, chunks.container, this.actors, fog.mesh);
+
+    this.regions = map.regions.map(({ name, x, y }) => ({ x, y, label: makeLabel(name, '#ffe9b0') }));
+    this.sites = map.sites.map((site) => {
+      const label = makeLabel(site.name, '#ffffff');
+      label.scale.set(0.75);
+      const dot = new Graphics()
+        .rect(-4, -4, 8, 8)
+        .fill('#16283f')
+        .rect(-2, -2, 4, 4)
+        .fill(site.type === 'ruin' ? '#d79bff' : '#ffffff');
+      return { site, label, dot };
+    });
+    this.overlay.addChild(
+      ...this.regions.map((r) => r.label),
+      ...this.sites.flatMap((s) => [s.dot, s.label]),
+      this.frame,
+    );
+    app.stage.addChild(this.world, this.overlay);
+  }
+
+  addCharacter(view: CharacterView): void {
+    this.characters.push(view);
+    this.actors.addChild(view.body);
+    this.overlay.addChild(view.marks);
+  }
+
+  /** Gọi sau mỗi lần khung nhìn hoặc lựa chọn thay đổi. */
+  update(): void {
+    const { camera } = this;
+    const dpr = this.app.renderer.resolution;
+    const [left, top] = camera.toScreen(0, 0);
+    this.world.scale.set(camera.zoom);
+    this.world.position.set(Math.round(left * dpr) / dpr, Math.round(top * dpr) / dpr);
+
+    this.chunks.update(camera);
+    this.fog.update(camera);
+    for (const c of this.characters) c.update(camera);
+    for (const { x, y, label } of this.regions) {
+      label.visible = this.labelsVisible && camera.zoom < REGION_NAME_ZOOM;
+      label.scale.set(camera.zoom < 0.075 ? 0.75 : 1);
+      label.position.set(...camera.toScreen(x, y));
+    }
+    const named = camera.zoom >= SITE_NAME_ZOOM;
+    for (const { site, label, dot } of this.sites) {
+      const [x, y] = camera.toScreen(site.x, site.y);
+      const shown = this.labelsVisible && this.isKnown(site);
+      label.visible = shown && named;
+      label.style.fill = site === this.selected ? '#ffcf6b' : '#ffffff';
+      label.position.set(x, y + frameOf(site)[2] * camera.zoom + 14);
+      dot.visible = shown && !named;
+      dot.position.set(x, y);
+    }
+
+    this.frame.clear();
+    if (this.selected) {
+      const [x, y] = camera.toScreen(this.selected.x, this.selected.y);
+      const [half, above, below] = frameOf(this.selected).map((v) => Math.max(9, v * camera.zoom));
+      this.frame.rect(x - half, y - above, half * 2, above + below).stroke({ color: '#ffcf6b', width: 2 });
+    }
+  }
+}

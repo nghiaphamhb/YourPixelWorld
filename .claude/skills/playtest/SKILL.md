@@ -1,0 +1,59 @@
+---
+name: playtest
+description: Mở game thật trong trình duyệt để thử và chụp màn hình. Dùng sau khi sửa src/ hoặc bản đồ, khi người dùng báo lỗi hiển thị hay điều khiển, hoặc khi cần đo độ mượt.
+---
+
+# Chơi thử
+
+Test tự động không nhìn thấy màn hình. Chỉ nói "đã chạy tốt" sau khi đã mở game và xem ảnh chụp.
+
+## Mở game
+
+- Nếu cổng 5173 đã có server của người dùng: mở thẳng http://localhost:5173 và không tắt server đó.
+- Có trình duyệt trong app: `preview_start` với tên `game` (cấu hình ở `.claude/launch.json`).
+- Không có: chạy `npm run dev` ở nền, rồi nhờ người dùng mở http://localhost:5173.
+
+Bản dev có biến `window.game` gồm `{ app, camera, map, mapView, chunks, exploration, player }` để đọc trạng thái. Toạ độ ở đây là pixel thế giới, bằng 8 lần số trong `data/`; lấy địa danh từ `game.map.sites`.
+
+## Danh sách thử
+
+Luôn thử phần vừa sửa. Nếu sửa điều khiển hoặc khung nhìn, thử hết:
+
+1. Mở trang: thấy bản đồ, console không có lỗi.
+2. Nhấp chỗ trống: vòng vàng hiện đúng chỗ, nhân vật đi tới rồi dừng, khung nhìn bám theo. Nhấp địa danh: thêm thẻ mô tả. Nhấp đảo: có câu báo, dừng ở bờ.
+3. Cuộn chuột tại một điểm: điểm đó đứng yên khi zoom.
+4. Kéo: bản đồ đi theo chuột, nhân vật không đi, khung nhìn thôi bám, không ra ngoài mép. Nút "Nhân vật" đưa về và bám lại.
+5. Phím mũi tên, `+`, `-`; các nút; ô "Xem"; bản đồ nhỏ.
+6. Khung điện thoại 375×812: các bảng không đè nhau. Xong thì trả về khung thường.
+
+7. Mặt đất chi tiết: đi xa hoặc kéo xa, ô mới phải hiện đủ, không hở viền; zoom qua mốc 0.5 không bị giật hình.
+8. Sương mù: đi tới đâu mở tới đó, địa danh chưa tới không có tên, không có trong ô "Xem", không mở thẻ khi nhấp.
+
+Chụp ít nhất một ảnh ở toàn cảnh và một ảnh khi zoom gần.
+
+Để khỏi chờ nhân vật đi hết đường, gọi `game.player.update(60)` để tua 60 giây, rồi bấm nút "Nhân vật" để màn hình vẽ lại. Tua như vậy không mở sương dọc đường; muốn mở một chỗ thì gọi `game.exploration.reveal(x, y)`. Chờ khoảng một giây cho các ô mặt đất vẽ xong rồi mới chụp.
+
+## Đo độ mượt
+
+Trình duyệt trong app tự giảm số hình mỗi giây, nên **đếm khung hình ở đó sẽ sai**. Đo thời gian vẽ thật bằng đoạn sau:
+
+```js
+const { app, camera, mapView } = game, gl = app.renderer.gl, px = new Uint8Array(4);
+const run = (n) => {
+  const t = performance.now();
+  for (let i = 0; i < n; i++) {
+    camera.zoomAt(i % 2 ? 1.3 : 1 / 1.3);
+    mapView.update();
+    app.render();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); // chờ GPU vẽ xong
+  }
+  return (performance.now() - t) / n;
+};
+run(10); run(100); // mili giây mỗi khung hình
+```
+
+Đặt zoom trên 1.2 để đo cả mặt đất chi tiết. Mốc ngày 2026-12-26: 2,4 ms ở 1280×800, Intel Iris Xe; nhảy tới chỗ mới ở zoom 3 mất khoảng 60 ms để vẽ đủ ô. Trên 10 ms thì tìm nguyên nhân; trên 16 ms là không đạt 60 hình mỗi giây.
+
+## Báo kết quả
+
+Nói rõ đã thử gì, chưa thử gì, và lỗi còn lại. Tắt server do mình mở khi xong.

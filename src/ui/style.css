@@ -1,0 +1,35 @@
+:root {
+  --ink: #16283f;
+  --paper: #f3ecd6;
+  --gold: #ffcf6b;
+  font: 14px/1.45 system-ui, sans-serif;
+  color: var(--paper);
+}
+* { box-sizing: border-box; }
+body { margin: 0; height: 100dvh; overflow: hidden; background: #2d5c9e; }
+#view { position: fixed; inset: 0; touch-action: none; }
+#view:active { cursor: grabbing; }
+#view canvas { display: block; }
+.panel { position: fixed; background: var(--ink); border: 2px solid #0c1828; border-radius: 4px; }
+#biome { top: 10px; left: 10px; padding: 5px 10px; pointer-events: none; }
+#notice { top: 64px; left: 50%; transform: translateX(-50%); padding: 6px 12px; width: max-content; max-width: calc(100vw - 20px); pointer-events: none; }
+#tools { top: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; }
+#site { bottom: 10px; left: 10px; width: min(280px, calc(100vw - 20px)); padding: 12px 14px; }
+#site h2 { margin: 0 28px 4px 0; font-size: 17px; font-weight: 600; }
+#site p { margin: 0; }
+#site .realm { margin-top: 6px; color: var(--gold); }
+#site-close { position: absolute; top: 8px; right: 8px; }
+#minimap { position: fixed; right: 10px; bottom: 10px; border: 2px solid #0c1828; border-radius: 4px; cursor: pointer; touch-action: none; }
+button, select { font: inherit; color: inherit; background: #26405f; border: 1px solid #44617f; border-radius: 3px; padding: 3px 9px; cursor: pointer; }
+button:hover, select:hover { background: #31527a; }
+button[aria-pressed='false'] { opacity: 0.6; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+@media (max-width: 600px) {
+  #biome { top: 96px; }
+  #notice { top: 140px; }
+  #tools { left: 10px; }
+  #tools label { display: none; }
+  #goto { flex: 1 1 100%; min-width: 0; }
+  #minimap { width: 120px; }
+  #site { bottom: 100px; }
+}
