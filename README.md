@@ -56,7 +56,7 @@ Cả thế giới là một bản đồ cố định rộng 16.000 × 10.000 pix
 
 ## Chơi thử
 
-Mở **https://nghiaphamhb.github.io/YourPixelWorld/** rồi đi tìm ông lão có dấu chấm than trên đầu. Không cần cài gì, game tự lưu trong trình duyệt.
+Mở **https://nghiaphamhb.github.io/YourPixelWorld/** rồi đi tìm ông lão có dấu chấm than trên đầu. Không cần cài gì, game tự lưu trong trình duyệt. Muốn chơi tiếp trên máy khác thì đăng nhập bằng Google.
 
 Muốn chạy trên máy mình thì cần [Node.js](https://nodejs.org) 24 trở lên.
 
