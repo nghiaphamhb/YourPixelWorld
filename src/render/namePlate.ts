@@ -29,6 +29,11 @@ export class NamePlate implements ActorView {
     }
   }
 
+  destroy(): void {
+    this.body.destroy();
+    this.marks.destroy({ children: true });
+  }
+
   update(camera: Camera): void {
     this.marks.visible = camera.zoom >= LEAST_ZOOM && this.isSeen();
     if (!this.marks.visible) return;

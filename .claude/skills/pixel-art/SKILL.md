@@ -8,7 +8,7 @@ description: Vẽ hoặc sửa hình pixel của game, gồm cây, nhà, địa 
 Hình được viết bằng code, không có file ảnh rời. Có hai bộ:
 
 - **Xem gần** (thứ người chơi nhìn nhiều nhất): cây ở `src/render/detail/plants.ts`, nhà ở `src/render/detail/buildingStamps.ts`, cỏ hoa sỏi và mặt đất ở `src/render/detail/painter.ts`, nhân vật ở `src/render/characterSprites.ts`.
-- **Toàn cảnh** (ảnh thu nhỏ khi zoom xa): `tools/build-map/sprites.ts`. Mỗi pixel ở đây bằng 8×8 pixel xem gần, nên chỉ cần gợi hình.
+- **Toàn cảnh** (ảnh thu nhỏ khi zoom xa): `tools/build-map/sprites.ts`. Mỗi pixel ở đây bằng 16×16 pixel xem gần, nên chỉ cần gợi hình.
 
 Thêm một loại cây hay nhà mới thì thêm vào cả hai bộ, cùng tông màu.
 

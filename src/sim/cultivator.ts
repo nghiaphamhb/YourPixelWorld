@@ -10,7 +10,7 @@ import type { SpiritRoot } from './origins.ts';
 import { itemById, LIFE_PILLS, LIFE_YEARS, MEND_SHARE, QI_BOOST, QI_BOOST_DAYS, SENSE_BOOST, SENSE_BOOST_SECONDS, type Bag, type ItemId, type TonicId } from './items.ts';
 import type { Point } from './navigator.ts';
 import { CORE_LEVEL, lockReason, SOUL_LEVEL } from './skills.ts';
-import { BLINK_LENGTH, ESCAPE_SECONDS, HAVEN_QI, LEAST_YEARS, REBIRTH_HEALTH, REBIRTH_STAGE, REBIRTH_YEARS, SOUL_DRAIN, SOUL_ENERGY, SOUL_RANGE, SOUL_SPEED } from './soul.ts';
+import { BLINK_LENGTH, ESCAPE_SECONDS, ESCAPE_SPEED, HAVEN_QI, LEAST_YEARS, REBIRTH_HEALTH, REBIRTH_STAGE, REBIRTH_YEARS, SOUL_DRAIN, SOUL_ENERGY, SOUL_RANGE, SOUL_SPEED } from './soul.ts';
 import type { SpiritSense } from './spiritSense.ts';
 import type { Technique } from './techniques.ts';
 import { CORE_WINGS, FORGE, Forging, isTreasure, NATAL_TOP, natalLevel, TAKEOFF_MANA, treasureById, type Natal, type Strike, type Treasure, type Wings } from './treasures.ts';
@@ -48,7 +48,7 @@ const HIDING_STEALTH = 0.35;
 const ALOFT_EXPOSURE = 15;
 /** Dò linh địa gần nhất: mỗi bước, và xa nhất. */
 const HAVEN_STEP = 64;
-const HAVEN_SEARCH = 8000;
+const HAVEN_SEARCH = 8400;
 /** Phần khí huyết tối đa mất mỗi giây khi trúng độc. */
 const VENOM_DAMAGE = 0.015;
 /** Luyện hoá yêu đan bị yêu khí phản phệ mất chừng này khí huyết tối đa, và phải còn đủ khoẻ mới làm được. */
@@ -891,7 +891,7 @@ export class Cultivator {
     this.health = 0;
     this.venom = 0;
     this.escape = { left, haven: this.nearestHaven({ x, y }) };
-    const soul = this.body.split(SOUL_SPEED);
+    const soul = this.body.split(ESCAPE_SPEED);
     soul.x = x;
     soul.y = y;
     this.setSoul(soul);

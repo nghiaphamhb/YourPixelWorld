@@ -23,7 +23,9 @@ export class Dialogue {
   play(name: string, sprite: CharacterSprite, lines: string[], onFinish?: () => void): void {
     element('#dialogue h2').textContent = name;
     const colors = Object.fromEntries(Object.entries(sprite.colors).map(([k, v]) => [k, `#${v}`]));
-    element('#dialogue .portrait').replaceChildren(pixelCanvas(sprite.idle.slice(0, 10), colors));
+    // Trẻ con thấp hơn, chân dung bắt đầu từ đỉnh đầu.
+    const top = Math.max(0, sprite.idle.findIndex((row) => /[^.]/.test(row)) - 1);
+    element('#dialogue .portrait').replaceChildren(pixelCanvas(sprite.idle.slice(top, top + 10), colors));
     this.lines = [...lines];
     this.finish = onFinish;
     this.panel.hidden = false;

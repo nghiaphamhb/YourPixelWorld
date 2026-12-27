@@ -4,7 +4,8 @@
  * Chân hình nằm ở hàng cuối, đặt đúng toạ độ (x, y). Ánh sáng từ trên bên trái.
  */
 import { rgb, type MapCanvas, type Rgb } from './canvas.ts';
-import type { SiteType } from '../../src/world/map.ts';
+import type { Building, SiteLayout } from '../../src/world/buildings.ts';
+import { DETAIL } from '../../src/world/map.ts';
 
 export const PLANTS = {
   oak: ['.ab.', 'aabb', 'aabb', '.t..'],
@@ -60,63 +61,95 @@ export function drawPlant(c: MapCanvas, x: number, y: number, p: Plant): void {
   });
 }
 
-const ROOF = { teal: '2f6f6a', slate: '5d6a78', red: '9c4a35', brown: '8c4a35' };
+const ROOF = { teal: '2f6f6a', slate: '5d6a78', red: '9c4a35', brown: '8c4a35', ice: '8fb8d6', gold: 'cf9a34', indigo: '3f4f86' };
+const WALLS: Partial<Record<keyof typeof ROOF, string>> = { ice: '7fa8cc', indigo: '8d95a5' };
+const TONES = { plain: 'c9c2b0', ice: 'cddde9', dark: '9ea3a8', royal: 'd9c9a0' };
 
-function house(c: MapCanvas, x: number, y: number, roof: string): void {
-  c.groundRect(x - 3, y + 1, 8, 1, '4d5a35');
-  c.objectRect(x - 3, y - 2, 7, 3, 'ead9b2');
-  c.objectRect(x, y - 1, 1, 2, '4b3122');
-  c.objectRect(x - 4, y - 4, 9, 2, roof);
-  c.objectRect(x - 3, y - 5, 7, 1, roof);
-}
+type Kind = Building['kind'];
+type Patch = SiteLayout['patches'][number]['kind'];
 
-function pagoda(c: MapCanvas, x: number, y: number): void {
-  c.groundRect(x - 9, y + 1, 19, 2, '6a6d6c');
-  for (let i = 0; i < 3; i++) {
-    const w = 13 - i * 4;
-    const left = x - (w >> 1);
-    const top = y - i * 6;
-    c.objectRect(left, top - 3, w, 4, 'c9513d');
-    c.objectRect(x, top - 2, 1, 3, 'ffd98a');
-    c.objectRect(left - 2, top - 5, w + 4, 2, ROOF.teal);
-    c.objectRect(left - 1, top - 6, w + 2, 1, '4a9a92');
-  }
-  c.objectRect(x, y - 21, 1, 3, 'ffd25e');
-}
-
-export const SITE_SPRITES: Record<SiteType, (c: MapCanvas, x: number, y: number, size: number) => void> = {
-  village(c, x, y) {
-    for (const [dx, dy] of [[-8, -4], [5, -6], [-3, 4], [9, 4]]) house(c, x + dx, y + dy, ROOF.brown);
-  },
-  sect(c, x, y) {
-    house(c, x - 15, y + 3, ROOF.teal);
-    house(c, x + 15, y + 3, ROOF.teal);
-    pagoda(c, x, y);
-  },
-  city(c, x, y, n) {
-    c.groundRect(x - n * 10 - 3, y - n * 7 - 3, n * 20 + 7, n * 14 + 5, 'b9ad97');
-    c.groundRect(x - n * 10 - 1, y - n * 7 - 1, n * 20 + 3, n * 14 + 1, 'd3bf92');
-    for (let j = -n; j < n; j++) {
-      for (let i = -n; i < n; i++) {
-        if (i || j) house(c, x + i * 10 + 5, y + j * 7 + 5, (i + j) & 1 ? ROOF.slate : ROOF.red);
-      }
-    }
-    c.groundRect(x - 2, y + n * 7 - 1, 5, 3, '4b3122');
-    pagoda(c, x, y + 3);
-  },
-  ruin(c, x, y) {
-    c.objectRect(x - 7, y - 9, 15, 11, '5a5560');
-    c.objectRect(x - 5, y - 11, 11, 2, '5a5560');
-    c.objectRect(x - 4, y - 7, 9, 9, '1c1526');
-    c.objectRect(x - 2, y - 5, 5, 6, 'a04be0');
-    c.objectRect(x - 1, y - 4, 3, 4, 'e6b8ff');
-  },
-  port(c, x, y) {
-    house(c, x - 8, y - 3, ROOF.slate);
-    house(c, x + 6, y - 4, ROOF.brown);
-    c.groundRect(x - 1, y, 3, 17, '8a5a38');
-    c.objectRect(x + 5, y + 11, 9, 2, '5a3b26');
-    c.objectRect(x + 9, y + 4, 1, 7, '5a3b26');
-    c.objectRect(x + 6, y + 5, 3, 5, 'f3ecd6');
-  },
+const GROUND: Partial<Record<Patch, string>> = {
+  stairs: 'dcd6c6', emblem: '5f9c96', frozen: '7fb6dc', moon: '4a6ea4', swords: '8f99b0', array: '5d8a8c',
+  dirt: 'cdb07c', herbs: '6fae7a', field: '7fb84a', ruins: '6d6874', pier: '8a5a38',
 };
+const ROUND = new Set<Patch>(['frozen', 'moon', 'swords', 'array', 'ruins']);
+const PROPS: Partial<Record<Kind, [w: number, h: number, color: string]>> = {
+  ledge: [0, 1, 'a39e90'], screen: [0, 1, ROOF.teal], pond: [0, 3, '4a93cf'], cauldron: [2, 2, '8a6a3a'], well: [1, 1, '5d6a78'],
+  crystal: [1, 3, 'a5e2f2'], stall: [3, 2, 'c9513d'], haystack: [2, 1, 'd9b45a'], pillar: [1, 2, '5a5560'], planter: [1, 1, '3f8a5c'],
+};
+
+/** Vẽ một địa danh thu nhỏ, đúng theo bố cục khi xem gần. Mỗi ô là 2 mét nên nhà chỉ còn vài pixel. */
+export function layoutSprite(c: MapCanvas, x: number, y: number, { buildings, patches }: SiteLayout): void {
+  const cells = (v: number) => Math.round(v / DETAIL);
+  for (const p of patches) {
+    const color = p.kind === 'paving' ? TONES[p.tone ?? 'plain'] : GROUND[p.kind];
+    if (!color) continue;
+    if (ROUND.has(p.kind)) {
+      const [rx, ry] = [p.w / DETAIL / 2, p.h / DETAIL / 2];
+      for (let j = Math.ceil(-ry); j < ry; j++) {
+        const half = Math.floor(rx * Math.sqrt(1 - (j / ry) ** 2));
+        c.groundRect(x + cells(p.x + p.w / 2) - half, y + cells(p.y + p.h / 2) + j, half * 2 + 1, 1, color);
+      }
+    } else c.groundRect(x + cells(p.x), y + cells(p.y), Math.max(1, cells(p.w)), Math.max(1, cells(p.h)), color);
+  }
+  for (const b of [...buildings].sort((p, q) => p.y - q.y)) {
+    const bx = x + cells(b.x);
+    const by = y + cells(b.y);
+    const w = Math.max(1, cells(b.w));
+    const left = bx - (w >> 1);
+    const roof = ROOF[b.roof ?? (b.kind === 'house' ? 'brown' : 'teal')];
+    const wall = WALLS[b.roof ?? 'teal'] ?? 'c9513d';
+    const tier = (at: number, width: number, height: number, side: string) => {
+      const from = bx - (width >> 1);
+      c.objectRect(from, at - height + 1, width, height, side);
+      c.objectRect(from - 1, at - height - 1, width + 2, 2, roof);
+    };
+    if (b.kind === 'house') tier(by, w, 1, 'ead9b2');
+    else if (b.kind === 'pagoda') {
+      for (let i = 0; i < 3; i++) tier(by - i * 3, 5 - i * 2 || 1, 1, wall);
+      c.objectRect(bx, by - 10, 1, 1, 'ffd25e');
+    } else if (b.kind === 'hall') {
+      tier(by, w - 1, 2, wall);
+      for (let i = 1; i < w - 1; i += 2) c.objectRect(left + i, by, 1, 1, 'ffd98a');
+      tier(by - 4, w - 5, 1, wall);
+    } else if (b.kind === 'gate' || b.kind === 'pavilion') {
+      for (const side of [left, left + w - 1]) c.objectRect(side, by - 2, 1, 3, wall);
+      c.objectRect(left - 1, by - 3, w + 2, 1, roof);
+    } else if (b.kind === 'gatehouse') {
+      c.objectRect(left, by - 2, w, 3, '978a73');
+      c.objectRect(bx - 1, by - 1, 3, 2, TONES.royal);
+      c.objectRect(left + 1, by - 3, w - 2, 1, wall);
+      c.objectRect(left + 1, by - 5, w - 2, 2, roof);
+    } else if (b.kind === 'wall') {
+      if (b.d > b.w) c.objectRect(bx, by - cells(b.d) - 1, 1, cells(b.d) + 2, 'b8ab93');
+      else c.objectRect(left, by - 1, w + 1, 2, 'a3957d');
+    } else if (b.kind === 'sword') {
+      c.objectRect(bx, by - 8, 1, 2, '3f4f86');
+      c.objectRect(bx - 1, by - 6, 3, 1, 'ffd25e');
+      c.objectRect(bx, by - 5, 1, 5, 'c8d0d8');
+      c.objectRect(bx - 1, by, 3, 1, 'a39e90');
+    } else if (b.kind === 'spire') {
+      for (let k = 0; k < 14; k++) {
+        const reach = Math.max(1, Math.round((w / 2) * (1 - k / 28)));
+        c.objectRect(bx - reach, by - k, reach, 1, '9da2a4');
+        c.objectRect(bx, by - k, reach, 1, '686d72');
+      }
+      c.objectRect(bx - 1, by - 14, 3, 1, '4f9560');
+    } else if (b.kind === 'cave') {
+      c.objectRect(left, by - 2, w, 1, '6f9a58');
+      c.objectRect(left, by - 1, w, 2, '858a8d');
+      c.objectRect(bx, by, 1, 1, '4b3122');
+    } else if (b.kind === 'portal') {
+      c.objectRect(bx - 3, by - 5, 7, 6, '5a5560');
+      c.objectRect(bx - 2, by - 4, 5, 5, '1c1526');
+      c.objectRect(bx - 1, by - 3, 3, 3, 'a04be0');
+    } else if (b.kind === 'ship') {
+      c.objectRect(left, by - 1, w, 2, '5a3b26');
+      c.objectRect(bx, by - 6, 1, 5, '5a3b26');
+      c.objectRect(bx - 2, by - 5, 2, 3, 'f3ecd6');
+    } else {
+      const prop = PROPS[b.kind];
+      if (prop) c.objectRect(bx - ((prop[0] || w) >> 1), by - prop[1] + 1, prop[0] || w, prop[1], b.kind === 'screen' ? roof : prop[2]);
+    }
+  }
+}

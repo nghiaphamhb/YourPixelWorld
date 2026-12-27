@@ -31,12 +31,19 @@ export class Navigator {
   private readonly cost: Float32Array;
   /** Số hiệu vùng đất liền nhau của từng ô, để biết ngay có đi tới được không. */
   private readonly area: Int32Array;
+  /** Bảng nháp của lần tìm đường, dùng lại cho khỏi cấp phát cả thế giới mỗi cú nhấp; chỉ dọn những ô đã đụng tới. */
+  private readonly spent: Float32Array;
+  private readonly previous: Int32Array;
+  private readonly done: Uint8Array;
 
   constructor(width: number, height: number, areaCost: AreaCost) {
     this.cols = Math.floor(width / CELL);
     this.rows = Math.floor(height / CELL);
     this.cost = new Float32Array(this.cols * this.rows);
     this.area = new Int32Array(this.cols * this.rows);
+    this.spent = new Float32Array(this.cols * this.rows).fill(Infinity);
+    this.previous = new Int32Array(this.cols * this.rows);
+    this.done = new Uint8Array(this.cols * this.rows);
     for (let i = 0; i < this.cost.length; i++) {
       this.cost[i] = areaCost((i % this.cols) * CELL, Math.floor(i / this.cols) * CELL, CELL);
     }
@@ -131,9 +138,8 @@ export class Navigator {
       const dy = Math.abs(Math.floor(i / this.cols) - goalY);
       return Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy);
     };
-    const spent = new Float32Array(this.cost.length).fill(Infinity);
-    const previous = new Int32Array(this.cost.length).fill(-1);
-    const done = new Uint8Array(this.cost.length);
+    const { spent, previous, done } = this;
+    const touched = [start];
     const open = new Heap();
     spent[start] = 0;
     open.push(start, estimate(start));
@@ -147,6 +153,7 @@ export class Navigator {
         if (j < 0 || done[j]) continue;
         const total = spent[i] + (length * (this.cost[i] + this.cost[j])) / 2;
         if (total >= spent[j]) continue;
+        if (spent[j] === Infinity) touched.push(j);
         spent[j] = total;
         previous[j] = i;
         open.push(j, total + estimate(j));
@@ -154,6 +161,10 @@ export class Navigator {
     }
     const path = [goal];
     while (path[path.length - 1] !== start) path.push(previous[path[path.length - 1]]);
+    for (const i of touched) {
+      spent[i] = Infinity;
+      done[i] = 0;
+    }
     return path.reverse();
   }
 

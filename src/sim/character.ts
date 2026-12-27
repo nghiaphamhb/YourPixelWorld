@@ -71,6 +71,11 @@ export class Character {
     return end;
   }
 
+  /** Đi thẳng tới một điểm biết chắc là không vướng gì, khỏi tìm đường. */
+  stroll(to: Point): void {
+    this.route = [to];
+  }
+
   stop(): void {
     this.route = [];
     this.swinging = 0;

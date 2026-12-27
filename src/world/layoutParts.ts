@@ -1,0 +1,70 @@
+/** Khuôn dữ liệu của bố cục địa danh và vài hàm đặt công trình cho gọn. */
+
+/** Vùng gồm các pixel x..x+w-1, y..y+h-1. */
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export type BuildingKind =
+  | 'house' | 'pagoda' | 'wall' | 'gate' | 'stall' | 'well' | 'lantern'
+  | 'haystack' | 'pillar' | 'portal' | 'crate' | 'ship'
+  | 'hall' | 'pavilion' | 'cauldron' | 'ledge' | 'screen' | 'lion' | 'stele' | 'rack' | 'target' | 'pond' | 'banner' | 'planter'
+  | 'gatehouse' | 'sword' | 'blade' | 'spire' | 'cave' | 'crystal';
+
+export interface Building {
+  kind: BuildingKind;
+  /** Giữa chân tường phía trước. */
+  x: number;
+  y: number;
+  /** Phần chạm đất: rộng w, sâu d về phía sau. */
+  w: number;
+  d: number;
+  /** Màu mái; cột và tường đổi theo. */
+  roof?: 'brown' | 'red' | 'slate' | 'teal' | 'ice' | 'gold' | 'indigo';
+}
+
+export interface GroundPatch extends Rect {
+  kind: 'dirt' | 'paving' | 'field' | 'ruins' | 'pier' | 'stairs' | 'emblem' | 'herbs' | 'frozen' | 'moon' | 'swords' | 'array';
+  /** Màu đá, cho sân lát và bậc thềm. */
+  tone?: 'plain' | 'ice' | 'dark' | 'royal';
+}
+
+export interface SiteLayout {
+  buildings: Building[];
+  /** Vẽ theo thứ tự, mảng sau đè mảng trước. */
+  patches: GroundPatch[];
+  /** Những vùng không mọc cây. */
+  clearings: Rect[];
+}
+
+export const around = (halfWidth: number, top: number, bottom: number): Rect => ({
+  x: -halfWidth,
+  y: top,
+  w: halfWidth * 2,
+  h: bottom - top,
+});
+
+export const house = (x: number, y: number, roof: Building['roof'], w = 56): Building => ({ kind: 'house', x, y, w, d: 20, roof });
+export const prop = (kind: BuildingKind, x: number, y: number, w: number, d: number, roof?: Building['roof']): Building => ({ kind, x, y, w, d, roof });
+export const lantern = (x: number, y: number) => prop('lantern', x, y, 8, 6);
+export const pillar = (x: number, y: number) => prop('pillar', x, y, 14, 10);
+export const crate = (x: number, y: number) => prop('crate', x, y, 12, 8);
+
+/** Chừa cây quanh từng công trình và mảng nền; phía dưới chừa rộng hơn vì tán cây che lên trên. */
+export function clearingsOf(buildings: Building[], patches: GroundPatch[]): Rect[] {
+  return [
+    ...patches.map((p) => ({ x: p.x - 16, y: p.y - 6, w: p.w + 32, h: p.h + (p.kind === 'herbs' || p.kind === 'stairs' ? 90 : 40) })),
+    ...buildings.map((b) => ({ x: b.x - b.w / 2 - 34, y: b.y - b.d - 6, w: b.w + 68, h: b.d + 80 })),
+  ];
+}
+
+
+/** Khuôn viên tính theo các mảng nền. */
+export function extentOf({ patches }: SiteLayout): Rect {
+  const x = Math.min(...patches.map((p) => p.x));
+  const y = Math.min(...patches.map((p) => p.y));
+  return { x, y, w: Math.max(...patches.map((p) => p.x + p.w)) - x, h: Math.max(...patches.map((p) => p.y + p.h)) - y };
+}

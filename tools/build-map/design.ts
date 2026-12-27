@@ -12,6 +12,8 @@ export interface SiteDesign {
   y: number;
   /** Chỉ dùng cho thành: 2 (mặc định) hoặc 3. */
   size?: number;
+  /** Sông tránh khuôn viên, chảy vòng ra ngoài. Chỉ dùng cho nơi có bố cục riêng. */
+  dry?: boolean;
   realm: string;
   description: string;
 }
@@ -46,7 +48,8 @@ export interface MapDesign {
   volcanoes: Circle[];
   spiritLands: Circle[];
   bloodForests: Circle[];
-  roads: { from: string; to: string }[];
+  /** leave, arrive: lệch so với tâm địa danh, để đường tới cổng thay vì xuyên qua nhà. bend nhân vào độ cong, số âm là cong ngược lại. */
+  roads: { from: string; to: string; leave?: [number, number]; arrive?: [number, number]; bend?: number }[];
 }
 
 const read = <T>(file: string): T =>

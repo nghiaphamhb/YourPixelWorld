@@ -9,13 +9,13 @@ import { applySave, readSave, writeSave } from '../src/sim/saveGame.ts';
 import { techniqueById } from '../src/sim/techniques.ts';
 import { SpiritSense } from '../src/sim/spiritSense.ts';
 
-const navigator = new Navigator(16000, 10000, () => 1);
+const navigator = new Navigator(32000, 20000, () => 1);
 function world() {
   const stage = stageById('luyen-khi-1');
   const body = new Character({ x: 2400, y: 5600 }, navigator, () => 1);
   const identity = { name: 'Vô Danh', origin: 'Làng', age: 16, root: POOR_ROOT, stats: { bone: 8, wit: 11, soul: 12, agility: 10 } };
   const me = new Cultivator(identity, stage, body, new SpiritSense(stage), () => ({ key: 'spirit-land', qi: 4 }));
-  return { me, exploration: new Exploration(16000, 10000) };
+  return { me, exploration: new Exploration(32000, 20000) };
 }
 
 function played() {
@@ -51,7 +51,7 @@ test('lưu rồi đọc lại thì nhân vật, vị trí và nơi đã khám ph
 
 test('bản lưu đủ nhỏ kể cả khi khám phá cả thế giới', () => {
   const { me, exploration } = world();
-  for (let y = 0; y < 10000; y += 300) for (let x = 0; x < 16000; x += 300) exploration.reveal(x, y, me.sense);
+  for (let y = 0; y < 20000; y += 300) for (let x = 0; x < 32000; x += 300) exploration.reveal(x, y, me.sense);
   expect(writeSave(me, exploration, { slain: {}, picked: {}, trade: { year: 0, bought: {} } }).length).toBeLessThan(1_000_000);
 });
 
@@ -166,4 +166,20 @@ test('bản lưu trước khi chia mười tầng: giữ phần đường đã �
   expect(move('kim-dan-2', 0)).toEqual(['kim-dan-4', 960]);
   expect(move('kim-dan-3', 0)).toEqual(['kim-dan-7', 1600]);
   expect(move('nguyen-anh', 0)).toEqual(['nguyen-anh-1', 0]);
+});
+
+test('bản lưu của thế giới cũ: chỗ đứng và phần đã khám phá giãn theo thế giới mới', () => {
+  const { me } = played();
+  const old = new Exploration(16000, 10000);
+  old.reveal(3000, 7200, me.sense);
+  const text = writeSave(me, old, { slain: { '3,4,0': 10 }, picked: { '1,2': 10 }, trade: { year: 0, bought: {} } });
+  const save = readSave(JSON.stringify({ ...JSON.parse(text), version: 10, x: 3000, y: 7200, escape: { x: 3100, y: 7300, left: 5 } }));
+  expect([save.version, save.x, save.y, save.escape]).toEqual([11, 6000, 14400, { x: 6200, y: 14600, left: 5 }]);
+  expect([save.slain, save.picked]).toEqual([{}, {}]);
+  const after = world();
+  applySave({ ...save, escape: null }, after.me, after.exploration, () => true);
+  for (const [x, y] of [[3000, 7200], [3060, 7150], [2000, 7200], [9000, 3000]]) {
+    expect(after.exploration.isExplored(x * 2, y * 2), `${x},${y}`).toBe(old.isExplored(x, y));
+  }
+  expect(after.exploration.isExplored(6000, 14400)).toBe(true);
 });

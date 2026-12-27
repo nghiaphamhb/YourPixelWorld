@@ -82,11 +82,18 @@ export class CharacterView implements ActorView {
       this.marks.rect(sx - 3, sy - 24, 6, 13).rect(sx - 3, sy - 9, 6, 5).fill('#ffcf6b');
     }
     if (this.character.sitting) this.drawMotes(camera, x, y);
-    if (destination) {
+    // Chỉ người chơi mới có dấu nơi đến.
+    if (destination && mark === 'player') {
       const [dx, dy] = camera.toScreen(destination.x, destination.y);
       this.marks.ellipse(dx, dy, 9, 6).stroke({ color: '#16283f', width: 4 });
       this.marks.ellipse(dx, dy, 9, 6).stroke({ color: '#ffcf6b', width: 2 });
     }
+  }
+
+  destroy(): void {
+    this.body.destroy();
+    this.marks.destroy();
+    this.texture.destroy(true);
   }
 
   /** Linh khí tụ lại: các đốm từ xung quanh bay vào người. */

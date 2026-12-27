@@ -106,7 +106,7 @@ test('khung nhìn thấy cả người lẫn đầu cánh quạt, thôi tập tr
   const eye = { x: 8000, y: 5000 };
   for (const [w, h] of [[1280, 800], [375, 812]]) {
     for (const angle of [0, 1, Math.PI / 2, -2.5]) {
-      const camera = new Camera(16000, 10000);
+      const camera = new Camera(32000, 20000);
       camera.resize(w, h);
       camera.centerOn(eye.x, eye.y, 2);
       const view = new FocusView();

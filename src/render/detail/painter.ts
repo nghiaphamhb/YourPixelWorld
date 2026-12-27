@@ -65,7 +65,10 @@ interface Item {
   plant: boolean;
 }
 
-const roofless = new Set<Building['kind']>(['ship']);
+/** Màu đá lát của từng nơi. */
+const PAVING = { plain: 'c9c2b0', ice: 'cddde9', dark: '9ea3a8', royal: 'd9c9a0' };
+
+const roofless = new Set<Building['kind']>(['ship', 'pond', 'ledge']);
 
 export class DetailPainter {
   private readonly map: WorldMap;
@@ -272,8 +275,8 @@ export class DetailPainter {
           const row = Math.floor(v / 9);
           const column = Math.floor((u + (row & 1) * 8) / 16);
           const joint = v % 9 === 8 || (u + (row & 1) * 8) % 16 === 15;
-          color = tint(hex('c9c2b0'), joint ? -34 : Math.floor(hash2(column, row, 33) * 16) - 8);
-          if (edge === 0) color = hex('8f8776');
+          color = tint(hex(PAVING[r.tone ?? 'plain']), joint ? -34 : Math.floor(hash2(column, row, 33) * 16) - 8);
+          if (edge === 0) color = tint(hex(PAVING[r.tone ?? 'plain']), -58);
         } else if (r.kind === 'field') {
           const furrow = v % 6;
           color = tint(hex('8f6a42'), furrow < 2 ? -20 : 0);
@@ -281,6 +284,77 @@ export class DetailPainter {
             color = furrow === 2 ? hex('a6d05a') : (u + 1) % 5 === 1 ? hex('5c9c3c') : hex('7fb84a');
           }
           if (edge === 0) color = hex('5c3e2a');
+        } else if (r.kind === 'stairs') {
+          const step = v % 6;
+          color = tint(hex(PAVING[r.tone ?? 'plain']), step === 0 ? 22 : step === 5 ? -46 : step === 4 ? -22 : hash2(Math.floor(u / 12), Math.floor(v / 6), 37) > 0.6 ? -8 : 0);
+          // Hai thành bậc bằng đá.
+          const side = Math.min(u, r.w - 1 - u);
+          if (side < 5) color = tint(hex('dcd6c6'), side === 4 ? -48 : v % 18 === 17 ? -30 : 0);
+        } else if (r.kind === 'emblem') {
+          // Vòng tròn đá xanh giữa quảng trường, trong là hai dải mây cuộn vào nhau.
+          const a = (u + 0.5 - r.w / 2) / (r.w / 2);
+          const b = (v + 0.5 - r.h / 2) / (r.h / 2);
+          const d = Math.hypot(a, b);
+          if (d > 1) continue;
+          const lobe = b < 0 ? Math.hypot(a, b + 0.36) : Math.hypot(a, b - 0.36);
+          const dark = lobe < 0.36 ? b < 0 : a > 0;
+          color = d > 0.96 ? hex('8f8776')
+            : d > 0.84 ? tint(hex('4a9a92'), Math.sin(Math.atan2(b, a) * 16) > 0.75 ? 40 : 0)
+            : d > 0.8 ? hex('e9d9a0')
+            : d > 0.72 ? hex('b8b1a0')
+            : lobe < 0.1 ? (b < 0 ? hex('e4ddca') : hex('2f6f6a'))
+            : dark ? hex('5f9c96') : hex('e4ddca');
+          color = tint(color, Math.floor(hash2(wx >> 3, wy >> 3, 38) * 10) - 5);
+        } else if (r.kind === 'frozen') {
+          // Hồ đóng băng: mép tuyết nham nhở, mặt băng nứt.
+          const d = Math.hypot((u + 0.5 - r.w / 2) / (r.w / 2), (v + 0.5 - r.h / 2) / (r.h / 2)) + (this.noise.value(wx / 26, wy / 26) - 0.5) * 0.3;
+          if (d > 0.92) continue;
+          const crack = Math.abs(this.noise.value(wx / 30 + 9, wy / 24) - 0.5) < 0.012;
+          const glint = this.noise.value(wx / 30 + wy / 40, wy / 9);
+          color = d > 0.86 ? hex('f6fbff') : crack ? hex('e8f6ff') : tint(hex('7fb6dc'), (glint > 0.66 ? 22 : glint < 0.3 ? -12 : 0) - Math.round((0.86 - d) * 26));
+        } else if (r.kind === 'moon') {
+          // Trăng khuyết bằng ngọc giữa vòng tinh tú.
+          const a = (u + 0.5 - r.w / 2) / (r.w / 2);
+          const b = (v + 0.5 - r.h / 2) / (r.h / 2);
+          const d = Math.hypot(a, b);
+          if (d > 1) continue;
+          const crescent = Math.hypot(a, b) < 0.62 && Math.hypot(a - 0.26, b + 0.12) > 0.52;
+          const star = d > 0.68 && d < 0.8 && Math.abs(Math.sin(Math.atan2(b, a) * 7)) > 0.985;
+          color = d > 0.95 ? hex('5f8fbe') : d > 0.9 ? hex('e6f0f7') : crescent ? hex('fbf6dc') : star ? hex('fff3c4') : d > 0.84 ? hex('7fa8d0') : tint(hex('3d5f92'), Math.round(d * 26));
+          color = tint(color, Math.floor(hash2(wx >> 3, wy >> 3, 40) * 10) - 5);
+        } else if (r.kind === 'swords') {
+          // Kiếm trận: ba vòng đá, tám vạch chỉ vào tâm.
+          const a = (u + 0.5 - r.w / 2) / (r.w / 2);
+          const b = (v + 0.5 - r.h / 2) / (r.h / 2);
+          const d = Math.hypot(a, b);
+          if (d > 1) continue;
+          const ray = Math.abs(Math.sin(Math.atan2(b, a) * 4)) < 0.06 / Math.max(0.12, d);
+          const ring = [0.97, 0.7, 0.4].some((k) => Math.abs(d - k) < 0.022);
+          color = ring ? hex('3f4f86') : ray && d > 0.4 && d < 0.95 ? hex('dfe6f2') : d < 0.4 ? hex('7f8aa4') : d < 0.7 ? hex('a8b0c0') : hex('b9bec9');
+          color = tint(color, Math.floor(hash2(wx >> 3, wy >> 3, 41) * 14) - 7);
+        } else if (r.kind === 'array') {
+          // Trận tụ linh: đá sẫm, vòng phù văn ngọc và hai hình vuông lồng nhau.
+          const a = (u + 0.5 - r.w / 2) / (r.w / 2);
+          const b = (v + 0.5 - r.h / 2) / (r.h / 2);
+          const d = Math.hypot(a, b);
+          if (d > 1) continue;
+          const square = Math.max(Math.abs(a), Math.abs(b));
+          const diamond = (Math.abs(a) + Math.abs(b)) / Math.SQRT2;
+          const angle = Math.atan2(b, a);
+          const line = Math.abs(d - 0.93) < 0.018 || Math.abs(d - 0.74) < 0.014 || (d < 0.74 && (Math.abs(square - 0.52) < 0.014 || Math.abs(diamond - 0.52) < 0.014)) || Math.abs(d - 0.24) < 0.016;
+          const rune = d > 0.79 && d < 0.88 && Math.sin(angle * 24) > 0.5 && hash2(Math.floor(angle * 30), Math.floor(d * 40), 42) > 0.35;
+          color = line || rune ? hex('8cf2e0') : d < 0.24 ? hex('4f8f90') : tint(hex('5d6b74'), Math.floor(hash2(wx >> 3, wy >> 3, 43) * 14) - 7);
+        } else if (r.kind === 'herbs') {
+          // Luống linh thảo, mỗi luống một loại, bờ gỗ.
+          const row = Math.floor(v / 8);
+          const line = v % 8;
+          color = tint(hex('7a5638'), line > 5 ? -18 : speck > 0.9 ? 10 : 0);
+          const stem = u % 6;
+          if (line < 6 && stem < 4 && hash2(Math.floor((r.x + u) / 6), Math.floor((r.y + v) / 8), 39) > 0.1) {
+            const bloom = [hex('d2604a'), hex('9fd8f0'), hex('b99af0'), hex('ffe27a')][(row + (r.x & 3) + (r.y >> 3)) & 3];
+            if (line < 2 ? stem === 1 || stem === 2 : stem >= (line & 1)) color = line < 2 ? bloom : line < 4 ? hex('6fc08a') : hex('3f8a5c');
+          }
+          if (edge < 2) color = edge ? hex('8a5a38') : hex('4b3122');
         } else if (r.kind === 'pier') {
           color = tint(hex('9a6a42'), v % 5 === 4 ? -36 : Math.floor(hash2(0, Math.floor(v / 5), 35) * 18) - 9);
           if (u === 0 || u === r.w - 1) color = v % 14 < 3 ? hex('3a2618') : hex('5a3b26');

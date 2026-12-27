@@ -1,6 +1,7 @@
 /** Vẽ bản đồ bằng PixiJS. Thứ tự lớp: ảnh toàn cảnh → mặt đất chi tiết → quầng đèn → nhân vật (tự che theo depth) → sương mù → tên địa danh. */
 import { type Application, Assets, Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
 import { DETAIL, type Site, type SiteType, type WorldMap } from '../world/map.ts';
+import { extentOf, hasOwnLayout, siteLayout } from '../world/buildings.ts';
 import type { Camera } from './camera.ts';
 import type { ChunkLayer } from './chunkLayer.ts';
 import type { Fog } from './fog.ts';
@@ -19,9 +20,9 @@ export interface ActorView {
 }
 
 /** Từ mức zoom này hiện tên địa danh, dưới mức này chỉ hiện chấm. */
-const SITE_NAME_ZOOM = 0.1;
+const SITE_NAME_ZOOM = 0.05;
 /** Từ mức zoom này ẩn tên vùng. */
-const REGION_NAME_ZOOM = 0.2;
+const REGION_NAME_ZOOM = 0.1;
 /** Khung bao địa danh quanh tâm: nửa bề rộng, phía trên, phía dưới. */
 const FRAMES: Record<Exclude<SiteType, 'city'>, [number, number, number]> = {
   village: [238, 156, 156],
@@ -29,8 +30,20 @@ const FRAMES: Record<Exclude<SiteType, 'city'>, [number, number, number]> = {
   ruin: [128, 132, 110],
   port: [136, 110, 180],
 };
-const frameOf = ({ type, size }: Site) =>
-  type === 'city' ? [92 * size + 56, 76 * size + 90, 76 * size + 70] : FRAMES[type];
+/** Địa danh có bố cục riêng thì khung theo khuôn viên. */
+function ownFrame({ id, type, size }: Site): [number, number, number] {
+  const { x, y, w, h } = extentOf(siteLayout(type, size, id));
+  return [Math.max(-x, x + w), -y, y + h + 10];
+}
+const ownFrames = new Map<string, [number, number, number]>();
+const frameOf = (site: Site) => {
+  const { id, type, size } = site;
+  if (hasOwnLayout(id)) {
+    if (!ownFrames.has(id)) ownFrames.set(id, ownFrame(site));
+    return ownFrames.get(id)!;
+  }
+  return type === 'city' ? [92 * size + 56, 76 * size + 90, 76 * size + 70] : FRAMES[type];
+};
 
 export function loadOverview(baseUrl: string): Promise<Texture> {
   // Phóng to thì giữ cạnh pixel sắc, thu nhỏ thì làm mượt để cây không nhấp nháy.
@@ -175,7 +188,7 @@ export class MapView {
     }
     for (const { x, y, label } of this.regions) {
       label.visible = camera.zoom < REGION_NAME_ZOOM;
-      label.scale.set(camera.zoom < 0.075 ? 0.75 : 1);
+      label.scale.set(camera.zoom < 0.0375 ? 0.75 : 1);
       label.position.set(...camera.toScreen(x, y));
     }
     const named = camera.zoom >= SITE_NAME_ZOOM;

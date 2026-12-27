@@ -35,24 +35,24 @@ export type Wings = Pick<Treasure, 'speed' | 'drain' | 'seated'>;
 
 export const TREASURES: Treasure[] = [
   {
-    id: 'flying-sword', speed: 240, drain: 3, seated: false,
+    id: 'flying-sword', speed: 360, drain: 2.25, seated: false,
     strike: { id: 'sword-flight', name: 'Ngự Kiếm', description: 'Phóng kiếm bay thẳng, xuyên qua mọi thứ trên đường rồi quay về tay, lượt về cũng gây sát thương.', mana: 25, cooldown: 8 },
     natalStrike: { id: 'sword-rain', name: 'Kiếm Vũ', description: 'Kiếm tách thành nhiều bóng kiếm, mỗi bóng tự tìm tới một yêu thú quanh đây.', mana: 45, cooldown: 10 },
   },
   {
-    id: 'wind-fan', speed: 190, drain: 1.8, seated: false,
+    id: 'wind-fan', speed: 285, drain: 1.35, seated: false,
     strike: { id: 'gale', name: 'Cuồng Phong', description: 'Quạt một luồng gió ra trước mặt, hất văng yêu thú và làm hỏng đòn chúng sắp ra.', mana: 20, cooldown: 10 },
     natalStrike: { id: 'cyclone', name: 'Long Quyển', description: 'Quạt ra một cơn lốc chạy thẳng tới trước, cuốn yêu thú theo và bào máu chúng.', mana: 40, cooldown: 12 },
   },
   {
-    id: 'cloud-gourd', speed: 150, drain: 1, seated: true,
+    id: 'cloud-gourd', speed: 225, drain: 0.75, seated: true,
     strike: { id: 'devour', name: 'Thu Yêu', description: 'Đặt hồ lô xuống trước mặt, hút yêu thú quanh đó lại trong 3 giây. Đang bị hút thì chúng mất máu dần và không đánh được.', mana: 35, cooldown: 18 },
     natalStrike: { id: 'swallow', name: 'Thôn Yêu', description: 'Hồ lô hút rất rộng trong 4 giây. Yêu thú còn dưới 35% khí huyết mà bị kéo tới miệng là bị thu luôn.', mana: 60, cooldown: 18 },
   },
 ];
 
 /** Kim Đan ngự không: không cần pháp bảo, tay rảnh nên vẫn ra đòn pháp bảo được. */
-export const CORE_WINGS: Wings = { speed: 200, drain: 1.2, seated: false };
+export const CORE_WINGS: Wings = { speed: 300, drain: 0.9, seated: false };
 /** Ra đòn từ trên không tốn linh lực gấp chừng này. */
 export const ALOFT_COST = 1.5;
 

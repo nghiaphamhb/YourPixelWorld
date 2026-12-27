@@ -32,8 +32,8 @@ interface Lair extends Point {
 export interface Land {
   biomeAt(x: number, y: number): { key: string } | undefined;
   canStand(x: number, y: number): boolean;
-  /** Tâm những nơi có người ở. */
-  havens: Point[];
+  /** Tâm những nơi có người ở; reach là bán kính khuôn viên nếu rộng hơn bình thường. */
+  havens: (Point & { reach?: number })[];
 }
 
 export class Wilds {
@@ -105,7 +105,7 @@ export class Wilds {
     const y = Math.floor((cy + hash2(cx, cy, 43)) * CELL);
     const biome = this.land.biomeAt(x, y);
     if (!biome || !this.land.canStand(x, y) || !this.land.canStand(x + 14, y)) return undefined;
-    if (this.land.havens.some((h) => Math.hypot(h.x - x, h.y - y) < SAFE_RADIUS)) return undefined;
+    if (this.land.havens.some((h) => Math.hypot(h.x - x, h.y - y) < Math.max(SAFE_RADIUS, h.reach ?? 0))) return undefined;
     const kinds = SPECIES.filter((s) => s.habitats.includes(biome.key));
     if (!kinds.length) return undefined;
     const species = kinds[Math.floor(hash2(cx, cy, 44) * kinds.length)];

@@ -1,6 +1,7 @@
 /** Sông: nước chảy ngược từ biển lên theo độ cao, nhánh nào gom đủ nước thì thành sông. */
 import { ID, isSea } from './design.ts';
 import type { Noise } from '../../src/world/noise.ts';
+import type { Rect } from '../../src/world/buildings.ts';
 import type { Terrain } from './terrain.ts';
 
 /** Tính trên lưới thô, mỗi ô CELL×CELL pixel. */
@@ -13,14 +14,21 @@ function threshold(biome: number): number {
   return biome === ID.desert ? 900 : biome === ID.ice ? 260 : 85;
 }
 
-export function carveRivers(t: Terrain, noise: Noise): void {
+/** yards: những khu đất coi như gò cao để sông chảy vòng quanh. */
+export function carveRivers(t: Terrain, noise: Noise, yards: Rect[] = []): void {
   const { width, height, biome } = t;
   const w = Math.floor(width / CELL);
   const h = Math.floor(height / CELL);
   const count = w * h;
   const corner = (i: number) => Math.floor(i / w) * CELL * width + (i % w) * CELL;
   const center = (i: number) => corner(i) + 2 * width + 2;
-  const level = (i: number) => {
+  const inYard = (i: number) => {
+    const x = (i % w) * CELL + 2;
+    const y = Math.floor(i / w) * CELL + 2;
+    return yards.some((r) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h);
+  };
+  const level = (i: number, raised: boolean) => {
+    if (raised && inYard(i)) return LEVELS - 1;
     const p = center(i);
     const v = ((t.elevation[p] * 0.6 + t.ridge[p] * 0.4) * 1000) | 0;
     return Math.max(0, Math.min(LEVELS - 1, v));
@@ -28,33 +36,41 @@ export function carveRivers(t: Terrain, noise: Noise): void {
 
   const UNSEEN = -2;
   const SEA = -1;
-  const downstream = new Int32Array(count).fill(UNSEEN);
-  const buckets: number[][] = Array.from({ length: LEVELS }, () => []);
-  const order: number[] = [];
+  // Độ gồ ghề của từng ô rút một lần theo địa hình gốc, nên thêm khuôn viên chỉ đổi sông quanh đó.
+  const rough = new Float64Array(count).fill(-1);
+  const jitter = (j: number) => (rough[j] < 0 ? (rough[j] = noise.random()) : rough[j]);
+  const drain = (raised: boolean) => {
+    const downstream = new Int32Array(count).fill(UNSEEN);
+    const buckets: number[][] = Array.from({ length: LEVELS }, () => []);
+    const order: number[] = [];
 
-  for (let i = 0; i < count; i++) {
-    if (isSea(biome[center(i)])) {
-      downstream[i] = SEA;
-      buckets[0].push(i);
-    }
-  }
-  for (let l = 0; l < LEVELS; l++) {
-    // buckets[l] còn dài thêm trong lúc duyệt.
-    for (let z = 0; z < buckets[l].length; z++) {
-      const i = buckets[l][z];
-      order.push(i);
-      for (const [dx, dy] of NEIGHBORS) {
-        const x = (i % w) + dx;
-        const y = Math.floor(i / w) + dy;
-        if (x < 0 || y < 0 || x >= w || y >= h) continue;
-        const j = y * w + x;
-        if (downstream[j] !== UNSEEN) continue;
-        downstream[j] = i;
-        const next = Math.min(LEVELS - 1, level(j) + ((noise.random() * 14) | 0));
-        buckets[Math.max(l, next)].push(j);
+    for (let i = 0; i < count; i++) {
+      if (isSea(biome[center(i)])) {
+        downstream[i] = SEA;
+        buckets[0].push(i);
       }
     }
-  }
+    for (let l = 0; l < LEVELS; l++) {
+      // buckets[l] còn dài thêm trong lúc duyệt.
+      for (let z = 0; z < buckets[l].length; z++) {
+        const i = buckets[l][z];
+        order.push(i);
+        for (const [dx, dy] of NEIGHBORS) {
+          const x = (i % w) + dx;
+          const y = Math.floor(i / w) + dy;
+          if (x < 0 || y < 0 || x >= w || y >= h) continue;
+          const j = y * w + x;
+          if (downstream[j] !== UNSEEN) continue;
+          downstream[j] = i;
+          const next = Math.min(LEVELS - 1, level(j, raised) + ((jitter(j) * 14) | 0));
+          buckets[Math.max(l, next)].push(j);
+        }
+      }
+    }
+    return { downstream, order };
+  };
+  let { downstream, order } = drain(false);
+  if (yards.length) ({ downstream, order } = drain(true));
 
   const flow = new Float32Array(count).fill(1);
   for (let z = order.length - 1; z >= 0; z--) {
@@ -73,7 +89,7 @@ export function carveRivers(t: Terrain, noise: Noise): void {
     if (!isSea(b) && b !== ID.highMountain && b !== ID.snowPeak) biome[p] = ID.river;
   };
   for (let i = 0; i < count; i++) {
-    if (downstream[i] < 0 || flow[i] <= threshold(biome[corner(i)])) continue;
+    if (downstream[i] < 0 || flow[i] <= threshold(biome[corner(i)]) || inYard(i)) continue;
     const [ax, ay] = point(i);
     const [bx, by] = point(downstream[i]);
     const r = Math.min(2.6, 0.7 + Math.sqrt(flow[i] / 700));

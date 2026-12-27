@@ -3,6 +3,7 @@ import { inflateSync } from 'node:zlib';
 import { expect, test } from 'vitest';
 import { Character } from '../src/sim/character.ts';
 import { Navigator, type Point } from '../src/sim/navigator.ts';
+import { ESTATES } from '../src/world/estates.ts';
 import { WorldMap } from '../src/world/map.ts';
 
 const file = (name: string) => readFileSync(new URL(`../public/map/${name}`, import.meta.url));
@@ -114,4 +115,36 @@ test('nhà chặn đường nhưng tâm mọi địa danh trên đất liền v�
   const port = site('cang-vong-hai');
   const { end } = navigator.findRoute(village, { x: port.x, y: port.y + 160 });
   expect(Math.hypot(end.x - port.x, end.y - port.y - 160)).toBeLessThan(18);
+});
+
+/** Những chỗ phải tới được ở từng nơi: cổng, sân, trước điện, quanh các khu. */
+const SPOTS: Record<string, [number, number][]> = {
+  'van-an-tong': [[0, 400], [0, -220], [-346, -36], [-468, 300], [330, -80], [330, 30]],
+  'thien-do': [[0, 690], [-770, 0], [770, 0], [0, -440], [-224, -310], [540, -200], [-620, -360], [440, -430], [-400, 600], [600, 580], [240, 300]],
+  'thai-hu-kiem-phai': [[0, 440], [0, -250], [-400, 20], [390, 90], [390, -220], [-390, -180], [420, 274]],
+  'han-nguyet-cung': [[0, 420], [0, -230], [-385, 40], [-385, -40], [380, -140], [430, 250], [-440, -250]],
+  'thien-tru-son': [[0, 420], [0, -150], [-450, -66], [-360, -206], [370, -266], [400, 270], [292, 200]],
+};
+
+test('khuôn viên riêng đủ công trình, chỗ nào bên trong cũng đi bộ tới được', () => {
+  expect(Object.keys(SPOTS).sort()).toEqual(Object.keys(ESTATES).sort());
+  for (const [id, spots] of Object.entries(SPOTS)) {
+    const s = site(id);
+    // Công trình rơi xuống nước thì bị bỏ, nên thiếu là khuôn viên đã lệch khỏi chỗ khô. Tường thì chừa lối cho đường.
+    for (const b of ESTATES[id]().buildings) {
+      if (b.kind === 'wall') continue;
+      expect(map.buildings.some((o) => o.kind === b.kind && o.x === b.x + s.x && o.y === b.y + s.y), `${id}: ${b.kind} ${b.x},${b.y}`).toBe(true);
+    }
+    for (const [x, y] of spots) {
+      const to = { x: s.x + x, y: s.y + y };
+      const { end } = navigator.findRoute(s, to);
+      expect(Math.hypot(end.x - to.x, end.y - to.y), `${id}: ${x},${y}`).toBeLessThan(18);
+    }
+  }
+});
+
+test('sân lát trên núi, trên tuyết thì đi như đất bằng', () => {
+  const s = site('thien-tru-son');
+  expect(costAt(s.x - 440, s.y + 36)).toBe(1);
+  expect(costAt(s.x - 480, s.y + 300)).toBeGreaterThan(1);
 });

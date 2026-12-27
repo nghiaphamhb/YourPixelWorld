@@ -7,13 +7,15 @@ import { BEAST_SPRITES } from '../src/render/beastSprites.ts';
 import { TREASURE_SPRITES } from '../src/render/treasureSprites.ts';
 import { ITEM_SPRITES } from '../src/render/itemSprites.ts';
 import { APOTHECARY_SPRITE, DUMMY_SPRITE, ELDER_SPRITE, SMITH_SPRITE, SOUL_SPRITE, SWORDSMAN } from '../src/render/characterSprites.ts';
+import { FOLK_SPRITES } from '../src/render/folkSprites.ts';
 import { buildingStamp } from '../src/render/detail/buildingStamps.ts';
 import { FLORA } from '../src/render/detail/plants.ts';
 import { hex, NONE, Stamp } from '../src/render/detail/stamp.ts';
 import { siteLayout } from '../src/world/buildings.ts';
+import { ESTATES } from '../src/world/estates.ts';
 import { flatten, MapCanvas } from './build-map/canvas.ts';
 import { biomes } from './build-map/design.ts';
-import { drawPlant, FLORA as OVERVIEW_FLORA, SITE_SPRITES } from './build-map/sprites.ts';
+import { drawPlant, FLORA as OVERVIEW_FLORA, layoutSprite } from './build-map/sprites.ts';
 import { crop, savePreview } from './png.ts';
 
 function draw(c: MapCanvas, s: Stamp, x: number, y: number): void {
@@ -31,6 +33,7 @@ const flora = Object.entries(FLORA);
 const buildings = new Map(
   (['village', 'sect', 'city', 'ruin', 'port'] as const)
     .flatMap((type) => siteLayout(type, 2).buildings)
+    .concat(Object.values(ESTATES).flatMap((layout) => layout().buildings))
     .map((b) => [`${b.kind} ${b.kind === 'wall' ? b.w > b.d : b.w} ${b.roof}`, buildingStamp(b)]),
 );
 const stampOf = (rows: string[], colors: Record<string, string>) => {
@@ -41,6 +44,7 @@ const stampOf = (rows: string[], colors: Record<string, string>) => {
 const people = [
   ...[SWORDSMAN.idle, ...SWORDSMAN.walk, SWORDSMAN.sit, SWORDSMAN.guard, ...SWORDSMAN.strike].map((rows) => stampOf(rows, SWORDSMAN.colors)),
   ...[ELDER_SPRITE, APOTHECARY_SPRITE, SMITH_SPRITE].map((s) => stampOf(s.idle, s.colors)),
+  ...Object.values(FOLK_SPRITES).flatMap((s) => [s.idle, s.walk[0]].map((rows) => stampOf(rows, s.colors))),
   stampOf(DUMMY_SPRITE.rows, DUMMY_SPRITE.colors),
   stampOf(SOUL_SPRITE.rows, SOUL_SPRITE.colors),
   ...Object.values(TREASURE_SPRITES).map((t) => stampOf(t.rows, t.colors)),
@@ -49,7 +53,7 @@ const people = [
 ];
 
 const ROW = 100;
-const near = new MapCanvas(1300, flora.length * ROW + 380);
+const near = new MapCanvas(1300, flora.length * ROW + 1500);
 near.groundRect(0, 0, near.width, near.height, '86ba4d');
 flora.forEach(([key, { plants }], i) => {
   near.groundRect(0, i * ROW, near.width, ROW, biomes.find((b) => b.key === key)!.color);
@@ -62,11 +66,11 @@ flora.forEach(([key, { plants }], i) => {
   }
 });
 let x = 4;
-let y = flora.length * ROW + 180;
+let y = flora.length * ROW + 250;
 for (const s of [...people, ...buildings.values()]) {
   if (x + s.width > near.width) {
     x = 4;
-    y += 180;
+    y += 250;
   }
   draw(near, s, x, y);
   x += s.width + 4;
@@ -81,5 +85,5 @@ Object.entries(OVERVIEW_FLORA).forEach(([key, { plants }], i) => {
   far.groundRect(left, top, 28, 12, biomes.find((b) => b.key === key)!.color);
   plants.forEach((p, j) => drawPlant(far, left + 7 + j * 13, top + 9, p));
 });
-Object.values(SITE_SPRITES).forEach((site, i) => site(far, 24 + i * 45, 75, 2));
+(['village', 'sect', 'city', 'ruin', 'port'] as const).forEach((type, i) => layoutSprite(far, 24 + i * 45, 70, siteLayout(type, 2)));
 save('sprites-overview.png', far, 5);

@@ -4,54 +4,11 @@
  * Khe giữa hai vật chắn phải rộng ít nhất 32 pixel thì người mới chắc chắn đi lọt.
  */
 import type { SiteType } from './map.ts';
+import { ESTATES } from './estates.ts';
+import { around, crate, house, lantern, pillar, prop, type Building, type Rect, type SiteLayout } from './layoutParts.ts';
 
-/** Vùng gồm các pixel x..x+w-1, y..y+h-1. */
-export interface Rect {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
-
-export type BuildingKind =
-  | 'house' | 'pagoda' | 'wall' | 'gate' | 'stall' | 'well' | 'lantern'
-  | 'haystack' | 'pillar' | 'portal' | 'crate' | 'ship';
-
-export interface Building {
-  kind: BuildingKind;
-  /** Giữa chân tường phía trước. */
-  x: number;
-  y: number;
-  /** Phần chạm đất: rộng w, sâu d về phía sau. */
-  w: number;
-  d: number;
-  roof?: 'brown' | 'red' | 'slate' | 'teal';
-}
-
-export interface GroundPatch extends Rect {
-  kind: 'dirt' | 'paving' | 'field' | 'ruins' | 'pier';
-}
-
-export interface SiteLayout {
-  buildings: Building[];
-  /** Vẽ theo thứ tự, mảng sau đè mảng trước. */
-  patches: GroundPatch[];
-  /** Vùng không mọc cây. */
-  clearing: Rect;
-}
-
-const around = (halfWidth: number, top: number, bottom: number): Rect => ({
-  x: -halfWidth,
-  y: top,
-  w: halfWidth * 2,
-  h: bottom - top,
-});
-
-const house = (x: number, y: number, roof: Building['roof'], w = 56): Building => ({ kind: 'house', x, y, w, d: 20, roof });
-const prop = (kind: BuildingKind, x: number, y: number, w: number, d: number): Building => ({ kind, x, y, w, d });
-const lantern = (x: number, y: number) => prop('lantern', x, y, 8, 6);
-const pillar = (x: number, y: number) => prop('pillar', x, y, 14, 10);
-const crate = (x: number, y: number) => prop('crate', x, y, 12, 8);
+export { extentOf } from './layoutParts.ts';
+export type { Building, BuildingKind, GroundPatch, Rect, SiteLayout } from './layoutParts.ts';
 
 /** Nửa bề rộng và nửa bề cao của thành cỡ n, tính tới mặt ngoài tường. */
 export const cityHalfSize = (n: number): [number, number] => [92 * n + 48, 76 * n + 62];
@@ -97,11 +54,14 @@ function city(n: number): SiteLayout {
       { kind: 'paving', ...around(halfWidth, -30, 52) },
       { kind: 'paving', ...around(30, -halfHeight, halfHeight + 16) },
     ],
-    clearing: around(halfWidth + 20, -halfHeight - 12, halfHeight + 70),
+    clearings: [around(halfWidth + 20, -halfHeight - 12, halfHeight + 70)],
   };
 }
 
-export function siteLayout(type: SiteType, size: number): SiteLayout {
+export const hasOwnLayout = (id: string) => id in ESTATES;
+
+export function siteLayout(type: SiteType, size: number, id = ''): SiteLayout {
+  if (hasOwnLayout(id)) return ESTATES[id]();
   switch (type) {
     case 'village':
       return {
@@ -122,7 +82,7 @@ export function siteLayout(type: SiteType, size: number): SiteLayout {
           { kind: 'field', x: -234, y: -46, w: 72, h: 84 },
           { kind: 'field', x: -234, y: 62, w: 80, h: 84 },
         ],
-        clearing: around(236, -150, 190),
+        clearings: [around(236, -150, 190)],
       };
     case 'sect':
       return {
@@ -142,7 +102,7 @@ export function siteLayout(type: SiteType, size: number): SiteLayout {
           { kind: 'paving', ...around(192, -88, 108) },
           { kind: 'paving', ...around(30, 100, 168) },
         ],
-        clearing: around(208, -190, 200),
+        clearings: [around(208, -190, 200)],
       };
     case 'city':
       return city(size);
@@ -153,7 +113,7 @@ export function siteLayout(type: SiteType, size: number): SiteLayout {
           pillar(-92, 24), pillar(92, 28), pillar(-80, -68), pillar(84, -60), pillar(-44, 80), pillar(48, 76),
         ],
         patches: [{ kind: 'ruins', ...around(120, -92, 100) }],
-        clearing: around(128, -120, 130),
+        clearings: [around(128, -120, 130)],
       };
     case 'port':
       return {
@@ -164,7 +124,7 @@ export function siteLayout(type: SiteType, size: number): SiteLayout {
           prop('ship', 92, 160, 100, 20),
         ],
         patches: [{ kind: 'pier', ...around(18, -24, 176) }],
-        clearing: around(132, -116, 60),
+        clearings: [around(132, -116, 60)],
       };
   }
 }
@@ -174,5 +134,11 @@ export function solidParts({ kind, x, y, w, d }: Building): Rect[] {
   const base: Rect = { x: x - w / 2, y: y - d + 1, w, h: d };
   if (kind === 'ship') return [];
   if (kind === 'gate') return [{ ...base, w: 10 }, { ...base, x: base.x + w - 10, w: 10 }];
+  // Cổng thành đi qua vòm rộng 64 ở giữa.
+  if (kind === 'gatehouse') return [{ ...base, w: w / 2 - 32 }, { ...base, x: x + 32, w: w / 2 - 32 }];
+  // Đình trống giữa, chỉ bốn cột chặn đường.
+  if (kind === 'pavilion') {
+    return [base.x, base.x + w - 6].flatMap((px) => [base.y, base.y + d - 6].map((py) => ({ x: px, y: py, w: 6, h: 6 })));
+  }
   return [base];
 }

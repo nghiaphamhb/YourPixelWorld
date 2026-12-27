@@ -1,10 +1,13 @@
 /** Dời từng địa danh tới ô hợp lệ gần nhất với vị trí mong muốn. */
 import { ID, isBuildable, isSea, isWater, type SiteDesign } from './design.ts';
-import { cityHalfSize } from '../../src/world/buildings.ts';
+import { cityHalfSize, extentOf, hasOwnLayout, siteLayout } from '../../src/world/buildings.ts';
 import { DETAIL } from '../../src/world/map.ts';
+import type { Rect } from '../../src/world/buildings.ts';
 import type { Terrain } from './terrain.ts';
 
 const SEARCH = 90;
+/** Bờ sông cách khuôn viên chừng này ô. */
+const BANK = 5;
 
 export interface Placed extends SiteDesign {
   /** Khoảng cách đã dời, tính bằng pixel. */
@@ -18,6 +21,14 @@ function dryGround(type: SiteDesign['type'], size: number): [number, number, num
   const [halfWidth, halfHeight] = cityHalfSize(size).map((v) => Math.ceil(v / DETAIL));
   if (type === 'city') return [halfWidth, halfHeight, halfHeight];
   return undefined;
+}
+
+/** Khuôn viên của những nơi bắt sông chảy vòng, theo ô thiết kế. */
+export function yardsOf(sites: SiteDesign[]): Rect[] {
+  return sites.filter((s) => s.dry && hasOwnLayout(s.id)).map((s) => {
+    const { x, y, w, h } = extentOf(siteLayout(s.type, s.size ?? 2, s.id));
+    return { x: s.x + x / DETAIL - BANK, y: s.y + y / DETAIL - BANK, w: w / DETAIL + BANK * 2, h: h / DETAIL + BANK * 2 };
+  });
 }
 
 export function canPlace(t: Terrain, { type, size = 2 }: Pick<SiteDesign, 'type' | 'size'>, x: number, y: number): boolean {

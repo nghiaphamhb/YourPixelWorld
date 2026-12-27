@@ -15,10 +15,18 @@ import { techniqueById } from '../src/sim/techniques.ts';
 import { NURTURE_MARKS } from '../src/sim/treasures.ts';
 import { Wilds } from '../src/sim/wilds.ts';
 
+/** Lưới đường rộng bằng thế giới nên dựng lâu; cùng một dải tường thì dùng chung. */
+const navigators = new Map<string, Navigator>();
+function navigatorFor(wall: [number, number]): Navigator {
+  const key = wall.join();
+  if (!navigators.has(key)) navigators.set(key, new Navigator(32000, 20000, (x, _y, size) => (x + size > wall[0] && x < wall[1] ? 0 : 1)));
+  return navigators.get(key)!;
+}
+
 /** Người ở (1000, 5000). Từ x = haven trở đi là linh địa; wall là dải không đứng được. */
 function meet({ stage = 'nguyen-anh-1', age = 300, haven = 3000, wall = [0, 0], start = 1000, qi = 1 }: { stage?: string; age?: number; haven?: number; wall?: [number, number]; start?: number; qi?: number } = {}) {
   const cost = (x: number) => (x > wall[0] && x < wall[1] ? 0 : 1);
-  const navigator = new Navigator(16000, 10000, (x, _y, size) => (x + size > wall[0] && x < wall[1] ? 0 : 1));
+  const navigator = navigatorFor(wall);
   const body = new Character({ x: start, y: 5000 }, navigator, cost);
   const identity = { name: 'Thử', origin: 'Làng', age, root: POOR_ROOT, stats: { bone: 10, wit: 10, soul: 10, agility: 10 } };
   const ground = (x: number) => (x >= haven ? { key: 'spirit-land', qi: 4 } : { key: 'grassland', qi });
@@ -125,14 +133,14 @@ test('đang xuất khiếu mà thân xác bị giết thì nguyên anh thoát t�
 
 test('tải lại trang giữa lúc thoát xác thì đồng hồ chạy tiếp, không thoát chết được', () => {
   const { me, run } = meet();
-  const map = new Exploration(16000, 10000);
+  const map = new Exploration(32000, 20000);
   me.takeHit(Infinity);
   me.update(1 / 60);
   me.walkTo({ x: 2000, y: 5000 });
   run(2);
   const save = readSave(writeSave(me, map, { slain: {}, picked: {}, trade: { year: 0, bought: {} } }));
   const again = meet();
-  applySave(save, again.me, new Exploration(16000, 10000), () => true);
+  applySave(save, again.me, new Exploration(32000, 20000), () => true);
   expect([again.me.dead, again.me.fleeing]).toEqual([true, true]);
   expect(again.me.eye.x).toBeCloseTo(me.eye.x);
   expect(again.me.escapeLeft).toBeCloseTo(me.escapeLeft);

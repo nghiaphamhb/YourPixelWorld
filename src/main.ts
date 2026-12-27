@@ -40,6 +40,8 @@ import { Market, MARKET_SITE, MERCHANTS, type MerchantId } from './sim/market.ts
 import { isTreasure, NATAL_TOP, natalLevel } from './sim/treasures.ts';
 import { rollLoot, type SpeciesId } from './sim/species.ts';
 import { Wilds, type Land } from './sim/wilds.ts';
+import { Townsfolk, type Folk } from './sim/folk.ts';
+import { FOLK_SPRITES } from './render/folkSprites.ts';
 import { bookStory, DUMMY, ELDER, elderAdvice } from './sim/village.ts';
 import { CloudSave } from './storage/cloud.ts';
 import { openSave } from './storage/openSave.ts';
@@ -204,11 +206,27 @@ async function start(): Promise<void> {
       },
     })),
   ];
+  const townsfolk = new Townsfolk(sites, navigator);
+  /** Người đang nói chuyện với người chơi, để họ đứng lại. */
+  let speaker: Character | undefined;
+  for (const folk of townsfolk.all) {
+    const { name, role, look } = folk.design;
+    locals.push({
+      who: folk.who,
+      name,
+      label: `${name}, ${role} (nhấp để nói chuyện)`,
+      sprite: FOLK_SPRITES[look],
+      meet() {
+        speaker = folk.who;
+        dialogue.play(name, FOLK_SPRITES[look], folk.tell(me));
+      },
+    });
+  }
   const localOf = (thing: unknown) => locals.find((l) => l.who === thing);
   const dummy = new TrainingDummy({ x: home.x + DUMMY.dx, y: home.y + DUMMY.dy });
-  const land: Land = { biomeAt: (x, y) => map.biomeAt(x, y), canStand: (x, y) => map.moveCostAt(x, y) > 0, havens: sites.filter((s) => s.type !== 'ruin') };
+  const land: Land = { biomeAt: (x, y) => map.biomeAt(x, y), canStand: (x, y) => map.moveCostAt(x, y) > 0, havens: map.havens };
   const wilds = new Wilds(land, loaded?.slain);
-  const garden = new Garden(land, loaded?.picked);
+  const garden = new Garden({ ...land, canStand: (x, y) => land.canStand(x, y) && !map.isPaved(x, y) }, loaded?.picked);
   const combat = new Combat(me, () => [dummy, ...wilds.beasts]);
   const herd = new ActorPool(mapView, (beast: Beast) => new BeastView(beast, isCovered));
   const plants = new ActorPool(mapView, (herb: Herb) => new HerbView(herb, isCovered));
@@ -220,8 +238,11 @@ async function start(): Promise<void> {
   for (const layer of ['back', 'front'] as const) mapView.addActor(new AscentView(ascent, layer, player));
   mapView.addActor(new MountView(me));
   mapView.addActor(new SoulView(me));
-  for (const { who, sprite } of locals) mapView.addActor(new CharacterView(who, isCovered, sprite, () => (who === elder && !me.technique && canSee(elder) ? 'talk' : undefined)));
-  for (const { who, name, shop } of locals) mapView.addActor(new NamePlate(who, () => canSee(who), name, shop));
+  const residents = locals.filter((l) => !townsfolk.all.some((f) => f.who === l.who));
+  const crowd = new ActorPool(mapView, ({ who, design }: Folk) => new CharacterView(who, isCovered, FOLK_SPRITES[design.look], () => undefined));
+  const crowdNames = new ActorPool(mapView, ({ who, design }: Folk) => new NamePlate(who, () => canSee(who), design.name));
+  for (const { who, sprite } of residents) mapView.addActor(new CharacterView(who, isCovered, sprite, () => (who === elder && !me.technique && canSee(elder) ? 'talk' : undefined)));
+  for (const { who, name, shop } of residents) mapView.addActor(new NamePlate(who, () => canSee(who), name, shop));
   mapView.addActor(combatView);
   /** Khung nhìn có đang bám theo nhân vật không. Tự kéo bản đồ thì thôi bám. */
   let following = true;
@@ -261,7 +282,7 @@ async function start(): Promise<void> {
     sinceReveal = 0;
     exploration.reveal(eye.x, eye.y, sense);
     // Thấy được tâm, hoặc đã đứng trong đó, là biết tên; thần thức yếu thì vào cổng vẫn chưa thấy tâm.
-    const reached = (s: Site) => exploration.isExplored(s.x, s.y) || Math.hypot(s.x - eye.x, s.y - eye.y) < s.size * 100;
+    const reached = (s: Site) => exploration.isExplored(s.x, s.y) || Math.hypot(s.x - eye.x, s.y - eye.y) < Math.max(s.size * 100, map.yardOf(s) * 0.6);
     const found = sites.filter((s) => !known.has(s) && reached(s));
     if (!found.length) return;
     for (const s of found) known.add(s);
@@ -811,8 +832,12 @@ async function start(): Promise<void> {
     if (!me.dead || me.fleeing) meetBeasts();
     garden.update(eye, me.ageDays, sense.reach);
     plants.sync(garden.herbs);
+    if (!dialogue.open) speaker = undefined;
+    townsfolk.update(seconds, eye, speaker ?? (errand instanceof Character ? errand : undefined), sense.reach);
+    crowd.sync(townsfolk.near);
+    crowdNames.sync(townsfolk.near);
     combat.update(seconds);
-    const animating = ascent.busy || me.trial !== undefined || combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || wilds.beasts.some(canSee) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
+    const animating = townsfolk.near.some((f) => f.moving && canSee(f.who)) || ascent.busy || me.trial !== undefined || combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || wilds.beasts.some(canSee) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
     combatView.tick(seconds);
     runErrand();
     for (const event of events) report[event]();
@@ -912,7 +937,7 @@ async function start(): Promise<void> {
       camera.centerOn(player.x, player.y, comfortableZoom(sense.range));
       refresh();
     });
-    Object.assign(window, { game: { app, ascent, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, garden, market, bazaar } });
+    Object.assign(window, { game: { app, ascent, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, garden, market, bazaar, townsfolk } });
   }
 }
 

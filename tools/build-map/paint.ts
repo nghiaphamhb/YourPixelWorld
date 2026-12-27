@@ -65,14 +65,17 @@ export function routeRoads(roads: MapDesign['roads'], places: Placed[], noise: N
   return roads.map((road) => {
     const a = find(road.from);
     const b = find(road.to);
-    const { x, y } = places[a];
-    const dx = places[b].x - x;
-    const dy = places[b].y - y;
+    const [leaveX, leaveY] = road.leave ?? [0, 0];
+    const [arriveX, arriveY] = road.arrive ?? [0, 0];
+    const x = places[a].x + leaveX;
+    const y = places[a].y + leaveY;
+    const dx = places[b].x + arriveX - x;
+    const dy = places[b].y + arriveY - y;
     const length = Math.hypot(dx, dy);
     const points: [number, number][] = [];
     for (let i = 0; i < length; i++) {
       const q = i / length;
-      const bend = Math.sin(q * Math.PI) * (noise.value(a * 9 + i / 30, b * 7) - 0.5) * 46;
+      const bend = Math.sin(q * Math.PI) * (noise.value(a * 9 + i / 30, b * 7) - 0.5) * 46 * (road.bend ?? 1);
       points.push([x + dx * q - (dy / length) * bend, y + dy * q + (dx / length) * bend]);
     }
     return points;

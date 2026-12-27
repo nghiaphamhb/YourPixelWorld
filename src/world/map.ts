@@ -6,10 +6,10 @@
  *  - thế giới: dùng trong game, mỗi ô thiết kế thành DETAIL×DETAIL pixel
  * WorldMap đổi sang toạ độ thế giới ngay khi tạo; phần còn lại của game chỉ biết toạ độ thế giới.
  */
-import { siteLayout, solidParts, type Building, type GroundPatch, type Rect } from './buildings.ts';
+import { hasOwnLayout, siteLayout, solidParts, type Building, type GroundPatch, type Rect } from './buildings.ts';
 import { createNoise } from './noise.ts';
 
-export const DETAIL = 8;
+export const DETAIL = 16;
 
 export type SiteType = 'village' | 'sect' | 'city' | 'ruin' | 'port';
 
@@ -92,6 +92,8 @@ export class WorldMap {
   readonly buildings: Building[] = [];
   readonly patches: GroundPatch[] = [];
   readonly clearings: Rect[] = [];
+  /** Nơi có người ở. reach là bán kính khuôn viên của địa danh có bố cục riêng, 0 là cỡ thường. */
+  readonly havens: { x: number; y: number; reach: number }[] = [];
 
   private readonly cols: number;
   private readonly rows: number;
@@ -99,6 +101,8 @@ export class WorldMap {
   private readonly noise = createNoise('chi-tiet');
   private readonly solids: RectIndex;
   private readonly piers: RectIndex;
+  /** Sân, lối đi lát đá: đi như đất bằng dù nằm trên núi hay tuyết. */
+  private readonly floors: RectIndex;
 
   constructor(data: MapData, biomeIds: Uint8Array) {
     if (biomeIds.length !== data.width * data.height) {
@@ -122,13 +126,16 @@ export class WorldMap {
       })),
     );
     for (const s of this.sites) {
-      const layout = siteLayout(s.type, s.size);
+      const layout = siteLayout(s.type, s.size, s.id);
       const move = <T extends { x: number; y: number }>(p: T): T => ({ ...p, x: p.x + s.x, y: p.y + s.y });
       this.buildings.push(...layout.buildings.map(move).filter((b) => b.kind === 'ship' || (this.isDry(b) && !this.isOnRoad(b))));
       this.patches.push(...layout.patches.map(move));
-      this.clearings.push(move(layout.clearing));
+      this.clearings.push(...layout.clearings.map(move));
+      const far = (p: Rect) => Math.hypot(Math.max(-p.x, p.x + p.w), Math.max(-p.y, p.y + p.h));
+      if (s.type !== 'ruin') this.havens.push({ x: s.x, y: s.y, reach: hasOwnLayout(s.id) ? Math.max(...layout.patches.map(far)) : 0 });
     }
     this.solids = new RectIndex(this.buildings.flatMap(solidParts));
+    this.floors = new RectIndex(this.patches.filter((p) => p.kind === 'paving' || p.kind === 'stairs'));
     this.piers = new RectIndex(this.patches.filter((p) => p.kind === 'pier'));
   }
 
@@ -173,13 +180,24 @@ export class WorldMap {
     return this.biomes[this.biomeIdAt(Math.floor(x), Math.floor(y))];
   }
 
+  /** Bán kính khuôn viên của địa danh có bố cục riêng; 0 là cỡ thường. */
+  yardOf({ x, y }: Site): number {
+    return this.havens.find((h) => h.x === x && h.y === y)?.reach ?? 0;
+  }
+
+  /** Có phải nền do người làm: sân, lối đi, ruộng. */
+  isPaved(x: number, y: number): boolean {
+    return this.patches.some((p) => inside(p, x, y));
+  }
+
   /** Độ khó đi tại một điểm; 0 là không đi được. */
   moveCostAt(x: number, y: number): number {
     const px = Math.floor(x);
     const py = Math.floor(y);
     if (this.solids.near(px, py)?.some((r) => inside(r, px, py))) return 0;
     if (this.piers.near(px, py)?.some((r) => inside(r, px, py))) return 1;
-    return this.biomeAt(px, py)?.moveCost ?? 0;
+    const cost = this.biomeAt(px, py)?.moveCost ?? 0;
+    return cost > 1 && this.floors.near(px, py)?.some((r) => inside(r, px, py)) ? 1 : cost;
   }
 
   /**
@@ -202,7 +220,8 @@ export class WorldMap {
         if (i >= i0 && j >= j0 && i < i0 + n && j < j0 + n) sum += c;
       }
     }
-    return sum / (n * n);
+    const floor = this.floors.near(x, y)?.some((r) => inside(r, x, y) && inside(r, x + size - 1, y + size - 1));
+    return floor ? Math.min(1, sum / (n * n)) : sum / (n * n);
   }
 
   /** Trong [0, 1): khúc lượn lớn cộng răng cưa nhỏ. */

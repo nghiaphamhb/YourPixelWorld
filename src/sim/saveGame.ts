@@ -12,7 +12,7 @@ import { MAX_ENERGY } from './spiritSense.ts';
 import { techniqueById } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 10;
+const VERSION = 11;
 
 export interface SaveGame {
   version: number;
@@ -151,6 +151,21 @@ function splitTiers(save: SaveGame): void {
   }
 }
 
+/** Thế giới rộng gấp đôi mỗi chiều: chỗ đứng và phần đã khám phá giãn theo. Tổ yêu thú và linh thảo xếp lại từ đầu nên quên những con đã hạ. */
+function stretchWorld(save: SaveGame): void {
+  save.x *= 2;
+  save.y *= 2;
+  if (save.escape) save.escape = { ...save.escape, x: save.escape.x * 2, y: save.escape.y * 2 };
+  save.slain = {};
+  save.picked = {};
+  const { cols, rows, cells } = save.explored;
+  if (cols !== 500 || rows !== 313) return;
+  const old = unpack(cells, cols * rows);
+  const wide = new Uint8Array(1000 * 625);
+  for (let p = 0; p < wide.length; p++) wide[p] = old[(Math.floor(p / 1000) >> 1) * cols + ((p % 1000) >> 1)];
+  save.explored = { cols: 1000, rows: 625, cells: pack(wide) };
+}
+
 /** Đọc bản lưu; báo lỗi nếu hỏng, để nơi gọi giữ lại bản gốc thay vì ghi đè. */
 export function readSave(text: string): SaveGame {
   const save = JSON.parse(text) as SaveGame;
@@ -203,6 +218,11 @@ export function readSave(text: string): SaveGame {
   if (save?.version === 9) {
     save.version = 10;
     splitTiers(save);
+  }
+  // Bản 10 là thế giới 16000×10000.
+  if (save?.version === 10) {
+    save.version = 11;
+    stretchWorld(save);
   }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
   const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.qiBoost, save.senseBoost, save.lifePills, save.battles, save.failures, save.stones, save.trade?.year];

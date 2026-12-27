@@ -3,12 +3,20 @@ import { Container, Sprite, Texture } from 'pixi.js';
 import type { Building } from '../world/buildings.ts';
 import type { Camera } from './camera.ts';
 
-/** Bán kính quầng, độ cao tâm quầng so với chân, và độ sáng. */
-const GLOWS: Partial<Record<Building['kind'], [radius: number, lift: number, strength: number]>> = {
+/** Bán kính quầng, độ cao tâm quầng so với chân, độ sáng, và màu nếu không phải màu lửa. */
+const WARM = 0xffb85c;
+const COLD = 0x78c8ff;
+const GLOWS: Partial<Record<Building['kind'], [radius: number, lift: number, strength: number, tint?: number]>> = {
   lantern: [44, 12, 0.5],
   house: [46, 8, 0.36],
   pagoda: [78, 16, 0.36],
   stall: [34, 8, 0.35],
+  hall: [110, 14, 0.36],
+  cauldron: [48, 8, 0.5],
+  gatehouse: [90, 30, 0.34],
+  cave: [52, 14, 0.45],
+  crystal: [56, 22, 0.5, COLD],
+  sword: [80, 60, 0.3, COLD],
 };
 /** Quầng cũng có pixel: vẽ nhỏ rồi phóng to. */
 const PIXELS = 32;
@@ -22,7 +30,7 @@ function haloTexture(): Texture {
     for (let x = 0; x < PIXELS; x++) {
       const far = Math.hypot(x + 0.5 - PIXELS / 2, y + 0.5 - PIXELS / 2) / (PIXELS / 2);
       const bright = Math.round(Math.max(0, 1 - far) ** 1.5 * STEPS) / STEPS;
-      image.data.set([255, 184, 92, bright * 255], (y * PIXELS + x) * 4);
+      image.data.set([255, 255, 255, bright * 255], (y * PIXELS + x) * 4);
     }
   }
   canvas.getContext('2d')!.putImageData(image, 0, 0);
@@ -40,8 +48,8 @@ export class LampLight {
     for (const { kind, x, y } of buildings) {
       const glow = GLOWS[kind];
       if (!glow) continue;
-      const [radius, lift, strength] = glow;
-      const sprite = new Sprite({ texture, anchor: 0.5, blendMode: 'add', alpha: strength });
+      const [radius, lift, strength, tint = WARM] = glow;
+      const sprite = new Sprite({ texture, anchor: 0.5, blendMode: 'add', alpha: strength, tint });
       sprite.position.set(x, y - lift);
       sprite.width = radius * 2;
       sprite.height = radius * 1.5;

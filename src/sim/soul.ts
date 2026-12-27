@@ -10,6 +10,8 @@ export const SOUL_ENERGY = 25;
 
 /** Thoát xác: phải tới linh địa trong chừng này giây. */
 export const ESCAPE_SECONDS = 14;
+/** Thoát xác thì bay gấp đôi lúc đi do thám, vì linh địa ở xa. */
+export const ESCAPE_SPEED = 600;
 /** Đất có linh khí từ mức này thì dựng lại được thân xác. */
 export const HAVEN_QI = 3;
 /** Dựng lại thân xác thì tu vi lùi về đây. */

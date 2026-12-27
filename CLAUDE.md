@@ -20,6 +20,8 @@ Cảnh giới nào cũng 10 tầng: đầy tu vi ở tầng 3, 6, 9 là gặp b�
 
 Phường thị Bến Đá có hai quầy: Bà Lục (linh thảo, đan dược) và Thạch Tam (yêu đan, da thú, pháp bảo). Tiền là linh thạch; hàng có hạn, mỗi năm một chuyến.
 
+Các tông môn (Vân Ẩn Tông, Thái Hư Kiếm Phái, Hàn Nguyệt Cung, Thiên Trụ Sơn), Phường thị Bến Đá và Thiên Đô có người đứng gác, đi dạo, luyện kiếm; nhấp vào thì họ kể chuyện, lời đổi theo cảnh giới. Họ không đánh nhau và không tự tu luyện.
+
 Trúc Cơ mở khoá pháp bảo: Phi Kiếm, Phong Phiến, Vân Hồ Lô, món nào cũng phi hành được (phím F), khác nhau ở tốc độ và linh lực. Bay thì đi thẳng qua mọi thứ, yêu thú không thấy, nhưng không đánh hay thiền được; cạn linh lực thì tự bay tới chỗ đáp gần nhất. Mỗi món có một đòn riêng (phím 4): Ngự Kiếm phóng kiếm xuyên hàng rồi quay về, Cuồng Phong hất văng, Thu Yêu hút yêu thú lại một chỗ.
 
 Kim Đan thì ngự không: phím F bay không cần pháp bảo, và vẫn ra đòn pháp bảo được khi đang bay, tốn linh lực gấp rưỡi và lộ mình một lúc. Phím L có thêm phần luyện một pháp bảo thành bản mệnh, cả đời một món, đòn phím 4 đổi thành Kiếm Vũ, Long Quyển hoặc Thôn Yêu. Ngồi thiền thì ôn dưỡng nó từ cấp 1 lên cấp 3.
@@ -50,8 +52,8 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - `data/`: thiết kế thế giới (địa hình, địa danh, vùng, loại đất). Sửa bản đồ bắt đầu từ đây.
 - `tools/build-map/`: biến `data/` thành ảnh và dữ liệu. Chỉ chạy lúc phát triển.
 - `public/map/`: **file sinh ra, không sửa tay**. Có đưa vào git.
-- `src/world/`: dữ liệu bản đồ lúc chạy, bố trí nhà cửa (`buildings.ts`)
-- `src/sim/`: luật chơi; hiện có tìm đường (`navigator.ts`), đi bộ (`character.ts`), khám phá (`exploration.ts`), bậc tu vi và chỉ số (`cultivation.ts`), linh căn và xuất thân (`origins.ts`), tu sĩ (`cultivator.ts`), danh sách kỹ năng và điều kiện mở khoá (`skills.ts`), công pháp (`techniques.ts`), đánh nhau (`combat.ts`), khoá mục tiêu và áp sát (`targetLock.ts`), cọc gỗ (`trainingDummy.ts`), các loài yêu thú (`species.ts`), hành vi một con (`beast.ts`), tổ trên bản đồ (`wilds.ts`), vật phẩm (`items.ts`), linh thảo (`herbs.ts`), đan phương và mẻ đan (`alchemy.ts`), bình cảnh và đột phá (`breakthrough.ts`), thanh canh lúc dùng chung cho luyện đan và đột phá (`gauge.ts`), phường thị và giá cả (`market.ts`), pháp bảo (`treasures.ts`), số của xuất khiếu, thoát xác, thuấn di (`soul.ts`), ông lão và lời thoại (`village.ts`), đóng gói bản lưu (`saveGame.ts`), thần thức (`spiritSense.ts`)
+- `src/world/`: dữ liệu bản đồ lúc chạy, bố trí nhà cửa (`buildings.ts`, nơi có bố cục riêng ở `estates.ts`)
+- `src/sim/`: luật chơi; hiện có tìm đường (`navigator.ts`), đi bộ (`character.ts`), khám phá (`exploration.ts`), bậc tu vi và chỉ số (`cultivation.ts`), linh căn và xuất thân (`origins.ts`), tu sĩ (`cultivator.ts`), danh sách kỹ năng và điều kiện mở khoá (`skills.ts`), công pháp (`techniques.ts`), đánh nhau (`combat.ts`), khoá mục tiêu và áp sát (`targetLock.ts`), cọc gỗ (`trainingDummy.ts`), các loài yêu thú (`species.ts`), hành vi một con (`beast.ts`), tổ trên bản đồ (`wilds.ts`), vật phẩm (`items.ts`), linh thảo (`herbs.ts`), đan phương và mẻ đan (`alchemy.ts`), bình cảnh và đột phá (`breakthrough.ts`), thanh canh lúc dùng chung cho luyện đan và đột phá (`gauge.ts`), phường thị và giá cả (`market.ts`), pháp bảo (`treasures.ts`), số của xuất khiếu, thoát xác, thuấn di (`soul.ts`), ông lão và lời thoại (`village.ts`), người ở tông môn, chợ, kinh đô (`folk.ts`), đóng gói bản lưu (`saveGame.ts`), thần thức (`spiritSense.ts`)
 - `src/render/`: vẽ bằng PixiJS và khung nhìn
 - `src/render/detail/`: vẽ mặt đất chi tiết từng ô, chạy trong luồng nền; không import `pixi.js` hay dùng DOM
 - `src/render/chunkShader.ts`: làm mặt đất động đậy và tối sáng; ngày đêm ở `sky.ts`, quầng đèn ở `lampLight.ts`
@@ -66,7 +68,7 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 
 - Luật chơi đặt trong `src/sim/`. `src/sim/` và `src/world/` không import `render/`, `ui/`, `input/` hay `pixi.js`, để chạy được không cần màn hình.
 - `src/` không import `tools/`.
-- **Hai hệ toạ độ.** Bản thiết kế 2000×1250 ô dùng trong `data/` và `public/map/`. Thế giới 16000×10000 pixel (`DETAIL` = 8) dùng trong game. `WorldMap` là nơi duy nhất đổi giữa hai bên.
+- **Hai hệ toạ độ.** Bản thiết kế 2000×1250 ô dùng trong `data/` và `public/map/`. Thế giới 32000×20000 pixel (`DETAIL` = 16, mỗi ô chừng 2 mét) dùng trong game. `WorldMap` là nơi duy nhất đổi giữa hai bên. Đổi `DETAIL` là đổi cỡ cả thế giới mà người và nhà giữ nguyên cỡ: phải chuyển bản lưu (`stretchWorld` trong `saveGame.ts`), chỉnh tốc độ bay và thoát xác theo quãng đường mới, và sửa các số tính theo ô trong `data/map-design.json` (đường vào cổng, linh địa).
 - **Mặt đất chi tiết không lưu thành file.** `ChunkLayer` xin luồng nền vẽ các ô 256×256 quanh khung nhìn, chỉ ở phần đã khám phá, và bỏ ô ở xa. Zoom dưới 0.4 chỉ dùng `overview.png`.
 - **Chuyển động của mặt đất:** bộ vẽ ghi cho mỗi pixel một mã trong `live` (bảng mã ở `detail/live.ts`), luồng nền cất mã vào kênh alpha, shader đọc mã theo `MapView.breathe`. Vì vậy alpha của ảnh ô không phải độ trong suốt. Sóng và bọt nước chỉ có trong shader, `view-map` không thấy. Nhà cửa sáng đèn là theo màu trong `LIGHTS` (`buildingStamps.ts`), đừng dùng các màu đó cho thứ không phát sáng.
 - Giờ trong ngày (`Sky`) chạy đồng hồ riêng, không theo `ageDays` và không lưu: ngồi thiền 1 giây là 5 ngày, theo tuổi thì trời nhấp nháy. Người chơi bật giảm chuyển động thì nước, cây và linh khí đứng yên.
@@ -102,7 +104,7 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - Nguyên anh đang ở ngoài là khi `Cultivator.spirit` có giá trị; ô nào bị chặn thì hỏi `isAway` trong `skills.ts`. Về xác cũng đi qua `rise()`.
 - Đang thoát xác thì `dead` và `fleeing` cùng đúng: thân xác chết rồi nên mọi việc của thân xác tự bị chặn, chỉ `walkTo` và việc lưu game là còn chạy. Đồng hồ thoát xác có trong bản lưu.
 - Loài mới phải dùng vùng đất chưa loài nào ở, nếu không tổ cũ sẽ đổi loài. Loài mạnh thì xem có tổ nào gần Làng Thanh Thạch không: cạnh làng có một đỉnh tuyết.
-- Người đứng yên để nói chuyện hay mua bán thì thêm vào `locals` trong `main.ts`; tên người và tên tiệm do `NamePlate` vẽ.
+- Người đứng yên để nói chuyện hay mua bán thì thêm vào `locals` trong `main.ts`; người chỉ để trò chuyện thì khai báo trong `FOLK` (`folk.ts`), hình ở `FOLK_SPRITES`. Họ đi dạo theo đường thẳng, không tìm đường, nên `tests/folk.test.ts` kiểm tra đường không vướng tường; đổi bố cục địa danh thì chạy lại test này. Lời thoại phải đúng luật chơi, sửa luật thì sửa cả lời; tên người và tên tiệm do `NamePlate` vẽ.
 - Công pháp chỉ đổi số qua các trường trong `techniques.ts`. Chữ mô tả `gains`, `costs` viết tay, sửa số thì sửa cả chữ.
 - Thêm linh căn hay xuất thân: `ROOTS`, `BACKGROUNDS` trong `origins.ts`; chữ `gains`, `gain` viết tay. Mọi linh căn một nguyên tố là Thiên linh căn (`heavenly`). Đòn do pháp bảo tung ra thì lấy `Cultivator.treasurePower`, không lấy `attackPower`. Màu áo ở `ROBES` (`characterSprites.ts`), chỉ để vẽ. Bản lưu chỉ ghi mã linh căn và mã màu áo; xuất thân là quà trao một lần.
 - Các mốc cân bằng dưới đây tính cho Tạp linh căn, Thiên linh căn mất chừng hai phần ba thời gian.
@@ -116,6 +118,7 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - Không để lộ thứ chưa khám phá: địa danh, tên vùng đất đều phải qua `Exploration`. Riêng tên vùng lớn vẫn hiện trên sương để người chơi biết hướng.
 - Hình một pixel chỉ được phụ thuộc vào bản đồ và toạ độ (dùng `hash2`, không dùng `random`), nếu không các ô ghép lại sẽ lệch. `tests/detail.test.ts` kiểm tra điều này.
 - Nhân vật vẽ trên cùng, rồi tự làm mờ những pixel bị vật thể phía trước che, dựa vào `depth` của ô (`ChunkLayer.isCovered`). Không cần xếp lớp theo y.
+- Địa danh có bố cục riêng thì khai báo trong `ESTATES` (`src/world/estates.ts`), hiện có Vân Ẩn Tông, Thiên Đô, Thái Hư Kiếm Phái, Hàn Nguyệt Cung, Thiên Trụ Sơn; còn lại dùng bố cục chung theo `type` trong `buildings.ts`. Mỗi nơi một tông màu: `roof` đổi cả màu mái lẫn cột, `tone` đổi màu đá lát. Nơi có `"dry": true` trong `sites.json` thì sông tự chảy vòng quanh. Sân lát và bậc thềm đi như đất bằng dù nằm trên núi (`floors` trong `map.ts`). Ảnh toàn cảnh tự vẽ theo bố cục đó (`layoutSprite`), khuôn viên không có tổ yêu thú (`WorldMap.havens`), nền lát không mọc linh thảo (`isPaved`). Đường đi vào cổng nhờ `leave`, `arrive`, `bend` trong `map-design.json`.
 - Đi bộ được ở đâu, nhanh hay chậm là do `moveCost` trong `data/biomes.json`; 0 là không đi được. Nhà, tường, giếng chặn đường (`solidParts`); cây thì không.
 - Cảm hứng từ thể loại tu tiên, nhưng **không dùng tên riêng của Phàm nhân tu tiên hay truyện khác** (nhân vật, môn phái, địa danh, pháp bảo). Từ chung như Luyện Khí, Trúc Cơ, linh căn thì dùng được.
 - Không chép code hay hình từ dự án không có giấy phép rõ ràng.

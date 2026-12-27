@@ -106,7 +106,7 @@ void main() {
 }`;
 
 /** Màu trung bình của mây, dùng cho bản đồ nhỏ. */
-const FLAT_COLOR = [45, 55, 77];
+const FLAT_COLOR = 45 | (55 << 8) | (77 << 16);
 
 export class Fog {
   readonly mesh: Mesh<MeshGeometry, Shader>;
@@ -173,10 +173,9 @@ export class Fog {
     this.drawn = this.exploration.version;
     const { clarity, cols, rows } = this.exploration;
     const image = new ImageData(cols, rows);
-    for (let p = 0; p < clarity.length; p++) {
-      image.data.set(FLAT_COLOR, p * 4);
-      image.data[p * 4 + 3] = 255 - clarity[p];
-    }
+    // Ghi mỗi pixel một số cho nhanh: thế giới có hơn nửa triệu ô sương.
+    const pixels = new Uint32Array(image.data.buffer);
+    for (let p = 0; p < clarity.length; p++) pixels[p] = FLAT_COLOR | ((255 - clarity[p]) << 24);
     this.canvas.getContext('2d')!.putImageData(image, 0, 0);
     this.texture.source.update();
   }

@@ -6,7 +6,8 @@ import type { Building } from '../../world/buildings.ts';
 import { hash2 } from '../../world/noise.ts';
 import { hex, Stamp, tint } from './stamp.ts';
 
-const ROOF = { brown: hex('8c4a35'), red: hex('a8483a'), slate: hex('5d6a78'), teal: hex('2f6f6a') };
+const ROOF = { brown: hex('8c4a35'), red: hex('a8483a'), slate: hex('5d6a78'), teal: hex('2f6f6a'), ice: hex('8fb8d6'), gold: hex('cf9a34'), indigo: hex('3f4f86') };
+export type RoofColor = keyof typeof ROOF;
 const PLASTER = hex('ead9b2');
 const WOOD = hex('4b3122');
 const WOOD_LIGHT = hex('8a5a38');
@@ -15,6 +16,13 @@ const STONE = hex('9a9c9a');
 const STONE_LIGHT = hex('b4b6b2');
 const STONE_DARK = hex('6a6d6c');
 const RED = hex('c9513d');
+/** Màu cột và tường đi với màu mái; không có ở đây thì cột đỏ, tường vàng nhạt. */
+interface Skin { post: number; wall: number }
+const PLAIN: Skin = { post: RED, wall: PLASTER };
+const SKINS: Partial<Record<RoofColor, Skin>> = {
+  ice: { post: hex('5f8fbe'), wall: hex('e6f0f7') },
+  indigo: { post: hex('56627a'), wall: hex('dfe2e6') },
+};
 const GOLD = hex('ffd25e');
 const LAMP = hex('ffd98a');
 const LAMP_TOP = hex('ffe9b0');
@@ -89,16 +97,16 @@ function plinth(s: Stamp, left: number, w: number, height: number): void {
   for (let x = left + 7; x < left + w; x += 9) s.rect(x, s.height - height + 1, 1, height - 1, STONE_DARK);
 }
 
-function house(w: number, color: number): Stamp {
+function house(w: number, color: number, skin: Skin): Stamp {
   const s = new Stamp(w + 26, 62);
   const cx = s.footX;
   const left = cx - w / 2;
   const bottom = s.height - 4;
   const top = bottom - 26;
-  s.rect(left, top, w, 26, PLASTER);
-  s.rect(left + w - 9, top, 9, 26, tint(PLASTER, -20));
-  s.rect(left, top, w, 6, tint(PLASTER, -62)); // bóng mái hiên
-  s.rect(left, top + 6, w, 1, tint(PLASTER, -34));
+  s.rect(left, top, w, 26, skin.wall);
+  s.rect(left + w - 9, top, 9, 26, tint(skin.wall, -20));
+  s.rect(left, top, w, 6, tint(skin.wall, -62)); // bóng mái hiên
+  s.rect(left, top + 6, w, 1, tint(skin.wall, -34));
   plinth(s, left - 2, w + 4, 4);
   s.rect(left, bottom - 2, w, 2, WOOD_LIGHT);
   for (const x of [left, left + w - 3, cx - 12, cx + 9]) {
@@ -119,7 +127,7 @@ function house(w: number, color: number): Stamp {
   return s;
 }
 
-function pagoda(w: number): Stamp {
+function pagoda(w: number, color: number, skin: Skin): Stamp {
   const s = new Stamp(w + 30, 168);
   const cx = s.footX;
   plinth(s, cx - w / 2 - 4, w + 8, 7);
@@ -132,16 +140,16 @@ function pagoda(w: number): Stamp {
     const left = cx - width / 2;
     const wall = 28 - tier * 2;
     const top = bottom - wall;
-    s.rect(left, top, width, wall, RED);
-    s.rect(left + width - 9, top, 9, wall, tint(RED, -24));
-    s.rect(left, top, width, 7, tint(RED, -62));
+    s.rect(left, top, width, wall, skin.post);
+    s.rect(left + width - 9, top, 9, wall, tint(skin.post, -24));
+    s.rect(left, top, width, 7, tint(skin.post, -62));
     // Đấu củng dưới mái
     for (let x = left + 2; x < left + width - 3; x += 7) s.rect(x, top + 4, 4, 3, hex('c9963a'));
     const posts = tier === 0 ? 5 : 4;
     for (let i = 0; i <= posts; i++) {
       const x = Math.round(left + ((width - 3) * i) / posts);
-      s.rect(x, top + 7, 3, wall - 7, hex('8f3528'));
-      s.rect(x, top + 7, 1, wall - 7, tint(RED, 18));
+      s.rect(x, top + 7, 3, wall - 7, tint(skin.post, -50));
+      s.rect(x, top + 7, 1, wall - 7, tint(skin.post, 18));
     }
     if (tier === 0) {
       door(s, cx, bottom);
@@ -155,7 +163,7 @@ function pagoda(w: number): Stamp {
       for (let x = left - 4; x < left + width + 4; x += 4) s.rect(x, bottom - 6, 1, 6, hex('c9963a'));
     }
     bottom = top + 3;
-    roof(s, cx, bottom, width / 2 + 10, 19, ROOF.teal);
+    roof(s, cx, bottom, width / 2 + 10, 19, color);
     bottom -= 18;
   }
   s.rect(cx - 5, bottom - 4, 11, 4, hex('c9963a'));
@@ -193,19 +201,19 @@ function wall(w: number, d: number): Stamp {
   return s;
 }
 
-function gate(w: number): Stamp {
+function gate(w: number, color: number, skin: Skin): Stamp {
   const s = new Stamp(w + 34, 84);
   const cx = s.footX;
   for (const x of [cx - w / 2, cx + w / 2 - 10]) {
-    s.rect(x, 26, 10, s.height - 26, RED);
-    s.rect(x, 26, 2, s.height - 26, tint(RED, 28));
-    s.rect(x + 7, 26, 3, s.height - 26, tint(RED, -36));
+    s.rect(x, 26, 10, s.height - 26, skin.post);
+    s.rect(x, 26, 2, s.height - 26, tint(skin.post, 28));
+    s.rect(x + 7, 26, 3, s.height - 26, tint(skin.post, -36));
     s.rect(x - 2, s.height - 9, 14, 9, STONE);
     s.rect(x - 2, s.height - 9, 14, 1, STONE_LIGHT);
     s.rect(x - 2, s.height - 2, 14, 2, STONE_DARK);
   }
-  s.rect(cx - w / 2, 38, w, 5, tint(RED, -24));
-  s.rect(cx - w / 2, 38, w, 1, tint(RED, 14));
+  s.rect(cx - w / 2, 38, w, 5, tint(skin.post, -24));
+  s.rect(cx - w / 2, 38, w, 1, tint(skin.post, 14));
   for (let x = cx - w / 2 + 12; x < cx + w / 2 - 12; x += 8) s.rect(x, 27, 5, 4, hex('c9963a'));
   // Biển hiệu, ba nét chữ vàng
   s.rect(cx - 19, 28, 39, 14, WOOD);
@@ -218,7 +226,7 @@ function gate(w: number): Stamp {
     s.put(cx + x, 38, GOLD);
     s.put(cx + x + 6, 38, GOLD);
   }
-  roof(s, cx, 27, w / 2 + 11, 20, ROOF.teal);
+  roof(s, cx, 27, w / 2 + 11, 20, color);
   return s;
 }
 
@@ -412,17 +420,560 @@ function ship(w: number): Stamp {
   return s;
 }
 
+/** Điện chính hai tầng mái trên bệ đá, năm gian, cao chừng 9 lần người. */
+function hall(w: number, color: number, skin: Skin): Stamp {
+  const s = new Stamp(w + 52, 132);
+  const cx = s.footX;
+  plinth(s, cx - w / 2 - 6, w + 12, 10);
+  for (let k = 0; k < 3; k++) {
+    s.rect(cx - 24 - k * 2, s.height - 9 + k * 3, 48 + k * 4, 3, k & 1 ? STONE : STONE_LIGHT);
+    s.rect(cx - 24 - k * 2, s.height - 7 + k * 3, 48 + k * 4, 1, STONE_DARK);
+  }
+  const storey = (width: number, bottom: number, tall: number, bays: number, ground: boolean) => {
+    const left = cx - width / 2;
+    const top = bottom - tall;
+    s.rect(left, top, width, tall, skin.wall);
+    s.rect(left, top, width, 8, tint(skin.post, -62));
+    for (let x = left + 2; x < left + width - 4; x += 8) {
+      s.rect(x, top + 5, 5, 2, hex('c9963a'));
+      s.rect(x + 1, top + 7, 3, 2, tint(skin.post, -50));
+    }
+    const bay = width / bays;
+    for (let i = 0; i < bays; i++) {
+      const middle = Math.round(left + bay * (i + 0.5));
+      if (ground && i === (bays - 1) / 2) {
+        door(s, middle - 9, bottom);
+        door(s, middle + 9, bottom);
+      } else {
+        s.rect(middle - 14, bottom - 7, 28, 7, WOOD_LIGHT);
+        s.rect(middle - 14, bottom - 7, 28, 1, WOOD_PALE);
+        lattice(s, middle - 13, bottom - 19);
+        lattice(s, middle + 2, bottom - 19);
+      }
+    }
+    for (let i = 0; i <= bays; i++) {
+      const x = Math.round(left + ((width - 5) * i) / bays);
+      s.rect(x, top + 8, 5, tall - 8, skin.post);
+      s.rect(x, top + 8, 1, tall - 8, tint(skin.post, 28));
+      s.rect(x + 3, top + 8, 2, tall - 8, tint(skin.post, -36));
+      if (ground) s.rect(x - 1, bottom - 2, 7, 2, STONE);
+    }
+    return top;
+  };
+  const eave = storey(w, s.height - 10, 36, Math.floor(w / 72) * 2 + 1, true) + 3;
+  roof(s, cx, eave, w / 2 + 16, 24, color);
+  const upper = storey(w - 52, eave - 23, 22, Math.floor(w / 100) * 2 + 1, false) + 3;
+  // Biển tên điện
+  s.rect(cx - 15, eave - 41, 31, 13, WOOD);
+  s.rect(cx - 14, eave - 40, 29, 11, GOLD);
+  s.rect(cx - 13, eave - 39, 27, 9, hex('2b4a63'));
+  for (const x of [-9, 3]) {
+    s.rect(cx + x, eave - 37, 7, 1, GOLD);
+    s.rect(cx + x + 3, eave - 38, 1, 7, GOLD);
+    s.rect(cx + x + 1, eave - 34, 5, 1, GOLD);
+  }
+  roof(s, cx, upper, (w - 52) / 2 + 16, 28, color);
+  const ridge = upper - 30;
+  s.rect(cx - 3, ridge - 5, 7, 5, hex('c9963a'));
+  s.rect(cx - 2, ridge - 8, 5, 4, GOLD);
+  s.rect(cx, ridge - 11, 1, 3, GOLD);
+  return s;
+}
+
+/** Đình bốn cột, bên trong treo chuông đồng. */
+function pavilion(w: number, d: number, color: number, skin: Skin): Stamp {
+  const s = new Stamp(w + 28, d + 62);
+  const cx = s.footX;
+  const left = cx - w / 2;
+  const back = s.height - d + 4;
+  s.rect(left - 2, back, w + 4, s.height - back, hex('c9c2b0'));
+  for (let y = back; y < s.height; y += 8) s.rect(left - 2, y, w + 4, 1, hex('a79f8c'));
+  s.rect(left - 2, s.height - 3, w + 4, 3, STONE);
+  s.rect(left - 2, s.height - 1, w + 4, 1, STONE_DARK);
+  s.rect(left, back, w, 4, tint(hex('c9c2b0'), -40));
+  const post = (x: number, bottom: number) => {
+    s.rect(x, 26, 6, bottom - 26, skin.post);
+    s.rect(x, 26, 1, bottom - 26, tint(skin.post, 28));
+    s.rect(x + 4, 26, 2, bottom - 26, tint(skin.post, -36));
+    s.rect(x - 1, bottom - 3, 8, 3, STONE);
+  };
+  post(left + 4, back + 6);
+  post(left + w - 10, back + 6);
+  // Chuông
+  s.rect(cx, 26, 1, 10, WOOD);
+  for (let k = 0; k < 17; k++) {
+    const half = k < 3 ? 3 + k : k > 14 ? 8 : 6 + (k > 9 ? 1 : 0);
+    s.rect(cx - half, 35 + k, half * 2 + 1, 1, hex('a8782e'));
+    s.rect(cx - half + 1, 35 + k, 2, 1, hex('dcb05a'));
+    s.rect(cx + half - 2, 35 + k, 3, 1, hex('75501f'));
+  }
+  s.rect(cx - 6, 43, 13, 1, hex('75501f'));
+  post(left, s.height - 1);
+  post(left + w - 6, s.height - 1);
+  s.rect(left, 27, w, 4, tint(skin.post, -24));
+  s.rect(left, 27, w, 1, hex('c9963a'));
+  roof(s, cx, 28, w / 2 + 9, 20, color);
+  s.rect(cx - 2, 1, 5, 6, GOLD);
+  s.rect(cx, 0, 1, 2, GOLD);
+  return s;
+}
+
+/** Đỉnh luyện đan bằng đồng, lửa trong bụng. */
+function cauldron(w: number): Stamp {
+  const s = new Stamp(w + 8, 40);
+  const cx = s.footX;
+  const bronze = hex('8a6a3a');
+  for (const x of [-11, -1, 9]) {
+    s.rect(cx + x, 28, 4, 12, tint(bronze, x > 0 ? -34 : -14));
+    s.rect(cx + x - 1, 38, 6, 2, tint(bronze, -40));
+  }
+  for (let y = 10; y < 32; y++) {
+    const half = Math.round((w / 2) * Math.sqrt(1 - ((y - 19) / 14) ** 2));
+    for (let x = -half; x <= half; x++) {
+      const side = x / half;
+      s.put(cx + x, y, tint(bronze, side < -0.45 ? 34 : side < 0.2 ? 10 : side < 0.65 ? -10 : -34));
+    }
+  }
+  s.rect(cx - w / 2 - 1, 9, w + 3, 3, tint(bronze, 34));
+  s.rect(cx - w / 2 - 1, 11, w + 3, 1, tint(bronze, -34));
+  s.rect(cx - 13, 16, 27, 1, hex('4a9a92'));
+  s.rect(cx - 13, 25, 27, 1, tint(bronze, -34));
+  s.rect(cx - 6, 18, 13, 8, WOOD);
+  s.rect(cx - 5, 19, 11, 6, hex('d2604a'));
+  s.rect(cx - 3, 21, 7, 4, LAMP);
+  s.rect(cx - 1, 22, 3, 3, FLAME);
+  // Hai quai và nắp
+  for (const x of [-w / 2, w / 2 - 3]) {
+    s.rect(cx + x, 3, 4, 7, tint(bronze, 10));
+    s.rect(cx + x + 1, 5, 2, 4, tint(bronze, -50));
+  }
+  s.rect(cx - 9, 6, 19, 3, tint(bronze, 10));
+  s.rect(cx - 5, 4, 11, 2, tint(bronze, 34));
+  s.rect(cx - 1, 1, 3, 3, GOLD);
+  return s;
+}
+
+/** Mép thềm: lan can đá ở trên, vách đá phía dưới. */
+function ledge(w: number, d: number, icy: boolean): Stamp {
+  const [edge, rail, block, seam] = (icy ? ['f2f8fc', 'c4d6e4', '9fb6c8', '71899c'] : ['dcd6c6', 'bdb7a8', 'a39e90', '75736a']).map(hex);
+  const RAIL = 11;
+  const s = new Stamp(w, d + RAIL);
+  for (let y = 0; y < d; y++) {
+    for (let x = 0; x < w; x++) {
+      const row = Math.floor(y / 5);
+      const shift = (row & 1) * 7;
+      const joint = y % 5 === 4 || (x + shift) % 14 === 13;
+      s.put(x, RAIL + y, joint ? seam : tint(block, Math.floor(hash2(Math.floor((x + shift) / 14), row, 51) * 16) - 8 - y));
+    }
+  }
+  s.rect(0, RAIL, w, 1, edge);
+  s.rect(0, 3, w, 2, edge);
+  s.rect(0, 5, w, 1, block);
+  for (let x = 2; x < w; x += 4) s.rect(x, 6, 2, 5, rail);
+  const posts = Math.max(1, Math.round(w / 26));
+  for (let i = 0; i <= posts; i++) {
+    const x = Math.round(((w - 4) * i) / posts);
+    s.rect(x, 1, 4, RAIL, edge);
+    s.rect(x + 3, 1, 1, RAIL, block);
+    s.rect(x + 1, 0, 2, 1, tint(edge, 16));
+  }
+  return s;
+}
+
+/** Tường bao trắng, lợp ngói. */
+function screen(w: number, d: number, color: number, skin: Skin): Stamp {
+  const s = new Stamp(w, d + 20);
+  s.rect(0, 6, w, s.height - 6, skin.wall);
+  s.rect(0, 9, w, 3, tint(skin.wall, -50));
+  s.rect(0, s.height - 5, w, 5, STONE);
+  s.rect(0, s.height - 5, w, 1, STONE_LIGHT);
+  s.rect(0, s.height - 1, w, 1, STONE_DARK);
+  for (let x = 9; x < w; x += 12) s.rect(x, s.height - 4, 1, 3, STONE_DARK);
+  for (let y = 0; y < 9; y++) {
+    for (let x = 0; x < w; x++) {
+      const groove = x % 4;
+      s.put(x, y, tint(color, y < 2 ? 50 : y === 8 ? -44 : (groove === 0 ? -24 : groove === 1 ? 12 : 0) - y));
+    }
+  }
+  const bays = Math.max(1, Math.round(w / 46));
+  for (let i = 0; i < bays; i++) {
+    const x = Math.round((w * (i + 0.5)) / bays);
+    s.rect(x - 5, 15, 11, 5, tint(skin.wall, -40));
+    for (const k of [-4, -1, 2]) s.rect(x + k, 15, 2, 5, tint(color, 27));
+  }
+  return s;
+}
+
+/** Sư tử đá ngồi trên bệ. */
+function lion(): Stamp {
+  const s = new Stamp(18, 30);
+  s.rows(1, 0, [
+    '...llmmm........',
+    '..lllmmmmd......',
+    '.llmlmmmmdd.....',
+    '.lkmmkmmmdd.....',
+    '.lmmmmmdmdd.....',
+    '.lddddmmmdd.....',
+    '..lmmmmmdddd....',
+    '...llmmmmddd....',
+    '..lllmmmmmdd..d.',
+    '..llmmmmmmddddd.',
+    '..llmmmmmmmdddd.',
+    '..llmmdmmmmmddd.',
+    '..llmddmmmmmmdd.',
+    '..llm.dmmmmmmdd.',
+    '..llm.dmmmmmddd.',
+    '..llmddmmmmddd..',
+    '.lllmmlmmmmddd..',
+    '.lllmmllmmmdddd.',
+  ], { l: hex('c9ccc6'), m: STONE, d: STONE_DARK, k: hex('3f4142') });
+  s.rect(0, 18, 17, 12, STONE);
+  s.rect(0, 18, 17, 2, STONE_LIGHT);
+  s.rect(14, 20, 3, 10, STONE_DARK);
+  s.rect(3, 22, 9, 5, tint(STONE, -16));
+  s.rect(0, 29, 17, 1, STONE_DARK);
+  return s;
+}
+
+/** Bia đá khắc chữ. */
+function stele(w: number): Stamp {
+  const s = new Stamp(w + 6, 46);
+  const cx = s.footX;
+  const left = cx - w / 2 + 2;
+  const width = w - 4;
+  s.rect(left, 6, width, 34, hex('7d8581'));
+  s.rect(left + 2, 3, width - 4, 3, hex('949c97'));
+  s.rect(left, 6, 2, 34, hex('a5ada8'));
+  s.rect(left + width - 3, 6, 3, 34, hex('5c6360'));
+  for (const y of [10, 19, 28]) {
+    s.rect(cx - 4, y, 8, 1, GOLD);
+    s.rect(cx - 1, y - 1, 1, 7, GOLD);
+    s.rect(cx - 3, y + 3, 6, 1, GOLD);
+    s.put(cx - 4, y + 5, GOLD);
+    s.put(cx + 3, y + 5, GOLD);
+  }
+  s.rect(cx - w / 2 - 1, 39, w + 2, 7, STONE);
+  s.rect(cx - w / 2 - 1, 39, w + 2, 1, STONE_LIGHT);
+  s.rect(cx - w / 2 - 1, 45, w + 2, 1, STONE_DARK);
+  for (const x of [1, 4, 7]) s.put(left + x, 38 - (x % 3), hex('5d7a4a'));
+  return s;
+}
+
+/** Giá cắm binh khí: kiếm, thương, đao. */
+function rack(w: number): Stamp {
+  const s = new Stamp(w + 2, 24);
+  const steel = hex('c8d0d8');
+  for (let i = 0; i * 6 + 5 < w; i++) {
+    const x = 4 + i * 6;
+    const spear = i % 2 === 1;
+    s.rect(x, spear ? 0 : 5, 2, spear ? 5 : 12, steel);
+    s.rect(x + 1, spear ? 0 : 5, 1, spear ? 5 : 12, tint(steel, -44));
+    if (spear) {
+      s.rect(x, 5, 1, 17, WOOD_PALE);
+      s.rect(x - 1, 5, 3, 2, RED);
+    } else {
+      s.rect(x - 1, 16, 4, 1, GOLD);
+      s.rect(x, 17, 2, 4, WOOD);
+    }
+  }
+  for (const y of [10, 20]) {
+    s.rect(0, y, w, 2, WOOD_LIGHT);
+    s.rect(0, y + 1, w, 1, WOOD);
+  }
+  for (const x of [0, w - 2]) s.rect(x, 7, 2, 17, WOOD);
+  return s;
+}
+
+/** Bia tập bắn đan bằng rơm. */
+function target(): Stamp {
+  const s = new Stamp(17, 24);
+  s.rect(3, 13, 2, 11, WOOD);
+  s.rect(12, 13, 2, 11, WOOD);
+  for (let y = 0; y < 17; y++) {
+    for (let x = 0; x < 17; x++) {
+      const r = Math.hypot(x - 8, y - 8);
+      if (r > 8.4) continue;
+      const c = r < 2 ? hex('d2604a') : r < 4.2 ? hex('f3ecd6') : r < 6.3 ? hex('d2604a') : hex('dfb850');
+      s.put(x, y, tint(c, x + y > 19 ? -24 : x + y < 11 ? 10 : 0));
+    }
+  }
+  return s;
+}
+
+/** Ao sen bờ đá, nằm phẳng trên đất. */
+function pond(w: number, d: number): Stamp {
+  const s = new Stamp(w, d);
+  for (let y = 0; y < d; y++) {
+    for (let x = 0; x < w; x++) {
+      const far = Math.hypot((x + 0.5 - w / 2) / (w / 2), (y + 0.5 - d / 2) / (d / 2));
+      if (far > 1) continue;
+      const lap = hash2(x >> 2, y, 52);
+      s.put(x, y, far > 0.86 ? tint(STONE, y < d / 2 ? 18 : -16 - (hash2(x >> 2, y >> 2, 53) > 0.6 ? 14 : 0)) : far > 0.78 ? hex('2f6fa0') : tint(hex('4a93cf'), lap > 0.88 ? 26 : 0));
+    }
+  }
+  for (const [u, v, flower] of [[0.3, 0.4, 1], [0.42, 0.62, 0], [0.62, 0.34, 0], [0.68, 0.6, 1], [0.52, 0.48, 0]]) {
+    const x = Math.round(w * u);
+    const y = Math.round(d * v);
+    s.rows(x - 3, y - 1, ['.aaaa.', 'aaaaab', '.abbb.'], { a: hex('5bb04c'), b: hex('2b6e30') });
+    if (flower) s.rows(x - 1, y - 3, ['.p.', 'pwp', '.p.'], { p: hex('eda3c2'), w: hex('fff0f6') });
+  }
+  return s;
+}
+
+/** Cờ phướn xanh thêu mây trên cột gỗ. */
+function banner(color: number): Stamp {
+  const s = new Stamp(26, 62, 6);
+  s.rect(5, 2, 2, 57, WOOD_LIGHT);
+  s.rect(6, 2, 1, 57, WOOD);
+  s.rect(5, 0, 2, 2, GOLD);
+  s.rect(4, 5, 18, 2, WOOD);
+  const cloth = color === ROOF.teal ? hex('4a9a92') : tint(color, 24);
+  for (let y = 0; y < 34; y++) {
+    const sway = Math.round(Math.sin(y / 6) * 1.2 * (y / 34));
+    const tail = y > 28 ? y - 28 : 0;
+    for (let x = tail; x < 13 - tail; x++) {
+      const c = x === tail || x === 12 - tail ? hex('ffe27a') : tint(cloth, (x + y) % 11 < 2 ? 14 : x > 8 ? -16 : 0);
+      s.put(8 + x + sway, 7 + y, c);
+    }
+  }
+  const cloud = ['..ww..', '.w..w.', 'w.ww.w', '.w...w', '..www.'];
+  s.rows(11, 12, cloud, { w: hex('f3ecd6') });
+  s.rows(11, 23, cloud, { w: hex('f3ecd6') });
+  s.rect(1, 57, 10, 5, STONE);
+  s.rect(1, 57, 10, 1, STONE_LIGHT);
+  s.rect(1, 61, 10, 1, STONE_DARK);
+  return s;
+}
+
+/** Chậu đá trồng tùng lùn. */
+function planter(w: number): Stamp {
+  const s = new Stamp(w + 4, 34);
+  const cx = s.footX;
+  s.rect(cx - w / 2, 23, w, 11, STONE);
+  s.rect(cx - w / 2 - 1, 22, w + 2, 3, STONE_LIGHT);
+  s.rect(cx - w / 2 + 2, 22, w - 4, 1, hex('5c3e2a'));
+  s.rect(cx + w / 2 - 4, 25, 4, 9, STONE_DARK);
+  s.rect(cx - w / 2, 33, w, 1, STONE_DARK);
+  for (const [x, y] of [[0, 21], [0, 20], [-1, 19], [-1, 18], [0, 17], [1, 16], [1, 15], [2, 14], [1, 13], [0, 12]]) s.rect(cx + x, y, 2, 1, hex('5c3e2a'));
+  for (const [x, y, half] of [[-5, 16, 5], [6, 12, 5], [0, 6, 7]]) {
+    for (let j = -4; j <= 2; j++) {
+      const reach = Math.round(half * Math.sqrt(1 - (j / 5) ** 2));
+      for (let i = -reach; i <= reach; i++) {
+        s.put(cx + x + i, y + j, tint(hex('3f8a5c'), (j < -1 ? 26 : j > 0 ? -26 : 0) + (hash2(x + i, y + j, 54) > 0.75 ? 14 : 0) - (i > reach * 0.4 ? 12 : 0)));
+      }
+    }
+  }
+  return s;
+}
+
+/** Cổng thành: bệ gạch có vòm rộng 64 ở giữa, trên là lầu canh. */
+function gatehouse(w: number, color: number, skin: Skin): Stamp {
+  const s = new Stamp(w + 12, 128);
+  const cx = s.footX;
+  const left = cx - w / 2;
+  const base = s.height - 54;
+  for (let y = 0; y < 54; y++) {
+    for (let x = 0; x < w; x++) {
+      const u = Math.abs(x + 0.5 - w / 2);
+      const inArch = (r: number, top: number) => u < r && (y > top + r || Math.hypot(u, (top + r - y) * 1.6) < r);
+      if (inArch(32, 6)) continue;
+      const row = Math.floor(y / 5);
+      const shift = (row & 1) * 5;
+      let c = tint(hex('978a73'), Math.floor(hash2(Math.floor((x + shift) / 10), row, 61) * 16) - 8 - Math.floor(y / 9) * 2);
+      if (y % 5 === 4 || (x + shift) % 10 === 9) c = hex('75694f');
+      if (inArch(36, 2)) c = tint(hex('b3a68c'), Math.floor(Math.atan2(26 - y, x - w / 2) * 8) & 1 ? -14 : 8);
+      if (y < 4) c = x % 10 < 6 ? hex('e2d8c2') : hex('b3a68c');
+      s.put(left + x, base + y, c);
+    }
+  }
+  const width = w - 48;
+  s.rect(cx - width / 2, base - 26, width, 26, skin.wall);
+  s.rect(cx - width / 2, base - 26, width, 7, tint(skin.post, -62));
+  const bays = Math.max(3, Math.round(width / 30));
+  for (let i = 0; i < bays; i++) lattice(s, Math.round(cx - width / 2 + (width * (i + 0.5)) / bays) - 5, base - 16);
+  for (let i = 0; i <= bays; i++) {
+    const x = Math.round(cx - width / 2 + ((width - 4) * i) / bays);
+    s.rect(x, base - 20, 4, 20, skin.post);
+    s.rect(x + 3, base - 20, 1, 20, tint(skin.post, -36));
+  }
+  s.rect(cx - width / 2 - 4, base - 2, width + 8, 2, hex('e2d8c2'));
+  roof(s, cx, base - 23, width / 2 + 13, 26, color);
+  // Biển tên thành, đè lên diềm mái
+  s.rect(cx - 17, base - 32, 35, 13, WOOD);
+  s.rect(cx - 16, base - 31, 33, 11, GOLD);
+  s.rect(cx - 15, base - 30, 31, 9, hex('2b4a63'));
+  for (const x of [-11, 4]) {
+    s.rect(cx + x, base - 28, 7, 1, GOLD);
+    s.rect(cx + x + 3, base - 29, 1, 7, GOLD);
+    s.rect(cx + x + 1, base - 25, 5, 1, GOLD);
+  }
+  return s;
+}
+
+/** Kiếm đá khổng lồ cắm xuống bệ, cao hơn mười lần người. */
+function sword(w: number): Stamp {
+  const s = new Stamp(w + 22, 158);
+  const cx = s.footX;
+  const steel = hex('9aa6b4');
+  // Bệ đá
+  for (let k = 0; k < 3; k++) {
+    const half = w / 2 - 2 + k * 5;
+    s.rect(cx - half, s.height - 15 + k * 5, half * 2 + 1, 5, tint(STONE, -k * 6));
+    s.rect(cx - half, s.height - 15 + k * 5, half * 2 + 1, 1, STONE_LIGHT);
+  }
+  // Lưỡi kiếm, mũi cắm xuống
+  for (let y = 40; y < s.height - 13; y++) {
+    const half = 9 - (y > 122 ? Math.floor((y - 122) / 6) : 0);
+    for (let x = -half; x <= half; x++) {
+      const edge = Math.abs(x) >= half - 1;
+      let c = x < -1 ? tint(steel, 26) : x > 1 ? tint(steel, -28) : tint(steel, -8);
+      if (edge) c = tint(c, x < 0 ? 30 : -20);
+      if (hash2(x + 40, y >> 2, 62) > 0.94) c = tint(c, -18);
+      s.put(cx + x, y, c);
+    }
+  }
+  // Phù văn dọc sống kiếm
+  for (let y = 54; y < 118; y += 14) {
+    s.rect(cx - 3, y, 7, 1, hex('8cf2e0'));
+    s.rect(cx, y - 2, 1, 8, hex('8cf2e0'));
+    s.rect(cx - 2, y + 4, 5, 1, hex('8cf2e0'));
+  }
+  // Chắn tay, chuôi, tua
+  s.rect(cx - 19, 34, 39, 7, hex('c9963a'));
+  s.rect(cx - 19, 34, 39, 2, GOLD);
+  s.rect(cx - 22, 31, 5, 10, hex('c9963a'));
+  s.rect(cx + 18, 31, 5, 10, hex('8a6a24'));
+  s.rect(cx - 4, 8, 9, 27, hex('3f4f86'));
+  for (let y = 10; y < 34; y += 4) s.rect(cx - 4, y, 9, 1, hex('263160'));
+  s.rect(cx - 4, 8, 2, 27, hex('6a7ab8'));
+  s.rect(cx - 6, 1, 13, 8, hex('c9963a'));
+  s.rect(cx - 6, 1, 13, 2, GOLD);
+  s.rect(cx - 1, 3, 3, 4, hex('74d3b0'));
+  return s;
+}
+
+/** Thanh kiếm thường cắm trên đất. */
+function blade(): Stamp {
+  const s = new Stamp(11, 30);
+  s.rect(4, 0, 3, 2, GOLD);
+  s.rect(4, 2, 3, 6, hex('3f4f86'));
+  s.rect(1, 8, 9, 2, GOLD);
+  s.rect(1, 9, 9, 1, hex('8a6a24'));
+  s.rect(4, 10, 1, 18, hex('e6ecf2'));
+  s.rect(5, 10, 1, 18, hex('c8d0d8'));
+  s.rect(6, 10, 1, 18, hex('8d93a3'));
+  s.rect(2, 27, 7, 3, hex('8a8378'));
+  s.rect(2, 27, 7, 1, hex('a9a294'));
+  return s;
+}
+
+/** Trụ đá chọc trời, sườn có thông bám, đỉnh phủ mây. */
+function spire(w: number): Stamp {
+  const s = new Stamp(w + 40, 246);
+  const cx = s.footX;
+  for (let y = 14; y < s.height; y++) {
+    const t = (y - 14) / (s.height - 14);
+    const half = (w / 2) * (0.52 + 0.4 * t ** 1.6) + Math.sin(y / 11) * 2.4 + Math.sin(y / 4.3) * 1.2;
+    const lean = Math.sin(y / 46) * 4;
+    for (let x = Math.ceil(-half); x <= half; x++) {
+      const side = x / half;
+      const crack = hash2((x + 60) >> 2, y >> 4, 63);
+      let c = side < -0.45 ? hex('a9aeb0') : side < 0.1 ? hex('8c9295') : side < 0.6 ? hex('72787c') : hex('585d62');
+      if (crack > 0.8) c = tint(c, -20);
+      else if (crack < 0.16) c = tint(c, 14);
+      if ((y + Math.floor(side * 5)) % 23 === 0) c = tint(c, -26);
+      if (t < 0.05) c = tint(hex('6fa86a'), side > 0.2 ? -26 : 8);
+      s.put(Math.round(cx + lean + x), y, c);
+    }
+  }
+  // Thông bám trên vách
+  for (const [x, y, r] of [[-0.62, 62, 11], [0.6, 96, 12], [-0.66, 140, 13], [0.62, 178, 11], [0, 14, 15]]) {
+    const px = Math.round(cx + x * w * 0.5);
+    for (let j = -6; j <= 3; j++) {
+      const reach = Math.round(r * Math.sqrt(Math.max(0, 1 - (j / 7) ** 2)));
+      for (let i = -reach; i <= reach; i++) if (hash2(px + i, y + j, 64) > 0.08) s.put(px + i, y + j, tint(hex('3f8a5c'), j < -2 ? 24 : j > 0 ? -26 : i > reach * 0.4 ? -12 : 0));
+    }
+  }
+  // Dải mây vắt ngang
+  for (const [y, from, to] of [[82, -0.75, 0.35], [122, -0.2, 0.8], [204, -0.8, 0.2]]) {
+    for (let x = Math.round(from * w); x < to * w; x++) {
+      const end = Math.min(x - from * w, to * w - x);
+      const thick = Math.min(4, Math.floor(end / 4)) + (hash2(x >> 3, y, 65) > 0.5 ? 1 : 0);
+      for (let j = -thick; j <= Math.min(2, thick); j++) s.put(cx + x, y + j, j > 0 ? hex('cfdbe4') : hex('f4f8fb'));
+    }
+  }
+  return s;
+}
+
+/** Động phủ khoét trong đá, cửa có đèn. */
+function cave(w: number): Stamp {
+  const s = new Stamp(w + 22, 66);
+  const cx = s.footX;
+  for (let y = 0; y < s.height; y++) {
+    const half = (w / 2 + 8) * Math.sqrt(1 - (1 - (y + 2) / (s.height + 2)) ** 2.2) + Math.sin(y / 3) * 1.5;
+    for (let x = Math.ceil(-half); x <= half; x++) {
+      const side = x / half;
+      const facet = hash2((x + 80 + (y >> 2)) >> 3, y >> 3, 66);
+      let c = side < -0.35 ? hex('9da1a4') : side < 0.4 ? hex('858a8d') : hex('676b6f');
+      c = tint(c, facet > 0.7 ? 12 : facet < 0.25 ? -14 : 0);
+      if (y < 9 || (facet > 0.84 && y < 34)) c = tint(hex('6f9a58'), side > 0.2 ? -18 : 6);
+      s.put(cx + x, y, c);
+    }
+  }
+  for (let y = 30; y < s.height; y++) {
+    for (let x = -17; x <= 17; x++) {
+      const arch = (r: number, top: number) => Math.abs(x) <= r && (y > top + r || Math.hypot(x, top + r - y) <= r);
+      if (arch(17, 30)) s.put(cx + x, y, tint(hex('b4b6b2'), x > 8 ? -34 : (y + Math.abs(x)) % 7 === 0 ? -26 : 0));
+      if (arch(12, 35)) s.put(cx + x, y, tint(WOOD_LIGHT, x === 0 ? -50 : Math.abs(x) % 6 === 5 ? -20 : x > 0 ? -10 : 0));
+    }
+  }
+  for (const x of [-4, 3]) s.rect(cx + x, 50, 2, 3, GOLD);
+  for (const x of [-23, 21]) {
+    s.rect(cx + x, 42, 1, 4, WOOD);
+    s.rect(cx + x - 2, 46, 5, 6, RED);
+    s.rect(cx + x - 1, 47, 3, 4, LAMP);
+  }
+  s.rect(cx - 15, s.height - 3, 31, 3, STONE_LIGHT);
+  s.rect(cx - 15, s.height - 1, 31, 1, STONE_DARK);
+  return s;
+}
+
+/** Cụm tinh thể băng, hoặc linh thạch lớn. */
+function crystal(w: number): Stamp {
+  const tall = Math.round(w * 2.7);
+  const s = new Stamp(w + 8, tall);
+  const cx = s.footX;
+  const shard = (x: number, half: number, height: number, lean: number) => {
+    for (let k = 0; k < height; k++) {
+      const reach = k > height - half * 2 ? (height - k) / 2 : half;
+      const middle = cx + x + lean * k;
+      for (let i = Math.ceil(-reach); i <= reach; i++) {
+        const c = i < -reach * 0.3 ? hex('e8fbff') : i < reach * 0.35 ? hex('a5e2f2') : hex('5fb0d2');
+        s.put(Math.round(middle + i), tall - 1 - k, tint(c, (k + i * 2) % 17 === 0 ? 16 : k < 4 ? -30 : 0));
+      }
+    }
+  };
+  shard(-w * 0.28, w * 0.13, tall * 0.55, -0.12);
+  shard(w * 0.28, w * 0.14, tall * 0.66, 0.1);
+  shard(0, w * 0.2, tall * 0.98, 0);
+  shard(-w * 0.13, w * 0.11, tall * 0.34, -0.05);
+  shard(w * 0.14, w * 0.1, tall * 0.28, 0.06);
+  return s;
+}
+
 const cache = new Map<string, Stamp>();
 
-export function buildingStamp({ kind, w, d, roof: roofColor = 'brown' }: Building): Stamp {
+export function buildingStamp({ kind, w, d, roof: roofColor = kind === 'house' ? 'brown' : 'teal' }: Building): Stamp {
+  const color = ROOF[roofColor];
+  const skin = SKINS[roofColor] ?? PLAIN;
   const key = `${kind}|${w}|${d}|${roofColor}`;
   let s = cache.get(key);
   if (!s) {
     s =
-      kind === 'house' ? house(w, ROOF[roofColor])
-      : kind === 'pagoda' ? pagoda(w)
+      kind === 'house' ? house(w, color, skin)
+      : kind === 'pagoda' ? pagoda(w, color, skin)
       : kind === 'wall' ? wall(w, d)
-      : kind === 'gate' ? gate(w)
+      : kind === 'gate' ? gate(w, color, skin)
       : kind === 'stall' ? stall(w)
       : kind === 'well' ? well(w)
       : kind === 'lantern' ? lantern()
@@ -430,6 +981,24 @@ export function buildingStamp({ kind, w, d, roof: roofColor = 'brown' }: Buildin
       : kind === 'pillar' ? pillar(w)
       : kind === 'crate' ? crate(w)
       : kind === 'portal' ? portal(w)
+      : kind === 'hall' ? hall(w, color, skin)
+      : kind === 'pavilion' ? pavilion(w, d, color, skin)
+      : kind === 'cauldron' ? cauldron(w)
+      : kind === 'ledge' ? ledge(w, d, roofColor === 'ice')
+      : kind === 'screen' ? screen(w, d, color, skin)
+      : kind === 'gatehouse' ? gatehouse(w, color, skin)
+      : kind === 'sword' ? sword(w)
+      : kind === 'blade' ? blade()
+      : kind === 'spire' ? spire(w)
+      : kind === 'cave' ? cave(w)
+      : kind === 'crystal' ? crystal(w)
+      : kind === 'lion' ? lion()
+      : kind === 'stele' ? stele(w)
+      : kind === 'rack' ? rack(w)
+      : kind === 'target' ? target()
+      : kind === 'pond' ? pond(w, d)
+      : kind === 'banner' ? banner(color)
+      : kind === 'planter' ? planter(w)
       : ship(w);
     cache.set(key, s);
   }

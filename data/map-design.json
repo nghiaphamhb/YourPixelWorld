@@ -65,27 +65,27 @@
     { "x": 1805, "y": 1080, "radius": 17 }
   ],
   "spiritLands": [
-    { "x": 402, "y": 820, "radius": 34 },
-    { "x": 1605, "y": 505, "radius": 52 },
+    { "x": 432, "y": 828, "radius": 34 },
+    { "x": 1650, "y": 515, "radius": 46 },
     { "x": 1080, "y": 945, "radius": 24 },
-    { "x": 1700, "y": 640, "radius": 30 },
+    { "x": 1666, "y": 660, "radius": 34 },
     { "x": 640, "y": 800, "radius": 24 },
-    { "x": 1010, "y": 170, "radius": 26 }
+    { "x": 994, "y": 143, "radius": 26 }
   ],
   "bloodForests": [
     { "x": 570, "y": 760, "radius": 34 }
   ],
   "roads": [
-    { "from": "lang-thanh-thach", "to": "van-an-tong" },
-    { "from": "van-an-tong", "to": "phuong-thi-ben-da" },
+    { "from": "lang-thanh-thach", "to": "van-an-tong", "arrive": [-37, 0] },
+    { "from": "van-an-tong", "to": "phuong-thi-ben-da", "leave": [0, 26], "bend": -0.5 },
     { "from": "phuong-thi-ben-da", "to": "cam-dia-huyet-nguyet" },
     { "from": "phuong-thi-ben-da", "to": "cang-vong-hai" },
     { "from": "lang-thanh-thach", "to": "van-doc-trach" },
     { "from": "vuong-truong-thuong-lang", "to": "co-thanh-lau-sa" },
-    { "from": "co-thanh-lau-sa", "to": "thien-do" },
-    { "from": "thien-do", "to": "thien-tru-son" },
-    { "from": "thien-do", "to": "thai-hu-kiem-phai" },
-    { "from": "thien-do", "to": "cang-dong-lam" },
+    { "from": "co-thanh-lau-sa", "to": "thien-do", "arrive": [-48, 0] },
+    { "from": "thien-do", "to": "thien-tru-son", "leave": [48, 0], "arrive": [0, 27], "bend": -0.4 },
+    { "from": "thien-do", "to": "thai-hu-kiem-phai", "leave": [48, 0], "arrive": [-34, 10], "bend": -1.2 },
+    { "from": "thien-do", "to": "cang-dong-lam", "leave": [0, 43] },
     { "from": "phuong-thi-ben-da", "to": "vuong-truong-thuong-lang" }
   ]
 }

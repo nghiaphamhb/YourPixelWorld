@@ -13,7 +13,7 @@ Test tự động không nhìn thấy màn hình. Chỉ nói "đã chạy tốt"
 - Có trình duyệt trong app: `preview_start` với tên `game` (cấu hình ở `.claude/launch.json`).
 - Không có: chạy `npm run dev` ở nền, rồi nhờ người dùng mở http://localhost:5173.
 
-Bản dev có biến `window.game` gồm `{ app, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, garden, market, bazaar }` để đọc trạng thái. Toạ độ ở đây là pixel thế giới, bằng 8 lần số trong `data/`; lấy địa danh từ `game.map.sites`.
+Bản dev có biến `window.game` gồm `{ app, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, garden, market, bazaar }` để đọc trạng thái. Toạ độ ở đây là pixel thế giới, bằng 16 lần số trong `data/`; lấy địa danh từ `game.map.sites`.
 
 ## Danh sách thử
 
@@ -40,7 +40,7 @@ Luôn thử phần vừa sửa. Nếu sửa điều khiển hoặc khung nhìn, 
 18. Phi hành: cần Trúc Cơ và `game.me.take('flying-sword'); game.me.equip('flying-sword')`, rồi phím F. Thử bay ra biển, đáp giữa biển, và cạn linh lực (`game.me.mana = 0.01`).
 19. Đòn pháp bảo: phím 4 với từng món, thử lên cọc gỗ và yêu thú. `game.combat.blade` và `game.combat.gourd` là kiếm và hồ lô đang ra đòn.
 20. Kim Đan: chọn bậc trong bảng Dev, F bay không cần pháp bảo, phím 4 ra đòn được khi đang bay. Luyện bản mệnh: thêm yêu đan thượng phẩm và ma giác trong bảng Dev, phím L. Ôn dưỡng nhanh bằng `game.me.natal.nurture = 3990` rồi ngồi thiền. Ma Viêm Thú ở quanh địa danh `ma-uyen`.
-21. Nguyên Anh: chọn bậc trong bảng Dev. Phím V xuất khiếu, nhấp để nguyên anh bay, phím V lần nữa thì về. Phím T thuấn di, thử cả khi đang bay. Thoát xác: `game.me.takeHit(1e9)`, rồi bay theo mũi tên; tải lại trang giữa chừng thì đồng hồ phải chạy tiếp. Để hết giờ là chết và mất bản lưu. Kết anh: chọn Kim Đan tầng 10, đặt `game.me.progress = game.me.stage.need` và `game.me.natal = { id: 'flying-sword', nurture: 12000 }`. Băng Giao ở quanh (8089, 385) và (8063, 885). Đặt thẳng `game.player.x/y` thì đặt thêm `game.me.eyeMoved = true` để mở sương.
+21. Nguyên Anh: chọn bậc trong bảng Dev. Phím V xuất khiếu, nhấp để nguyên anh bay, phím V lần nữa thì về. Phím T thuấn di, thử cả khi đang bay. Thoát xác: `game.me.takeHit(1e9)`, rồi bay theo mũi tên; tải lại trang giữa chừng thì đồng hồ phải chạy tiếp. Để hết giờ là chết và mất bản lưu. Kết anh: chọn Kim Đan tầng 10, đặt `game.me.progress = game.me.stage.need` và `game.me.natal = { id: 'flying-sword', nurture: 12000 }`. Băng Giao ở quanh (16277, 3162) và (15495, 1087). Đặt thẳng `game.player.x/y` thì đặt thêm `game.me.eyeMoved = true` để mở sương.
 22. Thế giới động: `game.mapView.sky.time` là giờ trong ngày (0,3 trưa, 0,63 hoàng hôn, 0,8 đêm); xem đèn ở `van-an-tong`, nước ở `cang-vong-hai`, cổng đá ở `ma-uyen`.
 23. Tài khoản: `preview_start` với `server` và `two-devices`, rồi mở `http://localhost:5174` và `http://127.0.0.1:5174` như hai máy; nút Đăng nhập thử ở cuối bảng nhân vật. Chơi máy này, mở máy kia phải thấy đúng nhân vật; máy cũ báo thôi lưu; chết thì máy kia cũng mất.
 
