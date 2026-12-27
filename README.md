@@ -50,7 +50,7 @@ Nước chảy, cây lay trong gió, đốm linh khí bay lên ở linh địa. 
 - **Kết Kim Đan thì không cần cưỡi gì nữa.** Tự ngự không, đánh từ trên trời xuống, và luyện một pháp bảo thành bản mệnh. Cả đời chỉ một món.
 - **Kết Nguyên Anh thì chết chưa phải là hết.** Nguyên anh rời xác đi do thám, thuấn di thoát hiểm, và khi thân xác bị huỷ thì còn 14 giây để bay tới linh địa mà dựng lại.
 
-![Trước điện Vân Ẩn Tông](docs/tong-mon.jpg)
+![Đêm ở Vân Ẩn Tông](docs/tong-mon.jpg)
 
 Cả thế giới là một bản đồ cố định rộng 16.000 × 10.000 pixel, có băng nguyên, sa mạc, rừng máu và những cấm địa không nên tới sớm. Nơi chưa đặt chân tới thì chìm trong sương.
 
