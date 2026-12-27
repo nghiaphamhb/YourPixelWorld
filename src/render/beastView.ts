@@ -24,7 +24,7 @@ const FADE_SECONDS = 2;
 const RECHECK_FRAMES = 20;
 
 /** Những gì cần biết để vẽ một con. */
-type Creature = Pick<Beast, 'x' | 'y' | 'girth' | 'facingLeft' | 'moving' | 'travelled' | 'threat' | 'lunging' | 'hostile' | 'down' | 'fallen'> & Partial<Pick<Beast, 'hidden' | 'settled'>> & { asleep?: boolean };
+type Creature = Pick<Beast, 'x' | 'y' | 'girth' | 'facingLeft' | 'moving' | 'travelled' | 'threat' | 'lunging' | 'hostile' | 'down' | 'fallen'> & Partial<Pick<Beast, 'hidden' | 'settled'>> & { asleep?: boolean; lift?: number };
 
 export class BeastView implements PooledView {
   readonly body: Sprite;
@@ -38,6 +38,8 @@ export class BeastView implements PooledView {
   private readonly canvas = document.createElement('canvas');
   private readonly texture: Texture;
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
+  /** Chừa chỗ phía trên cho loài nhảy lên cao. */
+  private readonly headroom: number;
   private placed = '';
   private drawn = '';
   private frames = 0;
@@ -53,7 +55,8 @@ export class BeastView implements PooledView {
     this.unready = isBoss ? [...POSES] : [];
     const rows = this.sprite.rows('stand');
     this.canvas.width = rows[0].length;
-    this.canvas.height = rows.length;
+    this.headroom = isBoss ? beast.headroom : 0;
+    this.canvas.height = rows.length + this.headroom;
     this.texture = Texture.from(this.canvas);
     this.texture.source.scaleMode = 'nearest';
     this.body = new Sprite(this.texture);
@@ -81,12 +84,13 @@ export class BeastView implements PooledView {
     /** Hình nằm ở đâu trong khung: đụn cát nhỏ hơn con vật, chim đậu thì hạ xuống tới đất. */
     const inset = middle - (facingLeft ? rows[0].length - 1 - source.footX : source.footX);
     const sunk = beast.settled ? blankBelow(rows) : 0;
-    const top = canvas.height - rows.length + sunk;
+    const lift = Math.min(this.headroom, Math.round(beast.lift ?? 0));
+    const top = canvas.height - rows.length + sunk - lift;
     if (!beast.down) this.shape = { at: beast, rows, flipped: facingLeft, left: left + inset, top: foot - canvas.height + 1 + top };
-    const place = `${pose}|${beast.hidden}|${sunk}|${facingLeft}|${beast.hostile}|${left}|${foot}`;
+    const place = `${pose}|${beast.hidden}|${sunk - lift}|${facingLeft}|${beast.hostile}|${left}|${foot}`;
     if (place === this.placed && ++this.frames % RECHECK_FRAMES) return;
     this.placed = place;
-    this.draw(rows, source, inset, top, middle, left, foot, `${pose}|${beast.hidden}|${sunk}|${facingLeft}|${beast.hostile}`);
+    this.draw(rows, source, inset, top, middle, left, foot, `${pose}|${beast.hidden}|${sunk - lift}|${facingLeft}|${beast.hostile}`);
   }
 
   destroy(): void {
@@ -103,6 +107,8 @@ export class BeastView implements PooledView {
     if (beast.threat) return { source: sprite, pose: 'windup' };
     if (beast.lunging) return { source: sprite, pose: 'strike' };
     if (beast.asleep) return { source: sprite, pose: 'down' };
+    // Đang nhảy thì duỗi chân.
+    if (beast.lift) return { source: sprite, pose: 'pass' };
     // Đậu lại thì xếp cánh.
     if (beast.settled) return { source: sprite, pose: 'stepB' };
     if (this.winged) return { source: sprite, pose: this.still.matches ? 'stand' : GAIT[Math.floor(performance.now() / FLAP_MS) % GAIT.length] };

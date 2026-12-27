@@ -4,7 +4,7 @@
  */
 import { Brew, type Recipe } from './alchemy.ts';
 import { BREAK_HEALTH, breakFactors, GATES, totalOdds, Trial, type GateKind } from './breakthrough.ts';
-import { trophyPace, type BossId, type Trophies } from './bosses.ts';
+import { trophyBonus, type BossId, type Trophies } from './bosses.ts';
 import type { Character } from './character.ts';
 import { nextStage, stageById, type Stage, type Stats } from './cultivation.ts';
 import type { SpiritRoot } from './origins.ts';
@@ -738,6 +738,17 @@ export class Cultivator {
     if (!this.dead) this.body.rooted = Math.max(this.body.rooted, seconds);
   }
 
+  /** Trúng độc thêm chừng này giây; độc mới không cộng dồn mà chỉ kéo dài. */
+  poison(seconds: number): void {
+    this.venom = Math.max(this.venom, seconds * (1 - trophyBonus(this.trophies, 'antidote')));
+  }
+
+  /** Bị kéo tuột về phía to. */
+  drag(to: Point, length: number): void {
+    if (this.dead || this.flying || length < 1) return;
+    this.body.dash(to, length);
+  }
+
   /** Trả về lượng khí huyết hồi được. */
   heal(amount: number): number {
     const before = this.health;
@@ -988,7 +999,7 @@ export class Cultivator {
   private applyPosture(): void {
     this.sense.multiplier = (this.stats.soul / 10) * (this.senseBoost > 0 ? SENSE_BOOST : 1);
     this.sense.scale = this.sitting ? MEDITATION_SENSE : this.veiled ? (this.art?.hidingSense ?? HIDING_SENSE) : 1;
-    this.body.pace = (this.stats.agility / 10) * (1 + trophyPace(this.trophies)) * (this.veiled ? HIDING_PACE : 1);
+    this.body.pace = (this.stats.agility / 10) * (1 + trophyBonus(this.trophies, 'pace')) * (this.veiled ? HIDING_PACE : 1);
     this.body.sitting = this.sitting || this.batch !== undefined || this.forging !== undefined || this.attempt !== undefined || (this.soul !== undefined && !this.escape);
     this.body.veiled = this.veiled;
     this.body.guarding = this.shielded;

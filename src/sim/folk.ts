@@ -155,6 +155,7 @@ export const FOLK: FolkDesign[] = [
         ? ['Mới vào nghề hả? Gặp gấu thì đi chỗ khác. Ta nói thật đấy, vết sẹo này là vì không chịu đi.']
         : ['Gấu núi con nào cũng có yêu đan trung phẩm. Đỡ được cú tát đầu là thắng một nửa.'],
       ['Vạn Độc Trạch ở phía tây nam nhiều rắn. Đỡ được cú cắn thì không trúng độc.'],
+      ['Phía nam Vạn Độc Trạch có bãi bùn khô, nằm giữa bãi là một con cóc to bằng căn nhà. Chưa tới Trúc Cơ trung kỳ thì đừng bén mảng.'],
       ['Bị thương thì ngồi thiền một lúc, máu hồi nhanh hơn đứng không nhiều. Chẳng tốn viên đan nào.'],
     ],
   },

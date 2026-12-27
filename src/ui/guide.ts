@@ -98,6 +98,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     heading: 'Boss',
     entries: [
       { title: 'Vùng đỏ', text: 'Đòn nào của boss cũng hiện vùng đỏ trên mặt đất, chỉ đứng trong đó mới trúng. Bước ra, nhảy đúng lúc, hoặc giữ phòng thủ để chịu 30%.' },
+      { title: 'Vũng độc', text: 'Có boss để lại vũng độc trên đất. Đứng trong đó thì mất máu liên tục, phòng thủ cũng không đứng lì được, nên phải đổi chỗ. Vũng tự khô sau một lúc, và khô hết khi boss gục hay bỏ cuộc.' },
       { title: 'Nửa máu', text: 'Thanh máu lớn ở đầu màn hình có vạch giữa. Xuống tới vạch đó thì boss nổi giận: lùi xa ra ngay, rồi nó đổi cách đánh.' },
       { title: 'Rút lui', text: 'Chạy ra xa hang chừng 55 mét thì boss thôi đuổi và về chỗ nằm, nhưng cũng hồi đầy máu. Nó không bị hất văng, không bị hút hay thu vào hồ lô, và không với tới người đang bay.' },
       { title: 'Phần thưởng', text: `Lần đầu hạ một boss thì được một chiến tích vĩnh viễn, xem ở bảng nhân vật (C). Khoảng ${BOSS_RESPAWN_DAYS / 365} năm sau nó sống lại, từ đó chỉ rơi nguyên liệu. Không hạ boss vẫn đột phá được.` },

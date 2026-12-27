@@ -70,9 +70,9 @@ type Patch = SiteLayout['patches'][number]['kind'];
 
 const GROUND: Partial<Record<Patch, string>> = {
   stairs: 'dcd6c6', emblem: '5f9c96', frozen: '7fb6dc', moon: '4a6ea4', swords: '8f99b0', array: '5d8a8c',
-  dirt: 'cdb07c', herbs: '6fae7a', field: '7fb84a', ruins: '6d6874', pier: '8a5a38',
+  dirt: 'cdb07c', herbs: '6fae7a', field: '7fb84a', ruins: '6d6874', mire: '84774f', pier: '8a5a38',
 };
-const ROUND = new Set<Patch>(['frozen', 'moon', 'swords', 'array', 'ruins']);
+const ROUND = new Set<Patch>(['frozen', 'moon', 'swords', 'array', 'ruins', 'mire']);
 const PROPS: Partial<Record<Kind, [w: number, h: number, color: string]>> = {
   ledge: [0, 1, 'a39e90'], screen: [0, 1, ROOF.teal], pond: [0, 3, '4a93cf'], cauldron: [2, 2, '8a6a3a'], well: [1, 1, '5d6a78'],
   crystal: [1, 3, 'a5e2f2'], stall: [3, 2, 'c9513d'], haystack: [2, 1, 'd9b45a'], pillar: [1, 2, '5a5560'], planter: [1, 1, '3f8a5c'],

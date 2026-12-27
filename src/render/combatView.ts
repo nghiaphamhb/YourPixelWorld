@@ -12,6 +12,7 @@ const EFFECT_SECONDS = 0.7;
 /** Chữ báo nhặt được đồ thì để lâu hơn cho kịp đọc. */
 const NOTE_SECONDS = 1.8;
 const SLASH_SECONDS = 0.18;
+const TONGUE_SECONDS = 0.4;
 const LOCK_COLOR = '#ffcf6b';
 const LABEL_COLOR: Partial<Record<Effect['kind'], string>> = { hit: '#ffffff', hurt: '#ff8a70', blocked: '#9fc4ff', heal: '#9df0a0', dodged: '#ffe9b0', note: '#ffcf6b' };
 /** Chém vào giáp cứng: số xám, để biết là chưa đúng lúc. */
@@ -79,7 +80,7 @@ export class CombatView implements ActorView {
   /** Còn gì đang chuyển động để phải vẽ lại không. */
   get busy(): boolean {
     const { combat } = this;
-    return this.live.length > 0 || combat.bolts.length > 0 || combat.flames > 0 || combat.decoy !== undefined || combat.blade !== undefined || combat.gourd !== undefined || combat.cyclone !== undefined || combat.shades.length > 0 || combat.targets.some((t) => t.threat > 0 || t.dazed || t.zones?.length || t.enraged || t.health < t.maxHealth) || this.player.rooted > 0;
+    return this.live.length > 0 || combat.bolts.length > 0 || combat.flames > 0 || combat.decoy !== undefined || combat.blade !== undefined || combat.gourd !== undefined || combat.cyclone !== undefined || combat.shades.length > 0 || combat.targets.some((t) => t.threat > 0 || t.dazed || t.zones?.length || t.aura || t.health < t.maxHealth) || this.player.rooted > 0;
   }
 
   tick(seconds: number): void {
@@ -125,7 +126,8 @@ export class CombatView implements ActorView {
       // Vùng trúng đòn thì hiện cả khi chính con đó đang khuất tầm nhìn.
       for (const zone of t.down ? [] : (t.zones ?? [])) {
         this.drawOmen(camera, zone.omen, zone.left);
-        if (zone.falls) this.drawShard(dot, zone.omen, zone.left);
+        if (zone.falls === 'moon') this.drawShard(dot, zone.omen, zone.left);
+        else if (zone.falls) this.drawGlob(dot, zone.omen, zone.left);
       }
       if (t.down || !this.canSee(t)) continue;
       const [sx, sy] = camera.toScreen(t.x, t.y - t.height - 4);
@@ -147,7 +149,7 @@ export class CombatView implements ActorView {
         const [cx, cy] = camera.toScreen(t.x, t.y - t.height / 2);
         shapes.circle(cx, cy, (11 + 14 * t.threat) * camera.zoom).stroke({ color: '#ff6b4a', width: 3, alpha: 1 - t.threat * 0.6 });
       }
-      if (t.enraged) this.drawBloodlight(dot, t);
+      if (t.aura) this.drawEmbers(dot, t, t.aura);
       if (t.bound > 0) this.drawVines(dot, t, 1);
       if (t.dazed) this.drawStars(dot, t, t.dazed);
     }
@@ -275,6 +277,27 @@ export class CombatView implements ActorView {
           dot(x + Math.cos(angle) * reach, y - Math.sin(Math.min(1, t * 1.6) * Math.PI) * (4 + (i % 5) * 3) + Math.sin(angle) * reach * 0.8, ['#ff6a6a', '#fff0e0', '#a82048'][i % 3], 1 - t, 2 + (i % 2));
         }
       }
+      if (effect.kind === 'splash') {
+        // Giọt độc bắn tung quanh chỗ rơi.
+        const t = age / EFFECT_SECONDS;
+        for (let i = 0; i < 22; i++) {
+          const angle = (i / 22) * Math.PI * 2;
+          const reach = Math.min(1, t * 2) * (12 + (i % 4) * 6);
+          dot(x + Math.cos(angle) * reach, y - Math.sin(Math.min(1, t * 1.7) * Math.PI) * (7 + (i % 5) * 4) + Math.sin(angle) * reach * 0.8, ['#a6e83a', '#f2ffc4', '#5fae2c'][i % 3], 1 - t, 2 + (i % 2));
+        }
+      }
+      if (effect.kind === 'quake') {
+        // Đất đá, hay bùn độc, dội ra sát mặt đất.
+        const t = age / EFFECT_SECONDS;
+        const colors = effect.toxic ? ['#a6e83a', '#6b5a3c', '#f2ffc4'] : ['#b09a72', '#6b5a3c', '#e4d6b0'];
+        const count = Math.round(effect.reach * 0.9);
+        for (let i = 0; i < count; i++) {
+          const angle = (i / count) * Math.PI * 2;
+          const reach = Math.min(1, t * 2.6) * effect.reach * (0.7 + (i % 4) * 0.1);
+          dot(x + Math.cos(angle) * reach, y - Math.sin(Math.min(1, t * 1.8) * Math.PI) * (3 + (i % 5) * 3) + Math.sin(angle) * reach * 0.8, colors[i % 3], 1 - t, 2 + (i % 2));
+        }
+      }
+      if (effect.kind === 'tongue') this.drawTongue(dot, effect, age);
       if (effect.kind === 'burst' || effect.kind === 'heal' || effect.kind === 'dust') {
         const colors = { burst: ['#ff7a26', '#ffe9b0'], heal: ['#74d3b0', '#d8ffe0'], dust: ['#c3cedb', '#8d93a3'] }[effect.kind];
         const t = age / EFFECT_SECONDS;
@@ -404,14 +427,43 @@ export class CombatView implements ActorView {
     for (let i = 0; i < 9; i++) dot(omen.x + 2 + (i % 3) - 1 + i * 0.5, omen.y - 16 - drop - i * 3, '#ff9a8a', 0.7 - i * 0.07);
   }
 
-  /** Tàn lửa đỏ bốc quanh boss đã nổi giận. */
-  private drawBloodlight(dot: Dot, t: Target): void {
+  /** Bãi độc bay vòng lên rồi rớt xuống giữa vùng báo. */
+  private drawGlob(dot: Dot, omen: Omen, left: number): void {
+    const drop = Math.sin(left * Math.PI * 0.6) * 120;
+    for (let i = -5; i <= 5; i++) {
+      for (let j = -5; j <= 5; j++) {
+        const d = Math.hypot(i, j);
+        if (d <= 5.2) dot(omen.x + j, omen.y - 6 - drop + i, d > 4.2 ? '#2c5a2a' : i + j < -4 ? '#f2ffc4' : i + j > 3 ? '#5fae2c' : '#a6e83a');
+      }
+    }
+    for (let i = 0; i < 6; i++) dot(omen.x + (i % 3) * 2 - 2, omen.y - 14 - drop - i * 3, '#a6e83a', 0.8 - i * 0.12, 1 + (i % 2));
+  }
+
+  /** Tàn lửa bốc quanh boss đã nổi giận. */
+  private drawEmbers(dot: Dot, t: Target, [dark, bright]: readonly [string, string]): void {
     const now = this.still.matches ? 0 : performance.now() / 1000;
     for (let i = 0; i < 26; i++) {
       const life = (now * 0.7 + i * 0.37) % 1;
       const x = t.x + (((i * 17) % 23) / 11 - 1) * (t.girth + 12) + Math.sin(now * 2 + i) * 2;
-      dot(x, t.y - 4 - life * (t.height + 6), i % 3 ? '#e0405a' : '#ff9a8a', (1 - life) * 0.9, 1 + (i % 2));
+      dot(x, t.y - 4 - life * (t.height + 6), i % 3 ? dark : bright, (1 - life) * 0.9, 1 + (i % 2));
     }
+  }
+
+  /** Lưỡi vọt ra tới hết tầm rồi thu về. */
+  private drawTongue(dot: Dot, { x, y, dx, dy }: { x: number; y: number; dx: number; dy: number }, age: number): void {
+    const t = age / TONGUE_SECONDS;
+    if (t >= 1) return;
+    const length = Math.hypot(dx, dy) || 1;
+    const [ux, uy] = [dx / length, dy / length];
+    const out = length * (t < 0.3 ? t / 0.3 : 1 - (t - 0.3) / 0.7);
+    // Gốc lưỡi ở miệng, đầu lưỡi sát đất.
+    for (let s = 14; s < out; s++) {
+      const [px, py] = [x + ux * s, y + uy * s - 24 * (1 - s / length) - 4];
+      for (let w = -2; w <= 2; w++) dot(px - uy * w, py + ux * w, w === -2 ? '#f7a8b4' : w === 2 ? '#8a2a4a' : '#e0607a');
+    }
+    if (out < 14) return;
+    const [ex, ey] = [x + ux * out, y + uy * out - 24 * (1 - out / length) - 4];
+    for (let i = -5; i <= 5; i++) for (let j = -4; j <= 4; j++) if (Math.hypot(i, j * 1.2) <= 5) dot(ex + i, ey + j, i + j < -4 ? '#f7a8b4' : i + j > 4 ? '#8a2a4a' : '#e0607a');
   }
 
   /** Sao quay trên đầu kẻ đang choáng. */

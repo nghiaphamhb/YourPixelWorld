@@ -5,7 +5,7 @@
  */
 import type { SiteType } from './map.ts';
 import { ESTATES } from './estates.ts';
-import { around, crate, house, lantern, pillar, prop, type Building, type Rect, type SiteLayout } from './layoutParts.ts';
+import { around, crate, house, lantern, pillar, prop, type Building, type GroundPatch, type Rect, type SiteLayout } from './layoutParts.ts';
 
 export { extentOf } from './layoutParts.ts';
 export type { Building, BuildingKind, GroundPatch, Rect, SiteLayout } from './layoutParts.ts';
@@ -61,6 +61,12 @@ function city(n: number): SiteLayout {
 /** Bãi trống cho boss nằm, không có cây che; nhiều hình chữ nhật chồng nhau cho bớt vuông. */
 const ARENAS: Record<string, Rect[]> = {
   'cam-dia-huyet-nguyet': [around(210, 110, 300), around(150, 60, 350), around(240, 160, 250)],
+  'van-doc-trach': [{ x: -190, y: 440, w: 540, h: 580 }, { x: -270, y: 520, w: 700, h: 430 }],
+};
+
+/** Bãi bùn khô giữa đầm lầy, đất của Bách Độc Thiềm Vương; chỗ nằm của nó ở giữa. */
+const MIRES: Record<string, GroundPatch[]> = {
+  'van-doc-trach': [{ kind: 'mire', x: -290, y: 410, w: 740, h: 580 }],
 };
 
 export const hasOwnLayout = (id: string) => id in ESTATES;
@@ -117,7 +123,7 @@ export function siteLayout(type: SiteType, size: number, id = ''): SiteLayout {
           prop('portal', 0, -20, 88, 22),
           pillar(-92, 24), pillar(92, 28), pillar(-80, -68), pillar(84, -60), pillar(-44, 80), pillar(48, 76),
         ],
-        patches: [{ kind: 'ruins', ...around(120, -92, 100) }],
+        patches: [{ kind: 'ruins', ...around(120, -92, 100) }, ...(MIRES[id] ?? [])],
         clearings: [around(128, -120, 130), ...(ARENAS[id] ?? [])],
       };
     case 'port':

@@ -24,6 +24,16 @@ export interface Blow {
   dive?: boolean;
   /** Tơ trói chân chừng này giây; đỡ hoặc nhảy được thì không dính. */
   web?: number;
+  /** Kéo người về phía kẻ đánh chừng này pixel; đỡ hoặc nhảy được thì không bị kéo. */
+  drag?: number;
+  /** Độc ngấm từ dưới đất lên chứ không phải bị đánh: không phản đòn lại. */
+  seeps?: boolean;
+}
+
+/** Vũng độc đọng trên đất, còn chừng left giây nữa thì khô. */
+export interface Pool extends Point {
+  radius: number;
+  left: number;
 }
 
 /** Đòn giáng xuống người chơi rồi ra sao. */
@@ -32,11 +42,11 @@ export type Landing = 'hit' | 'guarded' | 'dodged';
 /** Chỗ đòn sắp giáng xuống: một đường thẳng, hoặc một vòng tròn. */
 export type Omen = { kind: 'lane'; x: number; y: number; dx: number; dy: number; width: number } | { kind: 'ring'; x: number; y: number; radius: number };
 
-/** Một vùng sắp trúng đòn: còn bao nhiêu phần thời gian, từ 1 về 0; falls là có thứ rơi từ trên xuống. */
+/** Một vùng sắp trúng đòn: còn bao nhiêu phần thời gian, từ 1 về 0; falls là thứ rơi từ trên xuống. */
 export interface Zone {
   omen: Omen;
   left: number;
-  falls?: boolean;
+  falls?: 'moon' | 'venom';
 }
 
 /** Người chơi trong mắt kẻ địch. */
@@ -77,8 +87,8 @@ export interface Target extends Point {
   /** Boss: không bị xô, hút hay thu vào hồ lô, và có thể giáng nhiều vùng cùng lúc. */
   readonly mighty?: boolean;
   readonly zones?: readonly Zone[];
-  /** Boss đã sang giai đoạn hai. */
-  readonly enraged?: boolean;
+  /** Hai màu tàn lửa bốc quanh boss đã nổi giận. */
+  readonly aura?: readonly [string, string];
   /** Những gì vừa xảy ra với nó mà cần vẽ; Combat lấy đi. */
   signs?: Effect[];
   /** Trả về sát thương thật sự phải chịu. */
@@ -98,7 +108,9 @@ export type Effect =
   | { kind: 'breath'; x: number; y: number; dx: number; dy: number; frost?: boolean }
   | { kind: 'gust'; x: number; y: number; dx: number; dy: number }
   | { kind: 'note'; x: number; y: number; text: string }
-  | { kind: 'burst' | 'blast' | 'ascend' | 'vines' | 'dust' | 'dodged' | 'blink' | 'howl' | 'nova' | 'shard'; x: number; y: number };
+  | { kind: 'burst' | 'blast' | 'ascend' | 'vines' | 'dust' | 'dodged' | 'blink' | 'howl' | 'nova' | 'shard' | 'splash'; x: number; y: number }
+  | { kind: 'tongue'; x: number; y: number; dx: number; dy: number }
+  | { kind: 'quake'; x: number; y: number; reach: number; toxic?: boolean };
 
 export interface Bolt extends Point {
   /** Hướng bay, dài 1. */
@@ -512,8 +524,9 @@ export class Combat {
     this.effects.push({ kind: guarded ? 'blocked' : 'hurt', ...here, amount });
     from.onLanding?.(guarded ? 'guarded' : 'hit', amount);
     if (blow.web && !guarded) me.snare(blow.web);
-    if (blow.venom && !guarded) me.venom = Math.max(me.venom, blow.venom);
-    if (this.flames) this.strike(from, me.attackPower);
+    if (blow.drag && !guarded) me.drag(from, blow.drag);
+    if (blow.venom && !guarded) me.poison(blow.venom);
+    if (this.flames && !blow.seeps) this.strike(from, me.attackPower);
   }
 
   /** Kẻ đang khoá, không thì mục tiêu gần nhất, miễn là ở ngay trước mặt và trong tầm kiếm. */

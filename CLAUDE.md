@@ -16,6 +16,8 @@ Ra khỏi làng có 13 loài yêu thú, mỗi loài một vùng đất. Sói r�
 
 Boss đầu tiên là Huyết Nguyệt Lang Vương, nằm ở bãi trống phía nam Cấm địa Huyết Nguyệt, vừa sức Luyện Khí tầng 10: cắn, lao thẳng, tru gọi sói; còn nửa máu thì trăng máu lên, nó lao ba lần liền và mảnh trăng rơi xuống chỗ người đứng. Có thanh máu lớn ở đầu màn hình. Chạy xa thì nó thôi đuổi và hồi đầy máu. Hạ lần đầu được đi nhanh hơn 5%, mười năm sau nó sống lại và chỉ rơi nguyên liệu.
 
+Boss thứ hai là Bách Độc Thiềm Vương, nằm ở bãi bùn khô phía nam Vạn Độc Trạch, vừa sức Trúc Cơ tầng 5: phóng lưỡi kéo người lại rồi dậm đất, nhảy lên đè xuống, phun độc. Độc đọng thành vũng nên chỗ đứng hẹp dần; còn nửa máu thì độc bắn ra cả một vòng, nó nhảy ba cú liền và vũng lâu khô hơn. Hạ lần đầu thì trúng độc chỉ còn nửa thời gian.
+
 Bốn loài linh thảo mọc theo loại đất, nhấp để đi tới hái. Phím L mở bảng luyện đan: thêm lửa ba lần đúng lúc, trúng mấy lần được mấy viên; bị ngắt giữa chừng là mất mẻ. Có Hồi Huyết Đan (phím R uống nhanh), Tụ Khí Đan, Dưỡng Thần Đan, Diên Thọ Đan, và ba loại chỉ dùng khi đột phá: Phá Chướng Đan, Trúc Cơ Đan, Ngưng Đan Hoàn.
 
 Cảnh giới nào cũng 10 tầng: đầy tu vi ở tầng 3, 6, 9 là gặp bình cảnh, đầy tầng 10 là tới cửa ải lên cảnh giới sau. Lúc đó ô Thiền định thành Đột phá. Bảng đột phá cho thấy từng phần của cơ hội; bắt đầu thì vận khí rồi xung quan ba lần đúng lúc, yêu thú ở xa cũng nhận ra, bị ngắt là thất bại. Thất bại không chết, chỉ bị thương, mất tu vi hoặc tuổi thọ, và được thêm cảm ngộ. Lên Trúc Cơ thì hào quang vàng toả 5 giây; kết đan thì mây kiếp giáng ba đạo sét rồi linh lực tụ thành đan; kết anh thì tâm ma vây quanh, xong pháp tướng hiện ra rồi thu lại thành nguyên anh. Kết anh còn đòi bản mệnh cấp 3. Nguyên Anh tầng 10 là đích của bản này.
@@ -30,7 +32,7 @@ Kim Đan thì ngự không: phím F bay không cần pháp bảo, và vẫn ra �
 
 Nguyên Anh có ba thứ mới. Xuất khiếu (phím V): nguyên anh rời xác bay đi do thám, tốn thần thức, thân xác ngồi lại vẫn bị đánh được. Thuấn di (phím T): hiện ra cách đó 20 mét. Thoát xác: bị giết thì có 14 giây đưa nguyên anh tới linh địa, kịp thì dựng lại thân xác ở Kim Đan tầng 8 và già đi 60 năm, không kịp là chết hẳn; chết già thì không cứu được. Kết Anh Đan cần yêu đan cực phẩm của Băng Giao ở vùng băng phía bắc.
 
-Chưa có: năm boss còn lại, đường tu luyện sau Nguyên Anh, đoạt xá, NPC tự tu luyện, tông môn.
+Chưa có: bốn boss còn lại, đường tu luyện sau Nguyên Anh, đoạt xá, NPC tự tu luyện, tông môn.
 
 Dự định cho MVP: từ Luyện Khí tới Nguyên Anh, thọ nguyên có hạn, NPC tự tu luyện.
 
@@ -43,7 +45,7 @@ Dự định cho MVP: từ Luyện Khí tới Nguyên Anh, thọ nguyên có h�
 - `npm run build-map`: sinh lại `public/map/` từ `data/`
 - `npm run view-map -- <mã địa danh | x,y> [rộng]`: xuất ảnh mặt đất chi tiết vào `.preview/`; không có tham số thì ra toàn cảnh
 - `npm run view-sprites`: xuất ảnh mọi hình pixel vào `.preview/`
-- `npm run balance`: đo thời gian tu luyện và sức đấu với từng yêu thú (skill `balance`); thêm `-- boss` thì chỉ đo boss
+- `npm run balance`: đo thời gian tu luyện và sức đấu với từng yêu thú (skill `balance`); thêm `-- boss` thì chỉ đo boss, thêm mã boss nữa thì chỉ đo con đó
 
 Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và không dùng `enum`, `namespace` hay parameter property.
 
@@ -55,7 +57,7 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - `tools/build-map/`: biến `data/` thành ảnh và dữ liệu. Chỉ chạy lúc phát triển.
 - `public/map/`: **file sinh ra, không sửa tay**. Có đưa vào git.
 - `src/world/`: dữ liệu bản đồ lúc chạy, bố trí nhà cửa (`buildings.ts`, nơi có bố cục riêng ở `estates.ts`)
-- `src/sim/`: luật chơi; hiện có tìm đường (`navigator.ts`), đi bộ (`character.ts`), khám phá (`exploration.ts`), bậc tu vi và chỉ số (`cultivation.ts`), linh căn và xuất thân (`origins.ts`), tu sĩ (`cultivator.ts`), danh sách kỹ năng và điều kiện mở khoá (`skills.ts`), công pháp (`techniques.ts`), đánh nhau (`combat.ts`), khoá mục tiêu và áp sát (`targetLock.ts`), cọc gỗ (`trainingDummy.ts`), các loài yêu thú (`species.ts`), hành vi một con (`beast.ts`), tổ trên bản đồ (`wilds.ts`), các boss (`bosses.ts`) và cách đánh của chúng (`boss.ts`), vật phẩm (`items.ts`), linh thảo (`herbs.ts`), đan phương và mẻ đan (`alchemy.ts`), bình cảnh và đột phá (`breakthrough.ts`), thanh canh lúc dùng chung cho luyện đan và đột phá (`gauge.ts`), phường thị và giá cả (`market.ts`), pháp bảo (`treasures.ts`), số của xuất khiếu, thoát xác, thuấn di (`soul.ts`), ông lão và lời thoại (`village.ts`), người ở tông môn, chợ, kinh đô (`folk.ts`), đóng gói bản lưu (`saveGame.ts`), thần thức (`spiritSense.ts`)
+- `src/sim/`: luật chơi; hiện có tìm đường (`navigator.ts`), đi bộ (`character.ts`), khám phá (`exploration.ts`), bậc tu vi và chỉ số (`cultivation.ts`), linh căn và xuất thân (`origins.ts`), tu sĩ (`cultivator.ts`), danh sách kỹ năng và điều kiện mở khoá (`skills.ts`), công pháp (`techniques.ts`), đánh nhau (`combat.ts`), khoá mục tiêu và áp sát (`targetLock.ts`), cọc gỗ (`trainingDummy.ts`), các loài yêu thú (`species.ts`), hành vi một con (`beast.ts`), tổ trên bản đồ (`wilds.ts`), các boss (`bosses.ts`), khung chung của chúng (`boss.ts`), cách đánh từng con (`wolfKing.ts`, `toadKing.ts`), chỗ nằm (`dens.ts`), vật phẩm (`items.ts`), linh thảo (`herbs.ts`), đan phương và mẻ đan (`alchemy.ts`), bình cảnh và đột phá (`breakthrough.ts`), thanh canh lúc dùng chung cho luyện đan và đột phá (`gauge.ts`), phường thị và giá cả (`market.ts`), pháp bảo (`treasures.ts`), số của xuất khiếu, thoát xác, thuấn di (`soul.ts`), ông lão và lời thoại (`village.ts`), người ở tông môn, chợ, kinh đô (`folk.ts`), đóng gói bản lưu (`saveGame.ts`), thần thức (`spiritSense.ts`)
 - `src/render/`: vẽ bằng PixiJS và khung nhìn
 - `src/render/detail/`: vẽ mặt đất chi tiết từng ô, chạy trong luồng nền; không import `pixi.js` hay dùng DOM
 - `src/render/chunkShader.ts`: làm mặt đất động đậy và tối sáng; ngày đêm ở `sky.ts`, quầng đèn ở `lampLight.ts`
@@ -87,8 +89,9 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - Tổ xếp theo đợt (`WAVES` trong `wilds.ts`): năm loài đầu một đợt, tám loài sau là `wave: 2` có tổ riêng, mã bắt đầu bằng `b`. Loài mới thì mở đợt mới, đừng thêm vào đợt đang có. `remote` là khoảng cách tối thiểu tới làng khởi đầu, `flock` là số con một đàn.
 - Cách đánh riêng khai báo ở `manner` trong `SPECIES`, chạy trong `beast.ts`. Đòn đánh vào một chỗ thì báo bằng `omen` (đường hoặc vòng trên đất) để `CombatView` vẽ. `hidden` là đang ở dưới đất, không khoá và không đánh trúng được; `dazed` là choáng. Ảo ảnh là `Beast` có `master`, không rơi đồ và không tính là đã hạ.
 - Đầu đàn do `CHIEF` (`species.ts`) và `CHIEF_SHARE` (`wilds.ts`) quyết định, rơi thêm `prize`. Yêu đan cực phẩm chỉ Băng Giao có, vì Kết Anh Đan cần nó.
-- Boss khai báo ở `BOSSES`, hình ở `beasts/bosses.ts` và `BOSS_DRAWINGS`, cách đánh ở lớp `Boss`; `Dens` thêm bớt chúng theo chỗ đứng. Đòn nào của boss cũng phải có vùng trong `zones`, và chỉ trúng người đứng trong vùng đó (`covers`); `tests/boss.test.ts` giữ điều này. `mighty` là không bị thu vào hồ lô; boss không có `shove` nên không bị hất hay hút. Quanh chỗ nằm (`DEN_CLEAR`) không có tổ yêu thú, bãi trống khai báo ở `ARENAS` (`buildings.ts`). Sói nó gọi tới không rơi đồ, không tính là đã hạ.
-- Phần thưởng hạ boss lần đầu ở `trophy` trong `BOSSES`, sổ chiến tích là `Cultivator.trophies` (ngày hạ gần nhất). Boss không bắt buộc để đột phá, đừng đặt nguyên liệu bắt buộc vào đồ rơi của nó.
+- Thêm boss: khai báo ở `BOSSES`, một lớp con của `Boss` viết bài đánh rồi nối vào `KINDS` (`dens.ts`), hình trong `beasts/` nối vào `BOSS_DRAWINGS`, bậc để đo ở `BOSS_STAGES` (`tools/balance.ts`). Lớp `Boss` lo máu, ngủ, đuổi, về chỗ, thứ rơi từ trên xuống (`drop`) và vũng độc (`spill`); lớp con chỉ lo `aim`, `hunt`, `release`, `act`. Màu tàn lửa và màu trời lúc nổi giận là `aura`, `gloom`. `Dens` thêm bớt chúng theo chỗ đứng. Đòn nào của boss cũng phải có vùng trong `zones`, và chỉ trúng người đứng trong vùng đó (`covers`) hoặc trong `pools`; `tests/boss.test.ts` giữ điều này. `mighty` là không bị thu vào hồ lô; boss không có `shove` nên không bị hất hay hút. Quanh chỗ nằm (`DEN_CLEAR`) không có tổ yêu thú, bãi trống khai báo ở `ARENAS` (`buildings.ts`); đất đi chậm như đầm lầy thì né không kịp, phải lót mảng `mire` (`MIRES`). Sói nó gọi tới không rơi đồ, không tính là đã hạ.
+- Phần thưởng hạ boss lần đầu ở `trophy` trong `BOSSES` (`trophyBonus` cộng lại), chữ `text` viết tay, sổ chiến tích là `Cultivator.trophies` (ngày hạ gần nhất). Boss không bắt buộc để đột phá, đừng đặt nguyên liệu bắt buộc vào đồ rơi của nó.
+- Làm người chơi trúng độc thì gọi `Cultivator.poison`, đừng gán thẳng `venom`, để phần thưởng kháng độc có tác dụng.
 - Hình yêu thú vẽ bằng hàm, có bảy dáng (`POSES`), chỉ vẽ khi cần rồi nhớ lại. Đầu đàn vẽ lại ở cỡ lớn hơn chứ không phóng hình.
 - Vật phẩm nào cũng phải có hình trong `ITEM_SPRITES` (`src/render/itemSprites.ts`), túi đồ tự xếp nhóm theo loại.
 - Giao diện gỗ sẫm viền đồng: màu và khung là các biến ở đầu `src/ui/style.css`, đừng viết mã màu nền, viền riêng trong từng bảng. Bảng mới chỉ cần lớp `panel`; tiêu đề `h2` là con trực tiếp thì tự canh giữa. Hình vật phẩm trong bảng lấy qua `itemIcon`.

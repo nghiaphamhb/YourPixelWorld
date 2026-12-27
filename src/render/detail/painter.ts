@@ -312,6 +312,15 @@ export class DetailPainter {
           const crack = Math.abs(this.noise.value(wx / 30 + 9, wy / 24) - 0.5) < 0.012;
           const glint = this.noise.value(wx / 30 + wy / 40, wy / 9);
           color = d > 0.86 ? hex('f6fbff') : crack ? hex('e8f6ff') : tint(hex('7fb6dc'), (glint > 0.66 ? 22 : glint < 0.3 ? -12 : 0) - Math.round((0.86 - d) * 26));
+        } else if (r.kind === 'mire') {
+          // Bùn khô nứt nẻ, mép ăn nham nhở vào đầm, lác đác vũng rêu.
+          const d = Math.hypot((u + 0.5 - r.w / 2) / (r.w / 2), (v + 0.5 - r.h / 2) / (r.h / 2)) + this.noise.value(wx / 34, wy / 34) * 0.3;
+          if (d > 0.94) continue;
+          const crack = d < 0.86 && Math.abs(this.noise.value((wx + wy) / 21 + 5, (wy - wx * 0.8) / 17) - 0.5) < 0.016;
+          // Lấy mẫu chéo, cộng hai lớp, để mép rêu không thẳng hàng theo ô.
+          const moss = this.noise.value((wx + wy) / 40 + 40, (wy - wx) / 34) * 0.7 + this.noise.value(wx / 9, wy / 8) * 0.3 > 0.68 - d * 0.1;
+          const dry = this.noise.value(wx / 40 + 80, wy / 30) * 16 - 8;
+          color = d > 0.9 ? hex('4f5a34') : crack ? hex('5e5236') : moss ? tint(hex('76803f'), speck > 0.85 ? 12 : 0) : tint(hex('8f7f56'), Math.round(dry / 4) * 4 + (speck > 0.94 ? 12 : speck < 0.05 ? -14 : 0));
         } else if (r.kind === 'moon') {
           // Trăng khuyết bằng ngọc giữa vòng tinh tú.
           const a = (u + 0.5 - r.w / 2) / (r.w / 2);

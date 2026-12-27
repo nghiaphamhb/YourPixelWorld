@@ -101,7 +101,7 @@ export class WorldMap {
   private readonly noise = createNoise('chi-tiet');
   private readonly solids: RectIndex;
   private readonly piers: RectIndex;
-  /** Sân, lối đi lát đá: đi như đất bằng dù nằm trên núi hay tuyết. */
+  /** Sân, lối đi lát đá, bãi bùn khô: đi như đất bằng dù nằm trên núi, tuyết hay đầm lầy. */
   private readonly floors: RectIndex;
 
   constructor(data: MapData, biomeIds: Uint8Array) {
@@ -135,7 +135,7 @@ export class WorldMap {
       if (s.type !== 'ruin') this.havens.push({ x: s.x, y: s.y, reach: hasOwnLayout(s.id) ? Math.max(...layout.patches.map(far)) : 0 });
     }
     this.solids = new RectIndex(this.buildings.flatMap(solidParts));
-    this.floors = new RectIndex(this.patches.filter((p) => p.kind === 'paving' || p.kind === 'stairs'));
+    this.floors = new RectIndex(this.patches.filter((p) => p.kind === 'paving' || p.kind === 'stairs' || p.kind === 'mire'));
     this.piers = new RectIndex(this.patches.filter((p) => p.kind === 'pier'));
   }
 

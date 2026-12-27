@@ -1,52 +1,18 @@
 /**
- * Boss: nằm một chỗ cố định, đánh theo bài, đòn nào cũng báo vùng trúng trên mặt đất.
+ * Khung chung của mọi boss: nằm một chỗ cố định, đánh theo bài, đòn nào cũng báo vùng trúng trên mặt đất.
  * Còn nửa máu thì sang giai đoạn hai. Người ra khỏi vòng đấu thì nó về chỗ và hồi đầy máu.
+ * Mỗi con một lớp riêng viết bài đánh của nó (`wolfKing.ts`, `toadKing.ts`).
  */
-import { Beast } from './beast.ts';
-import { BOSS_RESPAWN_DAYS, BOSSES, type BossDesign, type Trophies } from './bosses.ts';
-import type { Blow, Effect, Foe, Landing, Omen, Target, Zone } from './combat.ts';
+import type { Beast } from './beast.ts';
+import type { BossDesign } from './bosses.ts';
+import type { Blow, Effect, Foe, Landing, Omen, Pool, Target, Zone } from './combat.ts';
 import type { Point } from './navigator.ts';
-import { SPECIES } from './species.ts';
 
-type Mood = 'sleep' | 'fight' | 'windup' | 'dash' | 'return';
-type Move = 'bite' | 'charge' | 'howl' | 'moon' | 'nova';
+/** act là đang làm dở đòn: lao, bay lên. */
+type Mood = 'sleep' | 'fight' | 'windup' | 'act' | 'return';
+/** Một số cho từng giai đoạn. */
+export type Phase = [number, number];
 
-/** Bài đánh của từng giai đoạn, lặp lại từ đầu khi hết, để người chơi học được. */
-const PATTERNS: Move[][] = [
-  ['bite', 'charge', 'bite', 'howl', 'bite', 'bite', 'charge'],
-  ['moon', 'charge', 'bite', 'howl', 'bite', 'bite'],
-];
-/** Số giây báo trước của từng đòn. */
-const WINDUP: Record<Move, number> = { bite: 0.85, charge: 1.1, howl: 1.5, moon: 0.7, nova: 1.7 };
-/** Nghỉ sau từng đòn, theo giai đoạn. */
-const REST: Record<Move, [number, number]> = { bite: [1.3, 0.9], charge: [0.6, 0.6], howl: [0.8, 0.6], moon: [2, 2], nova: [1.2, 1.2] };
-/** Sát thương so với một cú cắn. */
-const POWER = { bite: 1, charge: 1.1, moon: 0.6, nova: 1.4 };
-
-const BITE_AHEAD = 40;
-const BITE_RADIUS = 34;
-/** Giai đoạn hai cắn thêm nhát nữa, báo trước ngắn hơn. */
-const SECOND_BITE = 0.6;
-/** Đuổi mãi không tới gần được thì đổi đòn. */
-const CHASE_SECONDS = 3;
-const CHARGE_LENGTH = 230;
-const CHARGE_SPEED = 320;
-const CHARGE_WIDTH = 18;
-/** Lao liền mấy lần theo giai đoạn; từ lần thứ hai báo trước ngắn hơn. */
-const CHARGES = [1, 3];
-const NEXT_CHARGE = 0.95;
-/** Còn chừng này giây thì chốt hướng lao, đủ để bước ra khỏi đường. */
-const CHARGE_LOCK = 0.75;
-/** Lao hụt thì choáng; đâm vào vật cứng thì choáng lâu hơn. */
-const MISS_DAZE = 1.8;
-const CRASH_DAZE = 2.6;
-const PACK = [2, 3];
-const PACK_RING = 90;
-const SHARDS = 6;
-const SHARD_EVERY = 0.5;
-const SHARD_SPAN = 1;
-const SHARD_RADIUS = 26;
-const NOVA_RADIUS = 80;
 const ENRAGED_PACE = 1.15;
 /** Vấp dây leo thì vùng ra sau chừng này phần thời gian thường. */
 const BIND_SHARE = 0.35;
@@ -54,9 +20,14 @@ const BIND_SHARE = 0.35;
 const PATIENCE = 1.5;
 const HEALING = 0.25;
 const ALARM_SECONDS = 0.9;
-const FOLLOW_THROUGH = 0.35;
+/** Dáng ra đòn giữ lại chừng này giây. */
+export const FOLLOW_THROUGH = 0.35;
+/** Đứng trong vũng độc thì cứ chừng này giây lại dính một lần. */
+const POOL_BEAT = 0.5;
+const POOL_POWER = 0.15;
+const POOL_VENOM = 2;
 
-const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+export const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Một chỗ có nằm trong vùng trúng đòn không. */
 export function covers(omen: Omen, p: Point): boolean {
@@ -67,7 +38,13 @@ export function covers(omen: Omen, p: Point): boolean {
   return along >= 0 && along <= length && Math.abs((p.y - omen.y) * ux - (p.x - omen.x) * uy) <= omen.width;
 }
 
-export class Boss implements Target {
+/** Thứ đang rơi xuống, và nó đánh mạnh tới đâu so với một đòn thường. */
+interface Falling extends Zone {
+  span: number;
+  power: number;
+}
+
+export abstract class Boss<Move extends string = string> implements Target {
   readonly design: BossDesign;
   readonly name: string;
   readonly maxHealth: number;
@@ -91,30 +68,26 @@ export class Boss implements Target {
   /** Đã sang giai đoạn hai. */
   enraged = false;
   signs: Effect[] = [];
-  /** Sói gọi tới; không rơi đồ, tan đi khi boss gục hay bỏ cuộc. */
+  /** Lũ gọi tới; không rơi đồ, tan đi khi boss gục hay bỏ cuộc. */
   pack: Beast[] = [];
+  /** Vũng độc còn đọng trên đất. */
+  pools: Pool[] = [];
+  /** Chân cách đất bao nhiêu pixel, và cao nhất tới đâu. */
+  lift = 0;
+  readonly headroom: number = 0;
 
-  private mood: Mood = 'sleep';
-  private move: Move = 'howl';
-  private timer = 0;
+  protected mood: Mood = 'sleep';
+  protected move!: Move;
+  protected timer = 0;
   private span = 1;
-  private rest = 0;
-  private striking = 0;
+  protected rest = 0;
+  protected striking = 0;
   /** Đang tới đòn thứ mấy trong bài. */
-  private turn = 0;
-  /** Còn mấy lần nữa trong chuỗi cắn hay chuỗi lao. */
-  private combo = 0;
-  /** Đã đuổi theo để cắn bao lâu. */
-  private chased = 0;
+  protected turn = 0;
   private lost = 0;
-  private called = 0;
-  private aimed: Point = { x: 0, y: 0 };
-  private dash: { dx: number; dy: number; left: number; struck: boolean; landed: boolean; lane: Omen } | undefined;
-  /** Mảnh trăng đang rơi, và còn mấy mảnh chưa rơi. */
-  private falling: Zone[] = [];
-  private shards = 0;
-  private shardWait = 0;
-  private readonly canStand: (x: number, y: number) => boolean;
+  private falling: Falling[] = [];
+  private soak = 0;
+  protected readonly canStand: (x: number, y: number) => boolean;
 
   constructor(design: BossDesign, lair: Point, canStand: (x: number, y: number) => boolean) {
     this.design = design;
@@ -147,38 +120,49 @@ export class Boss implements Target {
   }
 
   get lunging(): boolean {
-    return this.dash !== undefined || this.striking > 0;
+    return this.striking > 0;
   }
 
   /** Mọi vùng sắp trúng đòn. */
   get zones(): readonly Zone[] {
-    const own = this.zone;
-    return own ? [own, ...this.falling] : this.falling;
+    const omen = this.mood === 'windup' || this.mood === 'act' ? this.aim : undefined;
+    return omen ? [{ omen, left: this.wait }, ...this.falling] : this.falling;
   }
 
-  /** Vùng của đòn đang lấy đà, hoặc đường đang lao. */
-  private get zone(): Zone | undefined {
-    if (this.dash) return { omen: this.dash.lane, left: 0 };
-    if (this.mood !== 'windup') return undefined;
-    const omen = this.reachOf();
-    return omen && { omen, left: this.threat };
+  /** Màu tàn lửa bốc quanh người khi đã nổi giận. */
+  get aura(): readonly [string, string] | undefined {
+    return this.enraged && !this.down ? this.design.aura : undefined;
   }
 
-  private reachOf(): Omen | undefined {
-    const { x, y } = this.aimed;
-    if (this.move === 'bite') return { kind: 'ring', x, y, radius: BITE_RADIUS };
-    if (this.move === 'nova') return { kind: 'ring', x: this.x, y: this.y, radius: NOVA_RADIUS };
-    if (this.move === 'charge') return { kind: 'lane', x: this.x, y: this.y, dx: x - this.x, dy: y - this.y, width: CHARGE_WIDTH };
-    return undefined;
+  /** Còn bao nhiêu phần thời gian trước khi đòn giáng xuống. */
+  protected get wait(): number {
+    return this.threat;
   }
 
-  private get phase(): 0 | 1 {
+  protected get phase(): 0 | 1 {
     return this.enraged ? 1 : 0;
   }
 
-  private get speed(): number {
+  protected get speed(): number {
     return this.design.speed * (this.enraged ? ENRAGED_PACE : 1);
   }
+
+  /** Vùng của đòn đang lấy đà hay đang làm dở. */
+  protected abstract get aim(): Omen | undefined;
+  /** Bị đánh thức: ra dấu trước rồi mới đánh. */
+  protected abstract rouse(): void;
+  /** Đang rảnh: bước tới, chọn đòn kế tiếp. */
+  protected abstract hunt(seconds: number, prey: Point): void;
+  /** Hết quãng lấy đà. Trả về sát thương vừa gây ra, hoặc cả đòn. */
+  protected abstract release(foe: Foe, prey: Point): number | Blow;
+  /** Làm tiếp đòn đang dở. */
+  protected abstract act(seconds: number, foe: Foe): number;
+  /** Lấy đà mà vẫn ngắm theo người. */
+  protected follow(_prey: Point): void {}
+  /** Việc chạy theo nhịp riêng, kể cả khi nó đang choáng hay ra đòn khác. */
+  protected tick(_seconds: number, _prey: Point): void {}
+  /** Một thứ vừa rơi chạm đất. */
+  protected touchDown(_at: Point): void {}
 
   hurt(amount: number): number {
     if (this.down) return 0;
@@ -195,9 +179,7 @@ export class Boss implements Target {
     this.bound = Math.max(this.bound, seconds * BIND_SHARE);
   }
 
-  onLanding(landing: Landing): void {
-    if (this.dash) this.dash.landed = landing !== 'dodged';
-  }
+  onLanding(_landing: Landing): void {}
 
   update(seconds: number, foe: Foe): Blow | undefined {
     this.moving = false;
@@ -208,7 +190,7 @@ export class Boss implements Target {
     this.alarm = Math.max(0, this.alarm - seconds);
     this.bound = Math.max(0, this.bound - seconds);
     this.striking = Math.max(0, this.striking - seconds);
-    this.pack = this.pack.filter((wolf) => wolf.fallen < 2);
+    this.pack = this.pack.filter((b) => b.fallen < 2);
 
     const seen = foe.lure ? 1 : foe.aloft ? 0 : foe.stealth;
     const prey: Point = foe.lure ?? foe;
@@ -227,216 +209,87 @@ export class Boss implements Target {
       return undefined;
     }
 
-    // Mảnh trăng rơi theo nhịp riêng, kể cả khi nó đang choáng hay ra đòn khác.
-    let damage = this.dropShards(seconds, foe);
+    this.tick(seconds, prey);
+    const falls = this.fall(seconds, foe);
+    const soaked = this.steep(seconds, foe);
+    let struck: number | Blow = 0;
     if (this.dazed > 0) this.dazed = Math.max(0, this.dazed - seconds);
-    else damage += this.act(seconds, foe, prey);
-    return damage ? { damage } : undefined;
+    else struck = this.advance(seconds, foe, prey);
+    const blow: Blow = typeof struck === 'number' ? { damage: struck } : struck;
+    const direct = blow.damage + falls;
+    if (!soaked) return direct ? { ...blow, damage: direct } : undefined;
+    return { ...blow, damage: direct + this.design.damage * POOL_POWER, venom: POOL_VENOM, seeps: !direct };
   }
 
-  /** Trả về sát thương vừa gây ra. */
-  private act(seconds: number, foe: Foe, prey: Point): number {
-    switch (this.mood) {
-      case 'dash':
-        return this.rush(seconds, foe);
-      case 'windup':
-        this.timer -= seconds;
-        if (this.move === 'charge' && this.timer > CHARGE_LOCK) this.aimCharge(prey);
-        return this.timer > 0 ? 0 : this.release(foe, prey);
-      default:
-        this.rest -= seconds;
-        this.hunt(seconds, prey);
-        return 0;
+  private advance(seconds: number, foe: Foe, prey: Point): number | Blow {
+    if (this.mood === 'act') return this.act(seconds, foe);
+    if (this.mood === 'windup') {
+      this.timer -= seconds;
+      this.follow(prey);
+      return this.timer > 0 ? 0 : this.release(foe, prey);
     }
+    this.rest -= seconds;
+    this.hunt(seconds, prey);
+    return 0;
   }
 
-  /** Chọn đòn kế tiếp trong bài; cắn thì phải tới gần đã. */
-  private hunt(seconds: number, prey: Point): void {
-    if (!this.enraged && this.health <= this.maxHealth / 2) return this.prepare('nova', prey);
-    const pattern = PATTERNS[this.phase];
-    const next = pattern[this.turn % pattern.length];
-    const side = this.x < prey.x ? -1 : 1;
-    const spot = { x: prey.x + side * BITE_AHEAD, y: prey.y };
-    const near = apart(this, spot) < 8;
-    // Lúc nghỉ vẫn lừ lừ bước tới, nhưng chậm.
-    if (!near) this.stepTo(spot, this.speed * (this.rest > 0 ? 0.5 : 1) * seconds);
-    this.facingLeft = prey.x < this.x;
-    if (this.rest > 0) return;
-    if (next === 'howl' && this.pack.filter((w) => !w.down).length > 1) {
-      this.turn++;
-      return;
-    }
-    if (next === 'bite' && !near) {
-      this.chased += seconds;
-      if (this.chased < CHASE_SECONDS) return;
-      this.turn++;
-      this.chased = 0;
-      return;
-    }
-    this.chased = 0;
-    this.turn++;
-    this.combo = next === 'charge' ? CHARGES[this.phase] - 1 : next === 'bite' ? this.phase : 0;
-    this.prepare(next, prey);
-  }
-
-  private prepare(move: Move, prey: Point, seconds = WINDUP[move]): void {
+  /** Bắt đầu lấy đà cho một đòn. */
+  protected begin(move: Move, seconds: number): void {
     this.mood = 'windup';
     this.move = move;
     this.timer = this.span = seconds;
-    this.facingLeft = prey.x < this.x;
-    if (move === 'charge') this.aimCharge(prey);
-    // Cắn vào ngay trước mõm, không ngắm theo người.
-    else this.aimed = { x: this.x + (this.facingLeft ? -BITE_AHEAD : BITE_AHEAD), y: this.y };
   }
 
-  private aimCharge(prey: Point): void {
-    const away = apart(this, prey) || 1;
-    this.aimed = { x: this.x + ((prey.x - this.x) / away) * CHARGE_LENGTH, y: this.y + ((prey.y - this.y) / away) * CHARGE_LENGTH };
-    this.facingLeft = prey.x < this.x;
-  }
-
-  /** Hết quãng lấy đà: đòn tới. */
-  private release(foe: Foe, prey: Point): number {
-    const { move } = this;
-    const omen = this.reachOf();
-    this.mood = 'fight';
-    this.rest = REST[move][this.phase];
-    this.striking = FOLLOW_THROUGH;
-    switch (move) {
-      case 'charge': {
-        const length = apart(this, this.aimed) || 1;
-        this.mood = 'dash';
-        this.dash = { dx: (this.aimed.x - this.x) / length, dy: (this.aimed.y - this.y) / length, left: length, struck: false, landed: false, lane: omen! };
-        return 0;
-      }
-      case 'howl':
-        this.striking = 0;
-        this.signs.push({ kind: 'howl', x: this.x, y: this.y });
-        this.callPack(prey);
-        return 0;
-      case 'moon':
-        this.striking = 0;
-        this.signs.push({ kind: 'howl', x: this.x, y: this.y });
-        this.shards = SHARDS;
-        this.shardWait = 0;
-        return 0;
-      case 'nova':
-        this.enraged = true;
-        this.turn = 0;
-        this.signs.push({ kind: 'nova', x: this.x, y: this.y });
-        return this.catches(omen, foe) ? this.design.damage * POWER.nova : 0;
-      case 'bite':
-        if (this.combo) {
-          this.combo--;
-          this.prepare('bite', prey, SECOND_BITE);
-          this.striking = 0;
-        }
-        return this.catches(omen, foe) ? this.design.damage * POWER.bite : 0;
-    }
-  }
-
-  private catches(omen: Omen | undefined, foe: Foe): boolean {
+  protected catches(omen: Omen | undefined, foe: Foe): boolean {
     return omen !== undefined && !foe.aloft && covers(omen, foe);
   }
 
-  /** Đang lao: chạm người thì trúng một lần. Lần lao cuối mà hụt thì choáng. */
-  private rush(seconds: number, foe: Foe): number {
-    const { dash } = this;
-    if (!dash) {
-      this.mood = 'fight';
-      return 0;
-    }
-    let move = Math.min(dash.left, CHARGE_SPEED * seconds);
-    let damage = 0;
-    let crashed = false;
-    while (move > 0.01 && !crashed) {
-      const step = Math.min(3, move);
-      move -= step;
-      dash.left -= step;
-      const [x, y] = [this.x + dash.dx * step, this.y + dash.dy * step];
-      if (!this.canStand(x, y)) crashed = true;
-      else {
-        this.x = x;
-        this.y = y;
-        this.travelled += step;
-        this.moving = true;
-      }
-      if (!dash.struck && apart(this, foe) <= CHARGE_WIDTH && this.catches(dash.lane, foe)) {
-        dash.struck = true;
-        damage = this.design.damage * POWER.charge;
-      }
-    }
-    if (dash.left > 0.01 && !crashed) return damage;
-    // Trúng ngay ở bước cuối thì chưa biết người có đỡ hay né, cứ coi như trúng.
-    const missed = !dash.landed && !damage;
-    this.dash = undefined;
-    this.striking = FOLLOW_THROUGH;
-    this.mood = 'fight';
-    this.signs.push({ kind: 'dust', x: this.x, y: this.y });
-    if (crashed) {
-      this.combo = 0;
-      this.dazed = CRASH_DAZE;
-    } else if (this.combo) {
-      this.combo--;
-      this.prepare('charge', foe.lure ?? foe, NEXT_CHARGE);
-    } else if (missed) this.dazed = MISS_DAZE;
-    return damage;
+  /** Cho một thứ rơi xuống sau span giây. */
+  protected drop(what: NonNullable<Zone['falls']>, { x, y }: Point, radius: number, span: number, power: number): void {
+    this.falling.push({ omen: { kind: 'ring', x, y, radius }, left: 1, falls: what, span, power });
   }
 
-  /** Mảnh trăng rơi xuống đúng chỗ người đang đứng lúc nó hiện ra. */
-  private dropShards(seconds: number, foe: Foe): number {
-    if (this.shards) {
-      this.shardWait -= seconds;
-      if (this.shardWait <= 0) {
-        this.shards--;
-        this.shardWait += SHARD_EVERY;
-        const { x, y } = foe.lure ?? foe;
-        this.falling.push({ omen: { kind: 'ring', x, y, radius: SHARD_RADIUS }, left: 1, falls: true });
-      }
-    }
+  private fall(seconds: number, foe: Foe): number {
     let damage = 0;
     for (const zone of this.falling) {
-      zone.left -= seconds / SHARD_SPAN;
+      zone.left -= seconds / zone.span;
       if (zone.left > 0) continue;
-      this.signs.push({ kind: 'shard', x: zone.omen.x, y: zone.omen.y });
-      if (this.catches(zone.omen, foe)) damage += this.design.damage * POWER.moon;
+      this.touchDown(zone.omen);
+      if (this.catches(zone.omen, foe)) damage += this.design.damage * zone.power;
     }
     this.falling = this.falling.filter((zone) => zone.left > 0);
     return damage;
   }
 
-  /** Sói chạy ra từ quanh chỗ người đứng. */
-  private callPack(prey: Point): void {
-    const wolf = SPECIES.find((s) => s.id === 'wolf')!;
-    const count = PACK[this.phase];
-    for (let i = 0; i < count; i++) {
-      const angle = (i / count) * Math.PI * 2 + 0.6 + this.called;
-      const spot = { x: prey.x + Math.cos(angle) * PACK_RING, y: prey.y + Math.sin(angle) * PACK_RING * 0.8 };
-      const at = this.canStand(spot.x, spot.y) ? spot : { x: this.x, y: this.y };
-      this.pack.push(new Beast(wolf, `${this.design.id}~${this.called++}`, at, i === 0 ? -1 : i === 1 ? 1 : 0, this.canStand));
-      this.signs.push({ kind: 'dust', ...at });
-    }
+  /** Để lại một vũng độc; nhiều quá most thì vũng cũ nhất khô đi. */
+  protected spill({ x, y }: Point, radius: number, seconds: number, most: number): void {
+    this.pools.push({ x, y, radius, left: seconds });
+    if (this.pools.length > most) this.pools.shift();
+  }
+
+  /** Vũng độc khô dần. Trả về true nếu người vừa dính độc. */
+  private steep(seconds: number, foe: Foe): boolean {
+    for (const pool of this.pools) pool.left -= seconds;
+    this.pools = this.pools.filter((pool) => pool.left > 0);
+    this.soak = Math.max(0, this.soak - seconds);
+    if (this.soak || !this.pools.some((pool) => this.catches({ kind: 'ring', ...pool }, foe))) return false;
+    this.soak = POOL_BEAT;
+    return true;
   }
 
   private wake(): void {
     this.alarm = ALARM_SECONDS;
-    this.lost = 0;
     this.turn = 0;
-    // Tru một tiếng rồi mới đánh, để người lỡ bước còn kịp lui.
-    this.combo = 0;
-    this.mood = 'windup';
-    this.move = 'howl';
-    this.timer = this.span = WINDUP.howl;
+    this.rouse();
   }
 
-  /** Dừng mọi việc đang làm; sói gọi tới tan đi. */
-  private halt(): void {
-    for (const wolf of this.pack) if (!wolf.down) this.signs.push({ kind: 'dust', x: wolf.x, y: wolf.y });
+  /** Dừng mọi việc đang làm; lũ gọi tới tan đi, vũng độc khô hết. */
+  protected halt(): void {
+    for (const b of this.pack) if (!b.down) this.signs.push({ kind: 'dust', x: b.x, y: b.y });
     this.pack = [];
     this.falling = [];
-    this.shards = 0;
-    this.dash = undefined;
-    this.combo = this.chased = this.lost = this.rest = this.dazed = this.striking = 0;
+    this.pools = [];
+    this.lost = this.rest = this.dazed = this.striking = this.lift = 0;
   }
 
   /** Về chỗ nằm, vừa đi vừa hồi máu; xong thì coi như chưa có gì xảy ra. */
@@ -449,7 +302,7 @@ export class Boss implements Target {
     if (this.health >= this.maxHealth && (apart(this, this.lair) < 4 || before - apart(this, this.lair) < 0.01)) this.mood = 'sleep';
   }
 
-  private stepTo(to: Point, length: number): void {
+  protected stepTo(to: Point, length: number): void {
     if (this.bound) return;
     let left = Math.min(length, apart(this, to));
     while (left > 0.01) {
@@ -467,64 +320,4 @@ export class Boss implements Target {
       this.moving = true;
     }
   }
-}
-
-/** Người chơi gần hơn chừng này thì boss có mặt; xa hơn FAR thì cất đi. */
-const NEAR = 1200;
-const FAR = 1500;
-/** Sống lại thì không hiện ra ngay trước mặt. */
-const UNSEEN = 260;
-const CORPSE_SECONDS = 2;
-
-/** Chỗ nằm của các boss trên bản đồ. */
-export class Dens {
-  /** Những con đang có mặt. */
-  readonly bosses: Boss[] = [];
-  private readonly homes: { design: BossDesign; at: Point }[];
-  private readonly canStand: (x: number, y: number) => boolean;
-  private readonly won: Trophies;
-
-  /** won là sổ chiến tích của người chơi, dùng chung chứ không chép lại. */
-  constructor(homes: { design: BossDesign; at: Point }[], canStand: (x: number, y: number) => boolean, won: Trophies) {
-    this.homes = homes;
-    this.canStand = canStand;
-    this.won = won;
-  }
-
-  /** Mọi thứ đánh được: boss và sói nó gọi tới. */
-  get targets(): (Boss | Beast)[] {
-    return this.bosses.flatMap((b) => [b, ...b.pack]);
-  }
-
-  /** Con đang giao đấu, để hiện thanh máu. */
-  get fighting(): Boss | undefined {
-    return this.bosses.find((b) => b.hostile);
-  }
-
-  /** Thêm bớt theo chỗ đứng; trả về những con vừa bị hạ. */
-  update(eyes: Point[], day: number, reach = 0): Boss[] {
-    const near = Math.max(NEAR, reach + 100);
-    const away = (p: Point) => Math.min(...eyes.map((e) => apart(e, p)));
-    const felled = this.bosses.filter((b) => b.down && !b.counted);
-    for (const b of felled) b.counted = true;
-    for (let i = this.bosses.length - 1; i >= 0; i--) {
-      const b = this.bosses[i];
-      if (b.fallen > CORPSE_SECONDS || away(b) > near + FAR - NEAR) this.bosses.splice(i, 1);
-    }
-    for (const { design, at } of this.homes) {
-      if (away(at) > near || away(at) < UNSEEN || this.bosses.some((b) => b.design === design)) continue;
-      if (design.id in this.won && day - this.won[design.id] < BOSS_RESPAWN_DAYS) continue;
-      this.bosses.push(new Boss(design, at, this.canStand));
-    }
-    return felled;
-  }
-}
-
-/** Tìm chỗ nằm của từng boss theo địa danh. */
-export function densOf(sites: readonly (Point & { id: string })[]): { design: BossDesign; at: Point }[] {
-  return BOSSES.map((design) => {
-    const site = sites.find((s) => s.id === design.site);
-    if (!site) throw new Error(`Không có địa danh "${design.site}" cho ${design.name}`);
-    return { design, at: { x: site.x + design.dx, y: site.y + design.dy } };
-  });
 }

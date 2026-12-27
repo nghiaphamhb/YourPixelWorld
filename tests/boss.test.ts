@@ -3,7 +3,8 @@ import { inflateSync } from 'node:zlib';
 import { expect, test } from 'vitest';
 import { POSES } from '../src/render/beasts/brush.ts';
 import { bossSprite } from '../src/render/beastSprites.ts';
-import { Boss, covers, Dens, densOf } from '../src/sim/boss.ts';
+import { covers } from '../src/sim/boss.ts';
+import { createBoss, Dens, densOf } from '../src/sim/dens.ts';
 import { BOSS_RESPAWN_DAYS, BOSSES, DEN_CLEAR } from '../src/sim/bosses.ts';
 import { Character } from '../src/sim/character.ts';
 import { Combat } from '../src/sim/combat.ts';
@@ -18,16 +19,17 @@ import { WorldMap } from '../src/world/map.ts';
 
 const navigator = new Navigator(4000, 3200, () => 1);
 const king = BOSSES.find((b) => b.id === 'wolf-king')!;
+const toad = BOSSES.find((b) => b.id === 'toad-king')!;
 
-/** Người ở (2000, 1600), Lang Vương nằm cách một quãng về bên phải. */
-function meet(distance: number, stage = 'luyen-khi-10') {
+/** Người ở (2000, 1600), boss nằm cách một quãng về bên phải. */
+function meet(distance: number, stage = 'luyen-khi-10', design = king) {
   const body = new Character({ x: 2000, y: 1600 }, navigator, () => 1);
   const identity = { name: 'Thử', origin: 'Làng', age: 16, root: POOR_ROOT, stats: { bone: 10, wit: 10, soul: 10, agility: 10 } };
   const me = new Cultivator(identity, stageById(stage), body, new SpiritSense(stageById(stage)), () => ({ key: 'grassland', qi: 1 }));
   me.learn(techniqueById('truong-thanh'));
   me.health = me.maxHealth;
   me.mana = me.maxMana;
-  const boss = new Boss(king, { x: 2000 + distance, y: 1600 }, () => true);
+  const boss = createBoss(design, { x: 2000 + distance, y: 1600 }, () => true);
   const combat = new Combat(me, () => [boss, ...boss.pack]);
   const run = (seconds: number, each = () => {}) => {
     for (let t = 0; t < seconds * 60; t++) {
@@ -39,8 +41,8 @@ function meet(distance: number, stage = 'luyen-khi-10') {
   return { me, body, boss, combat, run };
 }
 
-test('boss chỉ đánh trúng người đứng trong vùng đã báo', () => {
-  const { me, body, boss, combat, run } = meet(120, 'nguyen-anh-10');
+test.each(BOSSES)('$name chỉ đánh trúng người đứng trong vùng đã báo, hoặc trong vũng độc', (design) => {
+  const { me, body, boss, combat, run } = meet(120, 'nguyen-anh-10', design);
   let hits = 0;
   let red = false;
   let step = 0;
@@ -51,13 +53,13 @@ test('boss chỉ đánh trúng người đứng trong vùng đã báo', () => {
     if (step++ % 50 === 0) me.walkTo({ x: 2060 + Math.cos(step) * 70, y: 1600 + Math.sin(step * 1.7) * 70 });
     if (step === 3000) boss.hurt(boss.maxHealth * 0.2);
     for (const e of combat.effects) {
-      if (e.kind !== 'hurt' || combat.lastFoe !== king.name) continue;
+      if (e.kind !== 'hurt' || combat.lastFoe !== design.name) continue;
       hits++;
       expect(red).toBe(true);
     }
     combat.effects = [];
     // Bước tối đa một pixel mỗi khung, nên nới vùng ra một chút.
-    red = boss.zones.some((z) => [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].some(([dx, dy]) => covers(z.omen, { x: body.x + dx, y: body.y + dy })));
+    red = [...boss.zones.map((z) => z.omen), ...boss.pools.map((pool) => ({ kind: 'ring' as const, ...pool }))].some((omen) => [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].some(([dx, dy]) => covers(omen, { x: body.x + dx, y: body.y + dy })));
     before = me.health = me.maxHealth;
   });
   expect(before).toBeGreaterThan(0);
@@ -113,6 +115,95 @@ test('Luyện Khí tầng 10 chạy thẳng ra khỏi vòng đấu thì sống s
   expect(boss.hostile).toBe(false);
 });
 
+/** Chạy tới khi cóc vừa bắt đầu lấy đà cho đòn cần xem; máu luôn đầy, đất luôn sạch độc. */
+function awaitMove(fight: ReturnType<typeof meet>, move: string): void {
+  const { me, boss, run } = fight;
+  for (let t = 0; t < 3600; t++) {
+    if ((boss as unknown as { move: string }).move === move && boss.threat > 0.9) return;
+    me.health = me.maxHealth;
+    me.venom = 0;
+    boss.pools = [];
+    run(1 / 60);
+  }
+  throw new Error(`Không thấy đòn ${move}`);
+}
+
+test('Thiềm Vương để lại vũng độc: đứng vào thì mất máu, có giới hạn, và khô hết khi người bỏ chạy', () => {
+  const { me, body, boss, run } = meet(100, 'nguyen-anh-10', toad);
+  let most = 0;
+  run(60, () => {
+    me.health = me.maxHealth;
+    most = Math.max(most, boss.pools.length);
+  });
+  expect(most).toBeGreaterThan(4);
+  expect(most).toBeLessThanOrEqual(7);
+  const pool = boss.pools[0];
+  boss.pools = [{ ...pool, x: body.x, y: body.y, left: 30 }];
+  boss.dazed = 3;
+  me.venom = 0;
+  run(1.2);
+  expect(me.venom).toBeGreaterThan(0);
+  expect(me.health).toBeLessThan(me.maxHealth);
+  body.stop();
+  body.x = boss.lair.x - toad.arena - 60;
+  run(0.2);
+  expect([boss.hostile, boss.pools.length, boss.zones.length]).toEqual([false, 0, 0]);
+});
+
+test('lưỡi kéo người lại gần, đỡ được thì đứng yên', () => {
+  for (const guards of [false, true]) {
+    const fight = meet(120, 'nguyen-anh-10', toad);
+    const { me, body, boss, run } = fight;
+    awaitMove(fight, 'tongue');
+    boss.x = body.x + 130;
+    boss.y = body.y;
+    me.setGuard(guards);
+    run(1.4, () => (boss.pools = []));
+    const gap = Math.hypot(boss.x - body.x, boss.y - body.y);
+    if (guards) expect(gap).toBeGreaterThan(110);
+    else expect(gap).toBeLessThan(60);
+  }
+});
+
+test('Thiềm Vương nhảy lên cao rồi đáp đúng vùng đã báo; bước ra kịp thì nó choáng', () => {
+  const fight = meet(120, 'nguyen-anh-10', toad);
+  const { me, body, boss, run } = fight;
+  awaitMove(fight, 'leap');
+  let highest = 0;
+  for (let t = 0; t < 120 && !boss.lift; t++) run(1 / 60);
+  const { omen } = boss.zones[0];
+  me.health = me.maxHealth;
+  me.walkTo({ x: body.x - 70, y: body.y });
+  run(1.1, () => (highest = Math.max(highest, boss.lift)));
+  expect(highest).toBeGreaterThan(60);
+  expect(highest).toBeLessThanOrEqual(boss.headroom);
+  expect([boss.x, boss.y, boss.lift]).toEqual([omen.x, omen.y, 0]);
+  expect(me.health).toBe(me.maxHealth);
+  expect(boss.dazed).toBeGreaterThan(1);
+});
+
+test('Bách Độc Châu làm mọi loại độc hết nhanh gấp đôi', () => {
+  const { me } = meet(1000);
+  me.poison(6);
+  expect(me.venom).toBe(6);
+  me.venom = 0;
+  const { pace } = me.body;
+  expect(me.triumph(toad.id)).toBe(true);
+  me.poison(6);
+  expect(me.venom).toBe(3);
+  expect(me.body.pace).toBe(pace);
+});
+
+test('Trúc Cơ tầng 5 chạy thẳng ra khỏi vòng đấu của Thiềm Vương thì sống sót', () => {
+  const { me, boss, run } = meet(100, 'truc-co-5', toad);
+  run(3);
+  expect(boss.hostile).toBe(true);
+  // Bị lưỡi kéo thì đứng lại, nên phải chạy tiếp.
+  let frame = 0;
+  run(12, () => frame++ % 60 || me.walkTo({ x: 1100, y: 1600 }));
+  expect([me.dead, boss.hostile]).toEqual([false, false]);
+});
+
 test('boss không bị hất, không bị hút, không bị thu vào hồ lô', () => {
   const { me, boss, combat, run } = meet(100, 'kim-dan-5');
   me.take('cloud-gourd');
@@ -165,6 +256,8 @@ test('chỗ nằm của boss đứng được, thoáng, và không có tổ yêu
   for (const { design, at } of homes) {
     expect(Math.hypot(at.x - home.x, at.y - home.y)).toBeGreaterThan(1500);
     for (let a = 0; a < 16; a++) for (const r of [0, 40, 80]) expect(canStand(at.x + Math.cos(a) * r, at.y + Math.sin(a) * r)).toBe(true);
+    // Đất đánh boss đi lại nhanh như đất bằng, kẻo né không kịp.
+    for (let a = 0; a < 16; a++) for (const r of [0, 80, 160]) expect(map.moveCostAt(at.x + Math.cos(a) * r, at.y + Math.sin(a) * r * 0.8), design.name).toBeLessThanOrEqual(1.3);
     for (const y of [-600, 600]) wilds.update({ x: at.x, y: at.y + y }, 0, 1400);
     // Tổ một đàn trải ra chừng 50 pixel quanh tâm.
     for (const b of wilds.beasts) expect(Math.hypot(b.x - at.x, b.y - at.y), `${b.name} gần ${design.name}`).toBeGreaterThan(DEN_CLEAR - 60);

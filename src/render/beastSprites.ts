@@ -4,6 +4,7 @@ import { hex, mix, NONE, type Drawing, type Pose } from './beasts/brush.ts';
 import type { BossId } from '../sim/bosses.ts';
 import { wolfKing } from './beasts/bosses.ts';
 import { bat, crab, eagle, mound, scorpion, snake, spider, wyrm } from './beasts/crawlers.ts';
+import { toadKing } from './beasts/toad.ts';
 import { bear, boar, fiend, fox, leopard, wolf } from './beasts/furred.ts';
 
 export interface BeastSprite {
@@ -17,7 +18,7 @@ export interface BeastSprite {
 
 const DRAWINGS: Record<SpeciesId, Drawing> = { wolf, snake, bear, fiend, wyrm, boar, spider, crab, bat, scorpion, eagle, fox, leopard };
 
-const BOSS_DRAWINGS: Record<BossId, Drawing> = { 'wolf-king': wolfKing };
+const BOSS_DRAWINGS: Record<BossId, Drawing> = { 'wolf-king': wolfKing, 'toad-king': toadKing };
 
 /** Con đầu đàn ngả sang màu riêng: màu, độ đậm. */
 const CHIEF_TINTS: Record<SpeciesId, [string, number]> = {

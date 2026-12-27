@@ -1,7 +1,13 @@
-/** Các boss: ở đâu, mạnh tới đâu, rơi gì và thưởng gì. Cách đánh ở `boss.ts`. Khoảng cách tính bằng pixel thế giới. */
+/** Các boss: ở đâu, mạnh tới đâu, rơi gì và thưởng gì. Cách đánh của từng con ở file riêng, như `wolfKing.ts`. Khoảng cách tính bằng pixel thế giới. */
 import type { ItemId } from './items.ts';
 
-export type BossId = 'wolf-king';
+export type BossId = 'wolf-king' | 'toad-king';
+
+/** pace là phần tốc độ đi được cộng thêm, antidote là phần thời gian trúng độc được bớt. */
+export interface TrophyBonus {
+  pace?: number;
+  antidote?: number;
+}
 
 export interface BossDesign {
   id: BossId;
@@ -11,7 +17,7 @@ export interface BossDesign {
   dx: number;
   dy: number;
   health: number;
-  /** Sát thương một cú cắn; đòn khác tính theo số này. */
+  /** Sát thương một đòn thường; đòn khác tính theo số này. */
   damage: number;
   /** Pixel mỗi giây; người đi bộ là 60. */
   speed: number;
@@ -23,8 +29,11 @@ export interface BossDesign {
   height: number;
   /** Rơi mỗi lần bị hạ. */
   loot: { item: ItemId; count: number }[];
-  /** Thưởng vĩnh viễn cho lần hạ đầu tiên. pace là phần tốc độ đi được cộng thêm. */
-  trophy: { name: string; text: string; pace: number };
+  /** Thưởng vĩnh viễn cho lần hạ đầu tiên. */
+  trophy: { name: string; text: string } & TrophyBonus;
+  /** Lúc nổi giận: hai màu tàn lửa quanh người, và màu trời tối xuống. */
+  aura: readonly [string, string];
+  gloom: readonly [number, number, number];
   /** Câu báo khi tới gần, và mẹo khi nó tỉnh dậy. */
   warning: string;
   tip: string;
@@ -45,10 +54,22 @@ export const BOSSES: BossDesign[] = [
     health: 1000, damage: 30, speed: 72, sight: 130, arena: 440, girth: 22, height: 58,
     loot: [{ item: 'core-top', count: 1 }, { item: 'core-high', count: 2 }, { item: 'pelt', count: 3 }],
     trophy: { name: 'Huyết Nguyệt Nha', text: 'đi nhanh hơn 5%', pace: 0.05 },
+    aura: ['#e0405a', '#ff9a8a'], gloom: [0.7, 0.46, 0.54],
     warning: 'Rừng đỏ bỗng im phăng phắc. Có thứ gì rất lớn đang nằm phía trước…',
     tip: 'Bước ra khỏi vùng đỏ là né được. Nó lao hụt thì choáng, hãy chém lúc đó.',
     home: 'bãi trống phía nam Cấm địa Huyết Nguyệt', level: 'Luyện Khí tầng 10',
     guide: 'Cắn trước mặt, lao thẳng, tru gọi sói rừng. Còn nửa máu thì trăng máu lên: nó lao ba lần liền và mảnh trăng rơi xuống chỗ bạn đứng, phải bước đi liên tục.',
+  },
+  {
+    id: 'toad-king', name: 'Bách Độc Thiềm Vương', site: 'van-doc-trach', dx: 80, dy: 700,
+    health: 1600, damage: 28, speed: 40, sight: 130, arena: 440, girth: 30, height: 48,
+    loot: [{ item: 'core-top', count: 2 }, { item: 'core-high', count: 3 }, { item: 'ice-lotus', count: 1 }],
+    trophy: { name: 'Bách Độc Châu', text: 'trúng độc chỉ còn nửa thời gian', antidote: 0.5 },
+    aura: ['#7fd03a', '#e0ff8a'], gloom: [0.56, 0.68, 0.48],
+    warning: 'Bãi đầm im tiếng côn trùng, mùi tanh xộc lên. Có thứ gì rất lớn đang nằm phía trước…',
+    tip: 'Vũng độc đọng lại rất lâu, đừng để nó dồn bạn vào giữa. Nó nhảy đè hụt thì choáng, hãy chém lúc đó.',
+    home: 'bãi bùn khô giữa đầm lầy, phía nam Vạn Độc Trạch', level: 'Trúc Cơ tầng 5',
+    guide: 'Phóng lưỡi kéo bạn lại rồi dậm đất, nhảy lên đè xuống chỗ bạn đứng, phun độc thành vũng đọng trên đất nên chỗ đứng hẹp dần. Còn nửa máu thì độc bắn ra cả một vòng, nó nhảy ba cú liền và vũng độc lâu khô hơn.',
   },
 ];
 
@@ -57,5 +78,5 @@ export const bossById = (id: string): BossDesign | undefined => BOSSES.find((b) 
 /** Boss đã hạ và ngày tuổi của người chơi lần hạ gần nhất. */
 export type Trophies = Record<string, number>;
 
-/** Tổng phần tốc độ đi được cộng nhờ các chiến tích. */
-export const trophyPace = (won: Trophies): number => BOSSES.reduce((sum, b) => sum + (b.id in won ? b.trophy.pace : 0), 0);
+/** Tổng một loại thưởng nhờ các chiến tích. */
+export const trophyBonus = (won: Trophies, kind: keyof TrophyBonus): number => BOSSES.reduce((sum, b) => sum + (b.id in won ? (b.trophy[kind] ?? 0) : 0), 0);

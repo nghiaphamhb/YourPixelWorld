@@ -3,19 +3,21 @@
  * Chạy: npm run balance
  */
 import { Beast } from '../src/sim/beast.ts';
-import { Boss, covers } from '../src/sim/boss.ts';
-import { BOSSES, type BossDesign } from '../src/sim/bosses.ts';
+import { covers } from '../src/sim/boss.ts';
+import { BOSSES, type BossDesign, type BossId } from '../src/sim/bosses.ts';
+import { createBoss } from '../src/sim/dens.ts';
 import { Character } from '../src/sim/character.ts';
 import { Combat } from '../src/sim/combat.ts';
 import { nextStage, stageById, STAGES, type Stage } from '../src/sim/cultivation.ts';
 import { POOR_ROOT, rootById } from '../src/sim/origins.ts';
 import { Cultivator } from '../src/sim/cultivator.ts';
-import { Navigator } from '../src/sim/navigator.ts';
+import { Navigator, type Point } from '../src/sim/navigator.ts';
 import { SPECIES, type Species } from '../src/sim/species.ts';
 import { SpiritSense } from '../src/sim/spiritSense.ts';
 import { REACH } from '../src/sim/targetLock.ts';
 import { TECHNIQUES, type Technique } from '../src/sim/techniques.ts';
 import { natalLevel } from '../src/sim/treasures.ts';
+import { hash2 } from '../src/world/noise.ts';
 
 /** Chỉ số lúc mở đầu, giống trong main.ts. */
 const STATS = { bone: 8, wit: 11, soul: 12, agility: 10 };
@@ -101,10 +103,23 @@ type Style = 'lao vào chém' | 'chỉ biết đỡ' | 'né được hai phần 
 function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style: Style): string {
   const me = hero(stage, technique);
   const { body } = me;
-  const boss = new Boss(design, { x: 1100, y: 1000 }, () => true);
+  const boss = createBoss(design, { x: 1100, y: 1000 }, () => true);
   const combat = new Combat(me, () => [boss, ...boss.pack]);
   const dodges = style === 'né được hai phần ba' || style === 'né mọi vùng đỏ';
-  /** Đã gặp mấy vùng đỏ; cứ ba vùng thì có một vùng không kịp né. */
+  /** Chỗ sẽ dính đòn hoặc dính độc. */
+  const unsafe = (p: Point, margin = 0) => boss.zones.some((z) => covers(z.omen, p)) || boss.pools.some((pool) => covers({ kind: 'ring', ...pool, radius: pool.radius + margin }, p));
+  /** Chỗ an toàn gần nhất quanh người, ưu tiên phía ít phải đổi ý và không ra khỏi vòng đấu. Đã chọn thì đi tới nơi. */
+  let haven: Point | undefined;
+  const refuge = (): Point | undefined => {
+    if (haven && !unsafe(haven, 3)) return haven;
+    const cost = (p: Point) => Math.hypot(p.x - boss.x, p.y - boss.y) * -0.2 + Math.max(0, Math.hypot(p.x - boss.lair.x, p.y - boss.lair.y) - 200);
+    for (let far = 16; far <= 128; far += 8) {
+      const spots = Array.from({ length: 16 }, (_, i) => ({ x: body.x + Math.cos((i * Math.PI) / 8) * far, y: body.y + Math.sin((i * Math.PI) / 8) * far })).filter((p) => !unsafe(p, 5));
+      if (spots.length) return (haven = spots.sort((a, b) => cost(a) - cost(b))[0]);
+    }
+    return undefined;
+  };
+  /** Đã gặp mấy vùng đỏ; chừng một phần ba số đó là không kịp né. */
   let seen = 0;
   let warned = false;
   let time = 0;
@@ -117,8 +132,13 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
     const soon = inside.some((z) => z.left < 0.3) || boss.lunging;
     const guard = style !== 'lao vào chém' && (bitten || (style === 'chỉ biết đỡ' && soon));
     if (guard !== me.guarding) me.setGuard(guard);
-    const danger = dodges && inside.length > 0 && (style === 'né mọi vùng đỏ' || seen % 3 !== 0);
-    if (danger) {
+    const danger = dodges && inside.length > 0 && (style === 'né mọi vùng đỏ' || hash2(seen, 5, 0) > 1 / 3);
+    const poisoned = dodges && boss.pools.some((pool) => covers({ kind: 'ring', ...pool }, body));
+    if (!danger && !poisoned) haven = undefined;
+    if (boss.pools.length && (danger || (poisoned && !inside.length))) {
+      const spot = refuge();
+      if (spot && (poisoned || inside.some((z) => z.left < 0.75))) me.walkTo(spot);
+    } else if (danger) {
       // Người thật phản ứng chậm hơn máy một nhịp.
       if (inside.some((z) => z.left < 0.75)) {
         // Đường lao thì bước ngang ra, vòng tròn thì lùi thẳng khỏi tâm.
@@ -139,8 +159,14 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
         body.facingLeft = dx < 0;
         combat.attack();
       } else {
-        const spot = { x: foe.x - Math.sign(dx || 1) * (REACH + foe.girth - 10), y: foe.y };
-        if (!dodges || !boss.zones.some((z) => covers(z.omen, spot))) me.walkTo(spot);
+        const sides = [-1, 1].map((side) => ({ x: foe.x + side * Math.sign(dx || 1) * (REACH + foe.girth - 10), y: foe.y }));
+        const spot = dodges ? sides.slice(0, boss.pools.length ? 2 : 1).find((p) => !unsafe(p)) : sides[0];
+        /** Bước tới mà đường đi vướng vùng đỏ hay vũng độc thì đứng chờ. */
+        const clear = (p: Point) => !boss.pools.length || ![12, 24, 36].some((far) => {
+          const away = Math.hypot(p.x - body.x, p.y - body.y) || 1;
+          return far < away + 12 && unsafe({ x: body.x + ((p.x - body.x) / away) * Math.min(far, away), y: body.y + ((p.y - body.y) / away) * Math.min(far, away) });
+        });
+        if (spot && (!dodges || clear(spot))) me.walkTo(spot);
         else body.stop();
       }
     }
@@ -152,11 +178,15 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
   return `${boss.down ? '' : 'hoà '}${Math.round((me.health / me.maxHealth) * 100)}% ${Math.round(time)}s`;
 }
 
-/** Đo riêng boss: npm run balance -- boss */
+/** Đo ở những bậc quanh sức của từng boss. */
+const BOSS_STAGES: Record<BossId, number[]> = { 'wolf-king': [7, 9, 10, 11, 14], 'toad-king': [11, 13, 15, 17, 20] };
+
+/** Đo riêng boss: npm run balance -- boss, thêm mã boss thì chỉ đo con đó. */
 function measureBosses(): void {
-  for (const design of BOSSES) {
+  const only = BOSSES.filter((b) => process.argv.includes(b.id));
+  for (const design of only.length ? only : BOSSES) {
     console.log(`\n${design.name}, đòn thường: máu còn lại và số giây`);
-    const stages = [7, 9, 10, 11, 14];
+    const stages = BOSS_STAGES[design.id];
     for (const technique of TECHNIQUES) {
       for (const style of ['lao vào chém', 'chỉ biết đỡ', 'né được hai phần ba', 'né mọi vùng đỏ'] as const) {
         console.log(`  ${`${technique.name}, ${style}`.padEnd(40)}` + stages.map((i) => `${STAGES[i].id}: ${fightBoss(design, STAGES[i], technique, style)}`.padEnd(38)).join(''));

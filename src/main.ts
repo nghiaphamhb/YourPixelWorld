@@ -11,6 +11,7 @@ import { AscentScene, type GreatGate } from './render/ascentScene.ts';
 import { AscentView } from './render/ascentView.ts';
 import { SoulView } from './render/soulView.ts';
 import { BeastView } from './render/beastView.ts';
+import { PoolView } from './render/poolView.ts';
 import { HerbView } from './render/herbView.ts';
 import { CombatView } from './render/combatView.ts';
 import { ChunkLayer } from './render/chunkLayer.ts';
@@ -20,7 +21,7 @@ import { loadOverview, MapView } from './render/mapView.ts';
 import { NamePlate } from './render/namePlate.ts';
 import { canSitAway, LONGEST_STEP, sitAway } from './sim/away.ts';
 import { Character } from './sim/character.ts';
-import { Combat, type ArtFailure, type ArtSlot, type Target } from './sim/combat.ts';
+import { Combat, type ArtFailure, type ArtSlot, type Pool, type Target } from './sim/combat.ts';
 import { stageById } from './sim/cultivation.ts';
 import { Cultivator, type Identity, type PillFailure, type RefineFailure, type CultivatorEvent, type SoulFailure } from './sim/cultivator.ts';
 import { Exploration } from './sim/exploration.ts';
@@ -33,7 +34,8 @@ import { ESCAPE_SECONDS, REBIRTH_YEARS } from './sim/soul.ts';
 import { SpiritSense, VISIBLE } from './sim/spiritSense.ts';
 import { TrainingDummy } from './sim/trainingDummy.ts';
 import type { Beast } from './sim/beast.ts';
-import { Dens, densOf, type Boss } from './sim/boss.ts';
+import type { Boss } from './sim/boss.ts';
+import { Dens, densOf } from './sim/dens.ts';
 import { Garden, type Herb } from './sim/herbs.ts';
 import { isTonic, itemById, type ItemId } from './sim/items.ts';
 import { Market, MARKET_SITE, MERCHANTS } from './sim/market.ts';
@@ -92,9 +94,6 @@ const WAVE_SECONDS = 0.1;
 const SAVE_SECONDS = 5;
 /** Quá chừng này mili giây không vẽ hình nào thì coi như người chơi không nhìn màn hình. */
 const STALL_MS = 500;
-
-/** Màu trời khi trăng máu lên. */
-const BLOOD_MOON = [0.7, 0.46, 0.54] as const;
 
 /** Một người đứng yên trên bản đồ, tới gần thì nói chuyện hay mua bán. */
 interface Local {
@@ -229,6 +228,7 @@ async function start(): Promise<void> {
   const garden = new Garden({ ...land, canStand: (x, y) => land.canStand(x, y) && !map.isPaved(x, y) }, loaded?.picked);
   const dens = new Dens(homes, land.canStand, me.trophies);
   const combat = new Combat(me, () => [dummy, ...wilds.beasts, ...dens.targets]);
+  const puddles = new ActorPool(mapView, (pool: Pool) => new PoolView(pool));
   const herd = new ActorPool(mapView, (beast: Beast | Boss) => new BeastView(beast, isCovered));
   const plants = new ActorPool(mapView, (herb: Herb) => new HerbView(herb, isCovered));
   const hero = heroSprite(me.look, me.robe);
@@ -608,8 +608,9 @@ async function start(): Promise<void> {
     alchemy.toggle();
   };
   element('#bag-alchemy').addEventListener('click', openAlchemy);
-  /** Trăng máu nhuộm trời khi boss nổi giận, 0 tới 1. */
-  let bloodMoon = 0;
+  /** Boss nổi giận nhuộm cả trời: đậm tới đâu, từ 0 tới 1, và màu gì. */
+  let wrath = 0;
+  let wrathTint: readonly [number, number, number] = [1, 1, 1];
   const meetBosses = () => {
     for (const boss of dens.update([player, eye], me.ageDays, sense.reach)) {
       const { design } = boss;
@@ -647,6 +648,7 @@ async function start(): Promise<void> {
     }
     meetBosses();
     herd.sync([...wilds.beasts, ...dens.targets]);
+    puddles.sync(dens.bosses.flatMap((b) => b.pools));
     for (const { alarm, species, name, chief } of wilds.beasts) {
       if (!alarm || met.has(name)) continue;
       met.add(name);
@@ -865,7 +867,7 @@ async function start(): Promise<void> {
     crowd.sync(townsfolk.near);
     crowdNames.sync(townsfolk.near);
     combat.update(seconds);
-    const animating = townsfolk.near.some((f) => f.moving && canSee(f.who)) || ascent.busy || me.trial !== undefined || combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || bloodMoon > 0 || wilds.beasts.some(canSee) || dens.targets.some(canSee) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
+    const animating = townsfolk.near.some((f) => f.moving && canSee(f.who)) || ascent.busy || me.trial !== undefined || combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || wrath > 0 || wilds.beasts.some(canSee) || dens.targets.some(canSee) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
     combatView.tick(seconds);
     runErrand();
     for (const event of events) report[event]();
@@ -916,9 +918,11 @@ async function start(): Promise<void> {
     fog.drift(ticker.elapsedMS / 1000);
     // Chuyển tab rồi quay lại không làm nhân vật nhảy một quãng dài.
     const seconds = Math.min(ticker.elapsedMS / 1000, LONGEST_STEP);
-    bloodMoon = Math.max(0, Math.min(1, bloodMoon + (dens.fighting?.enraged ? seconds : -seconds) / 1.5));
-    mapView.gloom.amount = stillness.matches ? 0 : Math.max(ascent.gloom, bloodMoon);
-    mapView.gloom.tint = ascent.gloom ? ascent.shadow : BLOOD_MOON;
+    const furious = dens.fighting?.enraged ? dens.fighting.design : undefined;
+    if (furious) wrathTint = furious.gloom;
+    wrath = Math.max(0, Math.min(1, wrath + (furious ? seconds : -seconds) / 1.5));
+    mapView.gloom.amount = stillness.matches ? 0 : Math.max(ascent.gloom, wrath);
+    mapView.gloom.tint = ascent.gloom ? ascent.shadow : wrathTint;
     mapView.breathe(seconds, me.meditating);
     catchUp();
     ranAt = performance.now();

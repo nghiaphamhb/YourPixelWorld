@@ -27,7 +27,7 @@ export interface Building {
 }
 
 export interface GroundPatch extends Rect {
-  kind: 'dirt' | 'paving' | 'field' | 'ruins' | 'pier' | 'stairs' | 'emblem' | 'herbs' | 'frozen' | 'moon' | 'swords' | 'array';
+  kind: 'dirt' | 'paving' | 'field' | 'ruins' | 'pier' | 'stairs' | 'emblem' | 'herbs' | 'frozen' | 'moon' | 'swords' | 'array' | 'mire';
   /** Màu đá, cho sân lát và bậc thềm. */
   tone?: 'plain' | 'ice' | 'dark' | 'royal';
 }
