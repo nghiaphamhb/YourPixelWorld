@@ -15,7 +15,7 @@ import { CORE_WINGS, FORGE, natalLevel } from '../src/sim/treasures.ts';
 const navigator = new Navigator(4000, 3200, () => 1);
 
 /** Người ở (1000, 1000); mỗi con thú lệch đi một quãng cho trước. */
-function meet({ stage = 'kim-dan', treasure, natal, beasts = [], qi = 4 }: { stage?: string; treasure?: TreasureId; natal?: number; beasts?: [SpeciesId, number, number][]; qi?: number } = {}) {
+function meet({ stage = 'kim-dan-1', treasure, natal, beasts = [], qi = 4 }: { stage?: string; treasure?: TreasureId; natal?: number; beasts?: [SpeciesId, number, number][]; qi?: number } = {}) {
   const body = new Character({ x: 1000, y: 1000 }, navigator, () => 1);
   const identity = { name: 'Thử', origin: 'Làng', age: 60, root: POOR_ROOT, stats: { bone: 10, wit: 10, soul: 10, agility: 10 } };
   const me = new Cultivator(identity, stageById(stage), body, new SpiritSense(stageById(stage)), () => ({ key: 'grassland', qi }));
@@ -87,7 +87,7 @@ test('ngự không thì ra đòn pháp bảo được, tốn hơn và lộ mình
   run(15);
   expect(me.stealth).toBe(0);
   // Trúc Cơ đứng trên kiếm thì không phóng kiếm được.
-  const lesser = meet({ stage: 'truc-co-3', treasure: 'flying-sword' });
+  const lesser = meet({ stage: 'truc-co-10', treasure: 'flying-sword' });
   lesser.me.takeOff();
   expect([lesser.me.soaring, lesser.combat.useArt('strike')]).toEqual([false, 'flying']);
 });
@@ -147,7 +147,7 @@ test('luyện hỏng hay bị ngắt thì mất nguyên liệu, còn phôi; Trú
   expect(hit.run(0.1)).toEqual(['forge-spoiled']);
   expect([hit.me.forge, hit.me.natal, hit.me.dead]).toEqual([undefined, undefined, false]);
 
-  const early = meet({ stage: 'truc-co-3', treasure: 'flying-sword' }).me;
+  const early = meet({ stage: 'truc-co-10', treasure: 'flying-sword' }).me;
   stock(early);
   expect(early.forgeBlock('flying-sword')).toBe('level');
 });

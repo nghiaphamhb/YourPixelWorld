@@ -6,13 +6,13 @@ import { canBreak, isAway, isGrounded, lockReason, manaCost, moveOf, SKILLS, typ
 import { element } from './hud.ts';
 import { ICONS, pixelCanvas, type IconId } from './skillIcons.ts';
 
-/** Các nhóm ô, theo thứ tự trên thanh. */
-const GROUPS = ['Đánh đỡ', 'Di chuyển', 'Công pháp', 'Pháp bảo', 'Thần thức'] as const;
+/** Các nhóm ô, theo thứ tự trên thanh; phím của mỗi nhóm nằm cạnh nhau trên bàn phím. */
+const GROUPS = ['Đánh đỡ', 'Ra đòn', 'Di chuyển', 'Tĩnh tu', 'Thần thức'] as const;
 const GROUP_OF: Record<SkillId, (typeof GROUPS)[number]> = {
-  attack: 'Đánh đỡ', guard: 'Đánh đỡ',
-  fly: 'Di chuyển', jump: 'Di chuyển', hide: 'Di chuyển', blink: 'Di chuyển',
-  meditate: 'Công pháp', art1: 'Công pháp', art2: 'Công pháp', art3: 'Công pháp',
-  strike: 'Pháp bảo',
+  attack: 'Đánh đỡ', guard: 'Đánh đỡ', jump: 'Đánh đỡ',
+  art1: 'Ra đòn', art2: 'Ra đòn', art3: 'Ra đòn', strike: 'Ra đòn',
+  fly: 'Di chuyển', blink: 'Di chuyển',
+  meditate: 'Tĩnh tu', hide: 'Tĩnh tu',
   focus: 'Thần thức', soul: 'Thần thức',
 };
 

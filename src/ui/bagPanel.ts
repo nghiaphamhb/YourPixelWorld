@@ -4,6 +4,7 @@ import { ITEMS, isTonic, itemById, type Item, type ItemId } from '../sim/items.t
 import { PAYS } from '../sim/market.ts';
 import { isTreasure, natalLevel, treasureById } from '../sim/treasures.ts';
 import { element } from './hud.ts';
+import { coldFurnace } from './furnace.ts';
 import { itemIcon } from './itemIcon.ts';
 
 const GROUPS: { name: string; holds(item: Item): boolean }[] = [
@@ -50,6 +51,7 @@ export class BagPanel {
     this.slots = this.groups.flatMap((g) => g.slots);
     element('#bag-groups').append(...this.groups.map((g) => g.box));
     this.useButton.addEventListener('click', () => this.chosen && onUse(this.chosen));
+    element('#bag-alchemy').prepend(coldFurnace());
     element('#bag-close').addEventListener('click', () => this.toggle(false));
   }
 

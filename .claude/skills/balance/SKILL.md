@@ -11,7 +11,7 @@ Không đoán: đo trước khi sửa, sửa xong đo lại, rồi đưa ngườ
 
 `npm run balance` in ra trong vài giây:
 
-- **Ngồi thiền**: số phút thật từ tầng 1 tới đại viên mãn, riêng hậu kỳ, và tuổi lúc tới nơi, với từng công pháp ở đồng cỏ và linh địa.
+- **Ngồi thiền**: số phút thật từ tầng 1 tới đại viên mãn, riêng hậu kỳ, và tuổi lúc tới nơi, với từng công pháp ở đồng cỏ và linh địa. Các cảnh giới sau thì đo cả mười tầng.
 - **Đấu một con**: máu còn lại và số giây, với từng yêu thú, bậc tu vi và công pháp, khi lao vào chém và khi biết đỡ.
 
 Phép đo này chỉ dùng đòn thường, đánh từng con, trên đất bằng. Nó không tính kỹ năng, pháp bảo, đan dược, đánh cả bầy, đường đi hay lần đột phá hỏng. Muốn biết những thứ đó thì chơi thật (skill `playtest`).

@@ -28,18 +28,17 @@ function run(c: Cultivator, seconds: number): CultivatorEvent[] {
   return events;
 }
 
-test('Luyện Khí có mười tầng chia bốn kỳ, rồi Trúc Cơ, Kim Đan mỗi cảnh giới ba kỳ và Nguyên Anh', () => {
+test('phàm nhân, rồi bốn cảnh giới, mỗi cảnh giới mười tầng chia bốn kỳ, càng lên càng mạnh', () => {
   expect(STAGES.map((s) => s.name)).toEqual([
     'Phàm nhân',
-    ...[1, 2, 3].map((n) => `Luyện Khí tầng ${n} (sơ kỳ)`),
-    ...[4, 5, 6].map((n) => `Luyện Khí tầng ${n} (trung kỳ)`),
-    ...[7, 8, 9].map((n) => `Luyện Khí tầng ${n} (hậu kỳ)`),
-    'Luyện Khí tầng 10 (đại viên mãn)',
-    'Trúc Cơ sơ kỳ',
-    'Trúc Cơ trung kỳ',
-    'Trúc Cơ hậu kỳ',
-    'Kim Đan sơ kỳ', 'Kim Đan trung kỳ', 'Kim Đan hậu kỳ', 'Nguyên Anh',
+    ...['Luyện Khí', 'Trúc Cơ', 'Kim Đan', 'Nguyên Anh'].flatMap((realm) => [
+      ...[1, 2, 3].map((n) => `${realm} tầng ${n} (sơ kỳ)`),
+      ...[4, 5, 6].map((n) => `${realm} tầng ${n} (trung kỳ)`),
+      ...[7, 8, 9].map((n) => `${realm} tầng ${n} (hậu kỳ)`),
+      `${realm} tầng 10 (đại viên mãn)`,
+    ]),
   ]);
+  for (let i = 1; i < STAGES.length; i++) expect(STAGES[i].level).toBeGreaterThan(STAGES[i - 1].level);
 });
 
 test('thiền định tăng tu vi và tuổi, linh địa nhanh hơn, đủ thì lên tầng', () => {
@@ -85,17 +84,24 @@ test('linh căn kém vẫn tới đại viên mãn lúc còn trẻ ở linh đ�
   expect(rich.age).toBeGreaterThan(30);
   expect(rich.age).toBeLessThan(45);
   expect([rich.meditationBlock, rich.gate]).toEqual(['bottleneck', 'major']);
-  expect([hero('truc-co').meditationBlock, hero('nguyen-anh').meditationBlock]).toEqual([undefined, 'peak']);
   const poor = reach(1);
   expect(poor.age).toBeGreaterThan(75);
 });
 
-test('hậu kỳ cần nhiều tu vi hơn trung kỳ, nhưng chỉ tăng nhẹ mỗi tầng', () => {
-  const needs = STAGES.slice(6, 10).map((s) => s.need!);
-  for (let i = 1; i < needs.length; i++) {
-    expect(needs[i] / needs[i - 1]).toBeGreaterThan(1.1);
-    expect(needs[i] / needs[i - 1]).toBeLessThan(1.2);
+test('Luyện Khí từ tầng 6 thì mỗi tầng cần như nhau; các cảnh giới sau thì tăng dần', () => {
+  expect(new Set(STAGES.slice(6, 11).map((s) => s.need)).size).toBe(1);
+  for (const first of [11, 21, 31]) {
+    const needs = STAGES.slice(first, first + 10).map((s) => s.need);
+    expect(needs).toEqual([...needs].sort((a, b) => a - b));
   }
+});
+
+test('Luyện Khí tầng 10 phải ngồi cho đầy tu vi mới tới cửa ải Trúc Cơ', () => {
+  const c = hero('luyen-khi-10');
+  expect([c.gate, c.meditate()]).toEqual([undefined, true]);
+  c.progress = c.stage.need - 1;
+  expect(run(c, 2)).toEqual(['bottleneck']);
+  expect(c.gate).toBe('major');
 });
 
 test('hết thọ nguyên thì chết, và không làm được gì nữa', () => {
@@ -121,8 +127,17 @@ test('sắp hết thọ nguyên thì đứng dậy và báo một lần ở mỗ
   expect(c.meditating).toBe(true);
 });
 
-test('Nguyên Anh là đích, vẫn ngồi thiền để hồi khí huyết và linh lực, đầy thì đứng dậy', () => {
-  const c = hero('nguyen-anh');
+test('Nguyên Anh cũng tích tu vi từng tầng; đầy tầng 10 thì báo một lần rồi thôi', () => {
+  const c = hero('nguyen-anh-10');
+  c.progress = c.stage.need - 1;
+  expect([c.peaked, c.meditate()]).toEqual([false, true]);
+  expect(run(c, 5)).toEqual(['peaked']);
+  expect([c.peaked, c.progress, c.meditating, c.meditationBlock]).toEqual([true, c.stage.need, false, 'peak']);
+});
+
+test('Nguyên Anh đại viên mãn là đích, vẫn ngồi thiền để hồi khí huyết và linh lực, đầy thì đứng dậy', () => {
+  const c = hero('nguyen-anh-10');
+  c.progress = c.stage.need;
   c.health = c.maxHealth / 2;
   c.mana = 0;
   expect(c.meditate()).toBe(true);
@@ -140,7 +155,7 @@ test('đang giơ đỡ mà liễm tức hay ra pháp thuật thì hạ thế đ�
 });
 
 test('liễm tức giảm một nửa thần thức và tốc độ, kể cả khi chỉ có mắt thường; cạn linh lực thì tắt', () => {
-  for (const id of ['luyen-khi-1', 'truc-co']) {
+  for (const id of ['luyen-khi-1', 'truc-co-1']) {
     const c = hero(id);
     const { range } = c.sense;
     expect(c.setHiding(true)).toBe(true);
@@ -181,7 +196,7 @@ test('mỗi lúc một việc: đi, thiền, đỡ đòn và liễm tức thay n
 
 test('tập trung thần thức chỉ mở khi đạt Trúc Cơ', () => {
   expect(hero('luyen-khi-10').focus(0)).toBe(false);
-  const c = hero('truc-co');
+  const c = hero('truc-co-1');
   c.walkTo({ x: 1500, y: 1000 });
   expect(c.focus(0)).toBe(true);
   expect(c.body.destination).toBeUndefined();

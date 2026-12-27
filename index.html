@@ -21,11 +21,16 @@
           <span class="meter energy" data-field="energy" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Thần thức"></span>
           <span class="meter progress" data-field="progress" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Tu vi"></span>
         </span>
+        <span class="around">
+          <span class="qi" title="Linh khí ở chỗ đang đứng">Linh khí <span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i></span> <b data-field="qi"></b></span>
+          <span class="purse" title="Linh thạch"><b data-field="stones"></b></span>
+        </span>
       </button>
       <div id="biome" class="panel">Đang mở bản đồ…</div>
     </div>
     <button id="guide-open" class="panel" aria-label="Hướng dẫn" aria-expanded="false" aria-controls="guide"></button>
     <button id="bag-open" class="panel" aria-label="Túi đồ" title="Túi đồ (phím B)" aria-expanded="false" aria-controls="bag"></button>
+    <button id="ranks-open" class="panel" aria-label="Bảng xếp hạng" title="Bảng xếp hạng" aria-expanded="false" aria-controls="ranks" hidden></button>
     <button id="follow" class="panel" hidden>Về nhân vật</button>
     <div id="notice" class="panel" role="status" hidden></div>
     <section id="site" class="panel" aria-live="polite" hidden>
@@ -73,7 +78,6 @@
         <div><dt>Thân pháp</dt><dd><b data-field="agility"></b> tốc độ đi</dd></div>
       </dl>
       <div class="actions">
-        <button id="alchemy-open">Luyện đan (phím L)</button>
         <button id="new-game">Tạo nhân vật mới</button>
       </div>
       <div class="account" hidden><h3>Tài khoản</h3></div>
@@ -81,7 +85,10 @@
     <section id="bag" class="panel" aria-labelledby="bag-title" hidden>
       <button id="bag-close" aria-label="Đóng">×</button>
       <h2 id="bag-title">Túi đồ</h2>
-      <p id="stones"></p>
+      <div id="bag-top">
+        <p id="stones"></p>
+        <button id="bag-alchemy" title="Luyện đan (phím L)">Luyện đan (L)</button>
+      </div>
       <div id="bag-groups"></div>
       <p id="bag-empty">Chưa có gì. Hái linh thảo, hoặc hạ yêu thú để nhặt yêu đan và da thú.</p>
       <div id="bag-detail" aria-live="polite">
@@ -98,9 +105,21 @@
       <button id="guide-close" aria-label="Đóng">×</button>
       <h2 id="guide-title">Cẩm nang tu tiên</h2>
     </section>
+    <section id="ranks" class="panel" aria-labelledby="ranks-title" hidden>
+      <button id="ranks-close" aria-label="Đóng">×</button>
+      <h2 id="ranks-title">Bảng xếp hạng</h2>
+      <p role="status"></p>
+      <table hidden>
+        <thead><tr><th scope="col">Hạng</th><th scope="col">Tên</th><th scope="col">Tu vi</th><th scope="col">Tuổi</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <label><input type="checkbox" /> Hiện tên tôi trên bảng xếp hạng</label>
+      <p id="ranks-note"></p>
+    </section>
     <section id="alchemy" class="panel" aria-labelledby="alchemy-title" hidden>
       <button id="alchemy-close" aria-label="Đóng">×</button>
       <h2 id="alchemy-title">Luyện đan</h2>
+      <div id="furnace-cold"><span>Lò còn nguội. Chọn một đan phương để nhóm lửa; bấm ra ngoài bảng để cất lò.</span></div>
       <div id="natal" class="goods" hidden>
         <p><b>Pháp bảo bản mệnh.</b> Chọn một món làm phôi, cả đời chỉ một lần. Trúng lửa 2 trên 3 lần là thành; hỏng thì mất mọi thứ, chỉ giữ được phôi.</p>
       </div>
@@ -108,8 +127,9 @@
       <div id="furnace" hidden>
         <p aria-live="polite"></p>
         <div class="gauge" aria-hidden="true"></div>
-        <button id="stoke">Thêm lửa (Space)</button>
+        <button id="stoke" data-hotkey="Space">Thêm lửa (Space)</button>
         <small>Bấm khi vạch trắng nằm trong vùng vàng. Trúng mấy lần được mấy viên.</small>
+        <small>Đang giữ lửa nên bấm ra ngoài không đóng bảng. Bấm × là bỏ mẻ, mất nguyên liệu.</small>
       </div>
     </section>
     <section id="market" class="panel" aria-labelledby="market-title" hidden>
@@ -137,7 +157,7 @@
       <div id="break-run" hidden>
         <p aria-live="polite"></p>
         <div class="gauge" aria-hidden="true"></div>
-        <button id="break-push">Xung quan (Space)</button>
+        <button id="break-push" data-hotkey="Space">Xung quan (Space)</button>
         <small>Bấm khi vạch trắng nằm trong vùng vàng.</small>
       </div>
     </section>

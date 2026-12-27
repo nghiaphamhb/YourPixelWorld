@@ -30,6 +30,8 @@ export class CharacterView implements ActorView {
   /** Đặt trong lớp màn hình: mũi tên trên đầu và dấu nơi đến. */
   readonly marks = new Graphics();
   shape: Shape | undefined;
+  /** Vẫn vẽ dáng ngồi dù đã đứng dậy, chừng nào còn đứng yên: vừa đột phá xong, hiệu ứng còn đang chiếu. */
+  isRapt: () => boolean = () => false;
 
   private readonly character: Character;
   private readonly isCovered: CoverTest;
@@ -107,7 +109,8 @@ export class CharacterView implements ActorView {
     const step = Math.floor(travelled / STRIDE) % walk.length;
     const swing = swinging > SWING_SECONDS * 0.6 ? 0 : strike.length - 1;
     const aloft = altitude > 0;
-    const [pose, rows] = sitting || (aloft && seated)
+    const rapt = !destination && !guarding && swinging <= 0 && lift <= 0 && !aloft && this.isRapt();
+    const [pose, rows] = sitting || rapt || (aloft && seated)
       ? ['sit', sit]
       : guarding
         ? ['guard', guard]

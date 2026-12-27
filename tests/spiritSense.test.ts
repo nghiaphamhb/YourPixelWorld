@@ -17,7 +17,7 @@ test('tu vi càng cao nhìn càng xa, phàm nhân chỉ có mắt thường', ()
   expect(ranges).toEqual([...ranges].sort((a, b) => a - b));
   expect(new Set(ranges).size).toBe(ranges.length);
   expect(ranges[0]).toBe(EYESIGHT);
-  expect([at('luyen-khi-1').range, at('luyen-khi-5').range, at('luyen-khi-10').range, at('truc-co').range]).toEqual([180, 240, 315, 375]);
+  expect([at('luyen-khi-1').range, at('luyen-khi-5').range, at('luyen-khi-10').range, at('truc-co-1').range]).toEqual([180, 240, 315, 375]);
   const gifted = at('luyen-khi-1');
   gifted.multiplier = 1.5;
   expect(gifted.range).toBe(270);

@@ -10,7 +10,7 @@ import { bookStory } from '../src/sim/village.ts';
 
 const flat = new Navigator(4000, 3200, () => 1);
 function born(root: SpiritRoot, ground = 'grassland'): Cultivator {
-  const stage = stageById('truc-co');
+  const stage = stageById('truc-co-1');
   const me = new Cultivator({ name: 'Thử', origin: 'Làng', age: 16, root, stats: START_STATS }, stage, new Character({ x: 1000, y: 1000 }, flat, () => 1), new SpiritSense(stage), () => ({ key: ground, qi: 1 }));
   me.learn(techniqueById('vo-anh'));
   return me;

@@ -5,6 +5,7 @@ import { STROKES, type Gauge } from '../sim/gauge.ts';
 import { itemById, type ItemId, type TreasureId } from '../sim/items.ts';
 import { CORE_LEVEL } from '../sim/skills.ts';
 import { FORGE, TREASURES } from '../sim/treasures.ts';
+import { BurningFurnace, coldFurnace } from './furnace.ts';
 import { element, showGauge } from './hud.ts';
 import { itemIcon } from './itemIcon.ts';
 
@@ -50,7 +51,10 @@ export class AlchemyPanel {
   private readonly rows: { recipe: Recipe; row: Row }[];
   private readonly natal = element('#natal');
   private readonly natalRows: { base: TreasureId; row: Row }[];
+  private readonly cold = element('#furnace-cold');
+  private readonly fire = new BurningFurnace();
   private brewing = false;
+  private hits = 0;
 
   constructor(events: AlchemyEvents) {
     this.events = events;
@@ -62,6 +66,11 @@ export class AlchemyPanel {
       recipe,
       row: this.addRow(this.list, recipe.pill, itemById(recipe.pill).description, recipe.needs, `${recipe.mana} linh lực`, () => events.onStart(recipe)),
     }));
+    this.cold.prepend(coldFurnace());
+    const stage = document.createElement('div');
+    stage.className = 'stage';
+    stage.append(this.fire.canvas);
+    this.gauge.before(stage);
     this.stokeButton.addEventListener('click', () => events.onStoke());
     element('#alchemy-close').addEventListener('click', () => this.toggle(false));
   }
@@ -91,6 +100,10 @@ export class AlchemyPanel {
     return { counts, button };
   }
 
+  get open(): boolean {
+    return !this.panel.hidden;
+  }
+
   toggle(open = this.panel.hidden): void {
     if (!open && this.brewing) this.events.onAbandon();
     this.panel.hidden = !open;
@@ -103,7 +116,10 @@ export class AlchemyPanel {
     if (this.brewing !== (batch !== undefined)) {
       this.brewing = batch !== undefined;
       this.list.hidden = this.brewing;
+      this.cold.hidden = this.brewing;
       this.furnace.hidden = !this.brewing;
+      this.hits = 0;
+      this.fire.calm();
       this.hint.textContent = `Bấm khi vạch trắng nằm trong vùng vàng. ${forge ? `Trúng ${FORGE.hits} lần là thành.` : 'Trúng mấy lần được mấy viên.'}`;
       if (this.brewing) this.stokeButton.focus({ preventScroll: true });
       else if (document.activeElement === this.stokeButton) this.stokeButton.blur();
@@ -140,5 +156,8 @@ export class AlchemyPanel {
     const text = `${name}, lửa ${batch.strokes.length + 1}/${STROKES}${marks.length ? ` (${marks.join(', ')})` : ''}`;
     if (this.title.textContent !== text) this.title.textContent = text;
     showGauge(this.gauge, batch);
+    if (batch.hits > this.hits) this.fire.flare();
+    this.hits = batch.hits;
+    this.fire.update();
   }
 }

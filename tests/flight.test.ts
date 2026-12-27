@@ -15,7 +15,7 @@ import type { TreasureId } from '../src/sim/items.ts';
 const dry = (x: number) => (x < 1200 || x >= 2800 ? 1 : 0);
 const navigator = new Navigator(4000, 3200, (x) => dry(x));
 
-function rider(id: TreasureId | undefined = 'flying-sword', stage = 'truc-co') {
+function rider(id: TreasureId | undefined = 'flying-sword', stage = 'truc-co-1') {
   const body = new Character({ x: 1000, y: 1000 }, navigator, dry);
   const identity = { name: 'Thử', origin: 'Làng', age: 30, root: POOR_ROOT, stats: { bone: 10, wit: 10, soul: 10, agility: 10 } };
   const me = new Cultivator(identity, stageById(stage), body, new SpiritSense(stageById(stage)), () => ({ key: 'grassland', qi: 1 }));
