@@ -34,7 +34,7 @@ Thêm một loại cây hay nhà mới thì thêm vào cả hai bộ, cùng tôn
 | Thông, tre | 39–41 × 80 | 6 lần |
 | Cổng, cửa cấm địa | 96–122 × 84–108 | 6–8 lần |
 | Tháp tông môn | 118 × 168 | 12 lần |
-| Yêu thú (dự kiến) | nhỏ 14 × 10, lớn tới 80 × 70 | |
+| Yêu thú đang có | rắn 14 × 6, sói 15 × 9, gấu 20 × 13 | tới ngực; con mạnh hơn thì nên to hơn người |
 
 ## Màu đã dùng
 
@@ -47,7 +47,9 @@ Màu có nghĩa: xanh ngọc là tông môn, tím là nguy hiểm và cấm đ�
 - **Cây**: viết một hàm trong `plants.ts` trả về `Stamp` theo màu và seed (mỗi loại có 4 biến thể), thêm vào `SHAPES`, rồi khai báo tỉ lệ và mật độ theo vùng đất trong `FLORA`. Mật độ trên 0.5 thì che gần kín đất.
 - **Nhà, đồ vật**: thêm loại vào `BuildingKind`, đặt vị trí trong `siteLayout` (`src/world/buildings.ts`), vẽ trong `buildingStamps.ts`. Chân nhà `w` × `d` là phần chặn đường; chừa khe ít nhất 32 pixel để người đi lọt. Giữa địa danh phải trống.
 - **Cỏ, hoa, sỏi**: thêm mảng chuỗi vào `DECALS`, mỗi ký tự một màu, `.` là trong suốt.
-- **Nhân vật, yêu thú**: thêm một `CharacterSprite` gồm bảng màu, dáng đứng `idle` và các khung `walk`, mọi khung cùng kích thước. Chỉ vẽ hướng phải, game tự lật sang trái và tự vẽ bóng đổ ở hàng chân.
+- **Pháp bảo**: `src/render/treasureSprites.ts`, nằm ngang, rộng 20–22; `deck` là hàng bàn chân chạm vào.
+- **Linh thảo**: `src/render/herbSprites.ts`, 7–9 × 8, game tự thêm viền sáng nhạt.
+- **Nhân vật**: `src/render/characterSprites.ts`. **Yêu thú**: `src/render/beastSprites.ts`, mỗi loài hai khung bước và một khung ra đòn, vẽ quay sang phải, các khung cùng kích thước. Chúng nằm ở lớp giữa trong `mapView.ts`, không vẽ vào ảnh bản đồ. Vẽ theo thước người cao 14 pixel: sói 15 × 9, rắn 14 × 6, gấu 20 × 13.
 - Cây rộng hơn 54 pixel mỗi bên (kể cả bóng) hoặc cao hơn 110 thì tăng `MAX_SIDE`, `MAX_TALL` trong `painter.ts`.
 - Dùng `hash2` theo toạ độ thay cho số ngẫu nhiên, để các ô ghép khít nhau.
 

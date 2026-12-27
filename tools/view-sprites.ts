@@ -3,7 +3,10 @@
  *   sprites.png            khi xem gần: mỗi hàng một vùng đất, rồi nhà cửa và nhân vật
  *   sprites-overview.png   trên ảnh toàn cảnh
  */
-import { SWORDSMAN } from '../src/render/characterSprites.ts';
+import { BEAST_SPRITES } from '../src/render/beastSprites.ts';
+import { HERB_SPRITES } from '../src/render/herbSprites.ts';
+import { TREASURE_SPRITES } from '../src/render/treasureSprites.ts';
+import { APOTHECARY_SPRITE, DUMMY_SPRITE, ELDER_SPRITE, SMITH_SPRITE, SWORDSMAN } from '../src/render/characterSprites.ts';
 import { buildingStamp } from '../src/render/detail/buildingStamps.ts';
 import { FLORA } from '../src/render/detail/plants.ts';
 import { hex, NONE, Stamp } from '../src/render/detail/stamp.ts';
@@ -30,11 +33,19 @@ const buildings = new Map(
     .flatMap((type) => siteLayout(type, 2).buildings)
     .map((b) => [`${b.kind} ${b.kind === 'wall' ? b.w > b.d : b.w} ${b.roof}`, buildingStamp(b)]),
 );
-const people = [SWORDSMAN.idle, ...SWORDSMAN.walk].map((rows) => {
+const stampOf = (rows: string[], colors: Record<string, string>) => {
   const s = new Stamp(rows[0].length, rows.length);
-  s.rows(0, 0, rows, Object.fromEntries(Object.entries(SWORDSMAN.colors).map(([k, v]) => [k, hex(v)])));
+  s.rows(0, 0, rows, Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, hex(v)])));
   return s;
-});
+};
+const people = [
+  ...[SWORDSMAN.idle, ...SWORDSMAN.walk, SWORDSMAN.sit, SWORDSMAN.guard, ...SWORDSMAN.strike].map((rows) => stampOf(rows, SWORDSMAN.colors)),
+  ...[ELDER_SPRITE, APOTHECARY_SPRITE, SMITH_SPRITE].map((s) => stampOf(s.idle, s.colors)),
+  stampOf(DUMMY_SPRITE.rows, DUMMY_SPRITE.colors),
+  ...Object.values(TREASURE_SPRITES).map((t) => stampOf(t.rows, t.colors)),
+  ...Object.values(HERB_SPRITES).map((h) => stampOf(h.rows, h.colors)),
+  ...Object.values(BEAST_SPRITES).flatMap((b) => [...b.walk, b.strike].map((rows) => stampOf(rows, b.colors))),
+];
 
 const ROW = 100;
 const near = new MapCanvas(1300, flora.length * ROW + 380);

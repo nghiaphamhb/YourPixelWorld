@@ -1,0 +1,98 @@
+<div align="center">
+
+# YourPixelWorld
+
+**Linh căn kém. Thọ nguyên có hạn. Thế giới thì rộng.**
+
+Game nhập vai tu tiên bằng pixel, chơi ngay trên trình duyệt.
+
+![Ngự kiếm bay qua linh địa](docs/phi-hanh.jpg)
+
+</div>
+
+Bạn không phải thiên tài. Bạn là một phàm nhân ở Làng Thanh Thạch, linh căn thuộc loại kém nhất. Một ông lão trao cho bạn cuốn sách mà cả đời ông không đọc nổi. Sách có ba thiên, đọc một thiên thì hai thiên kia tan mất.
+
+Từ đó là một cuộc chạy đua với tuổi già. Ngồi lì trong làng thì tóc bạc trước khi thành tài. Bước ra ngoài thì có sói, có rắn, có gấu, và có cả linh địa mà người ta vẫn đồn. **Chết là hết, phải làm lại từ đầu.**
+
+## Bạn chỉ biết những gì thần thức chạm tới
+
+![Quét thần thức về một phía](docs/than-thuc.jpg)
+
+Ngoài tầm thần thức là bóng tối. Lên Trúc Cơ, bạn dồn được thần thức thành cánh quạt quét rất xa về một phía. Yêu thú hiện viền đỏ, còn sau lưng thì bạn gần như mù.
+
+## Đánh trượt là trượt
+
+![Hồ lô hút bầy sói lại, Bạo Viêm nổ quanh người](docs/chien-dau.jpg)
+
+Chiến đấu thời gian thực, không nhắm mục tiêu hộ. Quay mặt sai phía là chém vào không khí. Đỡ đúng lúc thì gần như không đau, nhảy đúng lúc thì né sạch. Yếu quá thì giấu khí tức mà lẻn qua.
+
+## Ba con đường, chỉ chọn một
+
+| Công pháp | Lối chơi | Tuyệt kỹ cuối | Cái giá |
+|---|---|---|---|
+| **Trường Thanh Quyết** | Bền bỉ, sống lâu | Quy Tức: giả chết cho yêu thú bỏ đi | Đánh yếu |
+| **Xích Viêm Quyết** | Đánh mạnh, tu nhanh | Bạo Viêm: nổ lửa quanh người | Mất 15 năm tuổi thọ |
+| **Vô Ảnh Quyết** | Ẩn mình, đánh lén | Nhất Kích: một nhát từ trong bóng tối | Ít máu, tu chậm |
+
+## Một thế giới để đi
+
+![Phường thị Bến Đá](docs/phuong-thi.jpg)
+
+- **Tìm linh địa** mà ngồi thiền. Chỗ tốt nhanh gấp bốn lần ở làng.
+- **Hái linh thảo, luyện đan.** Thêm lửa ba lần, trúng mấy lần được mấy viên.
+- **Săn yêu thú** lấy yêu đan và da thú, mang ra phường thị đổi linh thạch.
+- **Phá bình cảnh.** Bảng đột phá nói rõ từng phần cơ hội, nhưng lúc xung quan thì tay bạn tự quyết. Động tĩnh lớn, yêu thú ở xa cũng kéo tới.
+- **Trúc Cơ rồi thì bay.** Phi Kiếm, Phong Phiến hay Vân Hồ Lô, món nào cũng cưỡi gió được và có một đòn riêng.
+
+![Trước điện Vân Ẩn Tông](docs/tong-mon.jpg)
+
+Cả thế giới là một bản đồ cố định rộng 16.000 × 10.000 pixel, có băng nguyên, sa mạc, rừng máu và những cấm địa không nên tới sớm. Nơi chưa đặt chân tới thì chìm trong sương.
+
+## Chơi thử
+
+Cần [Node.js](https://nodejs.org) 24 trở lên.
+
+```sh
+git clone https://github.com/nghiaphamhb/YourPixelWorld.git
+cd YourPixelWorld
+npm install
+npm run dev
+```
+
+Mở http://localhost:5173 rồi đi tìm ông lão có dấu chấm than trên đầu. Game tự lưu trong trình duyệt.
+
+| Phím | Việc |
+|---|---|
+| Nhấp chuột | Đi, nói chuyện, hái thuốc |
+| `Q` / giữ `W` / `Space` | Đánh / đỡ / nhảy né |
+| Giữ `E` | Quét thần thức |
+| `1` / `2` | Thiền định, đột phá / liễm tức |
+| `3` `4` `5` | Kỹ năng công pháp |
+| `F` / `6` | Phi hành / đòn pháp bảo |
+| `L` / `R` / `C` | Luyện đan / uống Hồi Huyết Đan / bảng nhân vật |
+
+Chơi được trên điện thoại bằng các nút trên màn hình. Mọi thứ còn lại nằm trong nút **Hướng dẫn**.
+
+## Đang ở đâu
+
+Game đang phát triển. Bản này chơi trọn được từ phàm nhân tới Trúc Cơ. Chưa có đường tu luyện sau Trúc Cơ, tông môn để gia nhập, hay những tu sĩ khác cùng tranh đoạt; đó là hướng đi tiếp theo.
+
+## Dành cho người viết code
+
+TypeScript, [PixiJS](https://pixijs.com) và Vite. Không có file ảnh rời: người, thú, nhà, cây và mặt đất đều vẽ bằng code. Luật chơi tách khỏi phần hiển thị nên chạy và test được không cần màn hình.
+
+```sh
+npm run check       # kiểm tra kiểu và chạy test
+npm run balance     # đo thời gian tu luyện và sức đấu với yêu thú
+npm run build-map   # sinh lại bản đồ từ data/
+```
+
+Cấu trúc và quy tắc nằm ở [CLAUDE.md](CLAUDE.md).
+
+## In English
+
+YourPixelWorld is a browser-based pixel RPG about a mortal with poor talent trying to cultivate toward immortality before old age wins. Real-time combat with no auto-targeting, vision limited by your spiritual sense, alchemy, breakthroughs, flying swords and permadeath. The game is in Vietnamese and still in development.
+
+## Giấy phép
+
+[MIT](LICENSE)

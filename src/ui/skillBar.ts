@@ -1,0 +1,90 @@
+/** Thanh kỹ năng ở cuối màn hình. Ô còn khoá vẫn bấm được để biết khi nào mở. */
+import type { Combat } from '../sim/combat.ts';
+import type { Cultivator } from '../sim/cultivator.ts';
+import type { ArtSlot } from '../sim/combat.ts';
+import { canBreak, lockReason, moveOf, SKILLS, type Skill, type SkillId } from '../sim/skills.ts';
+import { element } from './hud.ts';
+import { ICONS, pixelCanvas, type IconId } from './skillIcons.ts';
+
+interface Slot {
+  skill: Skill;
+  button: HTMLButtonElement;
+  label: HTMLElement;
+  icon: IconId | undefined;
+}
+
+export class SkillBar {
+  private readonly slots: Slot[];
+
+  /** Kỹ năng giữ có cách bấm riêng nên không gọi onUse. */
+  constructor(onUse: (id: SkillId) => void) {
+    this.slots = SKILLS.map((skill) => {
+      const button = document.createElement('button');
+      button.className = 'skill';
+      button.id = `skill-${skill.id}`;
+      const label = document.createElement('span');
+      const badge = document.createElement('kbd');
+      badge.textContent = skill.key;
+      badge.ariaHidden = 'true';
+      button.append(document.createElement('canvas'), label, badge);
+      if (!skill.hold) {
+        button.addEventListener('click', (e) => {
+          onUse(skill.id);
+          // Bấm bằng chuột xong thì trả phím Space về cho bản đồ.
+          if (e.detail) button.blur();
+        });
+      }
+      return { skill, button, label, icon: undefined };
+    });
+    element('#skills').append(...this.slots.map((s) => s.button));
+  }
+
+  button(id: SkillId): HTMLButtonElement {
+    return this.slots.find((s) => s.skill.id === id)!.button;
+  }
+
+  update(me: Cultivator, combat: Combat): void {
+    const active: Partial<Record<SkillId, boolean>> = {
+      attack: me.body.swinging > 0,
+      guard: me.guarding,
+      jump: me.body.lift > 0,
+      art2: combat.flames > 0 || combat.decoy !== undefined,
+      art3: me.feigning,
+      meditate: me.meditating || me.trial !== undefined,
+      hide: me.hiding,
+      fly: me.flying,
+      strike: combat.blade !== undefined || combat.gourd !== undefined,
+      focus: me.sense.focusing,
+    };
+    for (const slot of this.slots) {
+      const { skill, button, label } = slot;
+      const art = moveOf(skill.id, me);
+      const locked = lockReason(skill.id, me);
+      const awakening = skill.id === 'meditate' && me.technique && !me.stage.level;
+      const breaking = skill.id === 'meditate' && canBreak(me);
+      const name = breaking ? 'Đột phá' : awakening ? 'Dẫn khí' : (art?.name ?? skill.name);
+      const icon: IconId = locked ? 'locked' : breaking ? 'breakthrough' : (art?.id ?? (skill.id as IconId));
+      if (label.textContent !== name) {
+        label.textContent = name;
+        button.title = `${art?.description ?? skill.description} (phím ${skill.key})`;
+      }
+      if (slot.icon !== icon) {
+        slot.icon = icon;
+        button.querySelector('canvas')!.replaceWith(pixelCanvas(ICONS[icon].rows, ICONS[icon].colors));
+        button.classList.toggle('locked', icon === 'locked');
+        // Tên dài xuống hai dòng thì thu hình lại cho vừa nút.
+        button.classList.toggle('long', label.textContent!.length > 12);
+      }
+      const usable = !locked && !(me.flying && skill.id !== 'fly' && skill.id !== 'focus') && !(skill.id === 'focus' && me.sense.blocked) && !(art && me.mana < art.mana);
+      this.set(button, 'aria-pressed', String(active[skill.id] ?? false));
+      this.set(button, 'aria-disabled', String(!usable));
+      // Đổi pháp bảo giữa chừng thì số giây còn lại có thể dài hơn lượt hồi của món mới.
+      const wait = art ? Math.min(100, Math.ceil((combat.cooldowns[skill.id as ArtSlot] / art.cooldown) * 100)) : 0;
+      if (button.style.getPropertyValue('--wait') !== `${wait}%`) button.style.setProperty('--wait', `${wait}%`);
+    }
+  }
+
+  private set(el: HTMLElement, name: string, value: string): void {
+    if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+  }
+}

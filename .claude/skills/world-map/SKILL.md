@@ -14,7 +14,7 @@ Bản thiết kế rộng 2000×1250 ô, gốc (0,0) ở góc trên bên trái, 
 | Địa danh | `data/sites.json` |
 | Tên vùng lớn | `data/regions.json` |
 | Đất liền, đảo, núi, khí hậu, núi lửa, linh địa, rừng máu, đường | `data/map-design.json` |
-| Tên, màu, độ cao, độ khó đi (`moveCost`) của loại đất | `data/biomes.json` |
+| Tên, màu, độ cao, độ khó đi (`moveCost`), linh khí (`qi`) của loại đất | `data/biomes.json` |
 | Nhà nào đứng đâu trong làng, thành, tông môn | `src/world/buildings.ts` |
 | Hình cây, nhà | skill `pixel-art` |
 
@@ -31,6 +31,8 @@ Bản thiết kế rộng 2000×1250 ô, gốc (0,0) ở góc trên bên trái, 
 - **Thêm mục mới vào cuối `sites.json` và `biomes.json`.** Thứ tự địa danh ảnh hưởng độ cong của đường; thứ tự loại đất là số hiệu trong `biomes.bin`.
 - Đổi `land`, `mountains`, `climate` hay `seed` có thể làm sông và cây đổi trên cả bản đồ. Báo người dùng trước nếu họ chỉ muốn sửa một chỗ.
 - Địa danh mới cần `id` không dấu, nối bằng gạch ngang, và tên tự đặt (quy tắc bản quyền trong CLAUDE.md).
+
+- Đổi `qi` là đổi tốc độ tu luyện; đo lại theo skill `balance`.
 
 ## Các bước
 

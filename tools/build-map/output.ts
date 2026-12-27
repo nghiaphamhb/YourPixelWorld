@@ -17,7 +17,7 @@ export function mapData({ terrain, places, roads }: BuiltMap): MapData {
   return {
     width: terrain.width,
     height: terrain.height,
-    biomes: biomes.map(({ key, name, color, level, moveCost }) => ({ key, name, color, level, moveCost })),
+    biomes: biomes.map(({ key, name, color, level, moveCost, qi }) => ({ key, name, color, level, moveCost, qi })),
     regions,
     sites: places.map(({ id, name, type, x, y, size = 2, realm, description }) => ({ id, name, type, x, y, size, realm, description })),
     roads: roads.map((points) =>

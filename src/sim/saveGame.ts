@@ -1,0 +1,192 @@
+/** Đóng gói tiến trình thành chữ để lưu, và đọc lại. Không biết chữ đó được cất ở đâu. */
+import { stageById, type SpiritRoot, type Stats } from './cultivation.ts';
+import type { Cultivator } from './cultivator.ts';
+import type { Exploration } from './exploration.ts';
+import type { Picked } from './herbs.ts';
+import { itemById, type Bag, type ItemId } from './items.ts';
+import type { Trade } from './market.ts';
+import { isTreasure } from './treasures.ts';
+import type { Slain } from './wilds.ts';
+import { MAX_ENERGY } from './spiritSense.ts';
+import { techniqueById } from './techniques.ts';
+
+/** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
+const VERSION = 6;
+
+export interface SaveGame {
+  version: number;
+  name: string;
+  origin: string;
+  root: SpiritRoot;
+  stats: Stats;
+  stage: string;
+  /** Mã công pháp; null là chưa học. */
+  technique: string | null;
+  progress: number;
+  ageDays: number;
+  health: number;
+  mana: number;
+  energy: number;
+  x: number;
+  y: number;
+  facingLeft: boolean;
+  bag: Bag;
+  /** Yêu thú đã hạ, để tải lại trang không làm chúng sống lại. */
+  slain: Slain;
+  /** Linh thảo đã hái chưa mọc lại. */
+  picked: Picked;
+  /** Tác dụng đan dược: ngày, giây còn lại, và số Diên Thọ Đan đã uống. */
+  qiBoost: number;
+  senseBoost: number;
+  lifePills: number;
+  /** Yêu thú đã hạ và số lần đột phá hỏng, tính cho lần đột phá sắp tới. */
+  battles: number;
+  failures: number;
+  stones: number;
+  /** Mã pháp bảo đang dùng; null là chưa có. */
+  treasure: string | null;
+  /** Hàng đã mua trong năm nay ở phường thị. */
+  trade: Trade;
+  explored: { cols: number; rows: number; cells: string };
+}
+
+/** Phần lớn thế giới chưa khám phá, nên nén thành từng cặp (giá trị, số ô liền nhau). */
+function pack(cells: Uint8Array): string {
+  let bytes = '';
+  for (let p = 0; p < cells.length; ) {
+    let run = 1;
+    while (run < 255 && cells[p + run] === cells[p]) run++;
+    bytes += String.fromCharCode(cells[p], run);
+    p += run;
+  }
+  return btoa(bytes);
+}
+
+function unpack(text: string, length: number): Uint8Array {
+  const bytes = atob(text);
+  const cells = new Uint8Array(length);
+  let p = 0;
+  for (let i = 0; i < bytes.length; i += 2) {
+    const run = bytes.charCodeAt(i + 1);
+    cells.fill(bytes.charCodeAt(i), p, p + run);
+    p += run;
+  }
+  if (p !== length) throw new Error('Phần đã khám phá bị thiếu hoặc thừa');
+  return cells;
+}
+
+export function writeSave(me: Cultivator, exploration: Exploration, land: { slain: Slain; picked: Picked; trade: Trade }): string {
+  // Đang bay thì lưu chỗ đáp được, để mở lại không rơi giữa biển.
+  const { x, y } = me.flying ? me.body.ground : me.body;
+  const save: SaveGame = {
+    version: VERSION,
+    name: me.name,
+    origin: me.origin,
+    root: me.root,
+    stats: me.stats,
+    stage: me.stage.id,
+    technique: me.technique?.id ?? null,
+    progress: me.progress,
+    ageDays: me.ageDays,
+    health: me.health,
+    mana: me.mana,
+    energy: me.sense.energy,
+    x,
+    y,
+    facingLeft: me.body.facingLeft,
+    bag: me.bag,
+    slain: land.slain,
+    picked: land.picked,
+    qiBoost: me.qiBoost,
+    senseBoost: me.senseBoost,
+    lifePills: me.lifePills,
+    battles: me.battles,
+    failures: me.failures,
+    stones: me.stones,
+    treasure: me.treasure?.id ?? null,
+    trade: land.trade,
+    explored: { cols: exploration.cols, rows: exploration.rows, cells: pack(exploration.clarity) },
+  };
+  return JSON.stringify(save);
+}
+
+/** Đọc bản lưu; báo lỗi nếu hỏng, để nơi gọi giữ lại bản gốc thay vì ghi đè. */
+export function readSave(text: string): SaveGame {
+  const save = JSON.parse(text) as SaveGame;
+  // Bản 1 chưa có công pháp: giữ nguyên tu vi, tới gặp ông lão để chọn.
+  if (save?.version === 1) {
+    save.version = 2;
+    save.technique = null;
+  }
+  // Bản 2 chưa có yêu thú.
+  if (save?.version === 2) {
+    save.version = 3;
+    save.bag = {};
+    save.slain = {};
+  }
+  // Bản 3 chưa có linh thảo và đan dược.
+  if (save?.version === 3) {
+    save.version = 4;
+    save.picked = {};
+    save.qiBoost = save.senseBoost = save.lifePills = 0;
+  }
+  // Bản 4 chưa có đột phá.
+  if (save?.version === 4) {
+    save.version = 5;
+    save.battles = save.failures = 0;
+  }
+  // Bản 5 chưa có phường thị và pháp bảo.
+  if (save?.version === 5) {
+    save.version = 6;
+    save.stones = 0;
+    save.treasure = null;
+    save.trade = { year: 0, bought: {} };
+  }
+  if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
+  const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.root?.speed, save.qiBoost, save.senseBoost, save.lifePills, save.battles, save.failures, save.stones, save.trade?.year];
+  const { bone, wit, soul, agility } = save.stats ?? {};
+  if (![...numbers, bone, wit, soul, agility].every(Number.isFinite)) throw new Error('Bản lưu có số bị hỏng');
+  if (typeof save.name !== 'string' || typeof save.origin !== 'string') throw new Error('Bản lưu thiếu thân phận');
+  stageById(save.stage);
+  if (save.technique !== null) techniqueById(save.technique);
+  for (const [id, count] of Object.entries(save.bag)) {
+    itemById(id);
+    if (!Number.isInteger(count) || count < 0) throw new Error('Túi đồ bị hỏng');
+  }
+  if (save.treasure !== null && !isTreasure(save.treasure)) throw new Error('Pháp bảo bị hỏng');
+  for (const record of [save.slain, save.picked, save.trade.bought]) {
+    if (!record || !Object.values(record).every(Number.isFinite)) throw new Error('Phần yêu thú đã hạ, linh thảo đã hái hoặc hàng đã mua bị hỏng');
+  }
+  unpack(save.explored.cells, save.explored.cols * save.explored.rows);
+  return save;
+}
+
+/** Đưa tiến trình đã lưu vào một nhân vật vừa tạo. canStand cho biết chỗ cũ còn đứng được không. */
+export function applySave(save: SaveGame, me: Cultivator, exploration: Exploration, canStand: (x: number, y: number) => boolean): void {
+  if (save.technique !== null) me.learn(techniqueById(save.technique));
+  me.qiBoost = save.qiBoost;
+  me.senseBoost = save.senseBoost;
+  me.lifePills = save.lifePills;
+  me.battles = save.battles;
+  me.failures = save.failures;
+  me.setStage(stageById(save.stage));
+  const between = (v: number, max: number) => Math.max(0, Math.min(max, v));
+  me.progress = between(save.progress, me.stage.need ?? 0);
+  me.ageDays = save.ageDays;
+  me.health = between(save.health, me.maxHealth);
+  me.mana = between(save.mana, me.maxMana);
+  for (const [id, count] of Object.entries(save.bag)) me.bag[id as ItemId] = count;
+  me.stones = save.stones;
+  if (save.treasure !== null) me.equip(save.treasure as ItemId);
+  // Đặt lại tầm nhìn theo đan dược còn tác dụng.
+  me.stopMeditating();
+  me.sense.energy = between(save.energy, MAX_ENERGY);
+  // Bản đồ có thể đã được sửa từ lần chơi trước.
+  if (canStand(save.x, save.y)) {
+    me.body.x = save.x;
+    me.body.y = save.y;
+    me.body.facingLeft = save.facingLeft;
+  }
+  const { cols, rows, cells } = save.explored;
+  if (cols === exploration.cols && rows === exploration.rows) exploration.restore(unpack(cells, cols * rows));
+}

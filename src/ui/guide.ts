@@ -1,0 +1,226 @@
+/**
+ * Cẩm nang cho người chơi. Thêm hay đổi cơ chế thì sửa GUIDE theo; mục yêu thú, công pháp và
+ * vật phẩm tự lấy từ dữ liệu trong src/sim/ nên không phải sửa ở đây.
+ */
+import { BEAST_SPRITES } from '../render/beastSprites.ts';
+import { HERB_SPRITES } from '../render/herbSprites.ts';
+import { TREASURE_SPRITES } from '../render/treasureSprites.ts';
+import { RECIPES } from '../sim/alchemy.ts';
+import { WALK_SPEED } from '../sim/character.ts';
+import { HERBS } from '../sim/herbs.ts';
+import { itemById, ITEMS } from '../sim/items.ts';
+import { SPECIES } from '../sim/species.ts';
+import { MERCHANTS } from '../sim/market.ts';
+import { TREASURES } from '../sim/treasures.ts';
+import { TECHNIQUES } from '../sim/techniques.ts';
+import { element } from './hud.ts';
+import { pixelCanvas } from './skillIcons.ts';
+
+interface GuideEntry {
+  title: string;
+  text: string;
+  /** Đã chốt trong thiết kế nhưng chưa làm trong game. */
+  planned?: boolean;
+}
+
+const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
+  {
+    heading: 'Bắt đầu',
+    entries: [
+      { title: 'Gặp Lão Khương', text: 'Bạn khởi đầu là phàm nhân. Nhấp vào ông lão có dấu "!" trong làng để nhận cuốn sách, rồi chọn một trong ba công pháp. Chọn rồi không đổi được.' },
+      { title: 'Dẫn khí nhập thể', text: 'Học công pháp xong, bấm ô Dẫn khí và ngồi yên chừng 20 giây là vào Luyện Khí tầng 1.' },
+    ],
+  },
+  {
+    heading: 'Tu luyện',
+    entries: [
+      { title: 'Tốc độ tu luyện', text: 'Linh khí nơi ngồi × linh căn × ngộ tính × công pháp. Linh địa dồi dào gấp 4 lần đồng cỏ; mỗi công pháp lại hợp một loại đất riêng.' },
+      { title: 'Cảnh giới', text: 'Phàm nhân, rồi Luyện Khí 10 tầng, sau đó là Trúc Cơ. Luyện Khí chia sơ kỳ 1–3, trung kỳ 4–6, hậu kỳ 7–9, tầng 10 là đại viên mãn. Lên tầng thì khí huyết, linh lực, sức đánh và thần thức đều tăng.' },
+      { title: 'Thọ nguyên', text: 'Khi thiền, mỗi giây là 5 ngày. Còn 10 năm và còn 1 năm thì được báo, đang thiền sẽ tự đứng dậy. Hết thọ nguyên hoặc hết khí huyết là chết, phải chơi lại từ đầu.' },
+      { title: 'Nguyên Anh', text: 'Có thể xuất khiếu và cướp xác. Cướp xác chỉ được một lần duy nhất.', planned: true },
+      { title: 'Hoá Thần', text: 'Có thể lĩnh ngộ đại đạo.', planned: true },
+    ],
+  },
+  {
+    heading: 'Đột phá',
+    entries: [
+      { title: 'Bình cảnh', text: 'Đầy tu vi ở tầng 3, 6, 9 thì ngồi thiền không lên được nữa. Ô Thiền định đổi thành Đột phá, bấm vào để xem cơ hội và cái giá.' },
+      { title: 'Tăng cơ hội', text: 'Chọn nơi linh khí dồi dào, hạ yêu thú để có thực chiến, dùng Phá Chướng Đan. Mỗi lần thất bại cũng cho 10% cảm ngộ, tối đa 30%.' },
+      { title: 'Xung quan', text: 'Vận khí một lúc rồi bấm Space khi vạch trắng nằm trong vùng vàng, ba lần như vậy. Mỗi lần trúng cộng thêm cơ hội.' },
+      { title: 'Động tĩnh', text: 'Đang đột phá thì yêu thú nhận ra từ rất xa. Bị đánh trúng, bước đi hay đóng bảng là thất bại, nên dọn sạch xung quanh trước.' },
+      { title: 'Thất bại', text: 'Phá bình cảnh hỏng thì mất 30% tu vi của tầng và nửa khí huyết. Đột phá Trúc Cơ hỏng thì chỉ còn 10% khí huyết và già đi 3 tuổi. Phải có 80% khí huyết mới thử lại được.' },
+      { title: 'Đột phá Trúc Cơ', text: 'Tới tầng 10 là thử được ngay, nhưng không có Trúc Cơ Đan thì cơ hội rất thấp. Thành công thì sống tới 200 năm, mở Quét thần thức và ngự được pháp bảo để phi hành và đánh.' },
+    ],
+  },
+  {
+    heading: 'Thần thức',
+    entries: [
+      { title: 'Tầm nhìn', text: 'Chỉ thấy được trong phạm vi thần thức; tu vi và thần hồn càng cao càng xa. Bản đồ nhỏ nhớ những nơi đã đi qua.' },
+      { title: 'Thu hẹp', text: 'Thiền định và liễm tức làm thần thức hẹp lại, nên hãy chọn chỗ an toàn để ngồi.' },
+      { title: 'Quét thần thức', text: 'Mở khi đạt Trúc Cơ: giữ E để dồn thần thức thành hình cánh quạt, nhìn rất xa về một phía. Yêu thú, người và vật tác động được trong vùng quét hiện viền đỏ, kể cả khi bị cây che.' },
+    ],
+  },
+  {
+    heading: 'Chiến đấu',
+    entries: [
+      { title: 'Đánh', text: 'Mỗi lần ấn là một nhát chém ra trước mặt. Phải đứng gần và quay mặt đúng phía thì mới trúng, không thì hụt. Nên tập với cọc gỗ trong làng trước khi ra ngoài.' },
+      { title: 'Phòng thủ', text: 'Vòng đỏ khép lại là sắp bị đánh. Giữ phòng thủ thì chỉ chịu 30% sát thương. Tung pháp thuật tấn công là hạ thế đỡ, phải giữ lại từ đầu.' },
+      { title: 'Nhảy', text: 'Nhảy đúng lúc vòng đỏ khép hết thì né được hoàn toàn. Đang đi vẫn nhảy được, nhưng chạm đất phải nghỉ một chút.' },
+      { title: 'Hồi phục', text: 'Khí huyết tự hồi chậm, thiền định thì hồi nhanh hơn nhiều, lên Trúc Cơ vẫn ngồi được để dưỡng thương. Trúng độc thì mất máu dần trong vài giây.' },
+      { title: 'Bỏ mạng', text: 'Yêu thú giết được người, và chết là mất nhân vật. Máu còn một nửa mà chưa thắng thì nên rút.' },
+    ],
+  },
+  {
+    heading: 'Ra ngoài làng',
+    entries: [
+      { title: 'Nơi an toàn', text: 'Quanh làng, tông môn và thành thị không có yêu thú. Ngoài đó thì chỗ nào cũng có thể gặp, kể cả linh địa.' },
+      { title: 'Bị phát hiện', text: 'Dấu "!" đỏ trên đầu yêu thú là nó đã thấy bạn. Chạy đủ xa thì nó bỏ cuộc và về tổ.' },
+      { title: 'Lẻn qua', text: 'Liễm tức thì yêu thú chỉ nhận ra bạn khi ở rất gần, khoảng một phần ba bình thường.' },
+      { title: 'Dọn chỗ ngồi thiền', text: 'Đang thiền thì nhìn rất gần, dễ bị đánh bất ngờ. Hãy hạ yêu thú quanh đó trước: tổ bị dọn thì khoảng 2 năm mới có con khác, và không con nào tới khi bạn còn ở ngay đó.' },
+      { title: 'Yêu đan', text: 'Mở bảng nhân vật (C), mục Túi đồ, bấm Luyện hoá để đổi thành tu vi. Mỗi viên làm mất 15% khí huyết.' },
+    ],
+  },
+  {
+    heading: 'Luyện đan',
+    entries: [
+      { title: 'Hái linh thảo', text: 'Linh thảo có viền sáng nhạt, mọc rải rác ngoài đồng, mỗi loại đất một loài. Nhấp vào cây là nhân vật tự đi tới hái. Hái rồi vài năm sau mới mọc lại.' },
+      { title: 'Nhóm lò', text: 'Từ Luyện Khí tầng 1, ấn L ở bất cứ đâu để chọn đan phương. Nguyên liệu và linh lực mất ngay khi nhóm lò.' },
+      { title: 'Thêm lửa', text: 'Mỗi mẻ thêm lửa 3 lần. Bấm khi vạch trắng nằm trong vùng vàng, trúng mấy lần được mấy viên. Ngộ tính càng cao thì vùng vàng càng rộng.' },
+      { title: 'Hỏng đan', text: 'Trượt cả 3 lần, bước đi hay bị đánh giữa chừng là mất cả mẻ. Hãy chọn chỗ không có yêu thú.' },
+      { title: 'Uống đan', text: 'Mở bảng nhân vật (C), mục Túi đồ, bấm Uống. Đang đánh nhau thì ấn R để uống nhanh Hồi Huyết Đan.' },
+    ],
+  },
+  {
+    heading: 'Phường thị',
+    entries: [
+      { title: 'Tìm chợ', text: 'Phường thị Bến Đá nằm phía đông nam Làng Thanh Thạch. Nhấp vào người đứng trước sạp để mua bán.' },
+      { title: 'Linh thạch', text: 'Tiền của người tu tiên. Bán da thú, yêu đan, linh thảo, đan dược để có linh thạch; số đang có hiện ở mục Túi đồ.' },
+      { title: 'Chuyến hàng', text: 'Mỗi món chỉ có vài cái, bán hết thì phải chờ chuyến hàng năm sau.' },
+      { title: 'Buôn có lời', text: 'Mua nguyên liệu ở chợ về luyện rồi bán lại thì không lời. Tự hái linh thảo rồi luyện thành đan thì bán được giá hơn bán cây.' },
+    ],
+  },
+  {
+    heading: 'Pháp bảo và phi hành',
+    entries: [
+      { title: 'Ngự pháp bảo', text: 'Mở khi đạt Trúc Cơ và có pháp bảo. Mua ở Khí phường trong Phường thị Bến Đá, mua trước Trúc Cơ cũng được. Có nhiều món thì mở Túi đồ, bấm Dùng để đổi.' },
+      { title: 'Đòn pháp bảo', text: 'Ấn 6 để ra đòn riêng của món đang dùng. Ngự Kiếm và Cuồng Phong hướng theo con trỏ. Đổi pháp bảo thì vẫn phải chờ hồi xong đòn cũ. Bay lên là pháp bảo quay về ngay.' },
+      { title: 'Phi hành', text: 'Ấn F để bay lên, rồi nhấp chỗ muốn tới. Bay thẳng qua sông biển, núi non, nhà cửa; yêu thú dưới đất không thấy và không với tới.' },
+      { title: 'Linh lực', text: 'Ở trên không thì linh lực cạn dần, kể cả khi đứng yên. Cạn hết thì phải bay tới chỗ đứng được gần nhất để đáp.' },
+      { title: 'Đáp xuống', text: 'Ấn F lần nữa. Đang ở trên nước hay mái nhà thì tự bay tới chỗ trống gần nhất. Phải đáp rồi mới đánh, thiền, luyện đan hay mua bán được.' },
+    ],
+  },
+  {
+    heading: 'Phím tắt',
+    entries: [
+      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, giữ E quét thần thức, Space nhảy, F phi hành, 1 thiền định, 2 liễm tức, 3, 4, 5 kỹ năng công pháp, 6 đòn pháp bảo. Hoả Đạn, Phong Bộ, Ngự Kiếm và Cuồng Phong hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt.' },
+      { title: 'Khác', text: 'C mở bảng nhân vật, L luyện đan, R uống Hồi Huyết Đan, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
+    ],
+  },
+  {
+    heading: 'Lưu game',
+    entries: [{ title: 'Tự lưu', text: 'Game tự lưu mỗi 5 giây vào trình duyệt này. Đổi máy hoặc xoá dữ liệu trình duyệt là mất.' }],
+  },
+];
+
+export class Guide {
+  private readonly button = element<HTMLButtonElement>('#guide-open');
+  private readonly panel = element('#guide');
+
+  constructor() {
+    for (const { heading, entries } of GUIDE) {
+      this.addSection(heading, this.list(entries));
+      if (heading === 'Ra ngoài làng') this.addSection('Yêu thú', ...this.bestiary());
+      if (heading === 'Luyện đan') this.addSection('Linh thảo và đan phương', ...this.herbary(), this.list(this.recipes()));
+      if (heading === 'Phường thị') this.addSection('Quầy hàng', this.list(MERCHANTS.map((m) => ({ title: `${m.shop} của ${m.name}`, text: `Bán: ${m.sells.map((o) => `${itemById(o.item).name} (${o.price})`).join(', ')}. Thu mua: ${m.buys.map((id) => itemById(id).name).join(', ')}.` }))));
+      if (heading === 'Pháp bảo và phi hành') this.addSection('Các pháp bảo', ...this.armoury());
+      if (heading === 'Chiến đấu') this.addSection('Kỹ năng công pháp', this.list(TECHNIQUES.map((t) => ({ title: t.name, text: t.arts.map((a) => `Tầng ${a.level}, ${a.name}: ${a.description}`).join(' ') }))));
+    }
+    this.addSection('Vật phẩm', this.list(ITEMS.map((i) => ({ title: i.name, text: i.description }))));
+    this.panel.querySelector('details')!.open = true;
+    this.button.addEventListener('click', (e) => {
+      this.toggle();
+      // Bấm bằng chuột xong thì trả phím Space về cho bản đồ.
+      if (e.detail) this.button.blur();
+    });
+    element('#guide-close').addEventListener('click', () => this.toggle(false));
+  }
+
+  toggle(open = this.panel.hidden): void {
+    this.panel.hidden = !open;
+    this.button.setAttribute('aria-expanded', String(open));
+  }
+
+  private addSection(heading: string, ...content: HTMLElement[]): void {
+    const section = document.createElement('details');
+    const title = document.createElement('summary');
+    title.textContent = heading;
+    section.append(title, ...content);
+    this.panel.append(section);
+  }
+
+  private list(entries: GuideEntry[]): HTMLElement {
+    const list = document.createElement('dl');
+    for (const entry of entries) list.append(...this.describe(entry));
+    return list;
+  }
+
+  /** Một mục có hình bên trái, tên và vài dòng chữ bên phải. */
+  private illustrated(rows: string[], colors: Record<string, string>, name: string, facts: string, tip: string): HTMLElement {
+    const make = (tag: string, text: string, className = '') => {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      el.className = className;
+      return el;
+    };
+    const text = document.createElement('div');
+    text.append(make('h4', name), make('p', facts, 'facts'), make('p', tip));
+    const entry = document.createElement('div');
+    entry.className = 'entry';
+    entry.append(pixelCanvas(rows, Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, `#${v}`]))), text);
+    return entry;
+  }
+
+  private armoury(): HTMLElement[] {
+    return TREASURES.map((t) => {
+      const { rows, colors } = TREASURE_SPRITES[t.id];
+      const { name } = itemById(t.id);
+      return this.illustrated(rows, colors, name, `Nhanh gấp ${(t.speed / WALK_SPEED).toLocaleString('vi', { maximumFractionDigits: 1 })} lần đi bộ, tốn ${t.drain.toLocaleString('vi')} linh lực mỗi giây.`, `Đòn ${t.strike.name}: ${t.strike.description} Tốn ${t.strike.mana} linh lực, hồi ${t.strike.cooldown} giây.`);
+    });
+  }
+
+  private herbary(): HTMLElement[] {
+    return HERBS.map((h) => {
+      const { rows, colors } = HERB_SPRITES[h.id];
+      return this.illustrated(rows, colors, itemById(h.id).name, `Mọc ở ${h.home}. Mọc lại sau ${h.regrowYears} năm.`, itemById(h.id).description);
+    });
+  }
+
+  private recipes(): GuideEntry[] {
+    return RECIPES.map((r) => {
+      const { name, description } = itemById(r.pill);
+      return { title: name, text: `${r.needs.map((n) => `${n.count} ${itemById(n.item).name}`).join(' + ')}. ${description}` };
+    });
+  }
+
+  private bestiary(): HTMLElement[] {
+    return SPECIES.map((s) => {
+      const { walk, colors } = BEAST_SPRITES[s.id];
+      const loot = s.loot.map((l) => `${itemById(l.item).name}${l.chance < 1 ? ` (${Math.round(l.chance * 100)}%)` : ''}`);
+      const facts = `Sống ở ${s.home}. Khí huyết ${s.health}, sát thương ${s.damage}${s.venom ? ', có độc' : ''}. Rơi: ${loot.join(', ')}.`;
+      return this.illustrated(walk[0], colors, s.name, facts, s.tip);
+    });
+  }
+
+  private describe({ title, text, planned }: GuideEntry): HTMLElement[] {
+    const dt = document.createElement('dt');
+    dt.textContent = title;
+    if (planned) {
+      const tag = document.createElement('small');
+      tag.textContent = 'Sắp có';
+      dt.append(' ', tag);
+    }
+    const dd = document.createElement('dd');
+    dd.textContent = text;
+    return [dt, dd];
+  }
+}

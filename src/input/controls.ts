@@ -1,5 +1,6 @@
 /** Chuột, cảm ứng và bàn phím điều khiển khung nhìn. */
 import type { Camera } from '../render/camera.ts';
+import { isTyping } from './typing.ts';
 
 /** Di chuyển quá số pixel này thì là kéo, không phải bấm. */
 const DRAG_SLOP = 6;
@@ -80,7 +81,7 @@ export function attachControls(view: HTMLElement, camera: Camera, events: Contro
   );
 
   window.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLSelectElement) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e)) return;
     const arrow = ARROWS[e.key];
     if (arrow) {
       camera.panBy(arrow[0] * KEY_STEP, arrow[1] * KEY_STEP);

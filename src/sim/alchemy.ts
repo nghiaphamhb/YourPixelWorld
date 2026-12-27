@@ -1,0 +1,32 @@
+/** Luyện đan: các đan phương, và một mẻ đan đang luyện. */
+import { Gauge } from './gauge.ts';
+import type { ItemId, PillId } from './items.ts';
+
+export interface Recipe {
+  pill: PillId;
+  needs: { item: ItemId; count: number }[];
+  mana: number;
+}
+
+export const RECIPES: Recipe[] = [
+  { pill: 'mend-pill', needs: [{ item: 'blood-herb', count: 2 }], mana: 15 },
+  { pill: 'qi-pill', needs: [{ item: 'qi-flower', count: 2 }, { item: 'core-low', count: 1 }], mana: 25 },
+  { pill: 'sense-pill', needs: [{ item: 'night-flower', count: 2 }], mana: 20 },
+  { pill: 'gate-pill', needs: [{ item: 'qi-flower', count: 1 }, { item: 'night-flower', count: 1 }, { item: 'core-low', count: 1 }], mana: 25 },
+  { pill: 'life-pill', needs: [{ item: 'ice-lotus', count: 2 }, { item: 'core-high', count: 1 }], mana: 40 },
+  {
+    pill: 'foundation-pill',
+    needs: [{ item: 'ice-lotus', count: 1 }, { item: 'qi-flower', count: 2 }, { item: 'night-flower', count: 1 }, { item: 'core-high', count: 2 }],
+    mana: 60,
+  },
+];
+
+/** Trúng lửa bao nhiêu lần thì được bấy nhiêu viên. */
+export class Brew extends Gauge {
+  readonly recipe: Recipe;
+
+  constructor(recipe: Recipe, wit: number, random: () => number) {
+    super(wit, random);
+    this.recipe = recipe;
+  }
+}

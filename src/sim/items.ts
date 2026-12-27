@@ -1,0 +1,59 @@
+/** Vật phẩm trong túi đồ. Nguyên liệu chưa dùng tới thì mô tả phải nói rõ. */
+export type HerbId = 'blood-herb' | 'qi-flower' | 'night-flower' | 'ice-lotus';
+/** Đan uống lúc nào cũng được, và đan chỉ dùng khi đột phá. */
+export type TonicId = 'mend-pill' | 'qi-pill' | 'sense-pill' | 'life-pill';
+export type BreakPillId = 'gate-pill' | 'foundation-pill';
+export type PillId = TonicId | BreakPillId;
+/** Pháp bảo để phi hành; số liệu nằm ở treasures.ts. */
+export type TreasureId = 'flying-sword' | 'wind-fan' | 'cloud-gourd';
+export type ItemId = 'core-low' | 'core-high' | 'pelt' | HerbId | PillId | TreasureId;
+
+export interface Item {
+  id: ItemId;
+  name: string;
+  description: string;
+  /** Tu vi nhận được khi luyện hoá; không có thì không luyện hoá được. */
+  cultivation?: number;
+}
+
+export type Bag = Partial<Record<ItemId, number>>;
+
+/** Hồi Huyết Đan hồi chừng này phần khí huyết tối đa. */
+export const MEND_SHARE = 0.5;
+/** Tụ Khí Đan: tu luyện nhanh hơn, tính theo số ngày ngồi thiền. */
+export const QI_BOOST = 1.5;
+export const QI_BOOST_DAYS = 365;
+/** Dưỡng Thần Đan: thần thức xa hơn trong chừng này giây. */
+export const SENSE_BOOST = 1.25;
+export const SENSE_BOOST_SECONDS = 180;
+/** Diên Thọ Đan: số năm mỗi viên, và số viên còn tác dụng. */
+export const LIFE_YEARS = 5;
+export const LIFE_PILLS = 3;
+
+export const ITEMS: Item[] = [
+  { id: 'mend-pill', name: 'Hồi Huyết Đan', description: 'Uống vào hồi ngay 50% khí huyết và giải độc. Phím R uống nhanh.' },
+  { id: 'qi-pill', name: 'Tụ Khí Đan', description: 'Tu luyện nhanh hơn 50% trong 1 năm ngồi thiền.' },
+  { id: 'sense-pill', name: 'Dưỡng Thần Đan', description: 'Thần thức xa hơn 25% trong 3 phút.' },
+  { id: 'life-pill', name: 'Diên Thọ Đan', description: 'Thọ nguyên +5 năm. Cả đời chỉ 3 viên đầu có tác dụng.' },
+  { id: 'gate-pill', name: 'Phá Chướng Đan', description: 'Dùng khi phá bình cảnh Luyện Khí: cơ hội +25%.' },
+  { id: 'foundation-pill', name: 'Trúc Cơ Đan', description: 'Dùng khi đột phá Trúc Cơ: cơ hội +45%.' },
+  { id: 'core-low', name: 'Yêu đan hạ phẩm', description: 'Luyện hoá được 150 tu vi, hoặc để luyện đan.', cultivation: 150 },
+  { id: 'core-high', name: 'Yêu đan trung phẩm', description: 'Luyện hoá được 700 tu vi, hoặc để luyện đan.', cultivation: 700 },
+  { id: 'blood-herb', name: 'Chỉ Huyết Thảo', description: 'Nguyên liệu Hồi Huyết Đan.' },
+  { id: 'qi-flower', name: 'Tụ Linh Hoa', description: 'Nguyên liệu Tụ Khí Đan, Phá Chướng Đan, Trúc Cơ Đan.' },
+  { id: 'night-flower', name: 'Dạ Minh Hoa', description: 'Nguyên liệu Dưỡng Thần Đan, Phá Chướng Đan, Trúc Cơ Đan.' },
+  { id: 'ice-lotus', name: 'Huyền Băng Liên', description: 'Rất hiếm. Nguyên liệu Diên Thọ Đan, Trúc Cơ Đan.' },
+  { id: 'pelt', name: 'Da thú', description: 'Bán được ở Phường thị Bến Đá.' },
+  { id: 'flying-sword', name: 'Phi Kiếm', description: 'Pháp bảo phi hành nhanh nhất, nhưng rất tốn linh lực. Đòn riêng: Ngự Kiếm. Cần Trúc Cơ.' },
+  { id: 'wind-fan', name: 'Phong Phiến', description: 'Pháp bảo phi hành cân bằng giữa tốc độ và linh lực. Đòn riêng: Cuồng Phong. Cần Trúc Cơ.' },
+  { id: 'cloud-gourd', name: 'Vân Hồ Lô', description: 'Pháp bảo phi hành chậm nhất, nhưng ít tốn linh lực nên bay được xa nhất. Đòn riêng: Thu Yêu. Cần Trúc Cơ.' },
+];
+
+const TONICS: ItemId[] = ['mend-pill', 'qi-pill', 'sense-pill', 'life-pill'] satisfies TonicId[];
+export const isTonic = (id: ItemId): id is TonicId => TONICS.includes(id);
+
+export function itemById(id: string): Item {
+  const item = ITEMS.find((i) => i.id === id);
+  if (!item) throw new Error(`Không có vật phẩm "${id}"`);
+  return item;
+}
