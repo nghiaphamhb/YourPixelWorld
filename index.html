@@ -9,6 +9,7 @@
   </head>
   <body>
     <main id="view" aria-label="Bản đồ thế giới tu tiên"></main>
+    <canvas id="minimap" width="200" height="125" aria-hidden="true"></canvas>
     <div id="left">
       <button id="self" class="panel" aria-expanded="false" aria-controls="sheet" title="Mở bảng nhân vật (phím C)">
         <span class="portrait"></span>
@@ -154,7 +155,6 @@
       <p></p>
       <button id="restart">Bắt đầu lại</button>
     </section>
-    <canvas id="minimap" width="200" height="125" aria-hidden="true"></canvas>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

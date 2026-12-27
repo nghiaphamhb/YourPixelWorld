@@ -1,7 +1,7 @@
 /** Phần túi đồ trong bảng nhân vật. */
 import type { Cultivator } from '../sim/cultivator.ts';
 import { isTonic, ITEMS, type ItemId } from '../sim/items.ts';
-import { isTreasure, natalLevel } from '../sim/treasures.ts';
+import { isTreasure, natalLevel, treasureById } from '../sim/treasures.ts';
 import { element } from './hud.ts';
 
 export class BagList {
@@ -29,8 +29,14 @@ export class BagList {
         const row = document.createElement('div');
         const text = document.createElement('p');
         const name = document.createElement('b');
-        name.textContent = me.natal?.id === item.id ? `${item.name}, bản mệnh cấp ${natalLevel(me.natal)}` : `${item.name} × ${me.bag[item.id]}`;
-        text.append(name, document.createElement('br'), item.description);
+        name.textContent = `${item.name} × ${me.bag[item.id]}`;
+        let description = item.description;
+        if (me.natal?.id === item.id) {
+          name.textContent = `${item.name}, bản mệnh cấp ${natalLevel(me.natal)}`;
+          const { natalStrike } = treasureById(item.id);
+          description = `Đòn bản mệnh ${natalStrike.name}: ${natalStrike.description}`;
+        }
+        text.append(name, document.createElement('br'), description);
         row.append(text);
         if (item.cultivation || isTonic(item.id) || isTreasure(item.id)) {
           const using = item.id === me.treasure?.id;
