@@ -6,7 +6,7 @@ Trả lời người dùng bằng tiếng Việt. Chữ trong game và chú thí
 
 ## Hiện có gì
 
-Xem bản đồ (kéo, zoom, thẻ địa danh, bản đồ nhỏ), một nhân vật đi bộ tới chỗ được nhấp, sương mù che nơi chưa thấy, và thần thức quyết định nhìn xa tới đâu (từ Trúc Cơ mới giữ E để dồn thành cánh quạt được). Có thẻ và bảng nhân vật (phím C), túi đồ (phím B), thanh kỹ năng, thiền định để tăng tu vi và tuổi, liễm tức, chết khi hết thọ nguyên. Thế giới có ngày đêm (cửa sổ và đèn sáng lên lúc tối), nước chảy, cây lay, linh khí bay ở linh địa; chỉ để nhìn, không ảnh hưởng luật chơi. Bản dev có nút Dev ở cuối bảng nhân vật để chỉnh tu vi, linh thạch, đan dược (`src/ui/devPanel.ts`). Game tự lưu vào trình duyệt; đăng nhập Google (cuối bảng nhân vật, hoặc màn hình tạo nhân vật) thì lưu thêm lên máy chủ để chơi tiếp trên máy khác. Bản đăng chỉ hiện phần này khi `.env.production` đã điền.
+Xem bản đồ (kéo, zoom, thẻ địa danh, bản đồ nhỏ), một nhân vật đi bộ tới chỗ được nhấp, sương mù che nơi chưa thấy, và thần thức quyết định nhìn xa tới đâu (từ Trúc Cơ mới giữ E để dồn thành cánh quạt được). Có thẻ và bảng nhân vật (phím C), túi đồ (phím B), thanh kỹ năng, thiền định để tăng tu vi và tuổi, liễm tức, chết khi hết thọ nguyên. Thế giới có ngày đêm (cửa sổ và đèn sáng lên lúc tối), nước chảy, cây lay, linh khí bay ở linh địa; chỉ để nhìn, không ảnh hưởng luật chơi. Bản dev có nút Dev ở cuối bảng nhân vật để chỉnh tu vi, linh thạch, đan dược (`src/ui/devPanel.ts`). Game tự lưu vào trình duyệt; đăng nhập Google (cuối bảng nhân vật, hoặc màn hình tạo nhân vật) thì lưu thêm lên máy chủ để chơi tiếp trên máy khác. Người đăng nhập có thể tự bật tên mình trên bảng xếp hạng (nút Xếp hạng, mười người đứng đầu). Bản đăng chỉ hiện phần này khi `.env.production` đã điền.
 
 Ván mới mở bằng màn hình tạo nhân vật: tên, màu áo, linh căn, chia điểm chỉ số, xuất thân. Linh căn đủ năm hệ là Tạp linh căn (kém, độ khó gốc); chỉ một nguyên tố là Thiên linh căn, tu nhanh gấp rưỡi, mỗi hệ có điểm mạnh riêng. Nút Tạo nhân vật mới ở cuối bảng nhân vật bỏ người đang chơi.
 
@@ -57,7 +57,7 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - `src/render/chunkShader.ts`: làm mặt đất động đậy và tối sáng; ngày đêm ở `sky.ts`, quầng đèn ở `lampLight.ts`
 - `src/input/`: chuột, cảm ứng, bàn phím
 - `src/storage/`: cất bản lưu vào localStorage (`saveSlot.ts`), lên máy chủ (`cloud.ts`), chọn bản để chơi tiếp lúc mở game (`openSave.ts`)
-- `server/`: máy chủ tài khoản trên Cloudflare Workers + D1; không hiểu nội dung bản lưu
+- `server/`: máy chủ tài khoản trên Cloudflare Workers + D1; không hiểu nội dung bản lưu; bảng xếp hạng ở `server/src/ranks.ts`
 - `src/ui/`: các bảng HTML; nội dung cẩm nang ở `guide.ts`, thêm hay đổi cơ chế thì sửa theo; mục yêu thú, kỹ năng công pháp và vật phẩm tự lấy từ `src/sim/`
 - `src/main.ts`: nơi duy nhất nối các phần lại
 - `README.md`: trang giới thiệu cho người chơi, ảnh ở `docs/`. Tính năng lớn thay đổi thì sửa theo; chỉ quảng cáo thứ đã có trong game
@@ -109,6 +109,7 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - Cảnh giới nào cũng 10 tầng, sinh ra từ `tiersOf`: sơ kỳ 1–3, trung kỳ 4–6, hậu kỳ 7–9, đại viên mãn 10. Tốc độ tu luyện = `qi` của vùng đất (`data/biomes.json`) × linh căn × ngộ tính × công pháp; `qi` nhân thêm ở vùng đất hợp công pháp. Cân bằng: ở linh địa thì linh căn kém tới đại viên mãn khi còn trẻ, ngồi lì ở làng thì tới nơi đã già (trên 75 tuổi) hoặc chết trước đó. Ở Luyện Khí tu vi cần tăng gấp rưỡi mỗi tầng tới tầng 6, từ đó mỗi tầng cần như nhau để bớt ngồi chờ; `tests/cultivator.test.ts` giữ điều này. Mười tầng Trúc Cơ ở linh địa mất chừng 15–20 phút thật, ít hơn cả chặng Luyện Khí; mười tầng Kim Đan chừng 19–26 phút, đủ để bản mệnh lên cấp 3; Nguyên Anh chừng 24–33 phút.
 - **Bản lưu:** thêm thứ gì người chơi có thể mất thì thêm vào `src/sim/saveGame.ts`. Đổi cấu trúc thì tăng `VERSION` và viết bước chuyển từ bản cũ, đừng làm mất bản lưu của người chơi. Tư thế và việc đang làm thì không lưu. Chết là xoá bản lưu.
 - **Lưu lên mạng:** bản trên máy là chính, bản trên mạng theo sau. Máy chủ chỉ nhận bản của phiên ghi lần cuối hoặc của máy đã đọc bản mới nhất; máy khác nhận 409 và thôi gửi. Chỉ hỏi người chơi khi hai bên đều có tiến trình riêng; bản không được chọn nằm ở khoá `.spare`. Việc lớn thì gọi `save(true)` để gửi ngay, còn lại 2 phút một lần vì gói miễn phí có hạn mức ghi. Nơi nào xoá bản lưu (`slot.clear`) cũng phải gọi `cloud.clear`, nếu không người chết sống lại từ mạng. `tests/account.test.ts` giữ các điều này.
+- **Bảng xếp hạng:** tên chỉ công khai khi người chơi tự bật (`users.listed`), đừng bật sẵn. Số liệu đi theo mỗi lần gửi bản lưu (`CloudSave.entry`), chết là rời bảng. Máy chủ kiểm tra bằng `STAGES`, nên đổi `STAGES` thì phải đăng lại máy chủ. Thêm gì công khai thì sửa cả `public/privacy.html`.
 - Máy chủ không giữ mật khẩu hay email. Đăng nhập thử (`/dev-login`) chỉ chạy khi có `DEV_LOGIN` và ở localhost, đừng nới điều kiện này.
 - Chỉ thêm chỉ số khi nó có tác dụng thật trong game.
 - Thuộc tính, công pháp, đan dược ảnh hưởng thần thức qua `SpiritSense.multiplier`, không sửa bảng tu vi.

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { verifyGoogle } from '../server/src/google.ts';
@@ -10,7 +10,7 @@ import { SaveSlot } from '../src/storage/saveSlot.ts';
 /** D1 giả, chạy trên SQLite thật với đúng file tạo bảng. */
 function database(): Database {
   const db = new DatabaseSync(':memory:');
-  db.exec(readFileSync('server/migrations/0001_accounts.sql', 'utf8'));
+  for (const file of readdirSync('server/migrations').sort()) db.exec(readFileSync(`server/migrations/${file}`, 'utf8'));
   const statement = (sql: string, values: (string | number | null)[] = []) => ({
     bind: (...v: (string | number | null)[]) => statement(sql, v),
     first: async <T>() => (db.prepare(sql).get(...values) as T | undefined) ?? null,
@@ -224,4 +224,81 @@ test('bản hỏng trên máy thì lấy bản trong tài khoản; bản lạ tr
   expect(game.text).toBe('tốt');
   await game.play('tốt hơn');
   expect(await read(token)).toMatchObject({ text: 'hỏng vì bản game mới hơn' });
+});
+
+const HERO = { name: 'Vô Danh', stage: 'truc-co-5', progress: 0, age: 40 };
+type Ranks = { top: { place: number; name: string; title: string; percent: number; age: number; mine: boolean }[]; me?: { place: number } };
+const ranks = async (token = '') => (await (await call('GET', '/ranks', token)).json()) as Ranks;
+const report = (token: string, entry: object) => call('PUT', '/rank', token, JSON.stringify({ ...HERO, ...entry }));
+/** Một người đã có bản lưu và đã bật hiện tên. */
+const listed = async (name: string, entry: object = {}) => {
+  const token = await login(name);
+  await call('PUT', '/save?base=0', token, 'sống');
+  expect((await report(token, { name, join: true, ...entry })).status).toBe(200);
+  return token;
+};
+
+test('bảng xếp hạng chỉ có người tự bật; tắt đi hay chết thì rời bảng', async () => {
+  const token = await login('a');
+  await call('PUT', '/save?base=0', token, 'sống');
+  await report(token, {});
+  expect(await ranks()).toEqual({ top: [], listed: false });
+  expect(await read(token)).toMatchObject({ listed: false });
+  await report(token, { join: true });
+  expect(await ranks()).toEqual({ top: [{ place: 1, name: 'Vô Danh', title: 'Trúc Cơ tầng 5', percent: 0, age: 40, mine: false }], listed: false });
+  expect((await ranks(token)).top[0].mine).toBe(true);
+  expect(await read(token)).toMatchObject({ listed: true });
+  await call('DELETE', '/save?base=1', token);
+  await report(token, {});
+  expect((await ranks()).top).toEqual([]);
+  // Nhân vật mới của người đã bật thì tự có tên.
+  await call('PUT', '/save?base=2', token, 'người mới');
+  await report(token, { name: 'Người Mới' });
+  expect((await ranks()).top.map((r) => r.name)).toEqual(['Người Mới']);
+  await call('DELETE', '/rank', token);
+  await report(token, {});
+  expect((await ranks()).top).toEqual([]);
+});
+
+test('xếp theo tầng, tu vi, rồi tuổi trẻ hơn; chỉ mười người, ở ngoài vẫn thấy hạng của mình', async () => {
+  for (let i = 0; i < 9; i++) await listed(`n${i}`, { stage: 'kim-dan-1' });
+  const last = await listed('chót', { stage: 'truc-co-10' });
+  await listed('già', { progress: 100, age: 90 });
+  await listed('trẻ', { progress: 100, age: 30 });
+  await listed('đầu', { stage: 'nguyen-anh-1' });
+  const { top, me } = await ranks(last);
+  expect(top.map((r) => r.place)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  expect(top[0].name).toBe('đầu');
+  expect(me).toMatchObject({ place: 11, mine: true, name: 'chót' });
+  expect((await ranks(await login('trẻ'))).me).toMatchObject({ place: 12 });
+  expect((await ranks(await login('già'))).me).toMatchObject({ place: 13 });
+});
+
+test('từ chối số liệu không thể có, và máy không giữ quyền ghi', async () => {
+  const token = await listed('a');
+  for (const bad of [{ stage: 'tien-nhan' }, { progress: 1e9 }, { progress: -1 }, { age: 9999 }, { age: '40' }, { name: '' }, { name: '\u200b\u202e' }, { name: 'x'.repeat(21) }, { name: 5 }]) expect((await report(token, bad)).status).toBe(400);
+  expect((await call('PUT', '/rank', token, 'null')).status).toBe(400);
+  expect((await call('PUT', '/rank', '', '{}')).status).toBe(401);
+  await report(token, { name: ' A\u202e  B ' });
+  await report(await login('a'), { name: 'máy khác' });
+  expect((await ranks()).top.map((r) => r.name)).toEqual(['A B']);
+});
+
+test('bật trong game thì tên theo mỗi lần lưu; mất mạng thì báo và giữ nguyên', async () => {
+  const pc = new Map<string, string>();
+  await enter(pc);
+  const game = await boot(pc);
+  let entry = HERO;
+  game.cloud.entry = () => entry;
+  game.cloud.offer('một', true);
+  expect(await game.cloud.setListed(true)).toBeUndefined();
+  expect((await game.cloud.ranks())!.top).toMatchObject([{ name: 'Vô Danh', mine: true }]);
+  entry = { ...HERO, stage: 'truc-co-6' };
+  await game.play('hai');
+  expect((await ranks()).top[0].title).toContain('tầng 6');
+  expect((await boot(pc)).cloud.listed).toBe(true);
+  online = false;
+  expect(await game.cloud.setListed(false)).toBeDefined();
+  expect(game.cloud.listed).toBe(true);
+  expect(await game.cloud.ranks()).toBeUndefined();
 });

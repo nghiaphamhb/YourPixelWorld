@@ -45,6 +45,7 @@ import { CloudSave } from './storage/cloud.ts';
 import { openSave } from './storage/openSave.ts';
 import { isLayoutNew } from './storage/keyNotice.ts';
 import { SaveSlot } from './storage/saveSlot.ts';
+import { RankPanel } from './ui/rankPanel.ts';
 import { AccountPanel } from './ui/accountPanel.ts';
 import { askWhichSave } from './ui/conflictPanel.ts';
 import { CharacterPanel, describeQi } from './ui/characterPanel.ts';
@@ -429,6 +430,7 @@ async function start(): Promise<void> {
     if (problem === 'unavailable') hud.showNotice('Trình duyệt không cho lưu, tiến trình sẽ mất khi đóng trang');
     cloud.offer(text, urgent);
   };
+  cloud.entry = () => (me.dead && !me.fleeing ? undefined : { name: me.name, stage: me.stage.id, progress: me.progress, age: me.age });
   cloud.onProblem = (text) => hud.showNotice(text);
   const saveAndSend = () => {
     save();
@@ -669,7 +671,8 @@ async function start(): Promise<void> {
     refresh();
   };
   const skills = new SkillBar((id) => useSkill(id));
-  const guide = new Guide();
+  const guide = new Guide(() => ranks.toggle(false));
+  const ranks = new RankPanel(cloud, () => guide.toggle(false), () => save(true));
   attachHotkeys({
     // Phím của từng kỹ năng khai báo trong SKILLS; Space còn việc khác nên ghi đè ở dưới, phím giữ thì có attachHold lo.
     ...Object.fromEntries(SKILLS.filter((s) => !s.hold).map((s) => [s.code, () => useSkill(s.id, true)])),
@@ -684,6 +687,7 @@ async function start(): Promise<void> {
       panel.toggle(false);
       bag.toggle(false);
       guide.toggle(false);
+      ranks.toggle(false);
       stall.close();
       dialogue.close();
       book.close();
@@ -748,7 +752,7 @@ async function start(): Promise<void> {
       following = true;
       errand = undefined;
       combat.effects.push({ kind: 'blast', x: player.x, y: player.y });
-      for (const close of [alchemy, breaking, panel, bag, guide]) close.toggle(false);
+      for (const close of [alchemy, breaking, panel, bag, guide, ranks]) close.toggle(false);
       hud.showNotice(me.haven ? `Thân xác đã bị huỷ! Nhấp theo mũi tên, đưa nguyên anh tới linh địa trong ${ESCAPE_SECONDS} giây` : 'Thân xác đã bị huỷ, mà quanh đây không có linh địa nào');
       save(true);
     },

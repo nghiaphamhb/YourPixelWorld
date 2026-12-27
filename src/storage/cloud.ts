@@ -19,6 +19,32 @@ export interface Remote {
   mine: boolean;
   /** Mã băm của bản cuối cùng máy chủ nhận từ phiên này. */
   sent: string | null;
+  /** Người chơi đã bật hiện tên trên bảng xếp hạng; máy chủ bản cũ thì không có. */
+  listed?: boolean;
+}
+/** Phần của nhân vật được đưa lên bảng xếp hạng. */
+export interface RankEntry {
+  name: string;
+  /** Mã bậc tu vi. */
+  stage: string;
+  progress: number;
+  /** Tính bằng năm. */
+  age: number;
+}
+export interface Rank {
+  place: number;
+  name: string;
+  /** Tên bậc tu vi. */
+  title: string;
+  percent: number;
+  age: number;
+  mine: boolean;
+}
+export interface Ranks {
+  top: Rank[];
+  /** Chỗ của mình, khi ở ngoài những người đứng đầu. */
+  me?: Rank;
+  listed: boolean;
 }
 interface Account {
   token: string;
@@ -32,12 +58,17 @@ export class CloudSave {
   onProblem: (text: string) => void = () => {};
   onStatus: () => void = () => {};
   status = '';
+  /** Tên mình có hiện trên bảng xếp hạng không. */
+  listed = false;
+  /** Số liệu lúc này cho bảng xếp hạng; undefined là chưa có nhân vật. */
+  entry: () => RankEntry | undefined = () => undefined;
   private account: Account | undefined;
   private active = false;
   /** Số thứ tự bản mới nhất đã biết; -1 là chưa hỏi được máy chủ. */
   private base = -1;
   private pending: string | undefined;
-  private busy = false;
+  /** Lần gửi đang dở. */
+  private sending: Promise<void> | undefined;
   private nextAt = 0;
 
   constructor() {
@@ -87,6 +118,7 @@ export class CloudSave {
       if (response.ok) {
         const remote = (await response.json()) as Remote;
         this.base = remote.revision;
+        this.listed = remote.listed ?? false;
         this.active = true;
         return remote;
       }
@@ -141,6 +173,33 @@ export class CloudSave {
     }
   }
 
+  /** Bật hay tắt tên mình trên bảng xếp hạng. Trả về lý do nếu không được. */
+  async setListed(on: boolean): Promise<string | undefined> {
+    // Máy chủ chỉ nhận tên của nhân vật đã có bản lưu trên đó.
+    await this.sending;
+    const response = await (on ? this.report(true) : this.call('DELETE', '/rank').catch(() => undefined));
+    if (!response?.ok) return 'Chưa đổi được, hãy thử lại sau';
+    this.listed = on;
+    return undefined;
+  }
+
+  async ranks(): Promise<Ranks | undefined> {
+    try {
+      const response = await this.call('GET', '/ranks');
+      if (!response.ok) return undefined;
+      const ranks = (await response.json()) as Ranks;
+      this.listed = ranks.listed;
+      return ranks;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private async report(join: boolean): Promise<Response | undefined> {
+    const entry = this.entry();
+    return entry && this.call('PUT', '/rank', JSON.stringify({ ...entry, join })).catch(() => undefined);
+  }
+
   /** Thôi gửi cho tới khi tải lại trang. */
   stop(why: string): void {
     this.active = false;
@@ -148,11 +207,13 @@ export class CloudSave {
     this.say(why);
   }
 
-  private async send(): Promise<void> {
-    if (this.busy || this.pending === undefined) return;
-    const text = this.pending;
+  private send(): Promise<void> {
+    if (this.pending === undefined) return this.sending ?? Promise.resolve();
+    return (this.sending ??= this.sendPending(this.pending).finally(() => (this.sending = undefined)));
+  }
+
+  private async sendPending(text: string): Promise<void> {
     this.pending = undefined;
-    this.busy = true;
     this.nextAt = Date.now() + SEND_EVERY;
     let response: Response | undefined;
     try {
@@ -161,7 +222,9 @@ export class CloudSave {
     } catch {
       response = undefined;
     }
-    this.busy = false;
+    if (!this.active) return;
+    // Bảng xếp hạng đi theo bản lưu; lỡ một lần thì lần sau bù.
+    if (response?.ok && this.listed) await this.report(false);
     if (!this.active) return;
     if (response?.ok) return this.say(`Đã lưu lên mạng lúc ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`);
     if (response?.status === 409) return this.fail('Nhân vật đang được chơi ở máy khác, máy này thôi lưu lên mạng');
@@ -185,7 +248,7 @@ export class CloudSave {
   }
 
   private call(method: string, path: string, body?: string, keepalive = false): Promise<Response> {
-    return fetch(API_URL + path, { method, body, keepalive, headers: { Authorization: `Bearer ${this.account?.token}` }, signal: AbortSignal.timeout(TIMEOUT) });
+    return fetch(API_URL + path, { method, body, keepalive, headers: this.account ? { Authorization: `Bearer ${this.account.token}` } : {}, signal: AbortSignal.timeout(TIMEOUT) });
   }
 
   private remember(account: Account | undefined): void {

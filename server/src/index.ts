@@ -1,5 +1,6 @@
-/** Máy chủ tài khoản: đăng nhập và giữ mỗi người một bản lưu. Không hiểu nội dung bản lưu. */
+/** Máy chủ tài khoản: đăng nhập, giữ mỗi người một bản lưu, và bảng xếp hạng. Không hiểu nội dung bản lưu. */
 import { verifyGoogle } from './google.ts';
+import { leaveRanks, readEntry, readRanks, writeRank } from './ranks.ts';
 
 /** Phần của D1 được dùng ở đây, để khỏi kéo cả bộ kiểu của Workers vào chung với kiểu của trình duyệt. */
 interface Statement {
@@ -22,6 +23,7 @@ interface Session {
   token_hash: string;
   user_id: string;
   sent: string | null;
+  listed: number;
 }
 
 const SESSION_DAYS = 180;
@@ -29,6 +31,7 @@ const DAY = 86_400_000;
 /** D1 nhận tối đa 2 MB mỗi hàng; bản lưu nặng nhất chừng 0,4 MB. */
 const MAX_SAVE = 1_000_000;
 const MAX_LOGIN = 10_000;
+const MAX_RANK = 1000;
 
 const hex = (bytes: ArrayBuffer) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
 const hash = async (text: string) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
@@ -81,6 +84,7 @@ async function readCloud(env: Env, me: Session): Promise<Response> {
     updatedAt: save?.updated_at ?? 0,
     mine: save?.writer === me.token_hash,
     sent: me.sent,
+    listed: me.listed === 1,
   });
 }
 
@@ -97,6 +101,8 @@ async function writeCloud(env: Env, me: Session, base: number, text: string | nu
        RETURNING revision`,
     ).bind(me.user_id, text, me.token_hash, now, base),
     env.DB.prepare('UPDATE sessions SET sent = ?1 WHERE token_hash = ?2 AND EXISTS (SELECT 1 FROM saves WHERE user_id = ?3 AND writer = ?2)').bind(text === null ? '' : await hash(text), me.token_hash, me.user_id),
+    // Nhân vật không còn thì rời bảng xếp hạng.
+    env.DB.prepare('DELETE FROM ranks WHERE user_id = ?1 AND EXISTS (SELECT 1 FROM saves WHERE user_id = ?1 AND text IS NULL)').bind(me.user_id),
   ]);
   const row = written.results[0] as { revision: number } | undefined;
   return row ? reply(200, { revision: row.revision }) : reply(409);
@@ -108,8 +114,9 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (request.method === 'POST' && (url.pathname === '/login' || url.pathname === '/dev-login')) return login(request, env, url, now);
 
   const token = /^Bearer ([0-9a-f]{64})$/.exec(request.headers.get('Authorization') ?? '')?.[1];
-  if (!token) return reply(401);
-  const me = await env.DB.prepare('SELECT token_hash, user_id, sent FROM sessions WHERE token_hash = ? AND expires_at > ?').bind(await hash(token), now).first<Session>();
+  const me = token ? await env.DB.prepare('SELECT token_hash, user_id, sent, listed FROM sessions JOIN users ON users.id = user_id WHERE token_hash = ? AND expires_at > ?').bind(await hash(token), now).first<Session>() : null;
+  // Ai cũng xem được bảng xếp hạng, đăng nhập rồi thì thấy thêm chỗ của mình.
+  if (request.method === 'GET' && url.pathname === '/ranks') return reply(200, { ...(await readRanks(env.DB, me?.user_id)), listed: me?.listed === 1 });
   if (!me) return reply(401);
 
   switch (`${request.method} ${url.pathname}`) {
@@ -126,6 +133,17 @@ async function route(request: Request, env: Env): Promise<Response> {
       const base = Number(url.searchParams.get('base') ?? -1);
       return Number.isInteger(base) ? writeCloud(env, me, base, null, now) : reply(400);
     }
+    case 'PUT /rank': {
+      const text = await readBody(request, MAX_RANK);
+      if (text === undefined) return reply(413);
+      const entry = readEntry(text);
+      if (!entry) return reply(400);
+      await writeRank(env.DB, me.user_id, me.token_hash, entry);
+      return reply(200);
+    }
+    case 'DELETE /rank':
+      await leaveRanks(env.DB, me.user_id);
+      return reply(200);
     case 'POST /logout':
       await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(me.token_hash).run();
       return reply(200);

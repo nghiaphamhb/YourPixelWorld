@@ -30,6 +30,7 @@
     </div>
     <button id="guide-open" class="panel" aria-label="Hướng dẫn" aria-expanded="false" aria-controls="guide"></button>
     <button id="bag-open" class="panel" aria-label="Túi đồ" title="Túi đồ (phím B)" aria-expanded="false" aria-controls="bag"></button>
+    <button id="ranks-open" class="panel" aria-label="Bảng xếp hạng" title="Bảng xếp hạng" aria-expanded="false" aria-controls="ranks" hidden></button>
     <button id="follow" class="panel" hidden>Về nhân vật</button>
     <div id="notice" class="panel" role="status" hidden></div>
     <section id="site" class="panel" aria-live="polite" hidden>
@@ -103,6 +104,17 @@
     <section id="guide" class="panel" aria-labelledby="guide-title" hidden>
       <button id="guide-close" aria-label="Đóng">×</button>
       <h2 id="guide-title">Cẩm nang tu tiên</h2>
+    </section>
+    <section id="ranks" class="panel" aria-labelledby="ranks-title" hidden>
+      <button id="ranks-close" aria-label="Đóng">×</button>
+      <h2 id="ranks-title">Bảng xếp hạng</h2>
+      <p role="status"></p>
+      <table hidden>
+        <thead><tr><th scope="col">Hạng</th><th scope="col">Tên</th><th scope="col">Tu vi</th><th scope="col">Tuổi</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <label><input type="checkbox" /> Hiện tên tôi trên bảng xếp hạng</label>
+      <p id="ranks-note"></p>
     </section>
     <section id="alchemy" class="panel" aria-labelledby="alchemy-title" hidden>
       <button id="alchemy-close" aria-label="Đóng">×</button>
