@@ -33,6 +33,7 @@ import { ESCAPE_SECONDS, REBIRTH_YEARS } from './sim/soul.ts';
 import { SpiritSense, VISIBLE } from './sim/spiritSense.ts';
 import { TrainingDummy } from './sim/trainingDummy.ts';
 import type { Beast } from './sim/beast.ts';
+import { Dens, densOf, type Boss } from './sim/boss.ts';
 import { Garden, type Herb } from './sim/herbs.ts';
 import { isTonic, itemById, type ItemId } from './sim/items.ts';
 import { Market, MARKET_SITE, MERCHANTS } from './sim/market.ts';
@@ -91,6 +92,9 @@ const WAVE_SECONDS = 0.1;
 const SAVE_SECONDS = 5;
 /** Quá chừng này mili giây không vẽ hình nào thì coi như người chơi không nhìn màn hình. */
 const STALL_MS = 500;
+
+/** Màu trời khi trăng máu lên. */
+const BLOOD_MOON = [0.7, 0.46, 0.54] as const;
 
 /** Một người đứng yên trên bản đồ, tới gần thì nói chuyện hay mua bán. */
 interface Local {
@@ -219,11 +223,13 @@ async function start(): Promise<void> {
   }
   const localOf = (thing: unknown) => locals.find((l) => l.who === thing);
   const dummy = new TrainingDummy({ x: home.x + DUMMY.dx, y: home.y + DUMMY.dy });
-  const land: Land = { biomeAt: (x, y) => map.biomeAt(x, y), canStand: (x, y) => map.moveCostAt(x, y) > 0, havens: map.havens, home };
+  const homes = densOf(sites);
+  const land: Land = { biomeAt: (x, y) => map.biomeAt(x, y), canStand: (x, y) => map.moveCostAt(x, y) > 0, havens: map.havens, home, dens: homes.map((h) => h.at) };
   const wilds = new Wilds(land, loaded?.slain);
   const garden = new Garden({ ...land, canStand: (x, y) => land.canStand(x, y) && !map.isPaved(x, y) }, loaded?.picked);
-  const combat = new Combat(me, () => [dummy, ...wilds.beasts]);
-  const herd = new ActorPool(mapView, (beast: Beast) => new BeastView(beast, isCovered));
+  const dens = new Dens(homes, land.canStand, me.trophies);
+  const combat = new Combat(me, () => [dummy, ...wilds.beasts, ...dens.targets]);
+  const herd = new ActorPool(mapView, (beast: Beast | Boss) => new BeastView(beast, isCovered));
   const plants = new ActorPool(mapView, (herb: Herb) => new HerbView(herb, isCovered));
   const hero = heroSprite(me.look, me.robe);
   const combatView = new CombatView(combat, dummy, player, hero, canSee);
@@ -295,7 +301,7 @@ async function start(): Promise<void> {
     garden.herbs.filter((h) => isNear(h, x, y)).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
   const localAt = (x: number, y: number) => locals.find((l) => isNear(l.who, x, y));
   const targetAt = (x: number, y: number, grab?: number) =>
-    combat.targets.filter((t) => !t.down && isNear(t, x, y, grab)).sort((a, b) => Math.hypot(a.x - x, a.y - 8 - y) - Math.hypot(b.x - x, b.y - 8 - y))[0];
+    combat.targets.filter((t) => !t.down && (isNear(t, x, y, grab) || (canSee(t) && Math.abs(t.x - x) < t.girth && y < t.y && y > t.y - t.height))).sort((a, b) => Math.hypot(a.x - x, a.y - 8 - y) - Math.hypot(b.x - x, b.y - 8 - y))[0];
   let lockedAt = 0;
   /** Nhấp vào kẻ địch: khoá rồi đi tới; nhấp lại kẻ đang khoá thì bỏ khoá. */
   const pickTarget = (target: Target) => {
@@ -602,7 +608,32 @@ async function start(): Promise<void> {
     alchemy.toggle();
   };
   element('#bag-alchemy').addEventListener('click', openAlchemy);
-  /** Những loài đã báo mẹo trong lần chơi này. */
+  /** Trăng máu nhuộm trời khi boss nổi giận, 0 tới 1. */
+  let bloodMoon = 0;
+  const meetBosses = () => {
+    for (const boss of dens.update([player, eye], me.ageDays, sense.reach)) {
+      const { design } = boss;
+      me.battles++;
+      design.loot.forEach(({ item, count }, i) => {
+        me.take(item, count);
+        combat.effects.push({ kind: 'note', x: boss.x, y: boss.y - i * 8, text: `+${count} ${itemById(item).name}` });
+      });
+      // Chờ nó gục xuống rồi mới hiện bảng mừng.
+      if (me.triumph(design.id)) setTimeout(() => hud.showAscension(`${me.name} đã hạ được ${design.name}, và lấy được ${design.trophy.name}: từ nay ${design.trophy.text}. Khoảng mười năm nữa nó sẽ sống lại, nhưng lúc đó chỉ còn nguyên liệu.`, 'Trảm yêu'), 1600);
+      else hud.showNotice(`Lại hạ được ${design.name}. Mười năm nữa nó mới sống lại`);
+      save(true);
+    }
+    for (const { alarm, design, lair, hostile, down } of dens.bosses) {
+      if (alarm && !met.has(design.name)) {
+        met.add(design.name);
+        hud.showNotice(`${design.name}! ${design.tip}`);
+      } else if (!hostile && !down && !met.has(design.id) && Math.hypot(lair.x - player.x, lair.y - player.y) < design.arena + 120) {
+        met.add(design.id);
+        hud.showNotice(design.warning);
+      }
+    }
+  };
+  /** Những loài và boss đã báo mẹo trong lần chơi này. */
   const met = new Set<string>();
   const meetBeasts = () => {
     for (const beast of wilds.update(player, me.ageDays, sense.reach, me.spirit)) {
@@ -614,7 +645,8 @@ async function start(): Promise<void> {
       });
       save();
     }
-    herd.sync(wilds.beasts);
+    meetBosses();
+    herd.sync([...wilds.beasts, ...dens.targets]);
     for (const { alarm, species, name, chief } of wilds.beasts) {
       if (!alarm || met.has(name)) continue;
       met.add(name);
@@ -833,7 +865,7 @@ async function start(): Promise<void> {
     crowd.sync(townsfolk.near);
     crowdNames.sync(townsfolk.near);
     combat.update(seconds);
-    const animating = townsfolk.near.some((f) => f.moving && canSee(f.who)) || ascent.busy || me.trial !== undefined || combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || wilds.beasts.some(canSee) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
+    const animating = townsfolk.near.some((f) => f.moving && canSee(f.who)) || ascent.busy || me.trial !== undefined || combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || bloodMoon > 0 || wilds.beasts.some(canSee) || dens.targets.some(canSee) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
     combatView.tick(seconds);
     runErrand();
     for (const event of events) report[event]();
@@ -854,7 +886,7 @@ async function start(): Promise<void> {
   let ranAt = performance.now();
   /** Tuổi và đồng hồ lúc trình duyệt thôi vẽ; chỉ có khi lúc đó đang ngồi thiền. */
   let left: { ageDays: number; at: number } | undefined;
-  const hunted = () => wilds.beasts.some((b) => b.alarm);
+  const hunted = () => [...wilds.beasts, ...dens.targets].some((b) => b.alarm);
   // Không hỏi document.hidden: có nơi cửa sổ bị che, trình duyệt thôi vẽ mà vẫn báo là đang hiện.
   const catchUp = () => {
     const now = performance.now();
@@ -884,8 +916,9 @@ async function start(): Promise<void> {
     fog.drift(ticker.elapsedMS / 1000);
     // Chuyển tab rồi quay lại không làm nhân vật nhảy một quãng dài.
     const seconds = Math.min(ticker.elapsedMS / 1000, LONGEST_STEP);
-    mapView.gloom.amount = stillness.matches ? 0 : ascent.gloom;
-    mapView.gloom.tint = ascent.shadow;
+    bloodMoon = Math.max(0, Math.min(1, bloodMoon + (dens.fighting?.enraged ? seconds : -seconds) / 1.5));
+    mapView.gloom.amount = stillness.matches ? 0 : Math.max(ascent.gloom, bloodMoon);
+    mapView.gloom.tint = ascent.gloom ? ascent.shadow : BLOOD_MOON;
     mapView.breathe(seconds, me.meditating);
     catchUp();
     ranAt = performance.now();
@@ -905,6 +938,7 @@ async function start(): Promise<void> {
     dev?.update();
     autosave(seconds);
     skills.update(me, combat);
+    hud.showBoss(me.dead ? undefined : dens.fighting);
     hud.offerFollow(!following);
     const leading = focusView.update(camera, sense, eye);
     raise(seconds);
@@ -933,7 +967,7 @@ async function start(): Promise<void> {
       camera.centerOn(player.x, player.y, comfortableZoom(sense.range));
       refresh();
     });
-    Object.assign(window, { game: { app, ascent, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, garden, market, bazaar, townsfolk } });
+    Object.assign(window, { game: { app, ascent, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, garden, market, bazaar, townsfolk } });
   }
 }
 

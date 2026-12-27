@@ -1,9 +1,10 @@
-/** Vẽ yêu thú. Ngoài thần thức thì sương mù đã che kín, ở đây không cần xét. */
+/** Vẽ yêu thú và boss. Ngoài thần thức thì sương mù đã che kín, ở đây không cần xét. */
 import { Container, Sprite, Texture } from 'pixi.js';
 import type { Beast } from '../sim/beast.ts';
+import type { Boss } from '../sim/boss.ts';
 import type { PooledView } from './actorPool.ts';
-import type { Pose } from './beasts/brush.ts';
-import { beastSprite, moundSprite, type BeastSprite } from './beastSprites.ts';
+import { POSES, type Pose } from './beasts/brush.ts';
+import { beastSprite, bossSprite, moundSprite, type BeastSprite } from './beastSprites.ts';
 import type { Camera } from './camera.ts';
 import type { CoverTest } from './characterView.ts';
 import type { Shape } from './outline.ts';
@@ -11,7 +12,7 @@ import type { Shape } from './outline.ts';
 const GAIT: Pose[] = ['stepA', 'pass', 'stepB', 'pass'];
 const STRIDE = 8;
 /** Loài bay thì đập cánh cả khi đứng một chỗ. */
-const WINGED = new Set(['bat', 'eagle']);
+const WINGED = new Set<string>(['bat', 'eagle']);
 const FLAP_MS = 130;
 /** Sau cây hay nhà thì chỉ còn thấp thoáng, nhưng con đang đuổi mình thì phải thấy rõ hơn. */
 const COVERED_ALPHA = 0.3;
@@ -22,12 +23,16 @@ const FADE_SECONDS = 2;
 /** Đứng yên thì cứ chừng này khung hình mới xét lại xem có bị che không, vì ô đất có thể vừa vẽ xong. */
 const RECHECK_FRAMES = 20;
 
+/** Những gì cần biết để vẽ một con. */
+type Creature = Pick<Beast, 'x' | 'y' | 'girth' | 'facingLeft' | 'moving' | 'travelled' | 'threat' | 'lunging' | 'hostile' | 'down' | 'fallen'> & Partial<Pick<Beast, 'hidden' | 'settled'>> & { asleep?: boolean };
+
 export class BeastView implements PooledView {
   readonly body: Sprite;
   readonly marks = new Container();
   shape: Shape | undefined;
 
-  private readonly beast: Beast;
+  private readonly beast: Creature;
+  private readonly winged: boolean;
   private readonly isCovered: CoverTest;
   private readonly sprite: BeastSprite;
   private readonly canvas = document.createElement('canvas');
@@ -36,11 +41,16 @@ export class BeastView implements PooledView {
   private placed = '';
   private drawn = '';
   private frames = 0;
+  /** Dáng của boss tốn công vẽ: vẽ dần lúc còn ở ngoài màn hình, để khỏi khựng giữa trận. */
+  private readonly unready: Pose[];
 
-  constructor(beast: Beast, isCovered: CoverTest) {
+  constructor(beast: Beast | Boss, isCovered: CoverTest) {
     this.beast = beast;
     this.isCovered = isCovered;
-    this.sprite = beastSprite(beast.species.id, beast.chief);
+    const isBoss = 'design' in beast;
+    this.sprite = isBoss ? bossSprite(beast.design.id) : beastSprite(beast.species.id, beast.chief);
+    this.winged = !isBoss && WINGED.has(beast.species.id);
+    this.unready = isBoss ? [...POSES] : [];
     const rows = this.sprite.rows('stand');
     this.canvas.width = rows[0].length;
     this.canvas.height = rows.length;
@@ -51,6 +61,8 @@ export class BeastView implements PooledView {
 
   update(camera: Camera): void {
     const { beast, body, canvas, sprite } = this;
+    const ahead = this.unready.pop();
+    if (ahead) sprite.rows(ahead);
     const [sx, sy] = camera.toScreen(beast.x, beast.y);
     const margin = canvas.width * camera.zoom;
     body.visible = sx > -margin && sy > -margin && sx < camera.viewWidth + margin && sy < camera.viewHeight + margin;
@@ -90,9 +102,10 @@ export class BeastView implements PooledView {
     if (beast.hidden) return { source: moundSprite(), pose: step };
     if (beast.threat) return { source: sprite, pose: 'windup' };
     if (beast.lunging) return { source: sprite, pose: 'strike' };
+    if (beast.asleep) return { source: sprite, pose: 'down' };
     // Đậu lại thì xếp cánh.
     if (beast.settled) return { source: sprite, pose: 'stepB' };
-    if (WINGED.has(beast.species.id)) return { source: sprite, pose: this.still.matches ? 'stand' : GAIT[Math.floor(performance.now() / FLAP_MS) % GAIT.length] };
+    if (this.winged) return { source: sprite, pose: this.still.matches ? 'stand' : GAIT[Math.floor(performance.now() / FLAP_MS) % GAIT.length] };
     return { source: sprite, pose: beast.moving ? step : 'stand' };
   }
 

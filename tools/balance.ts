@@ -3,6 +3,8 @@
  * Chạy: npm run balance
  */
 import { Beast } from '../src/sim/beast.ts';
+import { Boss, covers } from '../src/sim/boss.ts';
+import { BOSSES, type BossDesign } from '../src/sim/bosses.ts';
 import { Character } from '../src/sim/character.ts';
 import { Combat } from '../src/sim/combat.ts';
 import { nextStage, stageById, STAGES, type Stage } from '../src/sim/cultivation.ts';
@@ -93,6 +95,81 @@ function fight(species: Species, stage: Stage, technique: Technique, guards: boo
   return pack.every((b) => b.down) ? `${health} ${Math.round(time)}s` : `hoà ${health}`;
 }
 
+type Style = 'lao vào chém' | 'chỉ biết đỡ' | 'né được hai phần ba' | 'né mọi vùng đỏ';
+
+/** Đánh boss bằng đòn thường: bao nhiêu lần thắng, còn bao nhiêu máu, mất bao lâu. */
+function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style: Style): string {
+  const me = hero(stage, technique);
+  const { body } = me;
+  const boss = new Boss(design, { x: 1100, y: 1000 }, () => true);
+  const combat = new Combat(me, () => [boss, ...boss.pack]);
+  const dodges = style === 'né được hai phần ba' || style === 'né mọi vùng đỏ';
+  /** Đã gặp mấy vùng đỏ; cứ ba vùng thì có một vùng không kịp né. */
+  let seen = 0;
+  let warned = false;
+  let time = 0;
+  for (; time < 300 && !me.dead && !boss.down; time += STEP) {
+    const wolves = boss.pack.filter((w) => !w.down);
+    const bitten = wolves.some((w) => w.threat > 0 && w.threat * w.species.windup < 0.25);
+    const inside = boss.zones.filter((z) => covers(z.omen, body));
+    if (inside.length > 0 && !warned) seen++;
+    warned = inside.length > 0;
+    const soon = inside.some((z) => z.left < 0.3) || boss.lunging;
+    const guard = style !== 'lao vào chém' && (bitten || (style === 'chỉ biết đỡ' && soon));
+    if (guard !== me.guarding) me.setGuard(guard);
+    const danger = dodges && inside.length > 0 && (style === 'né mọi vùng đỏ' || seen % 3 !== 0);
+    if (danger) {
+      // Người thật phản ứng chậm hơn máy một nhịp.
+      if (inside.some((z) => z.left < 0.75)) {
+        // Đường lao thì bước ngang ra, vòng tròn thì lùi thẳng khỏi tâm.
+        const { omen } = inside[0];
+        const [ax, ay] = omen.kind === 'lane' ? [-omen.dy, omen.dx] : [body.x - omen.x, body.y - omen.y || 1];
+        const length = Math.hypot(ax, ay);
+        const off = ((body.x - omen.x) * ax + (body.y - omen.y) * ay) / length;
+        const home = (boss.lair.x - body.x) * ax + (boss.lair.y - body.y) * ay;
+        const side = omen.kind === 'lane' && (Math.abs(off) < 4 ? home : off) < 0 ? -1 : 1;
+        const best = { x: body.x + (ax / length) * side * 60, y: body.y + (ay / length) * side * 60 };
+        me.walkTo(best);
+      }
+    } else if (!me.guarding && body.swinging <= 0) {
+      const foe = wolves.find((w) => Math.hypot(w.x - body.x, w.y - body.y) < 40) ?? boss;
+      const dx = foe.x - body.x;
+      if (Math.abs(dx) < REACH + foe.girth - 2 && Math.abs(foe.y - body.y) < 9) {
+        body.stop();
+        body.facingLeft = dx < 0;
+        combat.attack();
+      } else {
+        const spot = { x: foe.x - Math.sign(dx || 1) * (REACH + foe.girth - 10), y: foe.y };
+        if (!dodges || !boss.zones.some((z) => covers(z.omen, spot))) me.walkTo(spot);
+        else body.stop();
+      }
+    }
+    me.update(STEP);
+    combat.update(STEP);
+    combat.effects = [];
+  }
+  if (me.dead) return `chết, boss ${Math.round((boss.health / boss.maxHealth) * 100)}%`;
+  return `${boss.down ? '' : 'hoà '}${Math.round((me.health / me.maxHealth) * 100)}% ${Math.round(time)}s`;
+}
+
+/** Đo riêng boss: npm run balance -- boss */
+function measureBosses(): void {
+  for (const design of BOSSES) {
+    console.log(`\n${design.name}, đòn thường: máu còn lại và số giây`);
+    const stages = [7, 9, 10, 11, 14];
+    for (const technique of TECHNIQUES) {
+      for (const style of ['lao vào chém', 'chỉ biết đỡ', 'né được hai phần ba', 'né mọi vùng đỏ'] as const) {
+        console.log(`  ${`${technique.name}, ${style}`.padEnd(40)}` + stages.map((i) => `${STAGES[i].id}: ${fightBoss(design, STAGES[i], technique, style)}`.padEnd(38)).join(''));
+      }
+    }
+  }
+}
+
+if (process.argv.includes('boss')) {
+  measureBosses();
+  process.exit();
+}
+
 console.log('NGỒI THIỀN, thời gian thật');
 for (const technique of TECHNIQUES) {
   for (const [place, qi] of [['đồng cỏ, qi 1', 1], ['linh địa, qi 4', 4]] as const) console.log(`  ${technique.name}, ${place}: ${sit(technique, qi)}`);
@@ -131,3 +208,4 @@ for (const technique of TECHNIQUES) {
     }
   }
 }
+measureBosses();

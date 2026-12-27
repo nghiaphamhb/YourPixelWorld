@@ -4,6 +4,7 @@
  */
 import { Brew, type Recipe } from './alchemy.ts';
 import { BREAK_HEALTH, breakFactors, GATES, totalOdds, Trial, type GateKind } from './breakthrough.ts';
+import { trophyPace, type BossId, type Trophies } from './bosses.ts';
 import type { Character } from './character.ts';
 import { nextStage, stageById, type Stage, type Stats } from './cultivation.ts';
 import type { SpiritRoot } from './origins.ts';
@@ -118,6 +119,8 @@ export class Cultivator {
   /** Số yêu thú đã hạ và số lần đột phá hỏng kể từ lần đột phá thành công gần nhất. */
   battles = 0;
   failures = 0;
+  /** Boss đã hạ; lần đầu thì được thưởng vĩnh viễn. */
+  readonly trophies: Trophies = {};
   /** Pháp bảo bản mệnh; luyện thành rồi thì không đổi được. */
   natal: Natal | undefined;
 
@@ -186,6 +189,14 @@ export class Cultivator {
     this.health = this.maxHealth * share;
     this.applyPosture();
     return true;
+  }
+
+  /** Ghi một lần hạ boss; trả về true nếu là lần đầu. */
+  triumph(id: BossId): boolean {
+    const first = !(id in this.trophies);
+    this.trophies[id] = this.ageDays;
+    this.applyPosture();
+    return first;
   }
 
   /** Đặt thẳng bậc tu vi, bắt đầu lại từ đầu bậc đó. */
@@ -532,8 +543,8 @@ export class Cultivator {
     this.applyPosture();
   }
 
-  take(item: ItemId): void {
-    this.bag[item] = (this.bag[item] ?? 0) + 1;
+  take(item: ItemId, count = 1): void {
+    this.bag[item] = (this.bag[item] ?? 0) + count;
   }
 
   /** Luyện hoá một yêu đan trong túi thành tu vi; trả về lý do nếu không được. */
@@ -977,7 +988,7 @@ export class Cultivator {
   private applyPosture(): void {
     this.sense.multiplier = (this.stats.soul / 10) * (this.senseBoost > 0 ? SENSE_BOOST : 1);
     this.sense.scale = this.sitting ? MEDITATION_SENSE : this.veiled ? (this.art?.hidingSense ?? HIDING_SENSE) : 1;
-    this.body.pace = (this.stats.agility / 10) * (this.veiled ? HIDING_PACE : 1);
+    this.body.pace = (this.stats.agility / 10) * (1 + trophyPace(this.trophies)) * (this.veiled ? HIDING_PACE : 1);
     this.body.sitting = this.sitting || this.batch !== undefined || this.forging !== undefined || this.attempt !== undefined || (this.soul !== undefined && !this.escape);
     this.body.veiled = this.veiled;
     this.body.guarding = this.shielded;

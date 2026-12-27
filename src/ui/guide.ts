@@ -3,10 +3,11 @@
  * vật phẩm tự lấy từ dữ liệu trong src/sim/ nên không phải sửa ở đây.
  */
 import { HAS_ACCOUNTS } from '../storage/cloudConfig.ts';
-import { beastSprite } from '../render/beastSprites.ts';
+import { beastSprite, bossSprite } from '../render/beastSprites.ts';
 import { HERB_SPRITES } from '../render/herbSprites.ts';
 import { TREASURE_SPRITES } from '../render/treasureSprites.ts';
 import { RECIPES } from '../sim/alchemy.ts';
+import { BOSS_RESPAWN_DAYS, BOSSES } from '../sim/bosses.ts';
 import { WALK_SPEED } from '../sim/character.ts';
 import { HERBS } from '../sim/herbs.ts';
 import { itemById, ITEMS } from '../sim/items.ts';
@@ -94,6 +95,15 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     ],
   },
   {
+    heading: 'Boss',
+    entries: [
+      { title: 'Vùng đỏ', text: 'Đòn nào của boss cũng hiện vùng đỏ trên mặt đất, chỉ đứng trong đó mới trúng. Bước ra, nhảy đúng lúc, hoặc giữ phòng thủ để chịu 30%.' },
+      { title: 'Nửa máu', text: 'Thanh máu lớn ở đầu màn hình có vạch giữa. Xuống tới vạch đó thì boss nổi giận: lùi xa ra ngay, rồi nó đổi cách đánh.' },
+      { title: 'Rút lui', text: 'Chạy ra xa hang chừng 55 mét thì boss thôi đuổi và về chỗ nằm, nhưng cũng hồi đầy máu. Nó không bị hất văng, không bị hút hay thu vào hồ lô, và không với tới người đang bay.' },
+      { title: 'Phần thưởng', text: `Lần đầu hạ một boss thì được một chiến tích vĩnh viễn, xem ở bảng nhân vật (C). Khoảng ${BOSS_RESPAWN_DAYS / 365} năm sau nó sống lại, từ đó chỉ rơi nguyên liệu. Không hạ boss vẫn đột phá được.` },
+    ],
+  },
+  {
     heading: 'Luyện đan',
     entries: [
       { title: 'Hái linh thảo', text: 'Linh thảo có viền sáng nhạt, mọc rải rác ngoài đồng, mỗi loại đất một loài. Nhấp vào cây là nhân vật tự đi tới hái. Hái rồi vài năm sau mới mọc lại.' },
@@ -164,6 +174,7 @@ export class Guide {
     for (const { heading, entries } of GUIDE) {
       this.addSection(heading, this.list(entries));
       if (heading === 'Ra ngoài làng') this.addSection('Yêu thú', ...this.bestiary());
+      if (heading === 'Boss') this.addSection('Các boss', ...this.bosses());
       if (heading === 'Luyện đan') this.addSection('Linh thảo và đan phương', ...this.herbary(), this.list(this.recipes()));
       if (heading === 'Phường thị') this.addSection('Quầy hàng', this.list(MERCHANTS.map((m) => ({ title: `${m.shop} của ${m.name}`, text: `Bán: ${m.sells.map((o) => `${itemById(o.item).name} (${o.price})`).join(', ')}. Thu mua: ${m.buys.map((id) => itemById(id).name).join(', ')}.` }))));
       if (heading === 'Pháp bảo và phi hành') this.addSection('Các pháp bảo', ...this.armoury());
@@ -245,6 +256,14 @@ export class Guide {
       const loot = s.loot.map((l) => `${itemById(l.item).name}${l.chance < 1 ? ` (${Math.round(l.chance * 100)}%)` : ''}`);
       const facts = `Sống ở ${s.home}. Khí huyết ${s.health}, sát thương ${s.damage}${s.venom ? ', có độc' : ''}${s.sky ? ', đánh được người đang bay' : ''}. Rơi: ${loot.join(', ')}.`;
       return this.illustrated(rows, sprite.colors, s.name, facts, s.tip);
+    });
+  }
+
+  private bosses(): HTMLElement[] {
+    return BOSSES.map((b) => {
+      const sprite = bossSprite(b.id);
+      const facts = `Ở ${b.home}. Nên đến khi: ${b.level}. Khí huyết ${b.health}. Rơi: ${b.loot.map((l) => `${l.count} ${itemById(l.item).name}`).join(', ')}. Hạ lần đầu được ${b.trophy.name}: ${b.trophy.text}.`;
+      return this.illustrated(sprite.rows('stand'), sprite.colors, b.name, facts, b.guide);
     });
   }
 

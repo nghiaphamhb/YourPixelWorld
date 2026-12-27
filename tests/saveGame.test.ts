@@ -182,7 +182,7 @@ test('bản lưu của thế giới cũ: chỗ đứng và phần đã khám ph�
   old.reveal(3000, 7200, me.sense);
   const text = writeSave(me, old, { slain: { '3,4,0': 10 }, picked: { '1,2': 10 }, trade: { year: 0, bought: {} } });
   const save = readSave(JSON.stringify({ ...JSON.parse(text), version: 10, x: 3000, y: 7200, escape: { x: 3100, y: 7300, left: 5 } }));
-  expect([save.version, save.x, save.y, save.escape]).toEqual([12, 6000, 14400, { x: 6200, y: 14600, left: 5 }]);
+  expect([save.version, save.x, save.y, save.escape]).toEqual([13, 6000, 14400, { x: 6200, y: 14600, left: 5 }]);
   expect([save.slain, save.picked]).toEqual([{}, {}]);
   const after = world();
   applySave({ ...save, escape: null }, after.me, after.exploration, () => true);
@@ -190,4 +190,16 @@ test('bản lưu của thế giới cũ: chỗ đứng và phần đã khám ph�
     expect(after.exploration.isExplored(x * 2, y * 2), `${x},${y}`).toBe(old.isExplored(x, y));
   }
   expect(after.exploration.isExplored(6000, 14400)).toBe(true);
+});
+
+test('boss đã hạ được lưu cùng phần thưởng; bản lưu trước khi có boss thì chưa hạ con nào', () => {
+  const { me, exploration } = played();
+  me.triumph('wolf-king');
+  const text = writeSave(me, exploration, { slain: {}, picked: {}, trade: { year: 0, bought: {} } });
+  const after = world();
+  applySave(readSave(text), after.me, after.exploration, () => true);
+  expect(after.me.trophies).toEqual({ 'wolf-king': me.ageDays });
+  expect(after.me.body.pace).toBeCloseTo(1.05);
+  const { trophies: _, ...old } = JSON.parse(text);
+  expect(readSave(JSON.stringify({ ...old, version: 12 })).trophies).toEqual({});
 });

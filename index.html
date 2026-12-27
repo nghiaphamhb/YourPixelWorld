@@ -32,6 +32,10 @@
     <button id="bag-open" class="panel" aria-label="Túi đồ" title="Túi đồ (phím B)" aria-expanded="false" aria-controls="bag"></button>
     <button id="ranks-open" class="panel" aria-label="Bảng xếp hạng" title="Bảng xếp hạng" aria-expanded="false" aria-controls="ranks" hidden></button>
     <button id="follow" class="panel" hidden>Về nhân vật</button>
+    <div id="boss" class="panel" hidden>
+      <b></b>
+      <span class="meter health" role="meter" aria-valuemin="0" aria-valuemax="100"></span>
+    </div>
     <div id="notice" class="panel" role="status" hidden></div>
     <section id="site" class="panel" aria-live="polite" hidden>
       <button id="site-close" aria-label="Đóng">×</button>
@@ -53,6 +57,7 @@
       <dl>
         <dt>Tuổi / thọ nguyên</dt><dd data-field="lifespan"></dd>
         <dt>Xuất thân</dt><dd data-field="origin"></dd>
+        <dt>Chiến tích</dt><dd data-field="trophies"></dd>
       </dl>
       <h3>Tu luyện</h3>
       <dl>

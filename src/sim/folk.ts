@@ -136,7 +136,7 @@ export const FOLK: FolkDesign[] = [
     site: MARKET, name: 'Triệu Bân', role: 'lính gác cổng chợ', at: [-60, 234],
     talk: () => [
       ['Vào chợ thì cất kiếm đi. Đánh nhau trong này là bị cả phường thị đuổi.'],
-      ['Khu rừng đỏ phía bắc là Cấm địa Huyết Nguyệt. Người vào thì ta thấy nhiều, người ra thì ít.'],
+      ['Khu rừng đỏ phía bắc là Cấm địa Huyết Nguyệt. Người vào thì ta thấy nhiều, người ra thì ít.', 'Đêm nghe tru, đám sói quanh đó đều đáp lời. Trong ấy có con đầu to bằng cái nhà nhỏ. Chưa tới Luyện Khí tầng 10 thì đừng bén mảng.'],
     ],
   },
   {

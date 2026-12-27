@@ -24,6 +24,7 @@ export class Hud {
   private readonly biome = element('#biome');
   private readonly notice = element('#notice');
   private noticeTimer = 0;
+  private bossShown = '';
   private readonly card = element('#site');
   private readonly follow = element('#follow');
 
@@ -69,6 +70,24 @@ export class Hud {
     element('#ascended p').textContent = text;
     element('#ascended').hidden = false;
     element('#ascended button').focus();
+  }
+
+  /** Thanh máu của boss đang giao đấu; không có thì cất đi. */
+  showBoss(boss: { name: string; health: number; maxHealth: number; enraged: boolean } | undefined): void {
+    const box = element('#boss');
+    if (box.hidden === !boss && !boss) return;
+    box.hidden = !boss;
+    if (!boss) return;
+    const percent = Math.ceil((boss.health / boss.maxHealth) * 1000) / 10;
+    const look = `${boss.name}|${percent}|${boss.enraged}`;
+    if (look === this.bossShown) return;
+    this.bossShown = look;
+    box.classList.toggle('enraged', boss.enraged);
+    element('#boss b').textContent = boss.name;
+    const meter = element('#boss .meter');
+    meter.style.setProperty('--fill', `${percent}%`);
+    meter.setAttribute('aria-valuenow', String(Math.round(percent)));
+    meter.setAttribute('aria-label', `Khí huyết của ${boss.name}`);
   }
 
   showSite(site: Site | undefined): void {

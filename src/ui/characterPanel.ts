@@ -1,6 +1,7 @@
 /** Thẻ nhân vật luôn hiện ở góc trái và bảng nhân vật đầy đủ. */
 import { portraitRows } from '../render/characterSprites.ts';
 import { heroSprite } from '../render/people.ts';
+import { BOSSES } from '../sim/bosses.ts';
 import { DAYS_PER_YEAR, type Cultivator } from '../sim/cultivator.ts';
 import { itemById } from '../sim/items.ts';
 import { CORE_LEVEL } from '../sim/skills.ts';
@@ -114,6 +115,7 @@ export class CharacterPanel {
 
     this.text('lifespan', `${Math.floor(me.age)} / ${me.lifespan} tuổi`);
     this.text('origin', me.origin);
+    this.text('trophies', BOSSES.filter((b) => b.id in me.trophies).map((b) => `${b.trophy.name}, ${b.trophy.text}`).join('; ') || 'Chưa có');
     this.text('root', `${me.root.name}. ${me.root.gains.join(', ')}`);
     this.text('technique', me.technique?.name ?? 'Chưa có');
     this.text('attack', number(me.attackPower, 1));

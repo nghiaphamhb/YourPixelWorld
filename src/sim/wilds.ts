@@ -3,6 +3,7 @@
  * vị trí và loài chỉ phụ thuộc vào bản đồ. Loài thêm sau nằm ở lượt 2 nên tổ cũ vẫn ở nguyên chỗ. Chỉ những tổ gần người chơi mới có yêu thú thật.
  */
 import { Beast } from './beast.ts';
+import { DEN_CLEAR } from './bosses.ts';
 import type { Point } from './navigator.ts';
 import { SPECIES, type Species } from './species.ts';
 import { hash2 } from '../world/noise.ts';
@@ -48,6 +49,8 @@ export interface Land {
   havens: (Point & { reach?: number })[];
   /** Làng khởi đầu: loài mạnh không làm tổ gần đó. */
   home?: Point;
+  /** Chỗ nằm của boss: không loài nào làm tổ quanh đó. */
+  dens?: Point[];
 }
 
 export class Wilds {
@@ -131,6 +134,7 @@ export class Wilds {
     const biome = this.land.biomeAt(x, y);
     if (!biome || !this.land.canStand(x, y) || !this.land.canStand(x + 14, y)) return undefined;
     if (this.land.havens.some((h) => Math.hypot(h.x - x, h.y - y) < Math.max(SAFE_RADIUS, h.reach ?? 0))) return undefined;
+    if (this.land.dens?.some((d) => Math.hypot(d.x - x, d.y - y) < DEN_CLEAR)) return undefined;
     const { home } = this.land;
     const far = home ? Math.hypot(home.x - x, home.y - y) : Infinity;
     const kinds = all.filter((s) => s.habitats.includes(biome.key) && far >= (s.remote ?? 0));

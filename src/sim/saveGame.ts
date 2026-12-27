@@ -1,4 +1,5 @@
 /** Đóng gói tiến trình thành chữ để lưu, và đọc lại. Không biết chữ đó được cất ở đâu. */
+import type { Trophies } from './bosses.ts';
 import { STAGES, stageById, type Stats } from './cultivation.ts';
 import type { Cultivator } from './cultivator.ts';
 import type { Exploration } from './exploration.ts';
@@ -12,7 +13,7 @@ import { MAX_ENERGY } from './spiritSense.ts';
 import { techniqueById } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 12;
+const VERSION = 13;
 
 export interface SaveGame {
   version: number;
@@ -38,6 +39,8 @@ export interface SaveGame {
   bag: Bag;
   /** Yêu thú đã hạ, để tải lại trang không làm chúng sống lại. */
   slain: Slain;
+  /** Boss đã hạ và ngày hạ gần nhất. */
+  trophies: Trophies;
   /** Linh thảo đã hái chưa mọc lại. */
   picked: Picked;
   /** Tác dụng đan dược: ngày, giây còn lại, và số Diên Thọ Đan đã uống. */
@@ -107,6 +110,7 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     facingLeft: me.body.facingLeft,
     bag: me.bag,
     slain: land.slain,
+    trophies: me.trophies,
     picked: land.picked,
     qiBoost: me.qiBoost,
     senseBoost: me.senseBoost,
@@ -231,6 +235,11 @@ export function readSave(text: string): SaveGame {
     save.version = 12;
     save.look = 'flowing';
   }
+  // Bản 12 chưa có boss.
+  if (save?.version === 12) {
+    save.version = 13;
+    save.trophies = {};
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
   const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.qiBoost, save.senseBoost, save.lifePills, save.battles, save.failures, save.stones, save.trade?.year];
   const { bone, wit, soul, agility } = save.stats ?? {};
@@ -246,8 +255,8 @@ export function readSave(text: string): SaveGame {
   if (save.treasure !== null && !isTreasure(save.treasure)) throw new Error('Pháp bảo bị hỏng');
   if (save.natal !== null && !(isTreasure(save.natal?.id) && Number.isFinite(save.natal.nurture))) throw new Error('Pháp bảo bản mệnh bị hỏng');
   if (save.escape !== null && ![save.escape?.x, save.escape?.y, save.escape?.left].every(Number.isFinite)) throw new Error('Chỗ nguyên anh bị hỏng');
-  for (const record of [save.slain, save.picked, save.trade.bought]) {
-    if (!record || !Object.values(record).every(Number.isFinite)) throw new Error('Phần yêu thú đã hạ, linh thảo đã hái hoặc hàng đã mua bị hỏng');
+  for (const record of [save.slain, save.trophies, save.picked, save.trade.bought]) {
+    if (!record || !Object.values(record).every(Number.isFinite)) throw new Error('Phần yêu thú và boss đã hạ, linh thảo đã hái hoặc hàng đã mua bị hỏng');
   }
   unpack(save.explored.cells, save.explored.cols * save.explored.rows);
   return save;
@@ -255,6 +264,7 @@ export function readSave(text: string): SaveGame {
 
 /** Đưa tiến trình đã lưu vào một nhân vật vừa tạo. canStand cho biết chỗ cũ còn đứng được không. */
 export function applySave(save: SaveGame, me: Cultivator, exploration: Exploration, canStand: (x: number, y: number) => boolean): void {
+  Object.assign(me.trophies, save.trophies);
   if (save.technique !== null) me.learn(techniqueById(save.technique));
   me.qiBoost = save.qiBoost;
   me.senseBoost = save.senseBoost;

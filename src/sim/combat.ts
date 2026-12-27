@@ -32,6 +32,13 @@ export type Landing = 'hit' | 'guarded' | 'dodged';
 /** Chỗ đòn sắp giáng xuống: một đường thẳng, hoặc một vòng tròn. */
 export type Omen = { kind: 'lane'; x: number; y: number; dx: number; dy: number; width: number } | { kind: 'ring'; x: number; y: number; radius: number };
 
+/** Một vùng sắp trúng đòn: còn bao nhiêu phần thời gian, từ 1 về 0; falls là có thứ rơi từ trên xuống. */
+export interface Zone {
+  omen: Omen;
+  left: number;
+  falls?: boolean;
+}
+
 /** Người chơi trong mắt kẻ địch. */
 export interface Foe extends Point {
   /** Bị nhận ra ở bao nhiêu phần tầm nhìn; 0 là không thấy. */
@@ -67,6 +74,11 @@ export interface Target extends Point {
   /** Đang choáng, số giây còn lại. */
   readonly dazed?: number;
   readonly omen?: Omen;
+  /** Boss: không bị xô, hút hay thu vào hồ lô, và có thể giáng nhiều vùng cùng lúc. */
+  readonly mighty?: boolean;
+  readonly zones?: readonly Zone[];
+  /** Boss đã sang giai đoạn hai. */
+  readonly enraged?: boolean;
   /** Những gì vừa xảy ra với nó mà cần vẽ; Combat lấy đi. */
   signs?: Effect[];
   /** Trả về sát thương thật sự phải chịu. */
@@ -86,7 +98,7 @@ export type Effect =
   | { kind: 'breath'; x: number; y: number; dx: number; dy: number; frost?: boolean }
   | { kind: 'gust'; x: number; y: number; dx: number; dy: number }
   | { kind: 'note'; x: number; y: number; text: string }
-  | { kind: 'burst' | 'blast' | 'ascend' | 'vines' | 'dust' | 'dodged' | 'blink'; x: number; y: number };
+  | { kind: 'burst' | 'blast' | 'ascend' | 'vines' | 'dust' | 'dodged' | 'blink' | 'howl' | 'nova' | 'shard'; x: number; y: number };
 
 export interface Bolt extends Point {
   /** Hướng bay, dài 1. */
@@ -605,7 +617,7 @@ export class Combat {
     gourd.left -= seconds;
     const beat = Math.ceil(Math.max(0, gourd.left) / GOURD_BEAT) < beats;
     for (const t of this.haul(gourd, gourd.range, GOURD_PULL * seconds, beat ? gourd.damage : 0)) {
-      if (t.down || !t.lethal || t.health >= t.maxHealth * gourd.swallow || apart(gourd, t) > SWALLOW_MOUTH) continue;
+      if (t.down || t.mighty || !t.lethal || t.health >= t.maxHealth * gourd.swallow || apart(gourd, t) > SWALLOW_MOUTH) continue;
       this.effects.push({ kind: 'note', x: t.x, y: t.y, text: 'Thu!' });
       t.hurt(t.health);
     }

@@ -17,6 +17,8 @@ const LABEL_COLOR: Partial<Record<Effect['kind'], string>> = { hit: '#ffffff', h
 /** Chém vào giáp cứng: số xám, để biết là chưa đúng lúc. */
 const DULLED_COLOR = '#a9b4c2';
 const OMEN_COLOR = '#ff6b4a';
+/** Viền sáng quanh vùng báo, để không chìm vào nền đất đỏ. */
+const OMEN_EDGE = '#ffeccc';
 /** Vệt chém về bên phải, lệch so với chân người, tính bằng pixel thế giới. */
 const SLASH = [[11, -21], [14, -20], [16, -18], [18, -15], [19, -12], [19, -9], [17, -6], [14, -3]];
 
@@ -37,6 +39,7 @@ export class CombatView implements ActorView {
   private readonly player: { x: number; y: number; rooted: number };
   private readonly hero: CharacterSprite;
   private readonly canSee: (p: { x: number; y: number }) => boolean;
+  private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly shapes = new Graphics();
   /** Tên và khí huyết của kẻ đang khoá. */
   private readonly lockLabel = new Text({ style: { fontFamily: 'system-ui, sans-serif', fontSize: 13, fontWeight: '700', fill: LOCK_COLOR, stroke: { color: '#16283f', width: 4, join: 'round' } } });
@@ -76,7 +79,7 @@ export class CombatView implements ActorView {
   /** Còn gì đang chuyển động để phải vẽ lại không. */
   get busy(): boolean {
     const { combat } = this;
-    return this.live.length > 0 || combat.bolts.length > 0 || combat.flames > 0 || combat.decoy !== undefined || combat.blade !== undefined || combat.gourd !== undefined || combat.cyclone !== undefined || combat.shades.length > 0 || combat.targets.some((t) => t.threat > 0 || t.dazed || t.health < t.maxHealth) || this.player.rooted > 0;
+    return this.live.length > 0 || combat.bolts.length > 0 || combat.flames > 0 || combat.decoy !== undefined || combat.blade !== undefined || combat.gourd !== undefined || combat.cyclone !== undefined || combat.shades.length > 0 || combat.targets.some((t) => t.threat > 0 || t.dazed || t.zones?.length || t.enraged || t.health < t.maxHealth) || this.player.rooted > 0;
   }
 
   tick(seconds: number): void {
@@ -117,12 +120,18 @@ export class CombatView implements ActorView {
     this.body.alpha = dummy.down ? 0.45 : 1;
 
     const locked = this.combat.lock.target;
-    this.lockLabel.visible = locked !== undefined && !locked.down && this.canSee(locked);
+    this.lockLabel.visible = locked !== undefined && !locked.down && !locked.mighty && this.canSee(locked);
     for (const t of this.combat.targets) {
+      // Vùng trúng đòn thì hiện cả khi chính con đó đang khuất tầm nhìn.
+      for (const zone of t.down ? [] : (t.zones ?? [])) {
+        this.drawOmen(camera, zone.omen, zone.left);
+        if (zone.falls) this.drawShard(dot, zone.omen, zone.left);
+      }
       if (t.down || !this.canSee(t)) continue;
       const [sx, sy] = camera.toScreen(t.x, t.y - t.height - 4);
       if (t === locked) this.drawLock(camera, t, sx, sy);
-      if (t === locked || t.health < t.maxHealth) {
+      // Boss có thanh máu lớn ở đầu màn hình rồi.
+      if (!t.mighty && (t === locked || t.health < t.maxHealth)) {
         shapes.rect(sx - 17, sy - 3, 34, 6).fill('#0c1828');
         shapes.rect(sx - 16, sy - 2, (32 * t.health) / t.maxHealth, 4).fill('#d9604a');
       }
@@ -133,11 +142,12 @@ export class CombatView implements ActorView {
         shapes.rect(sx - 3, top + 2, 6, 13).rect(sx - 3, top + 17, 6, 5).fill('#ff6b4a');
       }
       if (t.omen) this.drawOmen(camera, t.omen, t.threat);
-      else if (t.threat > 0) {
+      else if (t.threat > 0 && !t.mighty) {
         // Vòng đỏ khép dần: khép hết là đòn tới.
         const [cx, cy] = camera.toScreen(t.x, t.y - t.height / 2);
         shapes.circle(cx, cy, (11 + 14 * t.threat) * camera.zoom).stroke({ color: '#ff6b4a', width: 3, alpha: 1 - t.threat * 0.6 });
       }
+      if (t.enraged) this.drawBloodlight(dot, t);
       if (t.bound > 0) this.drawVines(dot, t, 1);
       if (t.dazed) this.drawStars(dot, t, t.dazed);
     }
@@ -240,6 +250,29 @@ export class CombatView implements ActorView {
           const angle = (i / 48) * Math.PI * 2;
           const reach = Math.min(1, t * 2.5) * (i % 2 ? 64 : 50);
           dot(x + Math.cos(angle) * reach, y - 4 + Math.sin(angle) * reach, ['#ff7a26', '#ffd25e', '#c93a1e'][i % 3], 1 - t, 2 + (i % 3));
+        }
+      }
+      if (effect.kind === 'howl') {
+        // Tiếng tru lan ra thành vòng.
+        const t = age / EFFECT_SECONDS;
+        for (let ring = 0; ring < 3; ring++) {
+          const reach = (t * 1.3 - ring * 0.18) * 130;
+          if (reach < 14) continue;
+          for (let i = 0; i < 56; i++) {
+            if (i % 7 > 4) continue;
+            const angle = (i / 56) * Math.PI * 2;
+            dot(x + Math.cos(angle) * reach, y - 36 + Math.sin(angle) * reach * 0.7, ring ? '#ff9a8a' : '#fff0e0', (1 - t) * 0.8, 2);
+          }
+        }
+      }
+      if (effect.kind === 'nova' || effect.kind === 'shard') {
+        // Huyết quang nổ tung sát mặt đất.
+        const t = age / EFFECT_SECONDS;
+        const [count, far] = effect.kind === 'nova' ? [80, 84] : [26, 26];
+        for (let i = 0; i < count; i++) {
+          const angle = (i / count) * Math.PI * 2;
+          const reach = Math.min(1, t * 2.4) * far * (0.65 + (i % 4) * 0.12);
+          dot(x + Math.cos(angle) * reach, y - Math.sin(Math.min(1, t * 1.6) * Math.PI) * (4 + (i % 5) * 3) + Math.sin(angle) * reach * 0.8, ['#ff6a6a', '#fff0e0', '#a82048'][i % 3], 1 - t, 2 + (i % 2));
         }
       }
       if (effect.kind === 'burst' || effect.kind === 'heal' || effect.kind === 'dust') {
@@ -346,6 +379,7 @@ export class CombatView implements ActorView {
     if (omen.kind === 'ring') {
       const reach = omen.radius * zoom;
       shapes.ellipse(x, y, reach, reach * 0.8).fill({ color: OMEN_COLOR, alpha: 0.12 + near * 0.16 }).stroke({ color: OMEN_COLOR, width: 3, alpha: 0.5 + near * 0.5 });
+      shapes.ellipse(x, y, reach + 2, (reach + 2) * 0.8).stroke({ color: OMEN_EDGE, width: 1.5, alpha: 0.55 + near * 0.4 });
       shapes.ellipse(x, y, reach * near, reach * 0.8 * near).fill({ color: OMEN_COLOR, alpha: 0.28 });
       return;
     }
@@ -356,8 +390,28 @@ export class CombatView implements ActorView {
       const [ex, ey] = [x + omen.dx * zoom * share, y + omen.dy * zoom * share];
       return [x - uy * half, y + ux * half, ex - uy * half, ey + ux * half, ex + uy * half, ey - ux * half, x + uy * half, y - ux * half];
     };
-    shapes.poly(strip(1)).fill({ color: OMEN_COLOR, alpha: 0.12 + near * 0.14 }).stroke({ color: OMEN_COLOR, width: 2, alpha: 0.4 + near * 0.5 });
+    shapes.poly(strip(1)).fill({ color: OMEN_COLOR, alpha: 0.12 + near * 0.14 }).stroke({ color: OMEN_COLOR, width: 3, alpha: 0.4 + near * 0.5 }).stroke({ color: OMEN_EDGE, width: 1.5, alpha: 0.55 + near * 0.4 });
     if (near > 0.02) shapes.poly(strip(near)).fill({ color: OMEN_COLOR, alpha: 0.22 });
+  }
+
+  /** Mảnh trăng đỏ rơi xuống giữa vùng báo. */
+  private drawShard(dot: Dot, omen: Omen, left: number): void {
+    const drop = left * 130;
+    for (let i = -7; i <= 7; i++) {
+      const half = Math.round((7 - Math.abs(i)) / 1.5);
+      for (let j = -half; j <= half; j++) dot(omen.x + j + i * 0.3, omen.y - 8 - drop + i, j < 0 ? '#ffd8c8' : j ? '#a82048' : '#ff6a6a');
+    }
+    for (let i = 0; i < 9; i++) dot(omen.x + 2 + (i % 3) - 1 + i * 0.5, omen.y - 16 - drop - i * 3, '#ff9a8a', 0.7 - i * 0.07);
+  }
+
+  /** Tàn lửa đỏ bốc quanh boss đã nổi giận. */
+  private drawBloodlight(dot: Dot, t: Target): void {
+    const now = this.still.matches ? 0 : performance.now() / 1000;
+    for (let i = 0; i < 26; i++) {
+      const life = (now * 0.7 + i * 0.37) % 1;
+      const x = t.x + (((i * 17) % 23) / 11 - 1) * (t.girth + 12) + Math.sin(now * 2 + i) * 2;
+      dot(x, t.y - 4 - life * (t.height + 6), i % 3 ? '#e0405a' : '#ff9a8a', (1 - life) * 0.9, 1 + (i % 2));
+    }
   }
 
   /** Sao quay trên đầu kẻ đang choáng. */

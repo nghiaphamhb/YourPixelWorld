@@ -3,8 +3,9 @@
  *   sprites.png            khi xem gần: mỗi hàng một vùng đất, rồi nhà cửa và nhân vật
  *   sprites-overview.png   trên ảnh toàn cảnh
  */
-import { beastSprite, moundSprite } from '../src/render/beastSprites.ts';
+import { beastSprite, bossSprite, moundSprite } from '../src/render/beastSprites.ts';
 import { POSES } from '../src/render/beasts/brush.ts';
+import { BOSSES } from '../src/sim/bosses.ts';
 import { SPECIES } from '../src/sim/species.ts';
 import { TREASURE_SPRITES } from '../src/render/treasureSprites.ts';
 import { ITEM_SPRITES } from '../src/render/itemSprites.ts';
@@ -59,6 +60,7 @@ const people = [
     const [usual, chief] = [beastSprite(id), beastSprite(id, true)];
     return [...POSES.map((pose) => stampOf(usual.rows(pose), usual.colors)), stampOf(chief.rows('stand'), chief.colors)];
   }),
+  ...BOSSES.flatMap(({ id }) => POSES.map((pose) => stampOf(bossSprite(id).rows(pose), bossSprite(id).colors))),
   stampOf(moundSprite().rows('stand'), moundSprite().colors),
 ];
 

@@ -58,6 +58,11 @@ function city(n: number): SiteLayout {
   };
 }
 
+/** Bãi trống cho boss nằm, không có cây che; nhiều hình chữ nhật chồng nhau cho bớt vuông. */
+const ARENAS: Record<string, Rect[]> = {
+  'cam-dia-huyet-nguyet': [around(210, 110, 300), around(150, 60, 350), around(240, 160, 250)],
+};
+
 export const hasOwnLayout = (id: string) => id in ESTATES;
 
 export function siteLayout(type: SiteType, size: number, id = ''): SiteLayout {
@@ -113,7 +118,7 @@ export function siteLayout(type: SiteType, size: number, id = ''): SiteLayout {
           pillar(-92, 24), pillar(92, 28), pillar(-80, -68), pillar(84, -60), pillar(-44, 80), pillar(48, 76),
         ],
         patches: [{ kind: 'ruins', ...around(120, -92, 100) }],
-        clearings: [around(128, -120, 130)],
+        clearings: [around(128, -120, 130), ...(ARENAS[id] ?? [])],
       };
     case 'port':
       return {
