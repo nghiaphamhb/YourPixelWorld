@@ -1,0 +1,90 @@
+/**
+ * Đo cân bằng, không cần mở game: ngồi thiền bao lâu, và đánh yêu thú còn lại bao nhiêu máu.
+ * Chạy: npm run balance
+ */
+import { Beast } from '../src/sim/beast.ts';
+import { Character } from '../src/sim/character.ts';
+import { Combat } from '../src/sim/combat.ts';
+import { POOR_ROOT, STAGES, type Stage } from '../src/sim/cultivation.ts';
+import { Cultivator } from '../src/sim/cultivator.ts';
+import { Navigator } from '../src/sim/navigator.ts';
+import { SPECIES, type Species } from '../src/sim/species.ts';
+import { SpiritSense } from '../src/sim/spiritSense.ts';
+import { TECHNIQUES, type Technique } from '../src/sim/techniques.ts';
+
+/** Chỉ số lúc mở đầu, giống trong main.ts. */
+const STATS = { bone: 8, wit: 11, soul: 12, agility: 10 };
+const START_AGE = 16;
+const STEP = 1 / 60;
+const LONGEST_FIGHT = 120;
+
+const flat = new Navigator(4000, 3200, () => 1);
+
+function hero(stage: Stage, technique: Technique, qi = 1): Cultivator {
+  const body = new Character({ x: 1000, y: 1000 }, flat, () => 1);
+  const me = new Cultivator({ name: '', origin: '', age: START_AGE, root: POOR_ROOT, stats: STATS }, stage, body, new SpiritSense(stage), () => ({ key: 'grassland', qi }));
+  me.learn(technique);
+  me.health = me.maxHealth;
+  me.mana = me.maxMana;
+  return me;
+}
+
+/** Ngồi một mạch từ tầng 1 tới đại viên mãn, coi như mọi bình cảnh đều qua ngay. */
+function sit(technique: Technique, qi: number): string {
+  const me = hero(STAGES[1], technique, qi);
+  let seconds = 0;
+  let late = 0;
+  while (!me.dead && me.stage.level < 10) {
+    if (me.gate) me.setStage(STAGES[STAGES.indexOf(me.stage) + 1]);
+    if (!me.meditating) me.meditate();
+    me.update(0.25);
+    seconds += 0.25;
+    if (me.stage.level >= 7) late += 0.25;
+  }
+  const end = me.dead ? `chết ở tầng ${me.stage.level}` : 'tới đại viên mãn';
+  return `${(seconds / 60).toFixed(0)} phút (hậu kỳ ${(late / 60).toFixed(0)}), ${end}, ${Math.floor(me.age)}/${me.lifespan} tuổi`;
+}
+
+/** Người chơi chỉ dùng đòn thường; guards là biết giữ W khi yêu thú sắp ra đòn. */
+function fight(species: Species, stage: Stage, technique: Technique, guards: boolean): string {
+  const me = hero(stage, technique);
+  const { body } = me;
+  const beast = new Beast(species, 'b', { x: 1080, y: 1000 }, 0, () => true);
+  const combat = new Combat(me, () => [beast]);
+  let time = 0;
+  for (; time < LONGEST_FIGHT && !me.dead && !beast.down; time += STEP) {
+    const danger = guards && beast.threat > 0 && beast.threat * species.windup < 0.25;
+    if (danger !== me.guarding) me.setGuard(danger);
+    if (!me.guarding && body.swinging <= 0) {
+      const dx = beast.x - body.x;
+      if (Math.abs(dx) < 26 && Math.abs(beast.y - body.y) < 9) {
+        body.stop();
+        body.facingLeft = dx < 0;
+        combat.attack();
+      } else me.walkTo({ x: beast.x - Math.sign(dx || 1) * 18, y: beast.y });
+    }
+    me.update(STEP);
+    combat.update(STEP);
+    combat.effects = [];
+  }
+  if (me.dead) return 'chết';
+  const health = `${Math.round((me.health / me.maxHealth) * 100)}%`;
+  return beast.down ? `${health} ${Math.round(time)}s` : `hoà ${health}`;
+}
+
+console.log('NGỒI THIỀN, thời gian thật');
+for (const technique of TECHNIQUES) {
+  for (const [place, qi] of [['đồng cỏ, qi 1', 1], ['linh địa, qi 4', 4]] as const) console.log(`  ${technique.name}, ${place}: ${sit(technique, qi)}`);
+}
+
+const levels = [0, 1, 3, 5, 7, 10, 11];
+console.log('\nĐẤU MỘT CON bằng đòn thường: máu còn lại và số giây');
+for (const technique of TECHNIQUES) {
+  for (const guards of [false, true]) {
+    console.log(`\n${technique.name}, ${guards ? 'biết đỡ' : 'lao vào chém'}`);
+    console.log('  ' + ['', ...levels.map((l) => (l === 0 ? 'phàm nhân' : l === 11 ? 'Trúc Cơ' : `tầng ${l}`))].map((s) => s.padEnd(11)).join(''));
+    for (const species of SPECIES) {
+      console.log('  ' + [species.name, ...levels.map((l) => fight(species, STAGES[l], technique, guards))].map((s) => s.padEnd(11)).join(''));
+    }
+  }
+}

@@ -1,0 +1,50 @@
+---
+name: balance
+description: Đo và chỉnh cân bằng của game. Dùng khi đổi hoặc thêm yêu thú, công pháp, kỹ năng, tu vi cần, linh khí, thọ nguyên, giá cả, cơ hội đột phá; hoặc khi người dùng thấy game quá dễ, quá khó, phải chờ lâu.
+---
+
+# Cân bằng
+
+Không đoán: đo trước khi sửa, sửa xong đo lại, rồi đưa người dùng xem hai bảng số.
+
+## Đo
+
+`npm run balance` in ra trong vài giây:
+
+- **Ngồi thiền**: số phút thật từ tầng 1 tới đại viên mãn, riêng hậu kỳ, và tuổi lúc tới nơi, với từng công pháp ở đồng cỏ và linh địa.
+- **Đấu một con**: máu còn lại và số giây, với từng yêu thú, bậc tu vi và công pháp, khi lao vào chém và khi biết đỡ.
+
+Phép đo này chỉ dùng đòn thường, đánh từng con, trên đất bằng. Nó không tính kỹ năng, pháp bảo, đan dược, đánh cả bầy, đường đi hay lần đột phá hỏng. Muốn biết những thứ đó thì chơi thật (skill `playtest`).
+
+## Số nằm ở đâu
+
+| Muốn đổi | Chỗ sửa |
+|---|---|
+| Tu vi cần mỗi tầng, thọ nguyên, tầm thần thức | `src/sim/cultivation.ts` |
+| Linh khí từng loại đất | `data/biomes.json`, rồi `npm run build-map` |
+| Máu, sát thương, tầm nhìn, đồ rơi của yêu thú | `SPECIES` trong `src/sim/species.ts` |
+| Hệ số công pháp, giá và hồi chiêu kỹ năng | `src/sim/techniques.ts` |
+| Đòn pháp bảo, tốc độ bay | `src/sim/treasures.ts`; sức đòn ở đầu `src/sim/combat.ts` |
+| Cơ hội và cái giá đột phá | `GATES` trong `src/sim/breakthrough.ts` |
+| Giá mua, giá bán | `src/sim/market.ts` |
+
+## Điều phải giữ
+
+- Ở linh địa thì tới đại viên mãn khi còn trẻ; ngồi lì ở làng thì đã già hoặc chết trước.
+- Mua nguyên liệu về luyện rồi bán lại không được có lời.
+- Người biết đỡ phải thắng dễ hơn hẳn người lao vào chém.
+- Phàm nhân lao vào gấu núi là chết. Yêu thú mới nên thua ở bậc nó nhắm tới, không phải ở mọi bậc.
+- Đột phá hỏng thì đau nhưng không chết.
+
+## Đã biết
+
+Ngày 2026-12-27: từ khoảng tầng 6 không còn yêu thú nào là đối thủ, và Trúc Cơ chưa có gì để dùng pháp bảo cho đáng. Chưa sửa, chờ người dùng quyết định.
+
+## Các bước
+
+1. Chạy `npm run balance`, giữ lại kết quả.
+2. Mỗi lần chỉ đổi một nhóm số, rồi đo lại.
+3. Sửa chữ viết tay đi kèm: `gains`, `costs` của công pháp, `src/ui/guide.ts`, `CLAUDE.md`.
+4. Chạy `npm run check`. Test cân bằng báo đỏ thì hỏi người dùng có muốn đổi luật không, đừng lẳng lặng nới test.
+5. Đổi lớn thì chơi thật một đoạn.
+6. Báo bảng trước và sau, cùng cái giá của thay đổi.

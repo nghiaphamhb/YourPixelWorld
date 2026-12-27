@@ -34,7 +34,7 @@ Thêm một loại cây hay nhà mới thì thêm vào cả hai bộ, cùng tôn
 | Thông, tre | 39–41 × 80 | 6 lần |
 | Cổng, cửa cấm địa | 96–122 × 84–108 | 6–8 lần |
 | Tháp tông môn | 118 × 168 | 12 lần |
-| Yêu thú (dự kiến) | nhỏ 14 × 10, lớn tới 80 × 70 | |
+| Yêu thú đang có | rắn 14 × 6, sói 15 × 9, gấu 20 × 13 | tới ngực; con mạnh hơn thì nên to hơn người |
 
 ## Màu đã dùng
 

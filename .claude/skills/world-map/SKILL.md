@@ -32,6 +32,8 @@ Bản thiết kế rộng 2000×1250 ô, gốc (0,0) ở góc trên bên trái, 
 - Đổi `land`, `mountains`, `climate` hay `seed` có thể làm sông và cây đổi trên cả bản đồ. Báo người dùng trước nếu họ chỉ muốn sửa một chỗ.
 - Địa danh mới cần `id` không dấu, nối bằng gạch ngang, và tên tự đặt (quy tắc bản quyền trong CLAUDE.md).
 
+- Đổi `qi` là đổi tốc độ tu luyện; đo lại theo skill `balance`.
+
 ## Các bước
 
 1. Trước khi sửa, chạy `npm run view-map -- x,y` để xem chỗ định đặt.

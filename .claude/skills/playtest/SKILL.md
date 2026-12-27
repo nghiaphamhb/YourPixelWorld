@@ -29,13 +29,13 @@ Luôn thử phần vừa sửa. Nếu sửa điều khiển hoặc khung nhìn, 
 7. Mặt đất chi tiết: đi xa hoặc kéo xa, ô mới phải hiện đủ, không hở viền; zoom qua mốc 0.4 không bị giật hình.
 8. Sương mù: đi tới đâu mở tới đó, địa danh chưa tới không có tên, không mở thẻ khi nhấp.
 9. Thần thức: đổi tu vi bằng nút Dev cuối bảng nhân vật (có cả linh thạch, đan dược) thì tầm nhìn đổi theo. Chọn Trúc Cơ rồi giữ E: cánh quạt vươn về phía con trỏ, khung nhìn lùi ra, viền gợn sóng, quanh người chỉ còn thấy sát thân; thả ra thì khung nhìn về như cũ. Giữ tới cạn thì tự tắt và có câu báo. Nhấp để đi thì thôi quét. Yêu thú, ông lão, cọc gỗ trong cánh quạt có viền đỏ, thả ra thì mất.
-10. Nhân vật: phím C hoặc nhấp thẻ góc trái mở bảng; đổi tên mà gõ số, dấu cách, chữ c không kích hoạt kỹ năng. Phím 1 thiền định (tuổi và tu vi tăng, có đốm linh khí), phím 2 liễm tức (nhân vật mờ, nhìn gần một nửa). Để thử chết già, đặt `game.me.ageDays = 99.99 * 365` rồi thiền.
+10. Nhân vật: phím C hoặc nhấp thẻ góc trái mở bảng; đổi tên mà gõ số, dấu cách, chữ c không kích hoạt kỹ năng. Phím 1 thiền định (tuổi và tu vi tăng, có đốm linh khí), phím 2 liễm tức (nhân vật mờ, nhìn gần một nửa). Bình thường 1 phút thật là 1 ngày, thiền thì 1 giây là 5 ngày. Để thử chết già, đặt `game.me.ageDays = game.me.lifespan * 365 - 0.05` rồi chờ vài giây; trừ thêm 10 năm thì thử được lời báo sắp hết thọ nguyên.
 11. Lưu: tải lại trang thì tên, tu vi, tuổi, vị trí và nơi đã khám phá còn nguyên. "Chơi lại từ đầu" phải bấm hai lần. Bản lưu nằm ở `localStorage["your-pixel-world.save"]` của trình duyệt đang thử; **chép lại trước khi thử và trả về sau đó** nếu người dùng có chơi trong trình duyệt này.
-12. Mở đầu: ván mới là phàm nhân, chỉ có Đánh và Phòng thủ. Nhấp ông lão có dấu "!", nghe hết thì sách mở; chọn một thiên, xác nhận, ngồi 20 giây là vào Luyện Khí.
+12. Mở đầu: ván mới là phàm nhân, chỉ có Đánh, Phòng thủ và Nhảy. Nhấp ông lão có dấu "!", nghe hết thì sách mở; chọn một thiên, xác nhận, ngồi 20 giây là vào Luyện Khí.
 13. Đánh: nhấp cọc gỗ thì đi tới đứng cạnh, mỗi lần bấm Q là một nhát; quay lưng hoặc đứng xa thì hụt, không hiện số. Vài đòn trúng thì cọc đánh trả: vòng đỏ khép lại thì giữ W để đỡ, hoặc nhảy bằng Space đúng lúc để né (hiện chữ "Né"). Phím 3, 4, 5 là kỹ năng công pháp.
 14. Yêu thú: `game.wilds.beasts` là những con quanh đây; đặt `game.player.x/y` cạnh một con rồi xem nó đuổi (dấu "!" đỏ), báo đòn (vòng đỏ khép lại), và rơi đồ khi bị hạ. Bảng nhân vật có mục Túi đồ, nút Luyện hoá. Để máu thấp cho nó đánh thì hiện bảng "Bỏ mạng" và mất bản lưu.
-15. Linh thảo: `game.garden.herbs` là những cây quanh đây; đứng gần rồi nhấp vào cây thì đi tới hái. Thêm nguyên liệu nhanh bằng `game.me.take('blood-herb')`. Phím L mở luyện đan, Space thêm lửa (không được nhảy), bước đi thì hỏng mẻ. R uống Hồi Huyết Đan.
-16. Đột phá: chọn Luyện Khí tầng 10 trong bảng Dev rồi bấm phím 1; với tầng 3, 6, 9 thì đặt thêm `game.me.progress = game.me.stage.need`. Đổi bậc bằng ô `#pick-stage`, đừng `import()` `cultivation.ts` rồi gọi `setStage`: vite có thể nạp bản khác và lên tầng sẽ sai.
+15. Linh thảo: `game.garden.herbs` là những cây quanh đây; đứng gần rồi nhấp vào cây thì đi tới hái. Thêm nguyên liệu nhanh bằng `game.me.take('blood-herb')`. Phím L mở luyện đan, Space thêm lửa (không được nhảy), bước đi thì hỏng mẻ; phím L và 1 thì không. R uống Hồi Huyết Đan.
+16. Đột phá: chọn Luyện Khí tầng 10 trong bảng Dev rồi bấm phím 1; với tầng 3, 6, 9 thì đặt thêm `game.me.progress = game.me.stage.need`. Bấm 1 hay L giữa chừng không được làm hỏng. Đổi bậc bằng ô `#pick-stage`, đừng `import()` `cultivation.ts` rồi gọi `setStage`: vite có thể nạp bản khác và lên tầng sẽ sai.
 17. Phường thị: tâm chợ là `game.bazaar`, hai người bán đứng cách tâm 112 pixel về hai bên. Thêm tiền bằng `game.me.stones = 1000`.
 18. Phi hành: cần Trúc Cơ và `game.me.take('flying-sword'); game.me.equip('flying-sword')`, rồi phím F. Thử bay ra biển, đáp giữa biển, và cạn linh lực (`game.me.mana = 0.01`).
 19. Đòn pháp bảo: phím 6 với từng món, thử lên cọc gỗ và yêu thú. `game.combat.blade` và `game.combat.gourd` là kiếm và hồ lô đang ra đòn.
@@ -47,6 +47,8 @@ Thử ván mới mà không đụng bản lưu: mở `http://[::1]:5173`, trình
 Chụp ít nhất một ảnh ở toàn cảnh và một ảnh khi zoom gần.
 
 Để khỏi chờ nhân vật đi hết đường, gọi `game.player.update(60)` để tua 60 giây, rồi nhấp bản đồ để màn hình vẽ lại. Tua như vậy không mở sương dọc đường; muốn mở một chỗ thì gọi `game.exploration.reveal(x, y, game.sense)`. Khi khung trình duyệt bị che, vòng lặp game chạy rất chậm; tự đẩy nó bằng `game.app.ticker.update(game.app.ticker.lastTime + 16.7)` lặp nhiều lần (60 lần là 1 giây), cách này có mở sương dọc đường.
+
+Muốn chơi cả đời nhân vật cho nhanh thì dừng ticker rồi viết hàm tự đi, tự đánh, tự ngồi bằng cách đẩy ticker: lúc đi và đánh thì bước 1/30 giây, lúc thiền thì bước 250 ms (mức lớn nhất game nhận mỗi khung). Mỗi lần gọi JavaScript không quá 45 giây. Chỉ cần số liệu thì dùng `npm run balance`, không cần mở game.
 
 Chờ khoảng một giây cho các ô mặt đất vẽ xong rồi mới chụp.
 

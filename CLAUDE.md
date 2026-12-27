@@ -31,6 +31,7 @@ Dự định cho MVP: từ Luyện Khí tới Trúc Cơ, thọ nguyên có hạn
 - `npm run build-map`: sinh lại `public/map/` từ `data/`
 - `npm run view-map -- <mã địa danh | x,y> [rộng]`: xuất ảnh mặt đất chi tiết vào `.preview/`; không có tham số thì ra toàn cảnh
 - `npm run view-sprites`: xuất ảnh mọi hình pixel vào `.preview/`
+- `npm run balance`: đo thời gian tu luyện và sức đấu với từng yêu thú (skill `balance`)
 
 Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và không dùng `enum`, `namespace` hay parameter property.
 
@@ -47,6 +48,7 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - `src/storage/`: cất bản lưu vào localStorage
 - `src/ui/`: các bảng HTML; nội dung cẩm nang ở `guide.ts`, thêm hay đổi cơ chế thì sửa theo; mục yêu thú, kỹ năng công pháp và vật phẩm tự lấy từ `src/sim/`
 - `src/main.ts`: nơi duy nhất nối các phần lại
+- `README.md`: trang giới thiệu cho người chơi, ảnh ở `docs/`. Tính năng lớn thay đổi thì sửa theo; chỉ quảng cáo thứ đã có trong game
 
 ## Quy tắc
 
