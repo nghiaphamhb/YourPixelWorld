@@ -6,6 +6,7 @@ import { CORE_LEVEL } from '../sim/skills.ts';
 import { MAX_ENERGY } from '../sim/spiritSense.ts';
 import { NURTURE_MARKS, natalLevel } from '../sim/treasures.ts';
 import { element } from './hud.ts';
+import { stoneIcon } from './itemIcon.ts';
 import { pixelCanvas } from './skillIcons.ts';
 
 /** Số hàng đầu của hình nhân vật dùng làm chân dung. */
@@ -19,12 +20,17 @@ export function describeDays(days: number): string {
   return `${number(Math.max(1, Math.ceil(days)))} ngày`;
 }
 
-export function describeQi(qi: number): string {
-  if (qi >= 3) return 'dồi dào';
-  if (qi >= 1.5) return 'khá';
-  if (qi >= 1) return 'loãng';
-  return qi > 0 ? 'rất loãng' : 'không có';
+const QI_WORDS = ['không có', 'rất loãng', 'loãng', 'khá', 'dồi dào'];
+
+/** Linh khí dày tới đâu: 0 là không có, 4 là dồi dào. */
+function qiGrade(qi: number): number {
+  if (qi >= 3) return 4;
+  if (qi >= 1.5) return 3;
+  if (qi >= 1) return 2;
+  return qi > 0 ? 1 : 0;
 }
+
+export const describeQi = (qi: number): string => QI_WORDS[qiGrade(qi)];
 
 export interface PanelEvents {
   onRename(): void;
@@ -35,6 +41,7 @@ export interface PanelEvents {
 export class CharacterPanel {
   private readonly card = element<HTMLButtonElement>('#self');
   private readonly sheet = element('#sheet');
+  private readonly pips = [...document.querySelectorAll('#self .pips i')];
   private readonly nameInput = element<HTMLInputElement>('#name');
   /** Mọi chỗ hiện cùng một thông tin, gom theo data-field. */
   private readonly fields = new Map<string, HTMLElement[]>();
@@ -49,6 +56,7 @@ export class CharacterPanel {
     const colors = Object.fromEntries(Object.entries(sprite.colors).map(([k, v]) => [k, `#${v}`]));
     for (const el of document.querySelectorAll('.portrait')) el.append(pixelCanvas(sprite.idle.slice(0, PORTRAIT_ROWS), colors));
 
+    element('#self .purse').prepend(stoneIcon());
     this.card.addEventListener('click', () => this.toggle());
     element('#sheet-close').addEventListener('click', () => this.toggle(false));
     this.nameInput.value = me.name;
@@ -100,6 +108,10 @@ export class CharacterPanel {
     this.meter('progress', stage.need ? me.progress : 1, stage.need ?? 1);
     this.text('health-text', `${number(me.health)} / ${number(me.maxHealth)}`);
     this.text('mana-text', me.maxMana ? `${number(me.mana)} / ${number(me.maxMana)}` : '');
+    this.text('stones', number(me.stones));
+    const grade = qiGrade(me.qi);
+    if (this.shown.get('qi') !== describeQi(me.qi)) this.pips.forEach((pip, i) => pip.classList.toggle('on', i < grade));
+    this.text('qi', describeQi(me.qi));
     if (this.sheet.hidden) return;
 
     this.text('lifespan', `${Math.floor(me.age)} / ${me.lifespan} tuổi`);
@@ -109,7 +121,6 @@ export class CharacterPanel {
     this.text('attack', number(me.attackPower, 1));
     this.text('energy-text', stage.sense ? `${number(sense.energy)} / ${MAX_ENERGY}` : 'Chưa có');
     this.text('progress-text', stage.need ? `${number(me.progress)} / ${number(stage.need)}` : me.gate ? 'Viên mãn, cần đột phá' : 'Đã tới đỉnh của bản này');
-    this.text('qi', describeQi(me.qi));
     this.text('pace', this.describePace(me));
     this.text('natal', this.describeNatal(me));
     this.text('bone', stats.bone);

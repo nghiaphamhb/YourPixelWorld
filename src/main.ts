@@ -339,6 +339,8 @@ async function start(): Promise<void> {
     },
     onTap(x, y, touch) {
       if (me.dead && !me.fleeing) return;
+      if (me.brew || me.forge) return hud.showNotice('Đang giữ lửa, rời lò là hỏng. Muốn bỏ thì bấm × trên bảng');
+      if (alchemy.open) return alchemy.toggle(false);
       const [wx, wy] = camera.toWorld(x, y);
       if (me.spirit) {
         // Nguyên anh không nói chuyện, không hái được gì, chỉ bay.
@@ -573,6 +575,7 @@ async function start(): Promise<void> {
     alchemy.toggle();
   };
   element('#alchemy-open').addEventListener('click', openAlchemy);
+  element('#bag-alchemy').addEventListener('click', openAlchemy);
   /** Những loài đã báo mẹo trong lần chơi này. */
   const met = new Set<SpeciesId>();
   const meetBeasts = () => {

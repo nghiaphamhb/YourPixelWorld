@@ -37,7 +37,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   {
     heading: 'Tu luyện',
     entries: [
-      { title: 'Tốc độ tu luyện', text: 'Linh khí nơi ngồi × linh căn × ngộ tính × công pháp. Linh địa dồi dào gấp 4 lần đồng cỏ; mỗi công pháp và mỗi hệ linh căn lại hợp một loại đất riêng, trùng nhau thì nhân cả hai.' },
+      { title: 'Tốc độ tu luyện', text: 'Thẻ nhân vật luôn báo linh khí nơi đang đứng, càng nhiều viên ngọc sáng càng dày. Linh khí nơi ngồi × linh căn × ngộ tính × công pháp. Linh địa dồi dào gấp 4 lần đồng cỏ; mỗi công pháp và mỗi hệ linh căn lại hợp một loại đất riêng, trùng nhau thì nhân cả hai.' },
       { title: 'Cảnh giới', text: 'Phàm nhân, rồi Luyện Khí 10 tầng, Trúc Cơ ba kỳ, Kim Đan ba kỳ, và Nguyên Anh. Luyện Khí chia sơ kỳ 1–3, trung kỳ 4–6, hậu kỳ 7–9, tầng 10 là đại viên mãn. Lên bậc thì khí huyết, linh lực, sức đánh và thần thức đều tăng.' },
       { title: 'Thọ nguyên', text: 'Khi thiền, mỗi giây là 5 ngày. Còn 10 năm và còn 1 năm thì được báo, đang thiền sẽ tự đứng dậy. Hết thọ nguyên hoặc hết khí huyết là chết, phải chơi lại từ đầu. Chỉ Nguyên Anh mới có cơ hội thoát xác khi bị giết.' },
       { title: 'Rời màn hình', text: 'Chuyển sang tab khác khi đang thiền thì nhân vật vẫn ngồi tiếp, cho tới khi chạm bình cảnh, sắp hết thọ nguyên hoặc bị yêu thú phát hiện. Làm việc khác thì game tạm dừng chờ bạn. Điện thoại khoá màn hình hay máy ngủ thì không tính.' },
@@ -92,9 +92,9 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     heading: 'Luyện đan',
     entries: [
       { title: 'Hái linh thảo', text: 'Linh thảo có viền sáng nhạt, mọc rải rác ngoài đồng, mỗi loại đất một loài. Nhấp vào cây là nhân vật tự đi tới hái. Hái rồi vài năm sau mới mọc lại.' },
-      { title: 'Nhóm lò', text: 'Từ Luyện Khí tầng 1, ấn L ở bất cứ đâu để chọn đan phương. Nguyên liệu và linh lực mất ngay khi nhóm lò.' },
+      { title: 'Nhóm lò', text: 'Từ Luyện Khí tầng 1, ấn L ở bất cứ đâu, hoặc bấm Luyện đan trong Túi đồ, để chọn đan phương. Bấm ra ngoài bảng để cất lò. Nguyên liệu và linh lực mất ngay khi nhóm lò.' },
       { title: 'Thêm lửa', text: 'Mỗi mẻ thêm lửa 3 lần. Bấm khi vạch trắng nằm trong vùng vàng, trúng mấy lần được mấy viên. Ngộ tính càng cao thì vùng vàng càng rộng.' },
-      { title: 'Hỏng đan', text: 'Trượt cả 3 lần, bước đi hay bị đánh giữa chừng là mất cả mẻ. Hãy chọn chỗ không có yêu thú.' },
+      { title: 'Hỏng đan', text: 'Trượt cả 3 lần, đóng bảng hay bị đánh giữa chừng là mất cả mẻ. Lửa đang cháy thì nhấp xuống đất không bước đi, để khỏi lỡ tay. Hãy chọn chỗ không có yêu thú.' },
       { title: 'Uống đan', text: 'Mở Túi đồ (B), chọn viên đan, bấm Uống. Đang đánh nhau thì ấn R để uống nhanh Hồi Huyết Đan.' },
     ],
   },
@@ -102,7 +102,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     heading: 'Phường thị',
     entries: [
       { title: 'Tìm chợ', text: 'Phường thị Bến Đá nằm phía đông nam Làng Thanh Thạch. Nhấp vào người đứng trước sạp để mua bán.' },
-      { title: 'Linh thạch', text: 'Tiền của người tu tiên. Bán da thú, yêu đan, linh thảo, đan dược để có linh thạch; số đang có hiện ở đầu Túi đồ.' },
+      { title: 'Linh thạch', text: 'Tiền của người tu tiên. Bán da thú, yêu đan, linh thảo, đan dược để có linh thạch; số đang có hiện ở thẻ nhân vật và đầu Túi đồ.' },
       { title: 'Chuyến hàng', text: 'Mỗi món chỉ có vài cái, bán hết thì phải chờ chuyến hàng năm sau.' },
       { title: 'Buôn có lời', text: 'Mua nguyên liệu ở chợ về luyện rồi bán lại thì không lời. Tự hái linh thảo rồi luyện thành đan thì bán được giá hơn bán cây.' },
     ],

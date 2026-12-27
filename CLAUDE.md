@@ -86,6 +86,7 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - Hình đến rồi đi theo chỗ đứng (yêu thú, linh thảo) thì dùng `ActorPool`.
 - Việc phải ngồi hay nằm (thiền, giả chết, luyện đan, luyện pháp bảo, đột phá) đều bị ngắt qua `rise()` trong `Cultivator`. Lên Nguyên Anh vẫn ngồi thiền được để dưỡng thương và hồi linh lực; đầy tu vi trước cửa kết anh vẫn ngồi được để ôn dưỡng bản mệnh. Phím L và 1 không được ngắt mẻ đan hay lần đột phá đang dở.
 - Tab bị ẩn hay cửa sổ bị che thì trình duyệt thôi vẽ, `catchUp` trong `main.ts` nhận ra và chạy bù; `src/sim/away.ts` quyết định lúc đó thời gian có trôi không: chỉ khi đang thiền, dừng khi bị yêu thú phát hiện hoặc còn dưới 1 năm thọ nguyên. Luật chơi mỗi bước nằm ở `advance` trong `main.ts`, phần vẽ và bảng ở ticker; thêm luật thì thêm vào `advance`.
+- Nhấp ra bản đồ khi bảng luyện đan mở thì chỉ đóng bảng, không đi; đang giữ lửa thì cú nhấp bị bỏ qua để khỏi hỏng mẻ. Hình lò ở `src/ui/furnace.ts`.
 - Nút canh lúc (thêm lửa, xung quan) phải có `data-hotkey` trong `index.html`, nếu không trình duyệt chờ nhả phím mới bấm.
 - Yêu thú nhận ra người qua `Cultivator.stealth`; kỹ năng ẩn mình thì đổi ở đó, đừng xét riêng trong `beast.ts`.
 - Cửa ải khai báo bằng `gate` trong `STAGES`; mọi con số về cơ hội, đan, động tĩnh và cái giá nằm ở `GATES` trong `breakthrough.ts`. Bảng đột phá tự lấy phần cơ hội từ đó, còn câu nói về thất bại trong `breakPanel.ts` và `guide.ts` viết tay.
