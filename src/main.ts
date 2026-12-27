@@ -17,6 +17,7 @@ import { comfortableZoom, FocusView } from './render/focusView.ts';
 import { Fog } from './render/fog.ts';
 import { loadOverview, MapView } from './render/mapView.ts';
 import { NamePlate } from './render/namePlate.ts';
+import { canSitAway, LONGEST_STEP, sitAway } from './sim/away.ts';
 import { Character } from './sim/character.ts';
 import { Combat, type ArtFailure, type ArtSlot, type Target } from './sim/combat.ts';
 import { stageById } from './sim/cultivation.ts';
@@ -82,6 +83,8 @@ const DOUBLE_TAP = 450;
 const WAVE_SECONDS = 0.1;
 /** Tự lưu sau mỗi chừng này giây. */
 const SAVE_SECONDS = 5;
+/** Quá chừng này mili giây không vẽ hình nào thì coi như người chơi không nhìn màn hình. */
+const STALL_MS = 500;
 
 /** Một người đứng yên trên bản đồ, tới gần thì nói chuyện hay mua bán. */
 interface Local {
@@ -795,12 +798,9 @@ async function start(): Promise<void> {
   camera.centerOn(eye.x, eye.y, comfortableZoom(sense.range));
   explore();
   let sinceSave = 0;
-  app.ticker.add((ticker) => {
-    fog.drift(ticker.elapsedMS / 1000);
-    mapView.breathe(Math.min(ticker.elapsedMS, 250) / 1000, me.meditating);
+  /** Luật chơi trôi đi một bước, không vẽ gì. */
+  const advance = (seconds: number) => {
     const walking = me.eye.destination !== undefined || player.dashing;
-    // Chuyển tab rồi quay lại không làm nhân vật nhảy một quãng dài.
-    const seconds = Math.min(ticker.elapsedMS, 250) / 1000;
     const { visionChanged, events } = me.update(seconds);
     if (!me.dead || me.fleeing) meetBeasts();
     garden.update(eye, me.ageDays, sense.reach);
@@ -813,6 +813,48 @@ async function start(): Promise<void> {
     sinceReveal += seconds;
     const waved = sense.focusing && sinceReveal >= WAVE_SECONDS;
     if (visionChanged || waved || (walking && me.eye.travelled - revealedAt >= REVEAL_STEP)) explore();
+    return { walking, visionChanged, animating };
+  };
+  const autosave = (seconds: number) => {
+    sinceSave += seconds;
+    if (sinceSave < SAVE_SECONDS) return;
+    sinceSave = 0;
+    save();
+  };
+  /** Lần cuối luật chơi chạy, để lúc vắng mặt không tính trùng quãng nào. */
+  let ranAt = performance.now();
+  /** Tuổi và đồng hồ lúc trình duyệt thôi vẽ; chỉ có khi lúc đó đang ngồi thiền. */
+  let left: { ageDays: number; at: number } | undefined;
+  const hunted = () => wilds.beasts.some((b) => b.alarm);
+  // Không hỏi document.hidden: có nơi cửa sổ bị che, trình duyệt thôi vẽ mà vẫn báo là đang hiện.
+  const catchUp = () => {
+    const now = performance.now();
+    if (now - ranAt < STALL_MS) return;
+    if (me.meditating) left ??= { ageDays: me.ageDays, at: ranAt };
+    const spent = sitAway(me, (now - ranAt) / 1000, hunted, advance);
+    ranAt = now;
+    if (spent) autosave(spent);
+  };
+  setInterval(catchUp, 1000);
+  const welcomeBack = ({ ageDays, at }: { ageDays: number; at: number }) => {
+    if (me.dead || performance.now() - at < 5000) return;
+    const sat = `Lúc bạn vắng mặt, nhân vật đã ngồi thiền ${((me.ageDays - ageDays) / 365).toLocaleString('vi', { maximumFractionDigits: 1 })} năm`;
+    if (canSitAway(me, hunted())) hud.showNotice(sat);
+    else hud.showNotice(`${sat}, rồi dừng lại vì ${hunted() ? 'có yêu thú phát hiện ra bạn' : me.gate ? 'đã chạm bình cảnh' : me.lifespan - me.age <= 10 ? 'thọ nguyên sắp cạn' : 'bị ngắt giữa chừng'}`);
+  };
+  app.ticker.add((ticker) => {
+    fog.drift(ticker.elapsedMS / 1000);
+    // Chuyển tab rồi quay lại không làm nhân vật nhảy một quãng dài.
+    const seconds = Math.min(ticker.elapsedMS / 1000, LONGEST_STEP);
+    mapView.breathe(seconds, me.meditating);
+    catchUp();
+    ranAt = performance.now();
+    if (left) {
+      welcomeBack(left);
+      left = undefined;
+      refresh();
+    }
+    const { walking, visionChanged, animating } = advance(seconds);
     panel.update(me);
     bag.update(me);
     alchemy.update(me);
@@ -821,11 +863,7 @@ async function start(): Promise<void> {
     if (keeper && (me.dead || Math.hypot(keeper.x + stall.merchant!.dx - player.x, keeper.y + stall.merchant!.dy - player.y) > TRADE_REACH)) stall.close();
     stall.update(me);
     dev?.update();
-    sinceSave += seconds;
-    if (sinceSave >= SAVE_SECONDS) {
-      sinceSave = 0;
-      save();
-    }
+    autosave(seconds);
     skills.update(me, combat);
     hud.offerFollow(!following);
     const leading = focusView.update(camera, sense, eye);

@@ -40,6 +40,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Tốc độ tu luyện', text: 'Linh khí nơi ngồi × linh căn × ngộ tính × công pháp. Linh địa dồi dào gấp 4 lần đồng cỏ; mỗi công pháp và mỗi hệ linh căn lại hợp một loại đất riêng, trùng nhau thì nhân cả hai.' },
       { title: 'Cảnh giới', text: 'Phàm nhân, rồi Luyện Khí 10 tầng, Trúc Cơ ba kỳ, Kim Đan ba kỳ, và Nguyên Anh. Luyện Khí chia sơ kỳ 1–3, trung kỳ 4–6, hậu kỳ 7–9, tầng 10 là đại viên mãn. Lên bậc thì khí huyết, linh lực, sức đánh và thần thức đều tăng.' },
       { title: 'Thọ nguyên', text: 'Khi thiền, mỗi giây là 5 ngày. Còn 10 năm và còn 1 năm thì được báo, đang thiền sẽ tự đứng dậy. Hết thọ nguyên hoặc hết khí huyết là chết, phải chơi lại từ đầu. Chỉ Nguyên Anh mới có cơ hội thoát xác khi bị giết.' },
+      { title: 'Rời màn hình', text: 'Chuyển sang tab khác khi đang thiền thì nhân vật vẫn ngồi tiếp, cho tới khi chạm bình cảnh, sắp hết thọ nguyên hoặc bị yêu thú phát hiện. Làm việc khác thì game tạm dừng chờ bạn. Điện thoại khoá màn hình hay máy ngủ thì không tính.' },
       { title: 'Đoạt xá', text: 'Nguyên Anh mất thân xác có thể cướp xác người khác, cả đời một lần duy nhất.', planned: true },
       { title: 'Hoá Thần', text: 'Có thể lĩnh ngộ đại đạo.', planned: true },
     ],
