@@ -8,14 +8,14 @@
     // Những trang được phép gọi máy chủ, cách nhau bằng dấu phẩy.
     "ALLOWED_ORIGINS": "https://nghiaphamhb.github.io",
     // Client ID của Google, công khai được. Để trống thì không ai đăng nhập được.
-    "GOOGLE_CLIENT_ID": ""
+    "GOOGLE_CLIENT_ID": "346923224533-7ir7f66igr0r8vg8b57mpo3hsluiuupj.apps.googleusercontent.com"
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "your-pixel-world",
-      // Thay bằng mã mà `wrangler d1 create` in ra.
-      "database_id": "chua-tao",
+      // Mã cơ sở dữ liệu trên Cloudflare, không phải bí mật.
+      "database_id": "891ed023-8956-48fc-9cf7-de129c555909",
       "migrations_dir": "migrations"
     }
   ]
