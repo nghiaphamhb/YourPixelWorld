@@ -17,12 +17,12 @@ Thử hai máy: chạy `npm run dev -- --host 127.0.0.1 --port 5174` rồi mở 
 
 1. **Tạo tài khoản Cloudflare** (gói miễn phí), rồi `npx wrangler login`.
 2. **Tạo cơ sở dữ liệu:** `npx wrangler d1 create your-pixel-world --location apac`. Chép `database_id` nó in ra vào `server/wrangler.jsonc`.
-3. **Tạo mã đăng nhập Google:** ở [Google Cloud Console](https://console.cloud.google.com/auth/clients), tạo project, điền màn hình xin phép (tên game, email liên hệ), rồi tạo OAuth client loại *Web application*. Ở *Authorized JavaScript origins* thêm:
+3. **Tạo mã đăng nhập Google:** ở [Google Cloud Console](https://console.cloud.google.com/auth/clients), tạo project, điền màn hình xin phép (tên game, email liên hệ, trang chủ, trang quyền riêng tư `public/privacy.html`), rồi tạo OAuth client loại *Web application*. Ở *Authorized JavaScript origins* thêm:
    - `https://nghiaphamhb.github.io`
    - `http://localhost` và `http://localhost:5173`, nếu muốn thử Google trên máy
 
    Không cần *redirect URI* và không dùng tới *client secret*. Chuyển ứng dụng sang trạng thái công khai, nếu không thì chỉ tài khoản thử mới vào được.
-4. **Điền Client ID** vào `GOOGLE_CLIENT_ID` trong `server/wrangler.jsonc` và `VITE_GOOGLE_CLIENT_ID` trong `.env.production`.
+4. **Điền Client ID** vào `GOOGLE_CLIENT_ID` trong `server/wrangler.jsonc` và `VITE_GOOGLE_CLIENT_ID` trong `.env`.
 5. **Đăng máy chủ:** `npm run server:deploy`. Chép địa chỉ `https://….workers.dev` nó in ra vào `VITE_API_URL` trong `.env.production`, không có dấu `/` ở cuối.
 6. Đẩy lên `main` để đăng lại game.
 
