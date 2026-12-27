@@ -110,7 +110,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   {
     heading: 'Kim Đan',
     entries: [
-      { title: 'Ngự không', text: 'Ấn F là bay, không cần pháp bảo. Tay rảnh nên vẫn ra được đòn pháp bảo (phím 6) khi đang bay, nhưng tốn linh lực gấp rưỡi. Chém, đỡ, nhảy và kỹ năng công pháp thì phải đáp xuống.' },
+      { title: 'Ngự không', text: 'Ấn F là bay, không cần pháp bảo. Tay rảnh nên vẫn ra được đòn pháp bảo (phím 4) khi đang bay, nhưng tốn linh lực gấp rưỡi. Chém, đỡ, nhảy và kỹ năng công pháp thì phải đáp xuống.' },
       { title: 'Lộ mình trên không', text: 'Ra đòn khi đang bay thì lộ mình 15 giây. Yêu thú thường không với tới, bị đánh thì chạy về tổ dưỡng thương; Ma Viêm Thú và Băng Giao thì phun lên tận nơi. Trên không không đỡ, không nhảy được, chỉ có thể bay ra khỏi tầm.' },
       { title: 'Luyện bản mệnh', text: 'Ấn L, chọn một pháp bảo đang có làm phôi. Cần 2 yêu đan thượng phẩm, 3 ma giác, 100 linh lực, 40% khí huyết và 5 năm tuổi thọ. Trúng lửa ít nhất 2 trên 3 lần là thành; hỏng hay bị ngắt thì mất hết, chỉ giữ được phôi.' },
       { title: 'Một đời một món', text: 'Luyện thành rồi thì không đổi được sang món khác. Đòn riêng của món đó đổi thành đòn bản mệnh mạnh hơn hẳn. Vẫn cầm món khác để dùng đòn thường được.' },
@@ -120,7 +120,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   {
     heading: 'Nguyên Anh',
     entries: [
-      { title: 'Xuất khiếu', text: 'Ấn 7 thì nguyên anh rời xác, nhấp chỗ nào nó bay tới đó, rất nhanh, xuyên qua mọi thứ và không ai thấy. Đi xa thân xác nhất là 300 mét. Tốn thần thức suốt lúc ở ngoài, đầy thì được chừng nửa phút. Ấn 7 lần nữa là về ngay.' },
+      { title: 'Xuất khiếu', text: 'Ấn V thì nguyên anh rời xác, nhấp chỗ nào nó bay tới đó, rất nhanh, xuyên qua mọi thứ và không ai thấy. Đi xa thân xác nhất là 300 mét. Tốn thần thức suốt lúc ở ngoài, đầy thì được chừng nửa phút. Ấn V lần nữa là về ngay.' },
       { title: 'Thân xác bỏ lại', text: 'Thân xác ngồi yên, yêu thú vẫn thấy và đánh được. Bị đánh là nguyên anh về ngay. Hãy giấu xác ở chỗ vắng.' },
       { title: 'Thuấn di', text: 'Ấn T là hiện ra ở phía con trỏ, cách tối đa 20 mét, xuyên qua yêu thú, tường và sông hẹp. Tốn 60 linh lực, chờ 12 giây. Đang ngự không cũng dùng được.' },
       { title: 'Thoát xác', text: 'Bị giết thì nguyên anh bay ra, có 14 giây để tới linh địa. Mũi tên xanh chỉ linh địa gần nhất. Tới kịp thì dựng lại thân xác, tu vi lùi về Kim Đan hậu kỳ, hao 60 năm tuổi thọ. Không kịp là chết hẳn. Hết thọ nguyên thì không thoát được.' },
@@ -131,7 +131,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     heading: 'Pháp bảo và phi hành',
     entries: [
       { title: 'Ngự pháp bảo', text: 'Mở khi đạt Trúc Cơ và có pháp bảo. Mua ở Khí phường trong Phường thị Bến Đá, mua trước Trúc Cơ cũng được. Có nhiều món thì mở Túi đồ (B), chọn món, bấm Dùng để đổi.' },
-      { title: 'Đòn pháp bảo', text: 'Ấn 6 để ra đòn riêng của món đang dùng. Ngự Kiếm và Cuồng Phong hướng về kẻ đang khoá, không khoá ai thì theo con trỏ. Đổi pháp bảo thì vẫn phải chờ hồi xong đòn cũ. Ngự pháp bảo bay lên thì nó quay về dưới chân ngay.' },
+      { title: 'Đòn pháp bảo', text: 'Ấn 4 để ra đòn riêng của món đang dùng. Ngự Kiếm và Cuồng Phong hướng về kẻ đang khoá, không khoá ai thì theo con trỏ. Đổi pháp bảo thì vẫn phải chờ hồi xong đòn cũ. Ngự pháp bảo bay lên thì nó quay về dưới chân ngay.' },
       { title: 'Phi hành', text: 'Ấn F để bay lên, rồi nhấp chỗ muốn tới. Bay thẳng qua sông biển, núi non, nhà cửa; yêu thú dưới đất không thấy và không với tới.' },
       { title: 'Linh lực', text: 'Ở trên không thì linh lực cạn dần, kể cả khi đứng yên. Cạn hết thì phải bay tới chỗ đứng được gần nhất để đáp.' },
       { title: 'Đáp xuống', text: 'Ấn F lần nữa. Đang ở trên nước hay mái nhà thì tự bay tới chỗ trống gần nhất. Phải đáp rồi mới đánh, thiền, luyện đan hay mua bán được; Kim Đan thì ra được đòn pháp bảo từ trên không.' },
@@ -140,7 +140,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   {
     heading: 'Phím tắt',
     entries: [
-      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, giữ E quét thần thức, Space nhảy, F phi hành, 1 thiền định, 2 liễm tức, 3, 4, 5 kỹ năng công pháp, 6 đòn pháp bảo, 7 xuất khiếu, T thuấn di. Thuấn di, Hoả Đạn, Phong Bộ, Ngự Kiếm, Cuồng Phong, Kiếm Vũ và Long Quyển hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt. Đang khoá mục tiêu thì đòn đánh hướng về nó; bấm nút Phong Bộ hay Thuấn di lúc đứng yên thì lùi xa nó.' },
+      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, giữ E quét thần thức, Space nhảy, 1, 2, 3 kỹ năng công pháp, 4 đòn pháp bảo, F phi hành, T thuấn di, Z thiền định và đột phá, X liễm tức, V xuất khiếu. Thuấn di, Hoả Đạn, Phong Bộ, Ngự Kiếm, Cuồng Phong, Kiếm Vũ và Long Quyển hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt. Đang khoá mục tiêu thì đòn đánh hướng về nó; bấm nút Phong Bộ hay Thuấn di lúc đứng yên thì lùi xa nó.' },
       { title: 'Khác', text: 'C mở bảng nhân vật, B mở túi đồ, L luyện đan và luyện bản mệnh, R uống Hồi Huyết Đan, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
     ],
   },

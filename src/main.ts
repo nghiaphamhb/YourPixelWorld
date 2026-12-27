@@ -26,7 +26,7 @@ import { Exploration } from './sim/exploration.ts';
 import { Navigator } from './sim/navigator.ts';
 import { endow, rootById, statsFrom } from './sim/origins.ts';
 import { applySave, readSave, writeSave } from './sim/saveGame.ts';
-import { CORE_LEVEL, FOUNDATION_LEVEL, SOUL_LEVEL, canBreak, isAway, isGrounded, lockReason, type SkillId } from './sim/skills.ts';
+import { CORE_LEVEL, FOUNDATION_LEVEL, SKILLS, SOUL_LEVEL, canBreak, isAway, isGrounded, lockReason, type SkillId } from './sim/skills.ts';
 import { ESCAPE_SECONDS, REBIRTH_YEARS } from './sim/soul.ts';
 import { SpiritSense, VISIBLE } from './sim/spiritSense.ts';
 import { TrainingDummy } from './sim/trainingDummy.ts';
@@ -40,6 +40,7 @@ import { Wilds, type Land } from './sim/wilds.ts';
 import { bookStory, DUMMY, ELDER, elderAdvice } from './sim/village.ts';
 import { CloudSave } from './storage/cloud.ts';
 import { openSave } from './storage/openSave.ts';
+import { isLayoutNew } from './storage/keyNotice.ts';
 import { SaveSlot } from './storage/saveSlot.ts';
 import { AccountPanel } from './ui/accountPanel.ts';
 import { askWhichSave } from './ui/conflictPanel.ts';
@@ -505,7 +506,7 @@ async function start(): Promise<void> {
     if (forged) {
       const { name } = itemById(forged.base);
       if (forged.success) combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
-      hud.showNotice(forged.success ? `${name} đã thành pháp bảo bản mệnh! Ấn 6 để ra đòn mới, ngồi thiền để ôn dưỡng nó` : `Lửa không đều, nguyên liệu hỏng hết. Phôi ${name} vẫn còn`);
+      hud.showNotice(forged.success ? `${name} đã thành pháp bảo bản mệnh! Ấn 4 để ra đòn mới, ngồi thiền để ôn dưỡng nó` : `Lửa không đều, nguyên liệu hỏng hết. Phôi ${name} vẫn còn`);
       save();
       return refresh();
     }
@@ -663,19 +664,11 @@ async function start(): Promise<void> {
   const skills = new SkillBar((id) => useSkill(id));
   const guide = new Guide();
   attachHotkeys({
-    Digit1: () => useSkill('meditate'),
-    Digit2: () => useSkill('hide'),
+    // Phím của từng kỹ năng khai báo trong SKILLS; Space còn việc khác nên ghi đè ở dưới, phím giữ thì có attachHold lo.
+    ...Object.fromEntries(SKILLS.filter((s) => !s.hold).map((s) => [s.code, () => useSkill(s.id, true)])),
     Space: () => (me.brew || me.forge ? stoke() : me.trial ? push() : useSkill('jump')),
-    KeyF: () => useSkill('fly'),
     KeyL: openAlchemy,
     KeyR: () => useItem('mend-pill'),
-    Digit3: () => useSkill('art1', true),
-    Digit4: () => useSkill('art2', true),
-    Digit5: () => useSkill('art3', true),
-    Digit6: () => useSkill('strike', true),
-    Digit7: () => useSkill('soul'),
-    KeyT: () => useSkill('blink', true),
-    KeyQ: () => useSkill('attack'),
     KeyC: () => toggleSheet(),
     KeyB: toggleBag,
     Escape() {
@@ -721,7 +714,7 @@ async function start(): Promise<void> {
   });
   const report: Record<CultivatorEvent, () => void> = {
     advanced: () => hud.showNotice(me.stage.level === 1 ? 'Dẫn khí thành công! Đã vào Luyện Khí, mở Thiền định, Liễm tức và kỹ năng công pháp' : `Tu vi tăng tiến: ${me.stage.name}`),
-    bottleneck: () => hud.showNotice(me.gate === 'major' ? 'Luyện Khí đại viên mãn, đã sẵn sàng đột phá Trúc Cơ. Ấn 1 để xem cơ hội' : me.gate === 'core' ? 'Trúc Cơ viên mãn, đã sẵn sàng kết Kim Đan. Ấn 1 để xem cơ hội' : me.gate === 'soul' ? (me.breakBlock === 'natal' ? 'Kim Đan viên mãn, nhưng muốn kết anh thì pháp bảo bản mệnh phải đạt cấp 3' : 'Kim Đan viên mãn, đã sẵn sàng kết Nguyên Anh. Ấn 1 để xem cơ hội') : 'Chạm bình cảnh! Ngồi thêm cũng vô ích, ấn 1 để đột phá'),
+    bottleneck: () => hud.showNotice(me.gate === 'major' ? 'Luyện Khí đại viên mãn, đã sẵn sàng đột phá Trúc Cơ. Ấn Z để xem cơ hội' : me.gate === 'core' ? 'Trúc Cơ viên mãn, đã sẵn sàng kết Kim Đan. Ấn Z để xem cơ hội' : me.gate === 'soul' ? (me.breakBlock === 'natal' ? 'Kim Đan viên mãn, nhưng muốn kết anh thì pháp bảo bản mệnh phải đạt cấp 3' : 'Kim Đan viên mãn, đã sẵn sàng kết Nguyên Anh. Ấn Z để xem cơ hội') : 'Chạm bình cảnh! Ngồi thêm cũng vô ích, ấn Z để đột phá'),
     'broke-through'() {
       combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
       hud.showNotice(me.gate === 'major' ? 'Đột phá thành công: Luyện Khí đại viên mãn! Phía trước là Trúc Cơ' : `Đột phá thành công: ${me.stage.name}`);
@@ -739,7 +732,7 @@ async function start(): Promise<void> {
     },
     'soul-formed'() {
       combat.effects.push({ kind: 'ascend', x: player.x, y: player.y }, { kind: 'blast', x: player.x, y: player.y });
-      hud.showAscension(`${me.name} kết Nguyên Anh năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Ấn 7 cho nguyên anh xuất khiếu đi do thám, ấn T để thuấn di. Từ nay thân xác bị huỷ chưa phải là hết: nguyên anh bay kịp tới linh địa thì dựng lại được. Con đường sau Nguyên Anh chưa có trong bản này.`, 'Kết anh thành công');
+      hud.showAscension(`${me.name} kết Nguyên Anh năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Ấn V cho nguyên anh xuất khiếu đi do thám, ấn T để thuấn di. Từ nay thân xác bị huỷ chưa phải là hết: nguyên anh bay kịp tới linh địa thì dựng lại được. Con đường sau Nguyên Anh chưa có trong bản này.`, 'Kết anh thành công');
       save(true);
     },
     'soul-startled': () => hud.showNotice('Thân xác bị đánh! Nguyên anh đã quay về'),
@@ -876,6 +869,7 @@ async function start(): Promise<void> {
     minimap.update();
   });
   if (opening) hud.showNotice(opening);
+  else if (isLayoutNew() && loaded && me.technique && matchMedia('(hover: hover)').matches) hud.showNotice('Phím đã đổi chỗ: 1 2 3 kỹ năng công pháp, 4 đòn pháp bảo, Z thiền định và đột phá, X liễm tức, V xuất khiếu');
   else if (saveBroken) hud.showNotice('Không đọc được bản lưu cũ, bắt đầu lại từ đầu');
   else if (loaded && me.technique) hud.showNotice(`Chào mừng trở lại, ${me.name}`);
   else hud.showNotice('Ông lão trong làng có chuyện muốn nói với bạn');

@@ -74,10 +74,10 @@ Rồi mở http://localhost:5173.
 | Nhấp chuột | Đi, nói chuyện, hái thuốc, khoá mục tiêu |
 | `Q` / giữ `W` / `Space` | Đánh / đỡ / nhảy né |
 | Giữ `E` | Quét thần thức |
-| `1` / `2` | Thiền định, đột phá / liễm tức |
-| `3` `4` `5` | Kỹ năng công pháp |
-| `F` / `6` | Phi hành / đòn pháp bảo |
-| `7` / `T` | Nguyên anh xuất khiếu / thuấn di |
+| `1` `2` `3` / `4` | Kỹ năng công pháp / đòn pháp bảo |
+| `F` / `T` | Phi hành / thuấn di |
+| `Z` / `X` | Thiền định, đột phá / liễm tức |
+| `V` | Nguyên anh xuất khiếu |
 | `L` / `R` | Luyện đan, luyện bản mệnh / uống Hồi Huyết Đan |
 | `C` / `B` | Bảng nhân vật / túi đồ |
 

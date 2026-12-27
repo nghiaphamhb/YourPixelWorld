@@ -20,11 +20,11 @@ Bốn loài linh thảo mọc theo loại đất, nhấp để đi tới hái. P
 
 Phường thị Bến Đá có hai quầy: Bà Lục (linh thảo, đan dược) và Thạch Tam (yêu đan, da thú, pháp bảo). Tiền là linh thạch; hàng có hạn, mỗi năm một chuyến.
 
-Trúc Cơ mở khoá pháp bảo: Phi Kiếm, Phong Phiến, Vân Hồ Lô, món nào cũng phi hành được (phím F), khác nhau ở tốc độ và linh lực. Bay thì đi thẳng qua mọi thứ, yêu thú không thấy, nhưng không đánh hay thiền được; cạn linh lực thì tự bay tới chỗ đáp gần nhất. Mỗi món có một đòn riêng (phím 6): Ngự Kiếm phóng kiếm xuyên hàng rồi quay về, Cuồng Phong hất văng, Thu Yêu hút yêu thú lại một chỗ.
+Trúc Cơ mở khoá pháp bảo: Phi Kiếm, Phong Phiến, Vân Hồ Lô, món nào cũng phi hành được (phím F), khác nhau ở tốc độ và linh lực. Bay thì đi thẳng qua mọi thứ, yêu thú không thấy, nhưng không đánh hay thiền được; cạn linh lực thì tự bay tới chỗ đáp gần nhất. Mỗi món có một đòn riêng (phím 4): Ngự Kiếm phóng kiếm xuyên hàng rồi quay về, Cuồng Phong hất văng, Thu Yêu hút yêu thú lại một chỗ.
 
-Kim Đan thì ngự không: phím F bay không cần pháp bảo, và vẫn ra đòn pháp bảo được khi đang bay, tốn linh lực gấp rưỡi và lộ mình một lúc. Phím L có thêm phần luyện một pháp bảo thành bản mệnh, cả đời một món, đòn phím 6 đổi thành Kiếm Vũ, Long Quyển hoặc Thôn Yêu. Ngồi thiền thì ôn dưỡng nó từ cấp 1 lên cấp 3.
+Kim Đan thì ngự không: phím F bay không cần pháp bảo, và vẫn ra đòn pháp bảo được khi đang bay, tốn linh lực gấp rưỡi và lộ mình một lúc. Phím L có thêm phần luyện một pháp bảo thành bản mệnh, cả đời một món, đòn phím 4 đổi thành Kiếm Vũ, Long Quyển hoặc Thôn Yêu. Ngồi thiền thì ôn dưỡng nó từ cấp 1 lên cấp 3.
 
-Nguyên Anh có ba thứ mới. Xuất khiếu (phím 7): nguyên anh rời xác bay đi do thám, tốn thần thức, thân xác ngồi lại vẫn bị đánh được. Thuấn di (phím T): hiện ra cách đó 20 mét. Thoát xác: bị giết thì có 14 giây đưa nguyên anh tới linh địa, kịp thì dựng lại thân xác ở Kim Đan hậu kỳ và già đi 60 năm, không kịp là chết hẳn; chết già thì không cứu được. Kết Anh Đan cần yêu đan cực phẩm của Băng Giao ở vùng băng phía bắc.
+Nguyên Anh có ba thứ mới. Xuất khiếu (phím V): nguyên anh rời xác bay đi do thám, tốn thần thức, thân xác ngồi lại vẫn bị đánh được. Thuấn di (phím T): hiện ra cách đó 20 mét. Thoát xác: bị giết thì có 14 giây đưa nguyên anh tới linh địa, kịp thì dựng lại thân xác ở Kim Đan hậu kỳ và già đi 60 năm, không kịp là chết hẳn; chết già thì không cứu được. Kết Anh Đan cần yêu đan cực phẩm của Băng Giao ở vùng băng phía bắc.
 
 Chưa có: đường tu luyện sau Nguyên Anh, đoạt xá, NPC tự tu luyện, tông môn.
 
@@ -81,10 +81,11 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - Thêm yêu thú: khai báo trong `SPECIES`, vẽ hình trong `BEAST_SPRITES`. Tổ do `hash2` quyết định nên cố định theo bản đồ; đổi `CELL`, `DENSITY` hay `habitats` là xê dịch tổ, và mã tổ trong bản lưu cũ sẽ lệch.
 - Vật phẩm nào cũng phải có hình trong `ITEM_SPRITES` (`src/render/itemSprites.ts`), túi đồ tự xếp nhóm theo loại.
 - Giao diện gỗ sẫm viền đồng: màu và khung là các biến ở đầu `src/ui/style.css`, đừng viết mã màu nền, viền riêng trong từng bảng. Bảng mới chỉ cần lớp `panel`; tiêu đề `h2` là con trực tiếp thì tự canh giữa. Hình vật phẩm trong bảng lấy qua `itemIcon`.
+- Phím của kỹ năng chỉ khai báo ở `SKILLS`; hai phím giữ (W, E) còn ghi trong `main.ts` và `focusControls.ts`. Bố trí cho tay trái: `Q W Space` đánh đỡ, `1 2 3 4` ra đòn, `F T` di chuyển, `Z X` tĩnh tu, `E V` thần thức. Đổi phím thì sửa cả câu chữ trong `main.ts`, `guide.ts`, `README.md`, và tăng `LAYOUT` trong `src/storage/keyNotice.ts` để báo người chơi cũ.
 - Kỹ năng mới phải có nhóm trong `GROUP_OF` (`skillBar.ts`). Thanh kỹ năng ở 1280 pixel chỉ còn cách bản đồ nhỏ 3 pixel, thêm ô là phải thu nhỏ lại.
 - Thêm linh thảo hay đan dược: `HERBS`, `HERB_SPRITES`, `RECIPES`, `ITEMS`, và tác dụng trong `Cultivator.swallow` (đan chỉ dùng khi đột phá là `BreakPillId`, không uống được). Vị trí cây cũng cố định theo `hash2`, cùng lưu ý như tổ yêu thú.
 - Hình đến rồi đi theo chỗ đứng (yêu thú, linh thảo) thì dùng `ActorPool`.
-- Việc phải ngồi hay nằm (thiền, giả chết, luyện đan, luyện pháp bảo, đột phá) đều bị ngắt qua `rise()` trong `Cultivator`. Lên Nguyên Anh vẫn ngồi thiền được để dưỡng thương và hồi linh lực; đầy tu vi trước cửa kết anh vẫn ngồi được để ôn dưỡng bản mệnh. Phím L và 1 không được ngắt mẻ đan hay lần đột phá đang dở.
+- Việc phải ngồi hay nằm (thiền, giả chết, luyện đan, luyện pháp bảo, đột phá) đều bị ngắt qua `rise()` trong `Cultivator`. Lên Nguyên Anh vẫn ngồi thiền được để dưỡng thương và hồi linh lực; đầy tu vi trước cửa kết anh vẫn ngồi được để ôn dưỡng bản mệnh. Phím L và Z không được ngắt mẻ đan hay lần đột phá đang dở.
 - Tab bị ẩn hay cửa sổ bị che thì trình duyệt thôi vẽ, `catchUp` trong `main.ts` nhận ra và chạy bù; `src/sim/away.ts` quyết định lúc đó thời gian có trôi không: chỉ khi đang thiền, dừng khi bị yêu thú phát hiện hoặc còn dưới 1 năm thọ nguyên. Luật chơi mỗi bước nằm ở `advance` trong `main.ts`, phần vẽ và bảng ở ticker; thêm luật thì thêm vào `advance`.
 - Nhấp ra bản đồ khi bảng luyện đan mở thì chỉ đóng bảng, không đi; đang giữ lửa thì cú nhấp bị bỏ qua để khỏi hỏng mẻ. Hình lò ở `src/ui/furnace.ts`.
 - Nút canh lúc (thêm lửa, xung quan) phải có `data-hotkey` trong `index.html`, nếu không trình duyệt chờ nhả phím mới bấm.
