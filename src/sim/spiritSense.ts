@@ -35,6 +35,9 @@ const TURN_SPEED = 3.5;
 export const fadeOf = (radius: number) => Math.min(100, radius * 0.35);
 
 /** Vùng nhìn thấy quanh một điểm. */
+/** Độ rõ tối thiểu để coi là nhìn thấy. */
+export const VISIBLE = 0.3;
+
 export interface Vision {
   /** Ngoài khoảng cách này chắc chắn không thấy gì. */
   readonly reach: number;

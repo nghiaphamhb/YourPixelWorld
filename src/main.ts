@@ -27,7 +27,7 @@ import { endow, rootById, statsFrom } from './sim/origins.ts';
 import { applySave, readSave, writeSave } from './sim/saveGame.ts';
 import { CORE_LEVEL, FOUNDATION_LEVEL, SOUL_LEVEL, canBreak, isAway, isGrounded, lockReason, type SkillId } from './sim/skills.ts';
 import { ESCAPE_SECONDS, REBIRTH_YEARS } from './sim/soul.ts';
-import { SpiritSense } from './sim/spiritSense.ts';
+import { SpiritSense, VISIBLE } from './sim/spiritSense.ts';
 import { TrainingDummy } from './sim/trainingDummy.ts';
 import type { Beast } from './sim/beast.ts';
 import { Garden, type Herb } from './sim/herbs.ts';
@@ -70,8 +70,10 @@ const PICK_REACH = 12;
 /** Nhấp cách người hay cọc gỗ chừng này pixel bản đồ, hoặc màn hình, là trúng. */
 const GRAB_WORLD = 12;
 const GRAB_SCREEN = 20;
-/** Độ rõ tối thiểu để coi là nhìn thấy. */
-const VISIBLE = 0.3;
+/** Đầu ngón tay to hơn con trỏ. */
+const GRAB_TOUCH = 32;
+/** Chạm lại trong chừng này mili giây là chạm đúp, không phải muốn bỏ khoá. */
+const DOUBLE_TAP = 450;
 /** Đang tập trung thì viền gợn sóng, cứ chừng này giây mở sương lại một lần. */
 const WAVE_SECONDS = 0.1;
 /** Tự lưu sau mỗi chừng này giây. */
@@ -243,11 +245,27 @@ async function start(): Promise<void> {
   let errand: Character | Herb | undefined;
   /** Chỗ con trỏ đang chỉ trên màn hình. */
   let pointer: [number, number] | undefined;
-  const isNear = (thing: { x: number; y: number }, x: number, y: number) =>
-    canSee(thing) && Math.hypot(thing.x - x, thing.y - 8 - y) < Math.max(GRAB_WORLD, GRAB_SCREEN / camera.zoom);
+  const isNear = (thing: { x: number; y: number }, x: number, y: number, grab = GRAB_SCREEN) =>
+    canSee(thing) && Math.hypot(thing.x - x, thing.y - 8 - y) < Math.max(GRAB_WORLD, grab / camera.zoom);
   const herbAt = (x: number, y: number) =>
     garden.herbs.filter((h) => isNear(h, x, y)).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
-  const thingAt = (x: number, y: number): Character | Target | undefined => (locals.find((l) => isNear(l.who, x, y))?.who ?? combat.targets.find((t) => !t.down && isNear(t, x, y)));
+  const localAt = (x: number, y: number) => locals.find((l) => isNear(l.who, x, y));
+  const targetAt = (x: number, y: number, grab?: number) =>
+    combat.targets.filter((t) => !t.down && isNear(t, x, y, grab)).sort((a, b) => Math.hypot(a.x - x, a.y - 8 - y) - Math.hypot(b.x - x, b.y - 8 - y))[0];
+  let lockedAt = 0;
+  /** Nhấp vào kẻ địch: khoá rồi đi tới; nhấp lại kẻ đang khoá thì bỏ khoá. */
+  const pickTarget = (target: Target) => {
+    const { lock } = combat;
+    if (lock.target !== target) {
+      lock.hold(target);
+      lockedAt = performance.now();
+      lock.engage();
+    } else if (performance.now() - lockedAt > DOUBLE_TAP) {
+      if (lock.chasing) player.stop();
+      lock.release();
+    }
+    refresh();
+  };
 
   const book = new TechniqueBook((technique) => {
     if (!me.learn(technique)) return;
@@ -301,7 +319,7 @@ async function start(): Promise<void> {
     onPan() {
       following = false;
     },
-    onTap(x, y) {
+    onTap(x, y, touch) {
       if (me.dead && !me.fleeing) return;
       const [wx, wy] = camera.toWorld(x, y);
       if (me.spirit) {
@@ -311,16 +329,22 @@ async function start(): Promise<void> {
         if (!me.fleeing && Math.hypot(end.x - wx, end.y - wy) > NEAR_ENOUGH) hud.showNotice('Nguyên anh chỉ rời thân xác được tới đó');
         return refresh();
       }
-      const thing = thingAt(wx, wy);
-      const herb = thing ? undefined : herbAt(wx, wy);
-      const local = localOf(thing);
+      const local = localAt(wx, wy);
+      const target = local ? undefined : targetAt(wx, wy, touch ? GRAB_TOUCH : undefined);
+      const herb = local || target ? undefined : herbAt(wx, wy);
       errand = local?.who ?? herb;
       dialogue.close();
       stall.close();
-      if (thing) {
+      if (target) {
         select(undefined);
+        pickTarget(target);
+        return;
+      }
+      if (local) {
+        select(undefined);
+        combat.lock.release();
         // Dừng ngay bên cạnh, mặt quay về phía đó.
-        me.walkTo({ x: thing.x + (player.x < thing.x ? -18 : 18), y: thing.y + (local ? 4 : 0) });
+        me.walkTo({ x: local.who.x + (player.x < local.who.x ? -18 : 18), y: local.who.y + 4 });
         return;
       }
       if (herb) {
@@ -346,10 +370,12 @@ async function start(): Promise<void> {
     onHover(x, y) {
       const [wx, wy] = camera.toWorld(x, y);
       pointer = [x, y];
-      const thing = thingAt(wx, wy);
-      const herb = thing ? undefined : herbAt(wx, wy);
-      view.style.cursor = thing || herb ? 'pointer' : '';
-      if (thing) return hud.showBiome(localOf(thing)?.label ?? (thing as Target).name);
+      const local = localAt(wx, wy);
+      const target = local ? undefined : targetAt(wx, wy);
+      const herb = local || target ? undefined : herbAt(wx, wy);
+      view.style.cursor = local || target || herb ? 'pointer' : '';
+      if (local) return hud.showBiome(local.label);
+      if (target) return hud.showBiome(`${target.name} (${combat.lock.target === target ? 'nhấp để bỏ khoá' : 'nhấp để khoá'})`);
       if (herb) return hud.showBiome(`${herb.name} (nhấp để hái)`);
       const biome = map.biomeAt(wx, wy);
       hud.showBiome(!biome ? 'Ngoài thế giới' : exploration.isExplored(wx, wy) ? biome.name : 'Chưa khám phá');
@@ -582,7 +608,7 @@ async function start(): Promise<void> {
     }
     errand = undefined;
     if (id === 'attack') {
-      combat.attack();
+      combat.press();
     } else if (id === 'meditate') {
       if (canBreak(me)) {
         dialogue.close();
@@ -753,7 +779,7 @@ async function start(): Promise<void> {
     garden.update(eye, me.ageDays, sense.reach);
     plants.sync(garden.herbs);
     combat.update(seconds);
-    const animating = me.spirit !== undefined || combatView.busy || wilds.beasts.some(canSee) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
+    const animating = combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || wilds.beasts.some(canSee) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
     combatView.tick(seconds);
     runErrand();
     for (const event of events) report[event]();
