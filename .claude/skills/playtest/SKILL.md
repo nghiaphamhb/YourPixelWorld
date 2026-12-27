@@ -41,6 +41,7 @@ Luôn thử phần vừa sửa. Nếu sửa điều khiển hoặc khung nhìn, 
 19. Đòn pháp bảo: phím 6 với từng món, thử lên cọc gỗ và yêu thú. `game.combat.blade` và `game.combat.gourd` là kiếm và hồ lô đang ra đòn.
 20. Kim Đan: chọn bậc trong bảng Dev, F bay không cần pháp bảo, phím 6 ra đòn được khi đang bay. Luyện bản mệnh: thêm yêu đan thượng phẩm và ma giác trong bảng Dev, phím L. Ôn dưỡng nhanh bằng `game.me.natal.nurture = 3990` rồi ngồi thiền. Ma Viêm Thú ở quanh địa danh `ma-uyen`.
 21. Nguyên Anh: chọn bậc trong bảng Dev. Phím 7 xuất khiếu, nhấp để nguyên anh bay, phím 7 lần nữa thì về. Phím T thuấn di, thử cả khi đang bay. Thoát xác: `game.me.takeHit(1e9)`, rồi bay theo mũi tên; tải lại trang giữa chừng thì đồng hồ phải chạy tiếp. Để hết giờ là chết và mất bản lưu. Kết anh: chọn Kim Đan hậu kỳ, đặt `game.me.progress = game.me.stage.need` và `game.me.natal = { id: 'flying-sword', nurture: 12000 }`. Băng Giao ở quanh (8089, 385) và (8063, 885). Đặt thẳng `game.player.x/y` thì đặt thêm `game.me.eyeMoved = true` để mở sương.
+22. Thế giới động: `game.mapView.sky.time` là giờ trong ngày (0,3 trưa, 0,63 hoàng hôn, 0,8 đêm); xem đèn ở `van-an-tong`, nước ở `cang-vong-hai`, cổng đá ở `ma-uyen`.
 
 Người dùng có thể đang mở game ở `localhost`, và trang tự nạp lại khi code mới sửa được một nửa. `save` trong `main.ts` đã từ chối ghi bản lưu đọc không được; sửa xong vẫn nên xem trong localStorage có khoá `.broken` không.
 
@@ -65,6 +66,7 @@ const run = (n) => {
   for (let i = 0; i < n; i++) {
     camera.zoomAt(i % 2 ? 1.3 : 1 / 1.3);
     mapView.update();
+    mapView.breathe(0.016, false);
     app.render();
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); // chờ GPU vẽ xong
   }
@@ -73,7 +75,7 @@ const run = (n) => {
 run(10); run(100); // mili giây mỗi khung hình
 ```
 
-Đặt zoom trên 1.2 để đo cả mặt đất chi tiết. Mốc ngày 2026-12-26: 2,4 ms ở 1280×800, Intel Iris Xe; nhảy tới chỗ mới ở zoom 3 mất khoảng 60 ms để vẽ đủ ô. Trên 10 ms thì tìm nguyên nhân; trên 16 ms là không đạt 60 hình mỗi giây.
+Đặt zoom trên 1.2 để đo cả mặt đất chi tiết. Mốc ngày 2026-12-26: 2,4 ms ở 1280×800, Intel Iris Xe; nhảy tới chỗ mới ở zoom 3 mất khoảng 60 ms để vẽ đủ ô. Ngày 2026-12-27, sau khi có nước chảy và ngày đêm: 6 ms ở 1600×1000, 8 ms khi zoom 0,45, 7 ms ở khung điện thoại 1125×2436 (vẫn trên máy này). Trên 10 ms thì tìm nguyên nhân; trên 16 ms là không đạt 60 hình mỗi giây.
 
 ## Báo kết quả
 

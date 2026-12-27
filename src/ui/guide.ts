@@ -58,6 +58,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     heading: 'Thần thức',
     entries: [
       { title: 'Tầm nhìn', text: 'Chỉ thấy được trong phạm vi thần thức; tu vi và thần hồn càng cao càng xa. Bản đồ nhỏ nhớ những nơi đã đi qua.' },
+      { title: 'Ngày và đêm', text: 'Một ngày đêm dài 8 phút, ngồi thiền thì trôi nhanh hơn. Đêm chỉ tối trời, không làm thần thức hẹp lại hay yêu thú mạnh lên.' },
       { title: 'Thu hẹp', text: 'Thiền định và liễm tức làm thần thức hẹp lại, nên hãy chọn chỗ an toàn để ngồi.' },
       { title: 'Quét thần thức', text: 'Mở khi đạt Trúc Cơ: giữ E để dồn thần thức thành hình cánh quạt, nhìn rất xa về một phía. Yêu thú, người và vật tác động được trong vùng quét hiện viền đỏ, kể cả khi bị cây che.' },
     ],

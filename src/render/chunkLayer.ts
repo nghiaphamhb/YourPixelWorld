@@ -2,10 +2,12 @@
  * Mặt đất chi tiết, chỉ có ở phần đã khám phá quanh chỗ đang nhìn. Đi tới đâu thì xin
  * luồng nền vẽ thêm tới đó, đi xa rồi thì bỏ. Ô chưa vẽ xong để lộ ảnh toàn cảnh nằm bên dưới.
  */
-import { BufferImageSource, Container, Sprite, Texture } from 'pixi.js';
+import { BufferImageSource, Container, Mesh, type MeshGeometry, type Shader } from 'pixi.js';
 import type { MapFiles } from '../world/map.ts';
 import type { Camera } from './camera.ts';
+import type { Light } from './sky.ts';
 import { CHUNK, chunkId, chunkOrigin, chunksFor } from './chunkPlan.ts';
+import { airUniforms, chunkGeometry, chunkShader } from './chunkShader.ts';
 import type { PaintReply, PaintRequest } from './detail/worker.ts';
 
 /** Zoom nhỏ hơn mức này thì chỉ dùng ảnh toàn cảnh. */
@@ -16,12 +18,15 @@ const SPARE = 60;
 const QUEUED = 2;
 
 interface Chunk {
-  sprite: Sprite;
+  mesh: Mesh<MeshGeometry, Shader>;
+  source: BufferImageSource;
   depth: Uint8Array;
 }
 
 export class ChunkLayer {
   readonly container = new Container();
+  private readonly air = airUniforms();
+  private readonly geometry = chunkGeometry();
 
   /** Ô dùng gần đây nhất nằm cuối. */
   private readonly chunks = new Map<number, Chunk>();
@@ -53,12 +58,23 @@ export class ChunkLayer {
     return this.chunks.size;
   }
 
+  /** Gọi mỗi khung hình: time là số giây để nước chảy, cây lay. */
+  setAir(time: number, light: Light, lamps: number): void {
+    const { uniforms } = this.air;
+    uniforms.uTime = time;
+    uniforms.uLamps = lamps;
+    uniforms.uLight.set(light);
+  }
+
   update(camera: Camera): void {
     this.container.visible = camera.zoom >= DETAIL_ZOOM;
     this.wanted = this.container.visible ? chunksFor(camera).filter((id) => this.isOpen(...chunkOrigin(id), CHUNK)) : [];
+    // Mỗi ô là một lượt vẽ riêng, nên ô để dành thì ẩn đi.
+    for (const { mesh } of this.chunks.values()) mesh.visible = false;
     for (const id of this.wanted) {
       const chunk = this.chunks.get(id);
       if (!chunk) continue;
+      chunk.mesh.visible = true;
       this.chunks.delete(id);
       this.chunks.set(id, chunk);
     }
@@ -95,11 +111,13 @@ export class ChunkLayer {
       format: 'rgba8unorm',
       magFilter: 'nearest',
       minFilter: 'linear',
+      // Alpha ở đây là mã chuyển động, không phải độ trong suốt.
+      alphaMode: 'no-premultiply-alpha',
     });
-    const sprite = new Sprite(new Texture({ source }));
-    sprite.position.set(...chunkOrigin(id));
-    this.container.addChild(sprite);
-    this.chunks.set(id, { sprite, depth: picture.depth });
+    const mesh = new Mesh({ geometry: this.geometry, shader: chunkShader(source, chunkOrigin(id), this.air) });
+    mesh.position.set(...chunkOrigin(id));
+    this.container.addChild(mesh);
+    this.chunks.set(id, { mesh, source, depth: picture.depth });
     this.dropOld();
     this.request();
     this.onReady();
@@ -107,10 +125,13 @@ export class ChunkLayer {
 
   private dropOld(): void {
     const needed = new Set(this.wanted);
-    for (const [id, { sprite }] of this.chunks) {
+    for (const [id, { mesh, source }] of this.chunks) {
       if (this.chunks.size <= needed.size + SPARE) return;
       if (needed.has(id)) continue;
-      sprite.destroy({ texture: true, textureSource: true });
+      const { shader } = mesh;
+      mesh.destroy();
+      shader?.destroy();
+      source.destroy();
       this.chunks.delete(id);
     }
   }

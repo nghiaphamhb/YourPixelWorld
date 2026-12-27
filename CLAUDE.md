@@ -6,7 +6,7 @@ Trả lời người dùng bằng tiếng Việt. Chữ trong game và chú thí
 
 ## Hiện có gì
 
-Xem bản đồ (kéo, zoom, thẻ địa danh, bản đồ nhỏ), một nhân vật đi bộ tới chỗ được nhấp, sương mù che nơi chưa thấy, và thần thức quyết định nhìn xa tới đâu (từ Trúc Cơ mới giữ E để dồn thành cánh quạt được). Có thẻ và bảng nhân vật (phím C), túi đồ (phím B), thanh kỹ năng, thiền định để tăng tu vi và tuổi, liễm tức, chết khi hết thọ nguyên. Bản dev có nút Dev ở cuối bảng nhân vật để chỉnh tu vi, linh thạch, đan dược (`src/ui/devPanel.ts`). Game tự lưu vào trình duyệt.
+Xem bản đồ (kéo, zoom, thẻ địa danh, bản đồ nhỏ), một nhân vật đi bộ tới chỗ được nhấp, sương mù che nơi chưa thấy, và thần thức quyết định nhìn xa tới đâu (từ Trúc Cơ mới giữ E để dồn thành cánh quạt được). Có thẻ và bảng nhân vật (phím C), túi đồ (phím B), thanh kỹ năng, thiền định để tăng tu vi và tuổi, liễm tức, chết khi hết thọ nguyên. Thế giới có ngày đêm (cửa sổ và đèn sáng lên lúc tối), nước chảy, cây lay, linh khí bay ở linh địa; chỉ để nhìn, không ảnh hưởng luật chơi. Bản dev có nút Dev ở cuối bảng nhân vật để chỉnh tu vi, linh thạch, đan dược (`src/ui/devPanel.ts`). Game tự lưu vào trình duyệt.
 
 Người chơi khởi đầu là phàm nhân, gặp Lão Khương trong làng để nhận sách và chọn một trong ba công pháp mở đầu, rồi dẫn khí nhập thể vào Luyện Khí. Chiến đấu thời gian thực: ấn Q là chém một nhát ra trước mặt, có thể hụt, **không có nhắm mục tiêu**; giữ W để đỡ, Space nhảy để né; tập với cọc gỗ trong làng. Mỗi công pháp có ba kỹ năng, mở ở tầng 1, 4 và 7.
 
@@ -50,6 +50,7 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - `src/sim/`: luật chơi; hiện có tìm đường (`navigator.ts`), đi bộ (`character.ts`), khám phá (`exploration.ts`), bậc tu vi và chỉ số (`cultivation.ts`), tu sĩ (`cultivator.ts`), danh sách kỹ năng và điều kiện mở khoá (`skills.ts`), công pháp (`techniques.ts`), đánh nhau (`combat.ts`), cọc gỗ (`trainingDummy.ts`), các loài yêu thú (`species.ts`), hành vi một con (`beast.ts`), tổ trên bản đồ (`wilds.ts`), vật phẩm (`items.ts`), linh thảo (`herbs.ts`), đan phương và mẻ đan (`alchemy.ts`), bình cảnh và đột phá (`breakthrough.ts`), thanh canh lúc dùng chung cho luyện đan và đột phá (`gauge.ts`), phường thị và giá cả (`market.ts`), pháp bảo (`treasures.ts`), số của xuất khiếu, thoát xác, thuấn di (`soul.ts`), ông lão và lời thoại (`village.ts`), đóng gói bản lưu (`saveGame.ts`), thần thức (`spiritSense.ts`)
 - `src/render/`: vẽ bằng PixiJS và khung nhìn
 - `src/render/detail/`: vẽ mặt đất chi tiết từng ô, chạy trong luồng nền; không import `pixi.js` hay dùng DOM
+- `src/render/chunkShader.ts`: làm mặt đất động đậy và tối sáng; ngày đêm ở `sky.ts`, quầng đèn ở `lampLight.ts`
 - `src/input/`: chuột, cảm ứng, bàn phím
 - `src/storage/`: cất bản lưu vào localStorage
 - `src/ui/`: các bảng HTML; nội dung cẩm nang ở `guide.ts`, thêm hay đổi cơ chế thì sửa theo; mục yêu thú, kỹ năng công pháp và vật phẩm tự lấy từ `src/sim/`
@@ -62,6 +63,8 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - `src/` không import `tools/`.
 - **Hai hệ toạ độ.** Bản thiết kế 2000×1250 ô dùng trong `data/` và `public/map/`. Thế giới 16000×10000 pixel (`DETAIL` = 8) dùng trong game. `WorldMap` là nơi duy nhất đổi giữa hai bên.
 - **Mặt đất chi tiết không lưu thành file.** `ChunkLayer` xin luồng nền vẽ các ô 256×256 quanh khung nhìn, chỉ ở phần đã khám phá, và bỏ ô ở xa. Zoom dưới 0.4 chỉ dùng `overview.png`.
+- **Chuyển động của mặt đất:** bộ vẽ ghi cho mỗi pixel một mã trong `live` (bảng mã ở `detail/live.ts`), luồng nền cất mã vào kênh alpha, shader đọc mã theo `MapView.breathe`. Vì vậy alpha của ảnh ô không phải độ trong suốt. Sóng và bọt nước chỉ có trong shader, `view-map` không thấy. Nhà cửa sáng đèn là theo màu trong `LIGHTS` (`buildingStamps.ts`), đừng dùng các màu đó cho thứ không phát sáng.
+- Giờ trong ngày (`Sky`) chạy đồng hồ riêng, không theo `ageDays` và không lưu: ngồi thiền 1 giây là 5 ngày, theo tuổi thì trời nhấp nháy. Người chơi bật giảm chuyển động thì nước, cây và linh khí đứng yên.
 - **Tỉ lệ lấy người làm thước**: người cao 14 pixel, nên 1 mét chừng 8 pixel. Mọi hình mới phải theo thước này.
 - **Ba mức nhìn:** chưa khám phá thì sương dày; đã khám phá nhưng ngoài thần thức thì tối kín, không thấy địa hình hay người (chỉ bản đồ nhỏ còn giữ hình nơi đã khám phá); trong thần thức thì rõ. Người, yêu thú, linh thảo sau này chỉ được hiện khi `SpiritSense.clarityAt` lớn hơn 0.
 - Công thức vùng nhìn có ở hai nơi: `SpiritSense.clarityAt` và shader trong `src/render/fog.ts`. Sửa thì sửa cả hai.

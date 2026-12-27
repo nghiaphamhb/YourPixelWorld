@@ -38,6 +38,8 @@ Chiến đấu thời gian thực, không nhắm mục tiêu hộ. Quay mặt sa
 
 ## Một thế giới để đi
 
+Nước chảy, cây lay trong gió, đốm linh khí bay lên ở linh địa. Đêm xuống thì cửa sổ và đèn đá sáng lên.
+
 ![Phường thị Bến Đá](docs/phuong-thi.jpg)
 
 - **Tìm linh địa** mà ngồi thiền. Chỗ tốt nhanh gấp bốn lần ở làng.

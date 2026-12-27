@@ -23,7 +23,9 @@ test('các ô vẽ riêng ghép lại khít như vẽ một lần', () => {
         const b = Buffer.from(part.pixels.buffer, y * size * 4, size * 4);
         const c = Buffer.from(whole.depth.buffer, p, size);
         const d = Buffer.from(part.depth.buffer, y * size, size);
-        if (!a.equals(b) || !c.equals(d)) wrong++;
+        const e = Buffer.from(whole.live.buffer, p, size);
+        const f = Buffer.from(part.live.buffer, y * size, size);
+        if (!a.equals(b) || !c.equals(d) || !e.equals(f)) wrong++;
       }
       expect(wrong, `${id} ô ${i},${j}`).toBe(0);
     }

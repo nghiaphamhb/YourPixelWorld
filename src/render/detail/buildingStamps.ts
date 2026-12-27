@@ -17,6 +17,12 @@ const STONE_DARK = hex('6a6d6c');
 const RED = hex('c9513d');
 const GOLD = hex('ffd25e');
 const LAMP = hex('ffd98a');
+const LAMP_TOP = hex('ffe9b0');
+const FLAME = hex('fff0b8');
+/** Xoáy tím và phù văn của cổng đá cũng tự phát sáng. */
+const PORTAL = ['f3dcff', 'e6b8ff', 'b765ec', '8636c4', '532086', 'd79bff'].map(hex);
+/** Màu tự phát sáng lúc trời tối: cửa sổ, lòng đèn, cổng đá. Đừng dùng cho thứ khác trong nhà cửa. */
+export const LIGHTS = new Set([LAMP, LAMP_TOP, FLAME, ...PORTAL]);
 
 /** Mái ngói hai đầu cong lên. eave là hàng mép dưới, half là nửa bề rộng ở mép. */
 function roof(s: Stamp, cx: number, eave: number, half: number, height: number, color: number): void {
@@ -56,7 +62,7 @@ function roof(s: Stamp, cx: number, eave: number, half: number, height: number, 
 function lattice(s: Stamp, x: number, y: number): void {
   s.rect(x, y, 11, 10, WOOD);
   s.rect(x + 1, y + 1, 9, 8, LAMP);
-  s.rect(x + 1, y + 1, 9, 2, hex('ffe9b0'));
+  s.rect(x + 1, y + 1, 9, 2, LAMP_TOP);
   for (const i of [3, 7]) s.rect(x + i, y + 1, 1, 8, hex('b98352'));
   s.rect(x + 1, y + 5, 9, 1, hex('b98352'));
   s.rect(x - 1, y + 10, 13, 1, WOOD_LIGHT);
@@ -279,7 +285,7 @@ function lantern(): Stamp {
   s.rect(3, 12, 7, 2, STONE_LIGHT);
   s.rect(3, 7, 7, 5, STONE);
   s.rect(4, 7, 5, 5, GOLD);
-  s.rect(5, 8, 3, 3, hex('fff0b8'));
+  s.rect(5, 8, 3, 3, FLAME);
   s.rect(1, 5, 11, 2, STONE_LIGHT);
   s.rect(3, 3, 7, 2, STONE);
   s.rect(5, 0, 3, 3, STONE_LIGHT);

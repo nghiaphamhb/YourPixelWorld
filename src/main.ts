@@ -744,6 +744,7 @@ async function start(): Promise<void> {
   let sinceSave = 0;
   app.ticker.add((ticker) => {
     fog.drift(ticker.elapsedMS / 1000);
+    mapView.breathe(Math.min(ticker.elapsedMS, 250) / 1000, me.meditating);
     const walking = me.eye.destination !== undefined || player.dashing;
     // Chuyển tab rồi quay lại không làm nhân vật nhảy một quãng dài.
     const seconds = Math.min(ticker.elapsedMS, 250) / 1000;
