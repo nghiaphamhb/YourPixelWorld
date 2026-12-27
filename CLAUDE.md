@@ -32,7 +32,7 @@ Kim Đan thì ngự không: phím F bay không cần pháp bảo, và vẫn ra �
 
 Nguyên Anh có ba thứ mới. Xuất khiếu (phím V): nguyên anh rời xác bay đi do thám, tốn thần thức, thân xác ngồi lại vẫn bị đánh được. Thuấn di (phím T): hiện ra cách đó 20 mét. Thoát xác: bị giết thì có 14 giây đưa nguyên anh tới linh địa, kịp thì dựng lại thân xác ở Kim Đan tầng 8 và già đi 60 năm, không kịp là chết hẳn; chết già thì không cứu được. Kết Anh Đan cần yêu đan cực phẩm của Băng Giao ở vùng băng phía bắc.
 
-Chưa có: bốn boss còn lại, đường tu luyện sau Nguyên Anh, đoạt xá, NPC tự tu luyện, tông môn.
+Chưa có: bốn boss còn lại, đường tu luyện sau Nguyên Anh, đoạt xá, NPC tự tu luyện, tông môn. Việc còn lại và ý tưởng đã duyệt ghi ở `TODO.md`.
 
 Dự định cho MVP: từ Luyện Khí tới Nguyên Anh, thọ nguyên có hạn, NPC tự tu luyện.
 
