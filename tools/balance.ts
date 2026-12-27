@@ -11,6 +11,7 @@ import { Navigator } from '../src/sim/navigator.ts';
 import { SPECIES, type Species } from '../src/sim/species.ts';
 import { SpiritSense } from '../src/sim/spiritSense.ts';
 import { TECHNIQUES, type Technique } from '../src/sim/techniques.ts';
+import { natalLevel } from '../src/sim/treasures.ts';
 
 /** Chỉ số lúc mở đầu, giống trong main.ts. */
 const STATS = { bone: 8, wit: 11, soul: 12, agility: 10 };
@@ -29,18 +30,20 @@ function hero(stage: Stage, technique: Technique, qi = 1): Cultivator {
   return me;
 }
 
-/** Ngồi một mạch hết ba kỳ Trúc Cơ, bắt đầu ở tuổi age, coi như mọi bình cảnh đều qua ngay. */
-function sitFoundation(technique: Technique, qi: number, age: number): string {
-  const me = hero(stageById('truc-co'), technique, qi);
+/** Ngồi một mạch hết ba kỳ của một cảnh giới, bắt đầu ở tuổi age, coi như mọi bình cảnh đều qua ngay. */
+function sitRealm(first: string, last: 'core' | 'soul', technique: Technique, qi: number, age: number): string {
+  const me = hero(stageById(first), technique, qi);
+  // Kim Đan thì ôn dưỡng bản mệnh cùng lúc, bắt đầu từ cấp 1.
+  if (last === 'soul') me.natal = { id: 'flying-sword', nurture: 0 };
   me.ageDays = age * 365;
   let seconds = 0;
-  while (!me.dead && me.gate !== 'core') {
-    if (me.gate) me.setStage(STAGES[STAGES.indexOf(me.stage) + 1]);
+  while (!me.dead && !(me.gate === last && me.meditationBlock)) {
+    if (me.gate && me.gate !== last) me.setStage(STAGES[STAGES.indexOf(me.stage) + 1]);
     if (!me.meditating) me.meditate();
     me.update(0.25);
     seconds += 0.25;
   }
-  return `${(seconds / 60).toFixed(0)} phút, ${me.dead ? `chết ở ${me.stage.name}` : 'chạm cửa Kim Đan'}, ${Math.floor(me.age)}/${me.lifespan} tuổi`;
+  return `${(seconds / 60).toFixed(0)} phút, ${me.dead ? `chết ở ${me.stage.name}` : `chạm cửa ${last === 'core' ? 'Kim Đan' : 'Nguyên Anh'}, bản mệnh cấp ${me.natal ? natalLevel(me.natal) : 0}`}, ${Math.floor(me.age)}/${me.lifespan} tuổi`;
 }
 
 /** Ngồi một mạch từ tầng 1 tới đại viên mãn, coi như mọi bình cảnh đều qua ngay. */
@@ -92,15 +95,19 @@ for (const technique of TECHNIQUES) {
 }
 console.log('\nNGỒI THIỀN TRÚC CƠ, ba kỳ');
 for (const technique of TECHNIQUES) {
-  for (const [place, qi, age] of [['đồng cỏ, qi 1, từ 95 tuổi', 1, 95], ['linh địa, qi 4, từ 40 tuổi', 4, 40]] as const) console.log(`  ${technique.name}, ${place}: ${sitFoundation(technique, qi, age)}`);
+  for (const [place, qi, age] of [['đồng cỏ, qi 1, từ 95 tuổi', 1, 95], ['linh địa, qi 4, từ 40 tuổi', 4, 40]] as const) console.log(`  ${technique.name}, ${place}: ${sitRealm('truc-co', 'core', technique, qi, age)}`);
+}
+console.log('\nNGỒI THIỀN KIM ĐAN, ba kỳ');
+for (const technique of TECHNIQUES) {
+  for (const [place, qi, age] of [['đồng cỏ, qi 1, từ 120 tuổi', 1, 120], ['linh địa, qi 4, từ 80 tuổi', 4, 80]] as const) console.log(`  ${technique.name}, ${place}: ${sitRealm('kim-dan', 'soul', technique, qi, age)}`);
 }
 
-const levels = [0, 1, 3, 5, 7, 10, 11, 13, 14];
+const levels = [0, 1, 3, 5, 7, 10, 11, 13, 14, 16, 17];
 console.log('\nĐẤU MỘT CON bằng đòn thường: máu còn lại và số giây');
 for (const technique of TECHNIQUES) {
   for (const guards of [false, true]) {
     console.log(`\n${technique.name}, ${guards ? 'biết đỡ' : 'lao vào chém'}`);
-    console.log('  ' + ['', ...levels.map((l) => (l === 0 ? 'phàm nhân' : l > 10 ? ['TC sơ kỳ', 'TC trung kỳ', 'TC hậu kỳ', 'Kim Đan'][l - 11] : `tầng ${l}`))].map((s) => s.padEnd(11)).join(''));
+    console.log('  ' + ['', ...levels.map((l) => (l === 0 ? 'phàm nhân' : l > 10 ? ['TC sơ kỳ', 'TC trung kỳ', 'TC hậu kỳ', 'KĐ sơ kỳ', 'KĐ trung kỳ', 'KĐ hậu kỳ', 'Nguyên Anh'][l - 11] : `tầng ${l}`))].map((s) => s.padEnd(11)).join(''));
     for (const species of SPECIES) {
       console.log('  ' + [species.name, ...levels.map((l) => fight(species, STAGES[l], technique, guards))].map((s) => s.padEnd(11)).join(''));
     }

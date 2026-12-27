@@ -52,6 +52,8 @@ export class SpiritSense implements Vision {
   /** Phần thần thức được dùng theo tư thế: liễm tức, thiền định; phạm vi co giãn dần tới mức này. */
   scale = 1;
   energy = MAX_ENERGY;
+  /** Nguyên anh ở ngoài thì tốn chừng này mỗi giây, và không hồi. */
+  drain = 0;
   /** Hướng cánh quạt đang chỉ. */
   angle = 0;
   /** 0 là vòng tròn bình thường, 1 là đã dồn hết vào cánh quạt. */
@@ -136,8 +138,8 @@ export class SpiritSense implements Vision {
     const { angle, blend, scaled } = this;
     const change = this.scale - scaled;
     this.scaled += Math.sign(change) * Math.min(Math.abs(change), SCALE_SPEED * seconds);
-    if (this.active) {
-      this.energy = Math.max(0, this.energy - DRAIN * seconds);
+    if (this.active || this.drain) {
+      this.energy = Math.max(0, this.energy - (this.active ? DRAIN : this.drain) * seconds);
       if (!this.energy) {
         this.exhausted = true;
         this.release();

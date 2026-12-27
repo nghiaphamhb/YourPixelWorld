@@ -40,6 +40,7 @@ Luôn thử phần vừa sửa. Nếu sửa điều khiển hoặc khung nhìn, 
 18. Phi hành: cần Trúc Cơ và `game.me.take('flying-sword'); game.me.equip('flying-sword')`, rồi phím F. Thử bay ra biển, đáp giữa biển, và cạn linh lực (`game.me.mana = 0.01`).
 19. Đòn pháp bảo: phím 6 với từng món, thử lên cọc gỗ và yêu thú. `game.combat.blade` và `game.combat.gourd` là kiếm và hồ lô đang ra đòn.
 20. Kim Đan: chọn bậc trong bảng Dev, F bay không cần pháp bảo, phím 6 ra đòn được khi đang bay. Luyện bản mệnh: thêm yêu đan thượng phẩm và ma giác trong bảng Dev, phím L. Ôn dưỡng nhanh bằng `game.me.natal.nurture = 3990` rồi ngồi thiền. Ma Viêm Thú ở quanh địa danh `ma-uyen`.
+21. Nguyên Anh: chọn bậc trong bảng Dev. Phím 7 xuất khiếu, nhấp để nguyên anh bay, phím 7 lần nữa thì về. Phím T thuấn di, thử cả khi đang bay. Thoát xác: `game.me.takeHit(1e9)`, rồi bay theo mũi tên; tải lại trang giữa chừng thì đồng hồ phải chạy tiếp. Để hết giờ là chết và mất bản lưu. Kết anh: chọn Kim Đan hậu kỳ, đặt `game.me.progress = game.me.stage.need` và `game.me.natal = { id: 'flying-sword', nurture: 12000 }`. Băng Giao ở quanh (8089, 385) và (8063, 885). Đặt thẳng `game.player.x/y` thì đặt thêm `game.me.eyeMoved = true` để mở sương.
 
 Người dùng có thể đang mở game ở `localhost`, và trang tự nạp lại khi code mới sửa được một nửa. `save` trong `main.ts` đã từ chối ghi bản lưu đọc không được; sửa xong vẫn nên xem trong localStorage có khoá `.broken` không.
 

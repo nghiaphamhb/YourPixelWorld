@@ -158,8 +158,9 @@ test('thiền thì ôn dưỡng bản mệnh tới cấp 3 rồi thôi; nơi kh�
   expect([natalLevel(me.natal!), me.meditating]).toEqual([2, true]);
   me.natal!.nurture = 11990;
   expect(run(1)).toEqual(['natal-grown']);
-  expect([natalLevel(me.natal!), me.meditating, me.meditationBlock]).toEqual([3, false, 'peak']);
-  expect(meet({ treasure: 'flying-sword', natal: 0, qi: 0 }).me.meditationBlock).toBe('peak');
+  expect([natalLevel(me.natal!), me.meditating, me.meditationBlock]).toEqual([3, true, undefined]);
+  expect([me.nurturing, me.progress > 0]).toEqual([false, true]);
+  expect(meet({ treasure: 'flying-sword', natal: 0, qi: 0 }).me.meditationBlock).toBe('no-qi');
 });
 
 test('Kiếm Vũ tự chia bóng kiếm cho yêu thú ở mọi phía, kể cả khi bay; cấp cao thì mạnh hơn', () => {

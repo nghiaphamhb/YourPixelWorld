@@ -46,6 +46,7 @@ Chiến đấu thời gian thực, không nhắm mục tiêu hộ. Quay mặt sa
 - **Phá bình cảnh.** Bảng đột phá nói rõ từng phần cơ hội, nhưng lúc xung quan thì tay bạn tự quyết. Động tĩnh lớn, yêu thú ở xa cũng kéo tới.
 - **Trúc Cơ rồi thì bay.** Phi Kiếm, Phong Phiến hay Vân Hồ Lô, món nào cũng cưỡi gió được và có một đòn riêng.
 - **Kết Kim Đan thì không cần cưỡi gì nữa.** Tự ngự không, đánh từ trên trời xuống, và luyện một pháp bảo thành bản mệnh. Cả đời chỉ một món.
+- **Kết Nguyên Anh thì chết chưa phải là hết.** Nguyên anh rời xác đi do thám, thuấn di thoát hiểm, và khi thân xác bị huỷ thì còn 14 giây để bay tới linh địa mà dựng lại.
 
 ![Trước điện Vân Ẩn Tông](docs/tong-mon.jpg)
 
@@ -74,13 +75,14 @@ Rồi mở http://localhost:5173.
 | `1` / `2` | Thiền định, đột phá / liễm tức |
 | `3` `4` `5` | Kỹ năng công pháp |
 | `F` / `6` | Phi hành / đòn pháp bảo |
+| `7` / `T` | Nguyên anh xuất khiếu / thuấn di |
 | `L` / `R` / `C` | Luyện đan, luyện bản mệnh / uống Hồi Huyết Đan / bảng nhân vật |
 
 Chơi được trên điện thoại bằng các nút trên màn hình. Mọi thứ còn lại nằm trong nút **Hướng dẫn**.
 
 ## Đang ở đâu
 
-Game đang phát triển. Bản này chơi trọn được từ phàm nhân tới Kim Đan. Chưa có đường tu luyện sau Kim Đan, tông môn để gia nhập, hay những tu sĩ khác cùng tranh đoạt; đó là hướng đi tiếp theo.
+Game đang phát triển. Bản này chơi trọn được từ phàm nhân tới Nguyên Anh. Chưa có đường tu luyện sau Nguyên Anh, tông môn để gia nhập, hay những tu sĩ khác cùng tranh đoạt; đó là hướng đi tiếp theo.
 
 ## Dành cho người viết code
 

@@ -173,7 +173,7 @@ export class Beast implements Target {
         this.rest = species.rest;
         // Mồi nhử chịu đòn thay; người đã ra khỏi tầm thì đòn hụt.
         if (foe.lure || distance > species.reach + LUNGE) return undefined;
-        return { damage: species.damage, venom: species.venom, sky: species.sky };
+        return { damage: species.damage, venom: species.venom, sky: species.sky, frost: species.frost };
       case 'flee':
         this.timer -= seconds;
         if (this.timer <= 0) {

@@ -35,22 +35,23 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     heading: 'Tu luyện',
     entries: [
       { title: 'Tốc độ tu luyện', text: 'Linh khí nơi ngồi × linh căn × ngộ tính × công pháp. Linh địa dồi dào gấp 4 lần đồng cỏ; mỗi công pháp lại hợp một loại đất riêng.' },
-      { title: 'Cảnh giới', text: 'Phàm nhân, rồi Luyện Khí 10 tầng, Trúc Cơ ba kỳ, và Kim Đan. Luyện Khí chia sơ kỳ 1–3, trung kỳ 4–6, hậu kỳ 7–9, tầng 10 là đại viên mãn. Lên bậc thì khí huyết, linh lực, sức đánh và thần thức đều tăng.' },
-      { title: 'Thọ nguyên', text: 'Khi thiền, mỗi giây là 5 ngày. Còn 10 năm và còn 1 năm thì được báo, đang thiền sẽ tự đứng dậy. Hết thọ nguyên hoặc hết khí huyết là chết, phải chơi lại từ đầu.' },
-      { title: 'Nguyên Anh', text: 'Có thể xuất khiếu và cướp xác. Cướp xác chỉ được một lần duy nhất.', planned: true },
+      { title: 'Cảnh giới', text: 'Phàm nhân, rồi Luyện Khí 10 tầng, Trúc Cơ ba kỳ, Kim Đan ba kỳ, và Nguyên Anh. Luyện Khí chia sơ kỳ 1–3, trung kỳ 4–6, hậu kỳ 7–9, tầng 10 là đại viên mãn. Lên bậc thì khí huyết, linh lực, sức đánh và thần thức đều tăng.' },
+      { title: 'Thọ nguyên', text: 'Khi thiền, mỗi giây là 5 ngày. Còn 10 năm và còn 1 năm thì được báo, đang thiền sẽ tự đứng dậy. Hết thọ nguyên hoặc hết khí huyết là chết, phải chơi lại từ đầu. Chỉ Nguyên Anh mới có cơ hội thoát xác khi bị giết.' },
+      { title: 'Đoạt xá', text: 'Nguyên Anh mất thân xác có thể cướp xác người khác, cả đời một lần duy nhất.', planned: true },
       { title: 'Hoá Thần', text: 'Có thể lĩnh ngộ đại đạo.', planned: true },
     ],
   },
   {
     heading: 'Đột phá',
     entries: [
-      { title: 'Bình cảnh', text: 'Đầy tu vi ở Luyện Khí tầng 3, 6, 9, hay cuối mỗi kỳ Trúc Cơ, thì ngồi thiền không lên được nữa. Ô Thiền định đổi thành Đột phá, bấm vào để xem cơ hội và cái giá.' },
+      { title: 'Bình cảnh', text: 'Đầy tu vi ở Luyện Khí tầng 3, 6, 9, hay cuối mỗi kỳ Trúc Cơ và Kim Đan, thì ngồi thiền không lên được nữa. Ô Thiền định đổi thành Đột phá, bấm vào để xem cơ hội và cái giá.' },
       { title: 'Tăng cơ hội', text: 'Chọn nơi linh khí dồi dào, hạ yêu thú để có thực chiến, dùng Phá Chướng Đan. Mỗi lần thất bại cũng cho 10% cảm ngộ, tối đa 30%.' },
       { title: 'Xung quan', text: 'Vận khí một lúc rồi bấm Space khi vạch trắng nằm trong vùng vàng, ba lần như vậy. Mỗi lần trúng cộng thêm cơ hội.' },
       { title: 'Động tĩnh', text: 'Đang đột phá thì yêu thú nhận ra từ rất xa. Bị đánh trúng, bước đi hay đóng bảng là thất bại, nên dọn sạch xung quanh trước.' },
-      { title: 'Thất bại', text: 'Phá bình cảnh hỏng thì mất 30% tu vi của tầng và nửa khí huyết. Đột phá Trúc Cơ hỏng thì chỉ còn 10% khí huyết và già đi 3 tuổi; kết Kim Đan hỏng thì già đi 10 tuổi. Phải có 80% khí huyết mới thử lại được.' },
+      { title: 'Thất bại', text: 'Phá bình cảnh hỏng thì mất 30% tu vi của tầng và nửa khí huyết. Đột phá Trúc Cơ hỏng thì chỉ còn 10% khí huyết và già đi 3 tuổi; kết Kim Đan hỏng thì già đi 10 tuổi, kết anh hỏng thì già đi 30 tuổi. Phải có 80% khí huyết mới thử lại được.' },
       { title: 'Đột phá Trúc Cơ', text: 'Tới tầng 10 là thử được ngay, nhưng không có Trúc Cơ Đan thì cơ hội rất thấp. Thành công thì sống tới 200 năm, mở Quét thần thức và ngự được pháp bảo để phi hành và đánh.' },
       { title: 'Kết Kim Đan', text: 'Đầy tu vi ở Trúc Cơ hậu kỳ thì thử được. Ngưng Đan Hoàn cộng nhiều cơ hội nhất, muốn luyện phải có yêu đan thượng phẩm của Ma Viêm Thú. Thành công thì sống tới 400 năm, tự ngự không mà bay và luyện được pháp bảo bản mệnh.' },
+      { title: 'Kết Nguyên Anh', text: 'Đầy tu vi ở Kim Đan hậu kỳ, và pháp bảo bản mệnh phải đạt cấp 3. Tu vi đầy rồi vẫn ngồi thiền để ôn dưỡng tiếp được. Kết Anh Đan cộng nhiều cơ hội nhất, muốn luyện phải có yêu đan cực phẩm của Băng Giao trên vùng băng tuyết phía bắc. Thành công thì sống tới 800 năm.' },
     ],
   },
   {
@@ -104,10 +105,20 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     heading: 'Kim Đan',
     entries: [
       { title: 'Ngự không', text: 'Ấn F là bay, không cần pháp bảo. Tay rảnh nên vẫn ra được đòn pháp bảo (phím 6) khi đang bay, nhưng tốn linh lực gấp rưỡi. Chém, đỡ, nhảy và kỹ năng công pháp thì phải đáp xuống.' },
-      { title: 'Lộ mình trên không', text: 'Ra đòn khi đang bay thì lộ mình 15 giây. Yêu thú thường không với tới, bị đánh thì chạy về tổ dưỡng thương; Ma Viêm Thú thì phun lửa lên tận nơi. Trên không không đỡ, không nhảy được, chỉ có thể bay ra khỏi tầm.' },
+      { title: 'Lộ mình trên không', text: 'Ra đòn khi đang bay thì lộ mình 15 giây. Yêu thú thường không với tới, bị đánh thì chạy về tổ dưỡng thương; Ma Viêm Thú và Băng Giao thì phun lên tận nơi. Trên không không đỡ, không nhảy được, chỉ có thể bay ra khỏi tầm.' },
       { title: 'Luyện bản mệnh', text: 'Ấn L, chọn một pháp bảo đang có làm phôi. Cần 2 yêu đan thượng phẩm, 3 ma giác, 100 linh lực, 40% khí huyết và 5 năm tuổi thọ. Trúng lửa ít nhất 2 trên 3 lần là thành; hỏng hay bị ngắt thì mất hết, chỉ giữ được phôi.' },
       { title: 'Một đời một món', text: 'Luyện thành rồi thì không đổi được sang món khác. Đòn riêng của món đó đổi thành đòn bản mệnh mạnh hơn hẳn. Vẫn cầm món khác để dùng đòn thường được.' },
       { title: 'Ôn dưỡng', text: 'Ngồi thiền thì bản mệnh lớn dần, từ cấp 1 lên cấp 3; linh khí nơi ngồi càng dày càng nhanh. Cấp 2 đánh mạnh hơn 25%, cấp 3 mạnh hơn 50%, Kiếm Vũ còn thêm một bóng kiếm mỗi cấp.' },
+    ],
+  },
+  {
+    heading: 'Nguyên Anh',
+    entries: [
+      { title: 'Xuất khiếu', text: 'Ấn 7 thì nguyên anh rời xác, nhấp chỗ nào nó bay tới đó, rất nhanh, xuyên qua mọi thứ và không ai thấy. Đi xa thân xác nhất là 300 mét. Tốn thần thức suốt lúc ở ngoài, đầy thì được chừng nửa phút. Ấn 7 lần nữa là về ngay.' },
+      { title: 'Thân xác bỏ lại', text: 'Thân xác ngồi yên, yêu thú vẫn thấy và đánh được. Bị đánh là nguyên anh về ngay. Hãy giấu xác ở chỗ vắng.' },
+      { title: 'Thuấn di', text: 'Ấn T là hiện ra ở phía con trỏ, cách tối đa 20 mét, xuyên qua yêu thú, tường và sông hẹp. Tốn 60 linh lực, chờ 12 giây. Đang ngự không cũng dùng được.' },
+      { title: 'Thoát xác', text: 'Bị giết thì nguyên anh bay ra, có 14 giây để tới linh địa. Mũi tên xanh chỉ linh địa gần nhất. Tới kịp thì dựng lại thân xác, tu vi lùi về Kim Đan hậu kỳ, hao 60 năm tuổi thọ. Không kịp là chết hẳn. Hết thọ nguyên thì không thoát được.' },
+      { title: 'Liều ở đâu', text: 'Nguyên anh bay được chừng 500 mét trước khi tan. Phần lớn thế giới có linh địa trong tầm đó, nhưng ở Ma Uyên hay Đảo Vạn Thú thì rất sát, chậm một nhịp là không kịp.' },
     ],
   },
   {
@@ -123,7 +134,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   {
     heading: 'Phím tắt',
     entries: [
-      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, giữ E quét thần thức, Space nhảy, F phi hành, 1 thiền định, 2 liễm tức, 3, 4, 5 kỹ năng công pháp, 6 đòn pháp bảo. Hoả Đạn, Phong Bộ, Ngự Kiếm, Cuồng Phong, Kiếm Vũ và Long Quyển hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt.' },
+      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, giữ E quét thần thức, Space nhảy, F phi hành, 1 thiền định, 2 liễm tức, 3, 4, 5 kỹ năng công pháp, 6 đòn pháp bảo, 7 xuất khiếu, T thuấn di. Thuấn di, Hoả Đạn, Phong Bộ, Ngự Kiếm, Cuồng Phong, Kiếm Vũ và Long Quyển hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt.' },
       { title: 'Khác', text: 'C mở bảng nhân vật, L luyện đan và luyện bản mệnh, R uống Hồi Huyết Đan, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
     ],
   },

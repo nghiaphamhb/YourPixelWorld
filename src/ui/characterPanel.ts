@@ -129,13 +129,14 @@ export class CharacterPanel {
 
   private describePace(me: Cultivator): string {
     if (!me.technique) return 'Chưa biết cách tu luyện';
-    if (me.gate) return 'Đã chạm bình cảnh, phải đột phá';
+    if (me.gate) return me.gate === 'soul' && me.nurturing ? 'Tu vi đã đầy, chỉ còn ôn dưỡng bản mệnh' : 'Đã chạm bình cảnh, phải đột phá';
     if (me.stage.need === undefined) return me.nurturing ? 'Ôn dưỡng pháp bảo bản mệnh' : 'Chưa thể tiến thêm';
     if (!me.gainPerDay) return 'Không tu luyện được ở đây';
     return `${number(me.gainPerDay, 1)} mỗi ngày, còn ${describeDays((me.stage.need - me.progress) / me.gainPerDay)}`;
   }
 
   private describeState(me: Cultivator): string {
+    if (me.fleeing) return 'Mất thân xác, nguyên anh đang tìm linh địa';
     if (me.dead) return 'Đã toạ hoá';
     const states = [
       me.meditating && 'Đang thiền định',
@@ -145,6 +146,7 @@ export class CharacterPanel {
       me.brew && 'Đang luyện đan',
       me.forge && 'Đang luyện pháp bảo',
       me.trial && 'Đang đột phá',
+      me.spirit && 'Nguyên anh đang xuất khiếu',
       me.qiBoost > 0 && `Tụ Khí Đan còn ${describeDays(me.qiBoost)} thiền`,
       me.senseBoost > 0 && `Dưỡng Thần Đan còn ${Math.ceil(me.senseBoost)} giây`,
       me.hiding && 'Đang liễm tức',

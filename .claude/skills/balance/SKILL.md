@@ -24,6 +24,7 @@ Phép đo này chỉ dùng đòn thường, đánh từng con, trên đất bằ
 | Linh khí từng loại đất | `data/biomes.json`, rồi `npm run build-map` |
 | Máu, sát thương, tầm nhìn, đồ rơi của yêu thú | `SPECIES` trong `src/sim/species.ts` |
 | Hệ số công pháp, giá và hồi chiêu kỹ năng | `src/sim/techniques.ts` |
+| Xuất khiếu, thoát xác, thuấn di | `src/sim/soul.ts` |
 | Đòn pháp bảo, tốc độ bay | `src/sim/treasures.ts`; sức đòn ở đầu `src/sim/combat.ts` |
 | Cơ hội và cái giá đột phá | `GATES` trong `src/sim/breakthrough.ts` |
 | Giá mua, giá bán | `src/sim/market.ts` |
@@ -38,7 +39,7 @@ Phép đo này chỉ dùng đòn thường, đánh từng con, trên đất bằ
 
 ## Đã biết
 
-Ngày 2026-12-27: từ khoảng tầng 6 tới hết Luyện Khí không có yêu thú nào vừa sức. Từ Trúc Cơ thì có Ma Viêm Thú, chỉ sáu tổ quanh Ma Uyên.
+Ngày 2026-12-27: từ khoảng tầng 6 tới hết Luyện Khí không có yêu thú nào vừa sức. Từ Trúc Cơ thì có Ma Viêm Thú, chỉ sáu tổ quanh Ma Uyên. Từ Kim Đan thì có Băng Giao, chừng mười hai tổ trên vùng băng phía bắc; không biết đỡ thì ở Nguyên Anh vẫn thường thua nó.
 
 ## Các bước
 

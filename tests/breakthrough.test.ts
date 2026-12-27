@@ -33,8 +33,8 @@ function push(me: Cultivator, roll: number) {
   return me.update(1 / 60).events;
 }
 
-test('bình cảnh nằm ở tầng 3, 6, 9 và giữa ba kỳ Trúc Cơ; lên Trúc Cơ và Kim Đan là cửa ải lớn', () => {
-  expect(STAGES.filter((s) => s.gate).map((s) => [s.level, s.gate])).toEqual([[3, 'minor'], [6, 'minor'], [9, 'minor'], [10, 'major'], [11, 'minor'], [13, 'minor'], [15, 'core']]);
+test('bình cảnh nằm ở tầng 3, 6, 9 và giữa ba kỳ Trúc Cơ; ba kỳ Kim Đan; lên cảnh giới mới là cửa ải lớn', () => {
+  expect(STAGES.filter((s) => s.gate).map((s) => [s.level, s.gate])).toEqual([[3, 'minor'], [6, 'minor'], [9, 'minor'], [10, 'major'], [11, 'minor'], [13, 'minor'], [15, 'core'], [20, 'minor'], [23, 'minor'], [26, 'soul']]);
 });
 
 test('đầy tu vi ở bình cảnh thì dừng lại, báo một lần, không tự lên tầng', () => {

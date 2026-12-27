@@ -14,6 +14,12 @@ export interface CharacterSprite {
   strike: string[][];
 }
 
+/** Nguyên anh: hình nhân bằng ánh sáng, cao hơn nửa người một chút. */
+export const SOUL_SPRITE: { colors: Record<string, string>; rows: string[] } = {
+  colors: { g: 'ffd25e', w: 'fff3c4', k: '4b3122', y: 'c98a2e' },
+  rows: ['....y....', '...yyy...', '..yyyyy..', '..ywwww..', '..ywkwk..', '..wwwww..', '...www...', '..ggwgy..', '.gggwgyy.', '.gwgggwy.', '.ggwwwyy.', 'gggggyyyy'],
+};
+
 const BODY = [
   '....jh...',
   '...hhh...',

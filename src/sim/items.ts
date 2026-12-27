@@ -2,11 +2,11 @@
 export type HerbId = 'blood-herb' | 'qi-flower' | 'night-flower' | 'ice-lotus';
 /** Đan uống lúc nào cũng được, và đan chỉ dùng khi đột phá. */
 export type TonicId = 'mend-pill' | 'qi-pill' | 'sense-pill' | 'life-pill';
-export type BreakPillId = 'gate-pill' | 'foundation-pill' | 'core-pill';
+export type BreakPillId = 'gate-pill' | 'foundation-pill' | 'core-pill' | 'soul-pill';
 export type PillId = TonicId | BreakPillId;
 /** Pháp bảo để phi hành; số liệu nằm ở treasures.ts. */
 export type TreasureId = 'flying-sword' | 'wind-fan' | 'cloud-gourd';
-export type ItemId = 'core-low' | 'core-high' | 'core-top' | 'pelt' | 'demon-horn' | HerbId | PillId | TreasureId;
+export type ItemId = 'core-low' | 'core-high' | 'core-top' | 'core-prime' | 'pelt' | 'demon-horn' | HerbId | PillId | TreasureId;
 
 export interface Item {
   id: ItemId;
@@ -35,16 +35,18 @@ export const ITEMS: Item[] = [
   { id: 'qi-pill', name: 'Tụ Khí Đan', description: 'Tu luyện nhanh hơn 50% trong 1 năm ngồi thiền.' },
   { id: 'sense-pill', name: 'Dưỡng Thần Đan', description: 'Thần thức xa hơn 25% trong 3 phút.' },
   { id: 'life-pill', name: 'Diên Thọ Đan', description: 'Thọ nguyên +5 năm. Cả đời chỉ 3 viên đầu có tác dụng.' },
-  { id: 'gate-pill', name: 'Phá Chướng Đan', description: 'Dùng khi phá bình cảnh giữa hai kỳ, cả Luyện Khí lẫn Trúc Cơ: cơ hội +25%.' },
+  { id: 'gate-pill', name: 'Phá Chướng Đan', description: 'Dùng khi phá bình cảnh giữa hai kỳ, từ Luyện Khí tới Kim Đan: cơ hội +25%.' },
   { id: 'foundation-pill', name: 'Trúc Cơ Đan', description: 'Dùng khi đột phá Trúc Cơ: cơ hội +45%.' },
   { id: 'core-pill', name: 'Ngưng Đan Hoàn', description: 'Dùng khi kết Kim Đan: cơ hội +40%.' },
+  { id: 'soul-pill', name: 'Kết Anh Đan', description: 'Dùng khi kết Nguyên Anh: cơ hội +40%.' },
   { id: 'core-low', name: 'Yêu đan hạ phẩm', description: 'Luyện hoá được 150 tu vi, hoặc để luyện đan.', cultivation: 150 },
   { id: 'core-high', name: 'Yêu đan trung phẩm', description: 'Luyện hoá được 700 tu vi, hoặc để luyện đan.', cultivation: 700 },
   { id: 'core-top', name: 'Yêu đan thượng phẩm', description: 'Luyện hoá được 2000 tu vi, hoặc để luyện Ngưng Đan Hoàn và pháp bảo bản mệnh.', cultivation: 2000 },
+  { id: 'core-prime', name: 'Yêu đan cực phẩm', description: 'Luyện hoá được 3000 tu vi, hoặc để luyện Kết Anh Đan.', cultivation: 3000 },
   { id: 'blood-herb', name: 'Chỉ Huyết Thảo', description: 'Nguyên liệu Hồi Huyết Đan.' },
-  { id: 'qi-flower', name: 'Tụ Linh Hoa', description: 'Nguyên liệu Tụ Khí Đan, Phá Chướng Đan, Trúc Cơ Đan, Ngưng Đan Hoàn.' },
-  { id: 'night-flower', name: 'Dạ Minh Hoa', description: 'Nguyên liệu Dưỡng Thần Đan, Phá Chướng Đan, Trúc Cơ Đan, Ngưng Đan Hoàn.' },
-  { id: 'ice-lotus', name: 'Huyền Băng Liên', description: 'Rất hiếm. Nguyên liệu Diên Thọ Đan, Trúc Cơ Đan, Ngưng Đan Hoàn.' },
+  { id: 'qi-flower', name: 'Tụ Linh Hoa', description: 'Nguyên liệu Tụ Khí Đan, Phá Chướng Đan, Trúc Cơ Đan, Ngưng Đan Hoàn, Kết Anh Đan.' },
+  { id: 'night-flower', name: 'Dạ Minh Hoa', description: 'Nguyên liệu Dưỡng Thần Đan, Phá Chướng Đan, Trúc Cơ Đan, Ngưng Đan Hoàn, Kết Anh Đan.' },
+  { id: 'ice-lotus', name: 'Huyền Băng Liên', description: 'Rất hiếm. Nguyên liệu Diên Thọ Đan, Trúc Cơ Đan, Ngưng Đan Hoàn, Kết Anh Đan.' },
   { id: 'demon-horn', name: 'Ma giác', description: 'Sừng của Ma Viêm Thú. Nguyên liệu luyện pháp bảo bản mệnh.' },
   { id: 'pelt', name: 'Da thú', description: 'Bán được ở Phường thị Bến Đá.' },
   { id: 'flying-sword', name: 'Phi Kiếm', description: 'Pháp bảo phi hành nhanh nhất, nhưng rất tốn linh lực. Đòn riêng: Ngự Kiếm. Cần Trúc Cơ.' },

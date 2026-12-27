@@ -13,6 +13,8 @@ const JUMP_REST = 0.4;
 /** Độ cao khi phi hành, và số pixel lên xuống mỗi giây. */
 export const FLIGHT_HEIGHT = 26;
 const CLIMB_SPEED = 60;
+/** Thuấn di gần hơn chừng này thì không đáng. */
+const SHORTEST_BLINK = 16;
 
 export class Character {
   x: number;
@@ -72,6 +74,31 @@ export class Character {
   stop(): void {
     this.route = [];
     this.swinging = 0;
+  }
+
+  /** Nguyên anh: một thân nhỏ bay ra từ chỗ này, đi thẳng qua mọi thứ. */
+  split(speed: number): Character {
+    const soul = new Character(this, this.navigator, this.costAt);
+    soul.facingLeft = this.facingLeft;
+    soul.flight = speed;
+    return soul;
+  }
+
+  /** Hiện ra ngay ở phía to, không xa quá length; dưới đất thì lùi về chỗ đứng được. Trả về false nếu không có chỗ. */
+  blink(to: Point, length: number): boolean {
+    const distance = Math.hypot(to.x - this.x, to.y - this.y);
+    for (let far = Math.min(length, distance); far >= SHORTEST_BLINK; far -= 4) {
+      const spot = this.navigator.clamp({ x: this.x + ((to.x - this.x) / distance) * far, y: this.y + ((to.y - this.y) / distance) * far });
+      if (this.flight === undefined && this.costAt(spot.x, spot.y) <= 0) continue;
+      this.stop();
+      this.dashTo = undefined;
+      if (Math.abs(to.x - this.x) > 1) this.facingLeft = to.x < this.x;
+      this.x = spot.x;
+      this.y = spot.y;
+      this.travelled += far;
+      return true;
+    }
+    return false;
   }
 
   /** Chỗ đứng được ngay dưới chân, hoặc gần nhất nếu dưới chân là nước, nhà cửa. */

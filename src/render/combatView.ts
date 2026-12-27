@@ -174,7 +174,15 @@ export class CombatView implements ActorView {
           const along = ((i * 7) % 60) / 60;
           if (along > t * 4) continue;
           const spread = ((i % 7) - 3) * (0.4 + along * 1.4);
-          dot(x + effect.dx * along - (effect.dy / length) * spread, y + effect.dy * along + (effect.dx / length) * spread - t * 6, ['#a04be0', '#e6b8ff', '#ff7a26'][i % 3], 1 - t, 2 + (i % 2));
+          dot(x + effect.dx * along - (effect.dy / length) * spread, y + effect.dy * along + (effect.dx / length) * spread - t * 6, ['#a04be0', '#e6b8ff', '#ff7a26'].map((c, n) => (effect.frost ? ['#8cf2e0', '#ffffff', '#6f93ea'][n] : c))[i % 3], 1 - t, 2 + (i % 2));
+        }
+      }
+      if (effect.kind === 'blink') {
+        // Bóng người tan thành những vệt sáng dựng đứng.
+        const t = age / EFFECT_SECONDS;
+        for (let i = 0; i < 36; i++) {
+          const side = ((i * 5) % 11) - 5;
+          dot(x + side * (1 + t * 1.6), y - ((i * 7) % 16) - t * 12, ['#8cf2e0', '#ffffff', '#5f7fd6'][i % 3], 1 - t, 1 + (i % 2));
         }
       }
       if (effect.kind === 'gust') {
