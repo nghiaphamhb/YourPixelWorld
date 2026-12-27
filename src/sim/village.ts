@@ -1,5 +1,6 @@
 /** Người và đồ vật ở Làng Thanh Thạch lúc mở đầu. Vị trí tính lệch so với tâm làng. */
 import type { Cultivator } from './cultivator.ts';
+import { CORE_LEVEL, FOUNDATION_LEVEL } from './skills.ts';
 
 export const ELDER = { name: 'Lão Khương', dx: -22, dy: -50 };
 export const DUMMY = { dx: 44, dy: 44 };
@@ -24,5 +25,7 @@ export function elderAdvice(me: Cultivator): string[] {
   }
   if (level < 10) return ['Cháu khác hẳn ngày trước rồi. Người ấy từng bảo: hết mỗi kỳ là gặp bình cảnh, cứ ngồi mãi không qua được. Phải ra ngoài va chạm, tìm nơi linh khí dày, rồi hẵng xung quan.'];
   if (level === 10) return ['Trong lò đan có khắc một phương thuốc, chữ là Trúc Cơ Đan. Thiếu nó thì mười phần chết chín. Huyền Băng Liên chỉ mọc trên núi cao, cháu nhớ cẩn thận gấu.'];
+  if (level >= CORE_LEVEL) return ['Cháu bay về mà chân chẳng giẫm lên thứ gì… Người ấy năm xưa còn phải đạp kiếm đấy.'];
+  if (level > FOUNDATION_LEVEL) return ['Trong lò đan lại hiện ra một phương thuốc nữa, chữ là Ngưng Đan Hoàn. Nó cần yêu đan thượng phẩm, mà thứ ấy thì chỉ Ma Viêm Thú ở Ma Uyên, tít phía tây bắc, mới có.', 'Con ấy phun lửa tím. Cháu đi thì liệu mà về.'];
   return ['Cháu… cháu thành tiên nhân thật rồi. Lão sống tới giờ, thấy được ngày này là mãn nguyện.', 'Người ấy năm xưa đạp kiếm mà bay. Nghe nói ở Bến Đá có bán pháp bảo như thế: kiếm, quạt, hồ lô, món nào cũng cưỡi gió được.'];
 }

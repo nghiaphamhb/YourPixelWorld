@@ -35,7 +35,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     heading: 'Tu luyện',
     entries: [
       { title: 'Tốc độ tu luyện', text: 'Linh khí nơi ngồi × linh căn × ngộ tính × công pháp. Linh địa dồi dào gấp 4 lần đồng cỏ; mỗi công pháp lại hợp một loại đất riêng.' },
-      { title: 'Cảnh giới', text: 'Phàm nhân, rồi Luyện Khí 10 tầng, sau đó là Trúc Cơ. Luyện Khí chia sơ kỳ 1–3, trung kỳ 4–6, hậu kỳ 7–9, tầng 10 là đại viên mãn. Lên tầng thì khí huyết, linh lực, sức đánh và thần thức đều tăng.' },
+      { title: 'Cảnh giới', text: 'Phàm nhân, rồi Luyện Khí 10 tầng, Trúc Cơ ba kỳ, và Kim Đan. Luyện Khí chia sơ kỳ 1–3, trung kỳ 4–6, hậu kỳ 7–9, tầng 10 là đại viên mãn. Lên bậc thì khí huyết, linh lực, sức đánh và thần thức đều tăng.' },
       { title: 'Thọ nguyên', text: 'Khi thiền, mỗi giây là 5 ngày. Còn 10 năm và còn 1 năm thì được báo, đang thiền sẽ tự đứng dậy. Hết thọ nguyên hoặc hết khí huyết là chết, phải chơi lại từ đầu.' },
       { title: 'Nguyên Anh', text: 'Có thể xuất khiếu và cướp xác. Cướp xác chỉ được một lần duy nhất.', planned: true },
       { title: 'Hoá Thần', text: 'Có thể lĩnh ngộ đại đạo.', planned: true },
@@ -44,12 +44,13 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   {
     heading: 'Đột phá',
     entries: [
-      { title: 'Bình cảnh', text: 'Đầy tu vi ở tầng 3, 6, 9 thì ngồi thiền không lên được nữa. Ô Thiền định đổi thành Đột phá, bấm vào để xem cơ hội và cái giá.' },
+      { title: 'Bình cảnh', text: 'Đầy tu vi ở Luyện Khí tầng 3, 6, 9, hay cuối mỗi kỳ Trúc Cơ, thì ngồi thiền không lên được nữa. Ô Thiền định đổi thành Đột phá, bấm vào để xem cơ hội và cái giá.' },
       { title: 'Tăng cơ hội', text: 'Chọn nơi linh khí dồi dào, hạ yêu thú để có thực chiến, dùng Phá Chướng Đan. Mỗi lần thất bại cũng cho 10% cảm ngộ, tối đa 30%.' },
       { title: 'Xung quan', text: 'Vận khí một lúc rồi bấm Space khi vạch trắng nằm trong vùng vàng, ba lần như vậy. Mỗi lần trúng cộng thêm cơ hội.' },
       { title: 'Động tĩnh', text: 'Đang đột phá thì yêu thú nhận ra từ rất xa. Bị đánh trúng, bước đi hay đóng bảng là thất bại, nên dọn sạch xung quanh trước.' },
-      { title: 'Thất bại', text: 'Phá bình cảnh hỏng thì mất 30% tu vi của tầng và nửa khí huyết. Đột phá Trúc Cơ hỏng thì chỉ còn 10% khí huyết và già đi 3 tuổi. Phải có 80% khí huyết mới thử lại được.' },
+      { title: 'Thất bại', text: 'Phá bình cảnh hỏng thì mất 30% tu vi của tầng và nửa khí huyết. Đột phá Trúc Cơ hỏng thì chỉ còn 10% khí huyết và già đi 3 tuổi; kết Kim Đan hỏng thì già đi 10 tuổi. Phải có 80% khí huyết mới thử lại được.' },
       { title: 'Đột phá Trúc Cơ', text: 'Tới tầng 10 là thử được ngay, nhưng không có Trúc Cơ Đan thì cơ hội rất thấp. Thành công thì sống tới 200 năm, mở Quét thần thức và ngự được pháp bảo để phi hành và đánh.' },
+      { title: 'Kết Kim Đan', text: 'Đầy tu vi ở Trúc Cơ hậu kỳ thì thử được. Ngưng Đan Hoàn cộng nhiều cơ hội nhất, muốn luyện phải có yêu đan thượng phẩm của Ma Viêm Thú. Thành công thì sống tới 400 năm, tự ngự không mà bay và luyện được pháp bảo bản mệnh.' },
     ],
   },
   {
@@ -100,20 +101,30 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     ],
   },
   {
+    heading: 'Kim Đan',
+    entries: [
+      { title: 'Ngự không', text: 'Ấn F là bay, không cần pháp bảo. Tay rảnh nên vẫn ra được đòn pháp bảo (phím 6) khi đang bay, nhưng tốn linh lực gấp rưỡi. Chém, đỡ, nhảy và kỹ năng công pháp thì phải đáp xuống.' },
+      { title: 'Lộ mình trên không', text: 'Ra đòn khi đang bay thì lộ mình 15 giây. Yêu thú thường không với tới, bị đánh thì chạy về tổ dưỡng thương; Ma Viêm Thú thì phun lửa lên tận nơi. Trên không không đỡ, không nhảy được, chỉ có thể bay ra khỏi tầm.' },
+      { title: 'Luyện bản mệnh', text: 'Ấn L, chọn một pháp bảo đang có làm phôi. Cần 2 yêu đan thượng phẩm, 3 ma giác, 100 linh lực, 40% khí huyết và 5 năm tuổi thọ. Trúng lửa ít nhất 2 trên 3 lần là thành; hỏng hay bị ngắt thì mất hết, chỉ giữ được phôi.' },
+      { title: 'Một đời một món', text: 'Luyện thành rồi thì không đổi được sang món khác. Đòn riêng của món đó đổi thành đòn bản mệnh mạnh hơn hẳn. Vẫn cầm món khác để dùng đòn thường được.' },
+      { title: 'Ôn dưỡng', text: 'Ngồi thiền thì bản mệnh lớn dần, từ cấp 1 lên cấp 3; linh khí nơi ngồi càng dày càng nhanh. Cấp 2 đánh mạnh hơn 25%, cấp 3 mạnh hơn 50%, Kiếm Vũ còn thêm một bóng kiếm mỗi cấp.' },
+    ],
+  },
+  {
     heading: 'Pháp bảo và phi hành',
     entries: [
       { title: 'Ngự pháp bảo', text: 'Mở khi đạt Trúc Cơ và có pháp bảo. Mua ở Khí phường trong Phường thị Bến Đá, mua trước Trúc Cơ cũng được. Có nhiều món thì mở Túi đồ, bấm Dùng để đổi.' },
-      { title: 'Đòn pháp bảo', text: 'Ấn 6 để ra đòn riêng của món đang dùng. Ngự Kiếm và Cuồng Phong hướng theo con trỏ. Đổi pháp bảo thì vẫn phải chờ hồi xong đòn cũ. Bay lên là pháp bảo quay về ngay.' },
+      { title: 'Đòn pháp bảo', text: 'Ấn 6 để ra đòn riêng của món đang dùng. Ngự Kiếm và Cuồng Phong hướng theo con trỏ. Đổi pháp bảo thì vẫn phải chờ hồi xong đòn cũ. Ngự pháp bảo bay lên thì nó quay về dưới chân ngay.' },
       { title: 'Phi hành', text: 'Ấn F để bay lên, rồi nhấp chỗ muốn tới. Bay thẳng qua sông biển, núi non, nhà cửa; yêu thú dưới đất không thấy và không với tới.' },
       { title: 'Linh lực', text: 'Ở trên không thì linh lực cạn dần, kể cả khi đứng yên. Cạn hết thì phải bay tới chỗ đứng được gần nhất để đáp.' },
-      { title: 'Đáp xuống', text: 'Ấn F lần nữa. Đang ở trên nước hay mái nhà thì tự bay tới chỗ trống gần nhất. Phải đáp rồi mới đánh, thiền, luyện đan hay mua bán được.' },
+      { title: 'Đáp xuống', text: 'Ấn F lần nữa. Đang ở trên nước hay mái nhà thì tự bay tới chỗ trống gần nhất. Phải đáp rồi mới đánh, thiền, luyện đan hay mua bán được; Kim Đan thì ra được đòn pháp bảo từ trên không.' },
     ],
   },
   {
     heading: 'Phím tắt',
     entries: [
-      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, giữ E quét thần thức, Space nhảy, F phi hành, 1 thiền định, 2 liễm tức, 3, 4, 5 kỹ năng công pháp, 6 đòn pháp bảo. Hoả Đạn, Phong Bộ, Ngự Kiếm và Cuồng Phong hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt.' },
-      { title: 'Khác', text: 'C mở bảng nhân vật, L luyện đan, R uống Hồi Huyết Đan, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
+      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, giữ E quét thần thức, Space nhảy, F phi hành, 1 thiền định, 2 liễm tức, 3, 4, 5 kỹ năng công pháp, 6 đòn pháp bảo. Hoả Đạn, Phong Bộ, Ngự Kiếm, Cuồng Phong, Kiếm Vũ và Long Quyển hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt.' },
+      { title: 'Khác', text: 'C mở bảng nhân vật, L luyện đan và luyện bản mệnh, R uống Hồi Huyết Đan, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
     ],
   },
   {
@@ -184,7 +195,7 @@ export class Guide {
     return TREASURES.map((t) => {
       const { rows, colors } = TREASURE_SPRITES[t.id];
       const { name } = itemById(t.id);
-      return this.illustrated(rows, colors, name, `Nhanh gấp ${(t.speed / WALK_SPEED).toLocaleString('vi', { maximumFractionDigits: 1 })} lần đi bộ, tốn ${t.drain.toLocaleString('vi')} linh lực mỗi giây.`, `Đòn ${t.strike.name}: ${t.strike.description} Tốn ${t.strike.mana} linh lực, hồi ${t.strike.cooldown} giây.`);
+      return this.illustrated(rows, colors, name, `Nhanh gấp ${(t.speed / WALK_SPEED).toLocaleString('vi', { maximumFractionDigits: 1 })} lần đi bộ, tốn ${t.drain.toLocaleString('vi')} linh lực mỗi giây.`, `Đòn ${t.strike.name}: ${t.strike.description} Tốn ${t.strike.mana} linh lực, hồi ${t.strike.cooldown} giây. Bản mệnh, đòn ${t.natalStrike.name}: ${t.natalStrike.description} Tốn ${t.natalStrike.mana} linh lực, hồi ${t.natalStrike.cooldown} giây.`);
     });
   }
 
@@ -206,7 +217,7 @@ export class Guide {
     return SPECIES.map((s) => {
       const { walk, colors } = BEAST_SPRITES[s.id];
       const loot = s.loot.map((l) => `${itemById(l.item).name}${l.chance < 1 ? ` (${Math.round(l.chance * 100)}%)` : ''}`);
-      const facts = `Sống ở ${s.home}. Khí huyết ${s.health}, sát thương ${s.damage}${s.venom ? ', có độc' : ''}. Rơi: ${loot.join(', ')}.`;
+      const facts = `Sống ở ${s.home}. Khí huyết ${s.health}, sát thương ${s.damage}${s.venom ? ', có độc' : ''}${s.sky ? ', đánh được người đang bay' : ''}. Rơi: ${loot.join(', ')}.`;
       return this.illustrated(walk[0], colors, s.name, facts, s.tip);
     });
   }

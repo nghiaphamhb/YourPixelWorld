@@ -38,7 +38,7 @@ Phép đo này chỉ dùng đòn thường, đánh từng con, trên đất bằ
 
 ## Đã biết
 
-Ngày 2026-12-27: từ khoảng tầng 6 không còn yêu thú nào là đối thủ, và Trúc Cơ chưa có gì để dùng pháp bảo cho đáng. Chưa sửa, chờ người dùng quyết định.
+Ngày 2026-12-27: từ khoảng tầng 6 tới hết Luyện Khí không có yêu thú nào vừa sức. Từ Trúc Cơ thì có Ma Viêm Thú, chỉ sáu tổ quanh Ma Uyên.
 
 ## Các bước
 

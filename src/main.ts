@@ -23,14 +23,14 @@ import { Cultivator, type PillFailure, type RefineFailure, type CultivatorEvent 
 import { Exploration } from './sim/exploration.ts';
 import { Navigator } from './sim/navigator.ts';
 import { applySave, readSave, writeSave } from './sim/saveGame.ts';
-import { FOUNDATION_LEVEL, canBreak, lockReason, type SkillId } from './sim/skills.ts';
+import { CORE_LEVEL, FOUNDATION_LEVEL, canBreak, isGrounded, lockReason, type SkillId } from './sim/skills.ts';
 import { SpiritSense } from './sim/spiritSense.ts';
 import { TrainingDummy } from './sim/trainingDummy.ts';
 import type { Beast } from './sim/beast.ts';
 import { Garden, type Herb } from './sim/herbs.ts';
 import { isTonic, itemById, type ItemId } from './sim/items.ts';
 import { Market, MARKET_SITE, MERCHANTS, type MerchantId } from './sim/market.ts';
-import { isTreasure } from './sim/treasures.ts';
+import { isTreasure, NATAL_TOP, natalLevel } from './sim/treasures.ts';
 import { rollLoot, type SpeciesId } from './sim/species.ts';
 import { Wilds, type Land } from './sim/wilds.ts';
 import { BOOK_STORY, DUMMY, ELDER, elderAdvice } from './sim/village.ts';
@@ -406,6 +406,14 @@ async function start(): Promise<void> {
   };
   const bag = new BagList(useItem);
   const stoke = () => {
+    const forged = me.temper();
+    if (forged) {
+      const { name } = itemById(forged.base);
+      if (forged.success) combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
+      hud.showNotice(forged.success ? `${name} đã thành pháp bảo bản mệnh! Ấn 6 để ra đòn mới, ngồi thiền để ôn dưỡng nó` : `Lửa không đều, nguyên liệu hỏng hết. Phôi ${name} vẫn còn`);
+      save();
+      return refresh();
+    }
     const batch = me.stoke();
     if (!batch) return;
     const { name } = itemById(batch.recipe.pill);
@@ -417,6 +425,12 @@ async function start(): Promise<void> {
     onStart(recipe) {
       errand = undefined;
       me.startBrew(recipe, Math.random);
+      save();
+      refresh();
+    },
+    onForge(base) {
+      errand = undefined;
+      me.startForge(base, Math.random);
       save();
       refresh();
     },
@@ -457,7 +471,7 @@ async function start(): Promise<void> {
   });
   const openAlchemy = () => {
     // Bấm nhầm phím giữa chừng không được làm hỏng mẻ đan hay lần đột phá; muốn bỏ thì đóng bảng.
-    if (me.dead || me.brew || me.trial) return;
+    if (me.dead || me.brew || me.forge || me.trial) return;
     breaking.toggle(false);
     dialogue.close();
     stall.close();
@@ -493,7 +507,7 @@ async function start(): Promise<void> {
   /** byKey: dùng bằng phím thì con trỏ còn ở trên bản đồ, nhắm theo nó được. */
   const useSkill = (id: SkillId, byKey = false) => {
     if (me.dead || isLocked(id)) return;
-    if (id === 'meditate' && (me.brew || me.trial)) return;
+    if (id === 'meditate' && (me.brew || me.forge || me.trial)) return;
     if (id === 'fly') {
       errand = undefined;
       if (me.flying) me.land();
@@ -506,7 +520,7 @@ async function start(): Promise<void> {
       }
       return refresh();
     }
-    if (me.flying) return hud.showNotice('Đang phi hành, ấn F để đáp xuống đã');
+    if (isGrounded(id, me)) return hud.showNotice(me.soaring ? 'Đang ngự không, chỉ ra được đòn pháp bảo. Ấn F để đáp' : 'Đang phi hành, ấn F để đáp xuống đã');
     if (id === 'jump') {
       me.jump();
       return refresh();
@@ -521,8 +535,8 @@ async function start(): Promise<void> {
         alchemy.toggle(false);
         breaking.toggle();
       } else if (me.meditating) me.stopMeditating();
-      else if (me.meditate()) hud.showNotice(me.gate ? 'Ngồi xuống dưỡng thương trước khi đột phá' : me.stage.need === undefined ? 'Ngồi xuống dưỡng thương và hồi linh lực' : me.stage.level ? `Bắt đầu thiền định, linh khí ở đây ${describeQi(me.qi)}` : 'Ngồi yên dẫn khí nhập thể…');
-      else if (me.meditationBlock === 'peak') hud.showNotice('Khí huyết và linh lực đang đầy. Công pháp mở đầu chỉ dạy tới hết Luyện Khí, chưa có đường tu luyện tiếp');
+      else if (me.meditate()) hud.showNotice(me.gate ? 'Ngồi xuống dưỡng thương trước khi đột phá' : me.nurturing ? `Ngồi xuống ôn dưỡng pháp bảo bản mệnh, linh khí ở đây ${describeQi(me.qi)}` : me.stage.need === undefined ? 'Ngồi xuống dưỡng thương và hồi linh lực' : me.stage.level ? `Bắt đầu thiền định, linh khí ở đây ${describeQi(me.qi)}` : 'Ngồi yên dẫn khí nhập thể…');
+      else if (me.meditationBlock === 'peak') hud.showNotice(me.natal && natalLevel(me.natal) < NATAL_TOP ? 'Ở đây không có linh khí để ôn dưỡng pháp bảo' : 'Khí huyết và linh lực đang đầy. Con đường sau Kim Đan chưa có trong bản này');
       else hud.showNotice('Không ngồi thiền ở đây được');
     } else if (id === 'hide') {
       if (!me.setHiding(!me.hiding)) hud.showNotice('Không đủ linh lực');
@@ -538,7 +552,7 @@ async function start(): Promise<void> {
   attachHotkeys({
     Digit1: () => useSkill('meditate'),
     Digit2: () => useSkill('hide'),
-    Space: () => (me.brew ? stoke() : me.trial ? push() : useSkill('jump')),
+    Space: () => (me.brew || me.forge ? stoke() : me.trial ? push() : useSkill('jump')),
     KeyF: () => useSkill('fly'),
     KeyL: openAlchemy,
     KeyR: () => useItem('mend-pill'),
@@ -588,7 +602,7 @@ async function start(): Promise<void> {
   });
   const report: Record<CultivatorEvent, () => void> = {
     advanced: () => hud.showNotice(me.stage.level === 1 ? 'Dẫn khí thành công! Đã vào Luyện Khí, mở Thiền định, Liễm tức và kỹ năng công pháp' : `Tu vi tăng tiến: ${me.stage.name}`),
-    bottleneck: () => hud.showNotice(me.gate === 'major' ? 'Luyện Khí đại viên mãn, đã sẵn sàng đột phá Trúc Cơ. Ấn 1 để xem cơ hội' : 'Chạm bình cảnh! Ngồi thêm cũng vô ích, ấn 1 để đột phá'),
+    bottleneck: () => hud.showNotice(me.gate === 'major' ? 'Luyện Khí đại viên mãn, đã sẵn sàng đột phá Trúc Cơ. Ấn 1 để xem cơ hội' : me.gate === 'core' ? 'Trúc Cơ viên mãn, đã sẵn sàng kết Kim Đan. Ấn 1 để xem cơ hội' : 'Chạm bình cảnh! Ngồi thêm cũng vô ích, ấn 1 để đột phá'),
     'broke-through'() {
       combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
       hud.showNotice(me.gate === 'major' ? 'Đột phá thành công: Luyện Khí đại viên mãn! Phía trước là Trúc Cơ' : `Đột phá thành công: ${me.stage.name}`);
@@ -596,16 +610,28 @@ async function start(): Promise<void> {
     },
     founded() {
       combat.effects.push({ kind: 'ascend', x: player.x, y: player.y }, { kind: 'blast', x: player.x, y: player.y });
-      hud.showAscension(`${me.name} Trúc Cơ năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Đã mở Quét thần thức: giữ E để nhìn thật xa về một phía. ${me.treasure ? 'Ấn F để ngự pháp bảo phi hành' : 'Có pháp bảo thì phi hành được, hãy tìm mua ở Phường thị Bến Đá'}. Con đường sau Trúc Cơ chưa có trong bản này, nhưng bạn vẫn đi khắp thế giới được.`);
+      hud.showAscension(`${me.name} Trúc Cơ năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Đã mở Quét thần thức: giữ E để nhìn thật xa về một phía. ${me.treasure ? 'Ấn F để ngự pháp bảo phi hành' : 'Có pháp bảo thì phi hành được, hãy tìm mua ở Phường thị Bến Đá'}. Thần thức đã đủ mạnh để đọc phần chữ ẩn trong sách: cứ ngồi thiền tu tiếp, phía trước là Kim Đan.`);
       save();
     },
+    'core-formed'() {
+      combat.effects.push({ kind: 'ascend', x: player.x, y: player.y }, { kind: 'blast', x: player.x, y: player.y });
+      hud.showAscension(`${me.name} kết Kim Đan năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Từ nay ấn F là ngự không mà bay, không cần pháp bảo, và ra được đòn pháp bảo từ trên trời. Ấn L để luyện một pháp bảo thành bản mệnh. Con đường sau Kim Đan chưa có trong bản này.`, 'Kết đan thành công');
+      save();
+    },
+    'natal-grown'() {
+      if (!me.natal) return;
+      combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
+      hud.showNotice(`${itemById(me.natal.id).name} bản mệnh đã lên cấp ${natalLevel(me.natal)}`);
+      save();
+    },
+    'forge-spoiled': () => hud.showNotice('Bỏ dở giữa chừng, nguyên liệu hỏng hết, chỉ còn lại phôi'),
     'break-failed'() {
       hud.showNotice(`Đột phá thất bại, khí tức chạy loạn. ${me.failures <= 3 ? 'Nhưng bạn đã hiểu ra đôi điều, lần sau cơ hội +10%' : 'Hãy dưỡng thương rồi thử lại'}`);
       save();
     },
     'sense-drained': () => hud.showNotice('Thần thức đã cạn'),
     'tonic-ended': () => hud.showNotice('Đan dược đã hết tác dụng'),
-    aging: () => hud.showNotice(`Thọ nguyên chỉ còn ${Math.ceil(me.lifespan - me.age)} năm. ${me.stage.level >= FOUNDATION_LEVEL ? 'Diên Thọ Đan' : 'Đột phá Trúc Cơ hoặc Diên Thọ Đan'} mới giúp sống thêm được`),
+    aging: () => hud.showNotice(`Thọ nguyên chỉ còn ${Math.ceil(me.lifespan - me.age)} năm. ${me.stage.level >= CORE_LEVEL ? 'Diên Thọ Đan' : me.stage.level >= FOUNDATION_LEVEL ? 'Kết Kim Đan hoặc Diên Thọ Đan' : 'Đột phá Trúc Cơ hoặc Diên Thọ Đan'} mới giúp sống thêm được`),
     'brew-spoiled': () => hud.showNotice('Bỏ dở giữa chừng, mẻ đan hỏng mất'),
     'flight-drained': () => hud.showNotice('Linh lực đã cạn, đang tìm chỗ đáp'),
     'mana-drained': () => hud.showNotice('Linh lực đã cạn, không giấu được khí tức nữa'),

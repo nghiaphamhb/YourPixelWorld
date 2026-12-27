@@ -1,7 +1,7 @@
 /** Phần túi đồ trong bảng nhân vật. */
 import type { Cultivator } from '../sim/cultivator.ts';
 import { isTonic, ITEMS, type ItemId } from '../sim/items.ts';
-import { isTreasure } from '../sim/treasures.ts';
+import { isTreasure, natalLevel } from '../sim/treasures.ts';
 import { element } from './hud.ts';
 
 export class BagList {
@@ -15,7 +15,7 @@ export class BagList {
   }
 
   update(me: Cultivator): void {
-    const key = JSON.stringify([me.bag, me.stones, me.treasure?.id, me.flying]);
+    const key = JSON.stringify([me.bag, me.stones, me.treasure?.id, me.flying, me.natal && [me.natal.id, natalLevel(me.natal)]]);
     if (key === this.shown) return;
     this.shown = key;
     this.purse.textContent = `Linh thạch: ${me.stones}`;
@@ -29,7 +29,7 @@ export class BagList {
         const row = document.createElement('div');
         const text = document.createElement('p');
         const name = document.createElement('b');
-        name.textContent = `${item.name} × ${me.bag[item.id]}`;
+        name.textContent = me.natal?.id === item.id ? `${item.name}, bản mệnh cấp ${natalLevel(me.natal)}` : `${item.name} × ${me.bag[item.id]}`;
         text.append(name, document.createElement('br'), item.description);
         row.append(text);
         if (item.cultivation || isTonic(item.id) || isTreasure(item.id)) {

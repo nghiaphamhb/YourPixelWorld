@@ -1,8 +1,9 @@
-/** Nút Dev ở cuối bảng nhân vật, chỉ có ở bản dev: chỉnh tu vi, linh thạch, đan dược để thử nhanh. */
+/** Nút Dev ở cuối bảng nhân vật, chỉ có ở bản dev: chỉnh tu vi, linh thạch, đan dược, nguyên liệu bản mệnh để thử nhanh. */
 import { STAGES, type Stage } from '../sim/cultivation.ts';
 import type { Cultivator } from '../sim/cultivator.ts';
 import { ITEMS } from '../sim/items.ts';
 import { RECIPES } from '../sim/alchemy.ts';
+import { FORGE } from '../sim/treasures.ts';
 import { element } from './hud.ts';
 
 const MOST = 999_999;
@@ -44,7 +45,7 @@ export class DevPanel {
     this.addRow('Tu vi', this.stage);
     this.addNumber('Tu vi trong tầng', () => me.progress, (v) => (me.progress = Math.min(v, me.stage.need ?? 0)));
     this.addNumber('Linh thạch', () => me.stones, (v) => (me.stones = v));
-    const pills = new Set<string>(RECIPES.map((r) => r.pill));
+    const pills = new Set<string>([...RECIPES.map((r) => r.pill), ...FORGE.needs.map((n) => n.item)]);
     for (const { id, name } of ITEMS) {
       if (pills.has(id)) this.addNumber(name, () => me.bag[id] ?? 0, (v) => (me.bag[id] = v));
     }

@@ -5,13 +5,13 @@ import type { Exploration } from './exploration.ts';
 import type { Picked } from './herbs.ts';
 import { itemById, type Bag, type ItemId } from './items.ts';
 import type { Trade } from './market.ts';
-import { isTreasure } from './treasures.ts';
+import { isTreasure, type Natal } from './treasures.ts';
 import type { Slain } from './wilds.ts';
 import { MAX_ENERGY } from './spiritSense.ts';
 import { techniqueById } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 6;
+const VERSION = 7;
 
 export interface SaveGame {
   version: number;
@@ -45,6 +45,8 @@ export interface SaveGame {
   stones: number;
   /** Mã pháp bảo đang dùng; null là chưa có. */
   treasure: string | null;
+  /** Pháp bảo bản mệnh; null là chưa luyện. */
+  natal: Natal | null;
   /** Hàng đã mua trong năm nay ở phường thị. */
   trade: Trade;
   explored: { cols: number; rows: number; cells: string };
@@ -104,6 +106,7 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     failures: me.failures,
     stones: me.stones,
     treasure: me.treasure?.id ?? null,
+    natal: me.natal ?? null,
     trade: land.trade,
     explored: { cols: exploration.cols, rows: exploration.rows, cells: pack(exploration.clarity) },
   };
@@ -142,6 +145,11 @@ export function readSave(text: string): SaveGame {
     save.treasure = null;
     save.trade = { year: 0, bought: {} };
   }
+  // Bản 6 chưa có pháp bảo bản mệnh. Bậc 'truc-co' cũ thành Trúc Cơ sơ kỳ.
+  if (save?.version === 6) {
+    save.version = 7;
+    save.natal = null;
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
   const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.root?.speed, save.qiBoost, save.senseBoost, save.lifePills, save.battles, save.failures, save.stones, save.trade?.year];
   const { bone, wit, soul, agility } = save.stats ?? {};
@@ -154,6 +162,7 @@ export function readSave(text: string): SaveGame {
     if (!Number.isInteger(count) || count < 0) throw new Error('Túi đồ bị hỏng');
   }
   if (save.treasure !== null && !isTreasure(save.treasure)) throw new Error('Pháp bảo bị hỏng');
+  if (save.natal !== null && !(isTreasure(save.natal?.id) && Number.isFinite(save.natal.nurture))) throw new Error('Pháp bảo bản mệnh bị hỏng');
   for (const record of [save.slain, save.picked, save.trade.bought]) {
     if (!record || !Object.values(record).every(Number.isFinite)) throw new Error('Phần yêu thú đã hạ, linh thảo đã hái hoặc hàng đã mua bị hỏng');
   }
@@ -177,6 +186,7 @@ export function applySave(save: SaveGame, me: Cultivator, exploration: Explorati
   me.mana = between(save.mana, me.maxMana);
   for (const [id, count] of Object.entries(save.bag)) me.bag[id as ItemId] = count;
   me.stones = save.stones;
+  if (save.natal !== null) me.natal = { id: save.natal.id, nurture: Math.max(0, save.natal.nurture) };
   if (save.treasure !== null) me.equip(save.treasure as ItemId);
   // Đặt lại tầm nhìn theo đan dược còn tác dụng.
   me.stopMeditating();

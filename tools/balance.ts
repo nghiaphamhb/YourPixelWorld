@@ -5,7 +5,7 @@
 import { Beast } from '../src/sim/beast.ts';
 import { Character } from '../src/sim/character.ts';
 import { Combat } from '../src/sim/combat.ts';
-import { POOR_ROOT, STAGES, type Stage } from '../src/sim/cultivation.ts';
+import { POOR_ROOT, stageById, STAGES, type Stage } from '../src/sim/cultivation.ts';
 import { Cultivator } from '../src/sim/cultivator.ts';
 import { Navigator } from '../src/sim/navigator.ts';
 import { SPECIES, type Species } from '../src/sim/species.ts';
@@ -27,6 +27,20 @@ function hero(stage: Stage, technique: Technique, qi = 1): Cultivator {
   me.health = me.maxHealth;
   me.mana = me.maxMana;
   return me;
+}
+
+/** Ngồi một mạch hết ba kỳ Trúc Cơ, bắt đầu ở tuổi age, coi như mọi bình cảnh đều qua ngay. */
+function sitFoundation(technique: Technique, qi: number, age: number): string {
+  const me = hero(stageById('truc-co'), technique, qi);
+  me.ageDays = age * 365;
+  let seconds = 0;
+  while (!me.dead && me.gate !== 'core') {
+    if (me.gate) me.setStage(STAGES[STAGES.indexOf(me.stage) + 1]);
+    if (!me.meditating) me.meditate();
+    me.update(0.25);
+    seconds += 0.25;
+  }
+  return `${(seconds / 60).toFixed(0)} phút, ${me.dead ? `chết ở ${me.stage.name}` : 'chạm cửa Kim Đan'}, ${Math.floor(me.age)}/${me.lifespan} tuổi`;
 }
 
 /** Ngồi một mạch từ tầng 1 tới đại viên mãn, coi như mọi bình cảnh đều qua ngay. */
@@ -76,13 +90,17 @@ console.log('NGỒI THIỀN, thời gian thật');
 for (const technique of TECHNIQUES) {
   for (const [place, qi] of [['đồng cỏ, qi 1', 1], ['linh địa, qi 4', 4]] as const) console.log(`  ${technique.name}, ${place}: ${sit(technique, qi)}`);
 }
+console.log('\nNGỒI THIỀN TRÚC CƠ, ba kỳ');
+for (const technique of TECHNIQUES) {
+  for (const [place, qi, age] of [['đồng cỏ, qi 1, từ 95 tuổi', 1, 95], ['linh địa, qi 4, từ 40 tuổi', 4, 40]] as const) console.log(`  ${technique.name}, ${place}: ${sitFoundation(technique, qi, age)}`);
+}
 
-const levels = [0, 1, 3, 5, 7, 10, 11];
+const levels = [0, 1, 3, 5, 7, 10, 11, 13, 14];
 console.log('\nĐẤU MỘT CON bằng đòn thường: máu còn lại và số giây');
 for (const technique of TECHNIQUES) {
   for (const guards of [false, true]) {
     console.log(`\n${technique.name}, ${guards ? 'biết đỡ' : 'lao vào chém'}`);
-    console.log('  ' + ['', ...levels.map((l) => (l === 0 ? 'phàm nhân' : l === 11 ? 'Trúc Cơ' : `tầng ${l}`))].map((s) => s.padEnd(11)).join(''));
+    console.log('  ' + ['', ...levels.map((l) => (l === 0 ? 'phàm nhân' : l > 10 ? ['TC sơ kỳ', 'TC trung kỳ', 'TC hậu kỳ', 'Kim Đan'][l - 11] : `tầng ${l}`))].map((s) => s.padEnd(11)).join(''));
     for (const species of SPECIES) {
       console.log('  ' + [species.name, ...levels.map((l) => fight(species, STAGES[l], technique, guards))].map((s) => s.padEnd(11)).join(''));
     }

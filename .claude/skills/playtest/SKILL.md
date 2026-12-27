@@ -39,6 +39,7 @@ Luôn thử phần vừa sửa. Nếu sửa điều khiển hoặc khung nhìn, 
 17. Phường thị: tâm chợ là `game.bazaar`, hai người bán đứng cách tâm 112 pixel về hai bên. Thêm tiền bằng `game.me.stones = 1000`.
 18. Phi hành: cần Trúc Cơ và `game.me.take('flying-sword'); game.me.equip('flying-sword')`, rồi phím F. Thử bay ra biển, đáp giữa biển, và cạn linh lực (`game.me.mana = 0.01`).
 19. Đòn pháp bảo: phím 6 với từng món, thử lên cọc gỗ và yêu thú. `game.combat.blade` và `game.combat.gourd` là kiếm và hồ lô đang ra đòn.
+20. Kim Đan: chọn bậc trong bảng Dev, F bay không cần pháp bảo, phím 6 ra đòn được khi đang bay. Luyện bản mệnh: thêm yêu đan thượng phẩm và ma giác trong bảng Dev, phím L. Ôn dưỡng nhanh bằng `game.me.natal.nurture = 3990` rồi ngồi thiền. Ma Viêm Thú ở quanh địa danh `ma-uyen`.
 
 Người dùng có thể đang mở game ở `localhost`, và trang tự nạp lại khi code mới sửa được một nửa. `save` trong `main.ts` đã từ chối ghi bản lưu đọc không được; sửa xong vẫn nên xem trong localStorage có khoá `.broken` không.
 

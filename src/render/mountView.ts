@@ -1,12 +1,16 @@
-/** Vẽ pháp bảo dưới chân người đang phi hành, vệt gió phía sau và bóng đổ trên mặt đất. */
+/** Vẽ pháp bảo dưới chân người đang phi hành, hoặc khí xoáy nếu tự ngự không; vệt gió phía sau và bóng đổ trên mặt đất. */
 import { Graphics, Sprite, Texture } from 'pixi.js';
 import type { Character } from '../sim/character.ts';
 import { FLIGHT_HEIGHT } from '../sim/character.ts';
 import type { Cultivator } from '../sim/cultivator.ts';
 import type { TreasureId } from '../sim/items.ts';
+import { CORE_LEVEL } from '../sim/skills.ts';
 import type { Camera } from './camera.ts';
 import type { ActorView } from './mapView.ts';
 import { TREASURE_SPRITES } from './treasureSprites.ts';
+
+/** Bề rộng luồng khí dưới chân khi không đứng trên pháp bảo. */
+const BARE_WIDTH = 10;
 
 /** Người và pháp bảo trên không nằm trên mọi thứ khác. */
 export const SKY = 1_000_000;
@@ -29,20 +33,32 @@ export class MountView implements ActorView {
     const { altitude, facingLeft, x, y } = rider;
     const { treasure } = me;
     this.marks.clear();
-    this.body.visible = treasure !== undefined && altitude > 0;
-    if (!treasure || !this.body.visible) return;
-    const { rows, deck } = TREASURE_SPRITES[treasure.id];
-    const width = rows[0].length;
-    this.body.texture = this.textureOf(treasure.id);
-    this.body.zIndex = SKY;
-    // Cất cánh thì hiện dần từ dưới chân.
-    this.body.alpha = Math.min(1, altitude / 8);
-    this.body.scale.x = facingLeft ? -1 : 1;
-    const left = x - 0.5 - Math.floor(width / 2);
-    const top = y + 0.5 - altitude - deck;
-    this.body.position.set(facingLeft ? left + width : left, top);
-
+    const mount = me.stage.level >= CORE_LEVEL ? undefined : treasure;
+    this.body.visible = mount !== undefined && altitude > 0;
+    if (altitude <= 0) return;
     const size = Math.max(1, camera.zoom);
+    let width = BARE_WIDTH;
+    if (mount) {
+      const { rows, deck } = TREASURE_SPRITES[mount.id];
+      width = rows[0].length;
+      this.body.texture = this.textureOf(mount.id);
+      this.body.zIndex = SKY;
+      // Cất cánh thì hiện dần từ dưới chân.
+      this.body.alpha = Math.min(1, altitude / 8);
+      this.body.scale.x = facingLeft ? -1 : 1;
+      const left = x - 0.5 - Math.floor(width / 2);
+      const top = y + 0.5 - altitude - deck;
+      this.body.position.set(facingLeft ? left + width : left, top);
+    } else {
+      // Đan khí vàng xoáy dưới chân.
+      const turn = performance.now() / 420;
+      for (let i = 0; i < 14; i++) {
+        const angle = turn + (i / 14) * Math.PI * 2;
+        const [px, py] = camera.toScreen(x + Math.cos(angle) * 8, y - altitude + 1 + Math.sin(angle) * 2.5);
+        this.marks.rect(px, py, size * (1 + (i % 2)), size).fill({ color: i % 3 ? '#ffd25e' : '#fff3c4', alpha: Math.min(1, altitude / 8) * 0.85 });
+      }
+    }
+
     const share = altitude / FLIGHT_HEIGHT;
     const [sx, sy] = camera.toScreen(x + 2, y);
     this.marks.ellipse(sx, sy, 8 * size, 3 * size).fill({ color: '#16283f', alpha: 0.35 * share });

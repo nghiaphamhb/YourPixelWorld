@@ -86,6 +86,18 @@ export const ICONS: Record<IconId, Icon> = {
     colors: { y: '#e0a04c', Y: '#a86a2e', w: '#ffe9b0', r: '#c9513d', k: '#4b3122', c: '#8cf2e0' },
     rows: ['c....c....c.', '.c...c...c..', '..c.c.c.c...', '.....kk.....', '.....yy.....', '....ywyY....', '....yyyY....', '.....rr.....', '...ywyyyY...', '..ywyyyyyY..', '..yyyyyyYY..', '...YYYYYY...'],
   },
+  'sword-rain': {
+    colors: { a: '#e8eef5', b: '#8d93a3', w: '#ffffff', g: '#ffd25e', c: '#8cf2e0' },
+    rows: ['c....c....c.', 'g....g....g.', 'ggg.ggg..ggg', '.a...a....a.', '.a...ab...a.', '.ab..ab..ba.', '..a..ab..a..', '..ab.ab.ba..', '...a.wb.a...', '...w.wb.w...', '.....w......', '..c.....c...'],
+  },
+  cyclone: {
+    colors: { a: '#74d3b0', w: '#f3ecd6', b: '#2f8f6a', g: '#ffd25e' },
+    rows: ['.wwwwwwwwww.', 'waaaaaaaaaab', '.bbbbbbbbbb.', '..wwwwwwww..', '..aaaaaaab..', '...bbbbbb..g', '...wwwww....', 'g...aaab....', '....bbb.....', '.....wa.....', '.....ab..g..', '....g.b.....'],
+  },
+  swallow: {
+    colors: { y: '#e0a04c', Y: '#a86a2e', w: '#ffe9b0', r: '#a04be0', k: '#4b3122', c: '#8cf2e0', g: '#ffd25e' },
+    rows: ['cc..c..c..cc', '.cc.c..c.cc.', '..cccccccc..', '...ckkkkc...', '....kkkk....', '....ywyY....', '.g..yyyY..g.', '....rrrr....', '..yywyyyYY..', '.yywyyyyyYY.', '.yyyyyyyyYY.', '..YYYYYYYY..'],
+  },
   hide: {
     colors: { a: '#7b86a8', b: '#241d2e', c: '#4a5475' },
     rows: ['....aaaa....', '...aaaaac...', '..aabbbbac..', '..abbbbb.c..', '..abbbbb.c..', '..aabbb.c...', '.aaaaa.c.c..', '.aaaac.c....', '.aaaac.c..c.', 'aaaac.c.c...', 'aaaac.c...c.', 'aaac.c..c...'],

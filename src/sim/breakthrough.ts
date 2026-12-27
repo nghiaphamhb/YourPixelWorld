@@ -3,8 +3,8 @@ import type { Cultivator } from './cultivator.ts';
 import { Gauge } from './gauge.ts';
 import { itemById, type BreakPillId } from './items.ts';
 
-/** minor là bình cảnh giữa hai kỳ của Luyện Khí, major là từ Luyện Khí lên Trúc Cơ. */
-export type GateKind = 'minor' | 'major';
+/** minor là bình cảnh giữa hai kỳ, major là từ Luyện Khí lên Trúc Cơ, core là kết Kim Đan. */
+export type GateKind = 'minor' | 'major' | 'core';
 
 interface GateRule {
   /** Phần trăm có sẵn. */
@@ -35,6 +35,7 @@ interface GateRule {
 export const GATES: Record<GateKind, GateRule> = {
   minor: { base: 40, fairQi: 8, richQi: 15, battle: 4, battleMax: 20, insight: 10, insightMax: 30, pill: 'gate-pill', pillOdds: 25, hit: 6, charge: 3, loudness: 2, wound: 0.5, progressLoss: 0.3, years: 0 },
   major: { base: 5, fairQi: 5, richQi: 10, battle: 3, battleMax: 15, insight: 10, insightMax: 30, pill: 'foundation-pill', pillOdds: 45, hit: 5, charge: 6, loudness: 4, wound: 0.9, progressLoss: 0, years: 3 },
+  core: { base: 3, fairQi: 5, richQi: 10, battle: 3, battleMax: 15, insight: 10, insightMax: 30, pill: 'core-pill', pillOdds: 40, hit: 5, charge: 7, loudness: 5, wound: 0.9, progressLoss: 0, years: 10 },
 };
 export const MAX_ODDS = 95;
 /** Phải còn ít nhất chừng này khí huyết mới dám đột phá. */

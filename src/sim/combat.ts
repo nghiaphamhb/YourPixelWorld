@@ -1,24 +1,29 @@
 /**
  * Đánh nhau thời gian thực: mỗi lần ấn là một nhát chém ra trước mặt, trúng hay hụt tuỳ chỗ đứng.
- * Không có nhắm mục tiêu; Hoả Đạn cũng bay thẳng và có thể trượt. Gồm cả chín kỹ năng công pháp và ba đòn pháp bảo.
+ * Không có nhắm mục tiêu; Hoả Đạn cũng bay thẳng và có thể trượt. Gồm cả chín kỹ năng công pháp, ba đòn pháp bảo và ba đòn bản mệnh.
+ * Riêng Kiếm Vũ thì bóng kiếm tự tìm yêu thú.
  * Không biết gì về hình ảnh; phần vẽ đọc `effects` sau mỗi lần cập nhật.
  */
 import type { Cultivator } from './cultivator.ts';
 import type { Point } from './navigator.ts';
 import type { ArtId } from './techniques.ts';
-import type { StrikeId } from './treasures.ts';
-import { lockReason, moveOf, type SkillId } from './skills.ts';
+import { NATAL_POWER, natalLevel, type StrikeId } from './treasures.ts';
+import { isGrounded, lockReason, manaCost, moveOf, type SkillId } from './skills.ts';
 
 /** Một đòn giáng xuống người chơi; venom là số giây trúng độc kèm theo. */
 export interface Blow {
   damage: number;
   venom?: number;
+  /** Với tới cả người đang bay. */
+  sky?: boolean;
 }
 
 /** Người chơi trong mắt kẻ địch. */
 export interface Foe extends Point {
   /** Bị nhận ra ở bao nhiêu phần tầm nhìn; 0 là không thấy. */
   stealth: number;
+  /** Đang bay: chỉ loài đánh được lên trời mới để ý tới. */
+  aloft?: boolean;
   /** Bóng giả đang thu hút kẻ địch. */
   lure?: Point;
 }
@@ -51,6 +56,7 @@ export interface Target extends Point {
 export type Effect =
   | { kind: 'slash'; x: number; y: number; left: boolean }
   | { kind: 'hit' | 'hurt' | 'blocked' | 'heal'; x: number; y: number; amount: number }
+  | { kind: 'breath'; x: number; y: number; dx: number; dy: number }
   | { kind: 'gust'; x: number; y: number; dx: number; dy: number }
   | { kind: 'note'; x: number; y: number; text: string }
   | { kind: 'burst' | 'blast' | 'ascend' | 'vines' | 'dust' | 'dodged'; x: number; y: number };
@@ -75,11 +81,32 @@ export interface Blade extends Point {
   struck: Set<Target>;
 }
 
-/** Hồ lô đang mở miệng của Thu Yêu. */
+/** Một bóng kiếm của Kiếm Vũ, bám theo mục tiêu tới khi trúng. */
+export interface Shade extends Point {
+  dx: number;
+  dy: number;
+  left: number;
+  damage: number;
+  prey: Target | undefined;
+}
+
+/** Cơn lốc của Long Quyển. */
+export interface Cyclone extends Point {
+  dx: number;
+  dy: number;
+  /** Số giây còn quay. */
+  left: number;
+  damage: number;
+}
+
+/** Hồ lô đang mở miệng của Thu Yêu và Thôn Yêu. */
 export interface Gourd extends Point {
   facingLeft: boolean;
   left: number;
   damage: number;
+  range: number;
+  /** Yêu thú tới miệng mà còn dưới chừng này phần khí huyết thì bị thu luôn; 0 là không thu. */
+  swallow: number;
 }
 
 /** Bóng giả của Thế Thân. */
@@ -127,12 +154,35 @@ const GUST_SPREAD = 0.7;
 const GUST_POWER = 1.8;
 const GUST_PUSH = 80;
 const GUST_DAZE = 0.9;
-export const GOURD_RANGE = 110;
+const GOURD_RANGE = 110;
 export const GOURD_SECONDS = 3;
 const GOURD_PULL = 90;
 /** Mỗi nhịp nửa giây gây một lần sát thương. */
 const GOURD_BEAT = 0.5;
 const GOURD_POWER = 0.6;
+/** Ra đòn từ trên không mà không chỉ đâu thì nhắm xuống đất trước mặt chừng này. */
+const ALOFT_REACH = 70;
+/** Kiếm Vũ: số bóng kiếm ở cấp 1, mỗi cấp thêm một. */
+const SHADES = 5;
+/** Tìm yêu thú trong chừng này quanh người. */
+const SHADE_SEEK = 260;
+const SHADE_RANGE = 420;
+const SHADE_SPEED = 300;
+/** Tốc độ đổi hướng, radian mỗi giây. */
+const SHADE_TURN = 9;
+const SHADE_POWER = 1.5;
+const CYCLONE_SECONDS = 4;
+const CYCLONE_SPEED = 48;
+export const CYCLONE_RANGE = 62;
+const CYCLONE_PULL = 130;
+const CYCLONE_BEAT = 0.5;
+const CYCLONE_POWER = 0.9;
+export const SWALLOW_SECONDS = 4;
+const SWALLOW_RANGE = 180;
+const SWALLOW_POWER = 0.8;
+const SWALLOW_HEALTH = 0.35;
+/** Kéo tới gần miệng hồ lô chừng này thì thu được. */
+const SWALLOW_MOUTH = 14;
 const SPARED_HEALTH = 0.1;
 
 const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -148,6 +198,8 @@ export class Combat {
   decoy: Decoy | undefined;
   blade: Blade | undefined;
   gourd: Gourd | undefined;
+  readonly shades: Shade[] = [];
+  cyclone: Cyclone | undefined;
   /** Kẻ vừa đánh trúng người chơi gần đây nhất. */
   lastFoe: string | undefined;
 
@@ -185,12 +237,13 @@ export class Combat {
     const { me } = this;
     const art = moveOf(slot, me);
     if (!art || lockReason(slot, me) || me.dead) return 'locked';
-    if (me.flying) return 'flying';
+    if (isGrounded(slot, me)) return 'flying';
     if (this.cooldowns[slot] > 0) return 'cooldown';
-    if (me.mana < art.mana) return 'mana';
+    const cost = manaCost(art, me);
+    if (me.mana < cost) return 'mana';
     const failure = this.perform(art.id, aim);
     if (failure) return failure;
-    me.mana -= art.mana;
+    me.mana -= cost;
     this.cooldowns[slot] = art.cooldown;
     return undefined;
   }
@@ -249,7 +302,7 @@ export class Combat {
         if (!me.hiding) return 'not-hidden';
         return this.attack(AMBUSH_POWER) ? undefined : 'cooldown';
       case 'sword-flight': {
-        const from = { x: body.x, y: body.y - HAND };
+        const from = this.hand;
         const [dx, dy] = this.towards(from, aim);
         me.cast(dx);
         this.blade = { ...from, dx, dy, left: BLADE_RANGE, damage: me.attackPower * BLADE_POWER, struck: new Set() };
@@ -271,13 +324,53 @@ export class Combat {
       }
       case 'devour':
         me.cast(forward);
-        this.gourd = { x: body.x + forward * 18, y: body.y, facingLeft: forward < 0, left: GOURD_SECONDS, damage: me.attackPower * GOURD_POWER };
+        this.gourd = { x: body.x + forward * 18, y: body.y, facingLeft: forward < 0, left: GOURD_SECONDS, damage: me.attackPower * GOURD_POWER, range: GOURD_RANGE, swallow: 0 };
+        return undefined;
+      case 'sword-rain': {
+        const from = this.hand;
+        const [dx, dy] = this.towards(from, aim);
+        me.cast(dx);
+        const prey = this.within(SHADE_SEEK).sort((a, b) => apart(a, here) - apart(b, here));
+        const count = SHADES + this.natalLevel - 1;
+        for (let i = 0; i < count; i++) {
+          // Xoè ra rồi mới chụm về phía yêu thú.
+          const angle = Math.atan2(dy, dx) + (i / (count - 1) - 0.5) * 1.8;
+          this.shades.push({ ...from, dx: Math.cos(angle), dy: Math.sin(angle), left: SHADE_RANGE, damage: this.natalAttack * SHADE_POWER, prey: prey[i % prey.length] });
+        }
+        return undefined;
+      }
+      case 'cyclone': {
+        const [dx, dy] = this.towards(here, aim);
+        me.cast(dx);
+        this.cyclone = { x: body.x + dx * 24, y: body.y + dy * 24, dx, dy, left: CYCLONE_SECONDS, damage: this.natalAttack * CYCLONE_POWER };
+        return undefined;
+      }
+      case 'swallow':
+        me.cast(forward);
+        this.gourd = { x: body.x + forward * 18, y: body.y, facingLeft: forward < 0, left: SWALLOW_SECONDS, damage: this.natalAttack * SWALLOW_POWER, range: SWALLOW_RANGE, swallow: SWALLOW_HEALTH };
         return undefined;
     }
   }
 
-  /** Hướng từ from tới chỗ đang chỉ, dài 1; không chỉ đâu thì ra trước mặt. */
+  /** Chỗ pháp bảo rời tay và quay về; đang bay thì ở trên cao. */
+  private get hand(): Point {
+    const { x, y, altitude } = this.me.body;
+    return { x, y: y - HAND - altitude };
+  }
+
+  private get natalLevel(): number {
+    return this.me.natal ? natalLevel(this.me.natal) : 1;
+  }
+
+  /** Sức đánh khi dùng pháp bảo bản mệnh. */
+  private get natalAttack(): number {
+    return this.me.attackPower * NATAL_POWER[this.natalLevel - 1];
+  }
+
+  /** Hướng từ from tới chỗ đang chỉ, dài 1; không chỉ đâu thì ra trước mặt, đang bay thì chếch xuống đất. */
   private towards(from: Point, aim: Point | undefined): [number, number] {
+    const { body, flying } = this.me;
+    if (!aim && flying && from.y < body.y) aim = { x: body.x + (body.facingLeft ? -ALOFT_REACH : ALOFT_REACH), y: body.y - HAND };
     const away = aim ? apart(aim, from) : 0;
     return aim && away ? [(aim.x - from.x) / away, (aim.y - from.y) / away] : [this.me.body.facingLeft ? -1 : 1, 0];
   }
@@ -294,13 +387,19 @@ export class Combat {
     if (this.decoy && (this.decoy.left -= seconds) <= 0) this.decoy = undefined;
     this.recovery = Math.max(0, this.recovery - seconds);
     for (const t of this.targets) {
-      const blow = t.update(seconds, { x: me.body.x, y: me.body.y, stealth: me.dead ? 0 : me.stealth, lure: this.decoy });
+      const blow = t.update(seconds, { x: me.body.x, y: me.body.y, stealth: me.dead ? 0 : me.stealth, aloft: me.flying, lure: this.decoy });
       if (blow && !me.dead) this.suffer(blow, t);
     }
     this.moveBolts(seconds);
-    // Bay lên thì pháp bảo phải về dưới chân.
-    if (me.dead || me.flying) this.blade = this.gourd = undefined;
+    // Ngự pháp bảo bay lên thì nó phải về dưới chân; ngự không thì cứ để nó đánh.
+    if (me.dead || (me.flying && !me.soaring)) this.blade = this.gourd = undefined;
+    if (me.dead) {
+      this.shades.length = 0;
+      this.cyclone = undefined;
+    }
     this.moveBlade(seconds);
+    this.moveShades(seconds);
+    this.moveCyclone(seconds);
     this.drawIn(seconds);
     if (this.landing === undefined) return;
     // Bước đi, đỡ hay lướt giữa chừng là bỏ nhát chém.
@@ -319,7 +418,8 @@ export class Combat {
   private suffer(blow: Blow, from: Target): void {
     const { me } = this;
     const here = { x: me.body.x, y: me.body.y };
-    if (me.body.lift + me.body.altitude >= DODGE_LIFT) {
+    if (blow.sky) this.effects.push({ kind: 'breath', x: from.x, y: from.y - from.height * 0.7, dx: here.x - from.x, dy: here.y - me.body.altitude - HAND - from.y + from.height * 0.7 });
+    if (me.body.lift + (blow.sky && me.flying ? 0 : me.body.altitude) >= DODGE_LIFT) {
       this.effects.push({ kind: 'dodged', ...here });
       return;
     }
@@ -350,7 +450,7 @@ export class Combat {
   private moveBlade(seconds: number): void {
     const { blade } = this;
     if (!blade) return;
-    const hand = { x: this.me.body.x, y: this.me.body.y - HAND };
+    const { hand } = this;
     // Chia nhỏ quãng bay như Hoả Đạn.
     const steps = Math.ceil((BLADE_SPEED * seconds) / 4);
     const step = (BLADE_SPEED * seconds) / steps;
@@ -374,6 +474,57 @@ export class Combat {
     }
   }
 
+  /** Bóng kiếm lượn về phía con mồi; con mồi gục rồi thì tìm con khác gần đó, không có thì bay thẳng. */
+  private moveShades(seconds: number): void {
+    for (const s of [...this.shades]) {
+      if (s.prey?.down) s.prey = this.within(SHADE_SEEK / 2, s).sort((a, b) => apart(a, s) - apart(b, s))[0];
+      const steps = Math.ceil((SHADE_SPEED * seconds) / 4);
+      const step = (SHADE_SPEED * seconds) / steps;
+      const { prey } = s;
+      let hit = false;
+      for (let i = 0; i < steps && !hit; i++) {
+        if (prey) {
+          const heading = Math.atan2(s.dy, s.dx);
+          const turn = Math.atan2(prey.y - prey.height / 2 - s.y, prey.x - s.x) - heading;
+          const most = (SHADE_TURN * seconds) / steps;
+          const angle = heading + Math.max(-most, Math.min(most, Math.atan2(Math.sin(turn), Math.cos(turn))));
+          s.dx = Math.cos(angle);
+          s.dy = Math.sin(angle);
+        }
+        s.x += s.dx * step;
+        s.y += s.dy * step;
+        hit = prey !== undefined && apart(s, { x: prey.x, y: prey.y - prey.height / 2 }) <= BLADE_RADIUS + prey.girth;
+      }
+      s.left -= SHADE_SPEED * seconds;
+      if (hit) this.strike(prey!, s.damage);
+      if (hit || s.left <= 0) this.shades.splice(this.shades.indexOf(s), 1);
+    }
+  }
+
+  /** Cơn lốc chạy thẳng, thứ gì lọt vào thì bị cuốn theo. */
+  private moveCyclone(seconds: number): void {
+    const { cyclone } = this;
+    if (!cyclone) return;
+    const beats = Math.ceil(cyclone.left / CYCLONE_BEAT);
+    cyclone.left -= seconds;
+    cyclone.x += cyclone.dx * CYCLONE_SPEED * seconds;
+    cyclone.y += cyclone.dy * CYCLONE_SPEED * seconds;
+    this.haul(cyclone, CYCLONE_RANGE, CYCLONE_PULL * seconds, Math.ceil(Math.max(0, cyclone.left) / CYCLONE_BEAT) < beats ? cyclone.damage : 0);
+    if (cyclone.left <= 0) this.cyclone = undefined;
+  }
+
+  /** Kéo mọi thứ trong tầm về phía tâm; damage khác 0 thì gây sát thương luôn. Trả về những thứ bị kéo. */
+  private haul(centre: Point, range: number, length: number, damage: number): Target[] {
+    const caught = this.within(range, centre);
+    for (const t of caught) {
+      const away = apart(centre, t);
+      const pull = Math.min(length, Math.max(0, away - 8)) / (away || 1);
+      t.shove?.((centre.x - t.x) * pull, (centre.y - t.y) * pull, 0.2);
+      if (damage) this.strike(t, damage);
+    }
+    return caught;
+  }
+
   /** Hồ lô kéo mọi thứ ở gần về miệng, cứ một nhịp lại bào một ít khí huyết. */
   private drawIn(seconds: number): void {
     const { gourd } = this;
@@ -381,11 +532,10 @@ export class Combat {
     const beats = Math.ceil(gourd.left / GOURD_BEAT);
     gourd.left -= seconds;
     const beat = Math.ceil(Math.max(0, gourd.left) / GOURD_BEAT) < beats;
-    for (const t of this.within(GOURD_RANGE, gourd)) {
-      const away = apart(gourd, t);
-      const pull = Math.min(GOURD_PULL * seconds, Math.max(0, away - 8)) / (away || 1);
-      t.shove?.((gourd.x - t.x) * pull, (gourd.y - t.y) * pull, 0.2);
-      if (beat) this.strike(t, gourd.damage);
+    for (const t of this.haul(gourd, gourd.range, GOURD_PULL * seconds, beat ? gourd.damage : 0)) {
+      if (t.down || !t.lethal || t.health >= t.maxHealth * gourd.swallow || apart(gourd, t) > SWALLOW_MOUTH) continue;
+      this.effects.push({ kind: 'note', x: t.x, y: t.y, text: 'Thu!' });
+      t.hurt(t.health);
     }
     if (gourd.left <= 0) this.gourd = undefined;
   }
