@@ -71,6 +71,7 @@ test('bản lưu hỏng thì báo lỗi thay vì chơi tiếp với số sai', (
     { ...good, slain: null },
     { ...good, root: 'khong-co' },
     { ...good, robe: null },
+    { ...good, look: undefined },
     { ...good, treasure: 'khong-co' },
     { ...good, natal: { id: 'pelt', nurture: 0 } },
     { ...good, natal: { id: 'wind-fan' } },
@@ -102,6 +103,13 @@ test('bản lưu trước khi chọn được linh căn thì vẫn là Tạp lin
   const good = JSON.parse(writeSave(me, exploration, { slain: {}, picked: {}, trade: { year: 0, bought: {} } }));
   const old = readSave(JSON.stringify({ ...good, version: 8, root: { name: 'Tạp linh căn ngũ hành (kém)', speed: 0.5 }, robe: undefined }));
   expect([old.root, old.robe]).toEqual(['tap', 'blue']);
+});
+
+test('kiểu người được lưu; bản lưu trước khi chọn được thì là kiểu tóc xoã', () => {
+  const { me, exploration } = played();
+  const good = JSON.parse(writeSave(me, exploration, { slain: {}, picked: {}, trade: { year: 0, bought: {} } }));
+  expect(readSave(JSON.stringify({ ...good, look: 'maiden' })).look).toBe('maiden');
+  expect(readSave(JSON.stringify({ ...good, version: 11, look: undefined })).look).toBe('flowing');
 });
 
 test('túi đồ và yêu thú đã hạ được lưu; bản lưu trước khi có yêu thú thì túi trống', () => {
@@ -174,7 +182,7 @@ test('bản lưu của thế giới cũ: chỗ đứng và phần đã khám ph�
   old.reveal(3000, 7200, me.sense);
   const text = writeSave(me, old, { slain: { '3,4,0': 10 }, picked: { '1,2': 10 }, trade: { year: 0, bought: {} } });
   const save = readSave(JSON.stringify({ ...JSON.parse(text), version: 10, x: 3000, y: 7200, escape: { x: 3100, y: 7300, left: 5 } }));
-  expect([save.version, save.x, save.y, save.escape]).toEqual([11, 6000, 14400, { x: 6200, y: 14600, left: 5 }]);
+  expect([save.version, save.x, save.y, save.escape]).toEqual([12, 6000, 14400, { x: 6200, y: 14600, left: 5 }]);
   expect([save.slain, save.picked]).toEqual([{}, {}]);
   const after = world();
   applySave({ ...save, escape: null }, after.me, after.exploration, () => true);

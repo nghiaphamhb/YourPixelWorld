@@ -1,5 +1,6 @@
 /** Thẻ nhân vật luôn hiện ở góc trái và bảng nhân vật đầy đủ. */
-import { robeById, swordsman } from '../render/characterSprites.ts';
+import { portraitRows } from '../render/characterSprites.ts';
+import { heroSprite } from '../render/people.ts';
 import { DAYS_PER_YEAR, type Cultivator } from '../sim/cultivator.ts';
 import { itemById } from '../sim/items.ts';
 import { CORE_LEVEL } from '../sim/skills.ts';
@@ -8,9 +9,6 @@ import { NURTURE_MARKS, natalLevel } from '../sim/treasures.ts';
 import { element } from './hud.ts';
 import { stoneIcon } from './itemIcon.ts';
 import { pixelCanvas } from './skillIcons.ts';
-
-/** Số hàng đầu của hình nhân vật dùng làm chân dung. */
-const PORTRAIT_ROWS = 10;
 
 const number = (v: number, digits = 0) => v.toLocaleString('vi-VN', { maximumFractionDigits: digits });
 
@@ -52,9 +50,9 @@ export class CharacterPanel {
       const key = el.dataset.field!;
       this.fields.set(key, [...(this.fields.get(key) ?? []), el]);
     }
-    const sprite = swordsman(robeById(me.robe));
+    const sprite = heroSprite(me.look, me.robe);
     const colors = Object.fromEntries(Object.entries(sprite.colors).map(([k, v]) => [k, `#${v}`]));
-    for (const el of document.querySelectorAll('.portrait')) el.append(pixelCanvas(sprite.idle.slice(0, PORTRAIT_ROWS), colors));
+    for (const el of document.querySelectorAll('.portrait')) el.append(pixelCanvas(portraitRows(sprite, 18), colors));
 
     element('#self .purse').prepend(stoneIcon());
     this.card.addEventListener('click', () => this.toggle());

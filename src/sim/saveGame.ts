@@ -12,7 +12,7 @@ import { MAX_ENERGY } from './spiritSense.ts';
 import { techniqueById } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 11;
+const VERSION = 12;
 
 export interface SaveGame {
   version: number;
@@ -20,7 +20,8 @@ export interface SaveGame {
   origin: string;
   /** Mã linh căn. */
   root: string;
-  /** Mã màu áo. */
+  /** Mã kiểu người và mã màu áo. */
+  look: string;
   robe: string;
   stats: Stats;
   stage: string;
@@ -91,6 +92,7 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     name: me.name,
     origin: me.origin,
     root: me.root.id,
+    look: me.look,
     robe: me.robe,
     stats: me.stats,
     stage: me.stage.id,
@@ -224,11 +226,16 @@ export function readSave(text: string): SaveGame {
     save.version = 11;
     stretchWorld(save);
   }
+  // Bản 11 chưa chọn được kiểu người: giữ kiểu tóc xoã giống hình cũ.
+  if (save?.version === 11) {
+    save.version = 12;
+    save.look = 'flowing';
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
   const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.qiBoost, save.senseBoost, save.lifePills, save.battles, save.failures, save.stones, save.trade?.year];
   const { bone, wit, soul, agility } = save.stats ?? {};
   if (![...numbers, bone, wit, soul, agility].every(Number.isFinite)) throw new Error('Bản lưu có số bị hỏng');
-  if (typeof save.name !== 'string' || typeof save.origin !== 'string' || typeof save.robe !== 'string') throw new Error('Bản lưu thiếu thân phận');
+  if (typeof save.name !== 'string' || typeof save.origin !== 'string' || typeof save.look !== 'string' || typeof save.robe !== 'string') throw new Error('Bản lưu thiếu thân phận');
   stageById(save.stage);
   rootById(save.root);
   if (save.technique !== null) techniqueById(save.technique);

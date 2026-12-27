@@ -10,7 +10,7 @@ import type { ActorView } from './mapView.ts';
 import { TREASURE_SPRITES } from './treasureSprites.ts';
 
 /** Bề rộng luồng khí dưới chân khi không đứng trên pháp bảo. */
-const BARE_WIDTH = 10;
+const BARE_WIDTH = 16;
 
 /** Người và pháp bảo trên không nằm trên mọi thứ khác. */
 export const SKY = 1_000_000;
@@ -54,7 +54,7 @@ export class MountView implements ActorView {
       const turn = performance.now() / 420;
       for (let i = 0; i < 14; i++) {
         const angle = turn + (i / 14) * Math.PI * 2;
-        const [px, py] = camera.toScreen(x + Math.cos(angle) * 8, y - altitude + 1 + Math.sin(angle) * 2.5);
+        const [px, py] = camera.toScreen(x + Math.cos(angle) * 12, y - altitude + 1 + Math.sin(angle) * 3);
         this.marks.rect(px, py, size * (1 + (i % 2)), size).fill({ color: i % 3 ? '#ffd25e' : '#fff3c4', alpha: Math.min(1, altitude / 8) * 0.85 });
       }
     }

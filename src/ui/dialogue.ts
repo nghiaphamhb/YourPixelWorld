@@ -1,5 +1,5 @@
 /** Khung hội thoại: chân dung, tên, từng câu một. */
-import type { CharacterSprite } from '../render/characterSprites.ts';
+import { portraitRows, type CharacterSprite } from '../render/characterSprites.ts';
 import { element } from './hud.ts';
 import { pixelCanvas } from './skillIcons.ts';
 
@@ -23,9 +23,7 @@ export class Dialogue {
   play(name: string, sprite: CharacterSprite, lines: string[], onFinish?: () => void): void {
     element('#dialogue h2').textContent = name;
     const colors = Object.fromEntries(Object.entries(sprite.colors).map(([k, v]) => [k, `#${v}`]));
-    // Trẻ con thấp hơn, chân dung bắt đầu từ đỉnh đầu.
-    const top = Math.max(0, sprite.idle.findIndex((row) => /[^.]/.test(row)) - 1);
-    element('#dialogue .portrait').replaceChildren(pixelCanvas(sprite.idle.slice(top, top + 10), colors));
+    element('#dialogue .portrait').replaceChildren(pixelCanvas(portraitRows(sprite, 24), colors));
     this.lines = [...lines];
     this.finish = onFinish;
     this.panel.hidden = false;

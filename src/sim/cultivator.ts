@@ -61,7 +61,8 @@ export interface Identity {
   age: number;
   root: SpiritRoot;
   stats: Stats;
-  /** Mã màu áo, chỉ để vẽ. */
+  /** Mã kiểu người và mã màu áo, chỉ để vẽ. */
+  look?: string;
   robe?: string;
 }
 
@@ -94,6 +95,7 @@ export class Cultivator {
   readonly origin: string;
   readonly root: SpiritRoot;
   readonly stats: Stats;
+  readonly look: string;
   readonly robe: string;
   readonly body: Character;
   readonly sense: SpiritSense;
@@ -155,6 +157,7 @@ export class Cultivator {
     this.origin = identity.origin;
     this.root = identity.root;
     this.stats = identity.stats;
+    this.look = identity.look ?? 'flowing';
     this.robe = identity.robe ?? 'blue';
     this.ageDays = identity.age * DAYS_PER_YEAR;
     this.body = body;

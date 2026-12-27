@@ -4,7 +4,6 @@ import { attachControls } from './input/controls.ts';
 import { attachHold } from './input/holdControls.ts';
 import { attachHotkeys } from './input/hotkeys.ts';
 import { Camera } from './render/camera.ts';
-import { APOTHECARY_SPRITE, ELDER_SPRITE, SMITH_SPRITE, robeById, swordsman, type CharacterSprite } from './render/characterSprites.ts';
 import { CharacterView } from './render/characterView.ts';
 import { ActorPool } from './render/actorPool.ts';
 import { MountView } from './render/mountView.ts';
@@ -36,12 +35,12 @@ import { TrainingDummy } from './sim/trainingDummy.ts';
 import type { Beast } from './sim/beast.ts';
 import { Garden, type Herb } from './sim/herbs.ts';
 import { isTonic, itemById, type ItemId } from './sim/items.ts';
-import { Market, MARKET_SITE, MERCHANTS, type MerchantId } from './sim/market.ts';
+import { Market, MARKET_SITE, MERCHANTS } from './sim/market.ts';
 import { isTreasure, NATAL_TOP, natalLevel } from './sim/treasures.ts';
 import { rollLoot, type SpeciesId } from './sim/species.ts';
 import { Wilds, type Land } from './sim/wilds.ts';
 import { Townsfolk, type Folk } from './sim/folk.ts';
-import { FOLK_SPRITES } from './render/folkSprites.ts';
+import { heroSprite, spriteOf } from './render/people.ts';
 import { bookStory, DUMMY, ELDER, elderAdvice } from './sim/village.ts';
 import { CloudSave } from './storage/cloud.ts';
 import { openSave } from './storage/openSave.ts';
@@ -100,10 +99,8 @@ interface Local {
   /** Tên tiệm, nếu có bán hàng. */
   shop?: string;
   label: string;
-  sprite: CharacterSprite;
   meet(): void;
 }
-const MERCHANT_SPRITES: Record<MerchantId, CharacterSprite> = { apothecary: APOTHECARY_SPRITE, smith: SMITH_SPRITE };
 
 async function start(): Promise<void> {
   const view = element('#view');
@@ -167,7 +164,7 @@ async function start(): Promise<void> {
   const born = loaded ? undefined : await new CreationPanel().choose();
   const identity: Identity = loaded
     ? { ...loaded, age: 0, root: rootById(loaded.root) }
-    : { name: born!.name, origin: born!.background.origin, age: START_AGE, root: born!.root, stats: statsFrom(born!.stats, born!.background), robe: born!.robe.id };
+    : { name: born!.name, origin: born!.background.origin, age: START_AGE, root: born!.root, stats: statsFrom(born!.stats, born!.background), look: born!.look.id, robe: born!.robe.id };
   const me = new Cultivator(identity, stageById(START_STAGE), player, sense, (x, y) => map.biomeAt(x, y));
   if (loaded) applySave(loaded, me, exploration, (x, y) => map.moveCostAt(x, y) > 0);
   if (born) endow(me, born.background);
@@ -190,13 +187,12 @@ async function start(): Promise<void> {
   if (!bazaar) throw new Error(`Không có phường thị "${MARKET_SITE}"`);
   const market = new Market(loaded?.trade);
   const locals: Local[] = [
-    { who: elder, name: ELDER.name, label: ELDER.name, sprite: ELDER_SPRITE, meet: () => talk() },
+    { who: elder, name: ELDER.name, label: ELDER.name, meet: () => talk() },
     ...MERCHANTS.map((merchant) => ({
       who: new Character({ x: bazaar.x + merchant.dx, y: bazaar.y + merchant.dy }, navigator, () => 1),
       name: merchant.name,
       shop: merchant.shop,
       label: `${merchant.name}, ${merchant.shop} (nhấp để mua bán)`,
-      sprite: MERCHANT_SPRITES[merchant.id],
       meet() {
         panel.toggle(false);
         bag.toggle(false);
@@ -210,15 +206,14 @@ async function start(): Promise<void> {
   /** Người đang nói chuyện với người chơi, để họ đứng lại. */
   let speaker: Character | undefined;
   for (const folk of townsfolk.all) {
-    const { name, role, look } = folk.design;
+    const { name, role } = folk.design;
     locals.push({
       who: folk.who,
       name,
       label: `${name}, ${role} (nhấp để nói chuyện)`,
-      sprite: FOLK_SPRITES[look],
       meet() {
         speaker = folk.who;
-        dialogue.play(name, FOLK_SPRITES[look], folk.tell(me));
+        dialogue.play(name, spriteOf(name), folk.tell(me));
       },
     });
   }
@@ -230,18 +225,19 @@ async function start(): Promise<void> {
   const combat = new Combat(me, () => [dummy, ...wilds.beasts]);
   const herd = new ActorPool(mapView, (beast: Beast) => new BeastView(beast, isCovered));
   const plants = new ActorPool(mapView, (herb: Herb) => new HerbView(herb, isCovered));
-  const combatView = new CombatView(combat, dummy, player, canSee);
+  const hero = heroSprite(me.look, me.robe);
+  const combatView = new CombatView(combat, dummy, player, hero, canSee);
   const ascent = new AscentScene();
-  const self = new CharacterView(player, isCovered, swordsman(robeById(me.robe)), () => (me.fleeing ? undefined : 'player'));
+  const self = new CharacterView(player, isCovered, hero, () => (me.fleeing ? undefined : 'player'));
   self.isRapt = () => ascent.triumphant && !me.dead;
   mapView.addActor(self);
   for (const layer of ['back', 'front'] as const) mapView.addActor(new AscentView(ascent, layer, player));
   mapView.addActor(new MountView(me));
   mapView.addActor(new SoulView(me));
   const residents = locals.filter((l) => !townsfolk.all.some((f) => f.who === l.who));
-  const crowd = new ActorPool(mapView, ({ who, design }: Folk) => new CharacterView(who, isCovered, FOLK_SPRITES[design.look], () => undefined));
+  const crowd = new ActorPool(mapView, ({ who, design }: Folk) => new CharacterView(who, isCovered, spriteOf(design.name), () => undefined));
   const crowdNames = new ActorPool(mapView, ({ who, design }: Folk) => new NamePlate(who, () => canSee(who), design.name));
-  for (const { who, sprite } of residents) mapView.addActor(new CharacterView(who, isCovered, sprite, () => (who === elder && !me.technique && canSee(elder) ? 'talk' : undefined)));
+  for (const { who, name } of residents) mapView.addActor(new CharacterView(who, isCovered, spriteOf(name), () => (who === elder && !me.technique && canSee(elder) ? 'talk' : undefined)));
   for (const { who, name, shop } of residents) mapView.addActor(new NamePlate(who, () => canSee(who), name, shop));
   mapView.addActor(combatView);
   /** Khung nhìn có đang bám theo nhân vật không. Tự kéo bản đồ thì thôi bám. */
@@ -324,8 +320,8 @@ async function start(): Promise<void> {
   });
   const dialogue = new Dialogue();
   const talk = () => {
-    if (me.technique) dialogue.play(ELDER.name, ELDER_SPRITE, elderAdvice(me));
-    else dialogue.play(ELDER.name, ELDER_SPRITE, bookStory(me.root), () => book.show());
+    if (me.technique) dialogue.play(ELDER.name, spriteOf(ELDER.name), elderAdvice(me));
+    else dialogue.play(ELDER.name, spriteOf(ELDER.name), bookStory(me.root), () => book.show());
   };
   const greet = (local: Local) => {
     errand = undefined;

@@ -6,8 +6,8 @@
 import { BEAST_SPRITES } from '../src/render/beastSprites.ts';
 import { TREASURE_SPRITES } from '../src/render/treasureSprites.ts';
 import { ITEM_SPRITES } from '../src/render/itemSprites.ts';
-import { APOTHECARY_SPRITE, DUMMY_SPRITE, ELDER_SPRITE, SMITH_SPRITE, SOUL_SPRITE, SWORDSMAN } from '../src/render/characterSprites.ts';
-import { FOLK_SPRITES } from '../src/render/folkSprites.ts';
+import { DUMMY_SPRITE, SOUL_SPRITE } from '../src/render/characterSprites.ts';
+import { heroSprite, LOOKS, PEOPLE, ROBES, spriteOf } from '../src/render/people.ts';
 import { buildingStamp } from '../src/render/detail/buildingStamps.ts';
 import { FLORA } from '../src/render/detail/plants.ts';
 import { hex, NONE, Stamp } from '../src/render/detail/stamp.ts';
@@ -42,9 +42,12 @@ const stampOf = (rows: string[], colors: Record<string, string>) => {
   return s;
 };
 const people = [
-  ...[SWORDSMAN.idle, ...SWORDSMAN.walk, SWORDSMAN.sit, SWORDSMAN.guard, ...SWORDSMAN.strike].map((rows) => stampOf(rows, SWORDSMAN.colors)),
-  ...[ELDER_SPRITE, APOTHECARY_SPRITE, SMITH_SPRITE].map((s) => stampOf(s.idle, s.colors)),
-  ...Object.values(FOLK_SPRITES).flatMap((s) => [s.idle, s.walk[0]].map((rows) => stampOf(rows, s.colors))),
+  // Người chơi: mọi dáng của từng kiểu, rồi các màu áo.
+  ...LOOKS.flatMap((look) => {
+    const s = heroSprite(look.id, 'blue');
+    return [s.idle, s.walk[0], s.walk[2], s.sit, s.guard, ...s.strike].map((rows) => stampOf(rows, s.colors)).concat(ROBES.slice(1).map((robe) => heroSprite(look.id, robe.id)).map((o) => stampOf(o.idle, o.colors)));
+  }),
+  ...Object.keys(PEOPLE).map(spriteOf).map((s) => stampOf(s.idle, s.colors)),
   stampOf(DUMMY_SPRITE.rows, DUMMY_SPRITE.colors),
   stampOf(SOUL_SPRITE.rows, SOUL_SPRITE.colors),
   ...Object.values(TREASURE_SPRITES).map((t) => stampOf(t.rows, t.colors)),

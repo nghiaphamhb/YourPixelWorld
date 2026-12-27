@@ -3,7 +3,7 @@ import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { CYCLONE_RANGE, GOURD_SECONDS, GUST_RANGE, SWALLOW_SECONDS, type Combat, type Effect, type Target } from '../sim/combat.ts';
 import type { TrainingDummy } from '../sim/trainingDummy.ts';
 import type { Camera } from './camera.ts';
-import { DUMMY_SPRITE, SWORDSMAN } from './characterSprites.ts';
+import { DUMMY_SPRITE, type CharacterSprite } from './characterSprites.ts';
 import type { ActorView } from './mapView.ts';
 import type { Shape } from './outline.ts';
 import { TREASURE_SPRITES } from './treasureSprites.ts';
@@ -15,7 +15,13 @@ const SLASH_SECONDS = 0.18;
 const LOCK_COLOR = '#ffcf6b';
 const LABEL_COLOR: Partial<Record<Effect['kind'], string>> = { hit: '#ffffff', hurt: '#ff8a70', blocked: '#9fc4ff', heal: '#9df0a0', dodged: '#ffe9b0', note: '#ffcf6b' };
 /** Vệt chém về bên phải, lệch so với chân người, tính bằng pixel thế giới. */
-const SLASH = [[5, -14], [7, -13], [9, -11], [10, -9], [11, -7], [10, -5], [9, -3], [7, -2]];
+const SLASH = [[11, -21], [14, -20], [16, -18], [18, -15], [19, -12], [19, -9], [17, -6], [14, -3]];
+
+/** Màu của ảo ảnh, theo độ sáng của màu gốc. */
+function ghostly(color: string): string {
+  const green = parseInt(color.slice(2, 4), 16);
+  return green > 150 ? '#e6eef8' : green > 70 ? '#a3b4d4' : '#5f6f98';
+}
 
 type Dot = (x: number, y: number, color: string, alpha?: number, scale?: number) => void;
 
@@ -26,16 +32,18 @@ export class CombatView implements ActorView {
   private readonly combat: Combat;
   private readonly dummy: TrainingDummy;
   private readonly player: { x: number; y: number };
+  private readonly hero: CharacterSprite;
   private readonly canSee: (p: { x: number; y: number }) => boolean;
   private readonly shapes = new Graphics();
   /** Tên và khí huyết của kẻ đang khoá. */
   private readonly lockLabel = new Text({ style: { fontFamily: 'system-ui, sans-serif', fontSize: 13, fontWeight: '700', fill: LOCK_COLOR, stroke: { color: '#16283f', width: 4, join: 'round' } } });
   private readonly live: { effect: Effect; age: number; label?: Text }[] = [];
 
-  constructor(combat: Combat, dummy: TrainingDummy, player: { x: number; y: number }, canSee: (p: { x: number; y: number }) => boolean) {
+  constructor(combat: Combat, dummy: TrainingDummy, player: { x: number; y: number }, hero: CharacterSprite, canSee: (p: { x: number; y: number }) => boolean) {
     this.combat = combat;
     this.dummy = dummy;
     this.player = player;
+    this.hero = hero;
     this.canSee = canSee;
     const { rows, colors } = DUMMY_SPRITE;
     const canvas = document.createElement('canvas');
@@ -131,9 +139,11 @@ export class CombatView implements ActorView {
 
     const { decoy, flames } = this.combat;
     if (decoy && this.canSee(decoy)) {
-      SWORDSMAN.idle.forEach((row, j) =>
+      // Ảo ảnh: hình của chính người chơi, chỉ còn sắc lam nhạt.
+      const { idle, footX, colors } = this.hero;
+      idle.forEach((row, j) =>
         [...row].forEach((c, i) => {
-          if (SWORDSMAN.colors[c]) dot(decoy.x + (decoy.facingLeft ? 4 - i : i - 4), decoy.y - 13 + j, i + j & 1 ? '#c3cedb' : '#7b86a8', Math.min(0.7, decoy.left));
+          if (c !== '.') dot(decoy.x + (decoy.facingLeft ? footX - i : i - footX), decoy.y - idle.length + 1 + j, ghostly(colors[c]), Math.min(0.7, decoy.left));
         }),
       );
     }
@@ -141,7 +151,7 @@ export class CombatView implements ActorView {
       for (let i = 0; i < 14; i++) {
         const life = (flames * 1.7 + i / 7) % 1;
         const angle = (i / 14) * Math.PI * 2;
-        dot(this.player.x + Math.cos(angle) * 8, this.player.y - (1 - life) * 14 + Math.sin(angle) * 3, i % 3 ? '#ff7a26' : '#ffd25e', Math.min(1, flames) * (0.35 + life * 0.65), 1 + (i % 2));
+        dot(this.player.x + Math.cos(angle) * 12, this.player.y - (1 - life) * 22 + Math.sin(angle) * 3, i % 3 ? '#ff7a26' : '#ffd25e', Math.min(1, flames) * (0.35 + life * 0.65), 1 + (i % 2));
       }
     }
 

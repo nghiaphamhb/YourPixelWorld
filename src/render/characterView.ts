@@ -18,6 +18,8 @@ const STRIDE = 5;
 const COVERED_ALPHA = 0.5;
 /** Độ rõ khi liễm tức. */
 const VEILED_ALPHA = 0.55;
+/** Bóng dưới chân: từng hàng, từ dưới lên, trải từ đâu tới đâu so với giữa người. Luôn ngả sang phải. */
+const SHADOW = [[-4, 8], [-6, 10], [-5, 9]];
 /** Đốm linh khí bay quanh người khi ngồi thiền. */
 const MOTES = 10;
 
@@ -39,6 +41,8 @@ export class CharacterView implements ActorView {
   private readonly headMark: () => HeadMark;
   private readonly width: number;
   private readonly height: number;
+  /** Từ đỉnh đầu tới chân, không kể khoảng trống phía trên hình. */
+  private readonly tall: number;
   private readonly canvas = document.createElement('canvas');
   private readonly texture: Texture;
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -50,6 +54,7 @@ export class CharacterView implements ActorView {
     this.isCovered = isCovered;
     this.sprite = sprite;
     this.height = sprite.idle.length;
+    this.tall = this.height - sprite.idle.findIndex((row) => /[^.]/.test(row));
     this.width = sprite.idle[0].length;
     this.canvas.width = this.width;
     // Chừa chỗ phía trên cho lúc nhảy; bóng đổ vẫn nằm ở hàng cuối.
@@ -65,15 +70,15 @@ export class CharacterView implements ActorView {
     this.body.zIndex = altitude > 0 ? SKY + 1 : y;
     this.body.position.set(x - footX - 0.5, y - altitude - this.canvas.height + 0.5);
     if (this.character.lying) {
-      // Xoay một phần tư vòng nên pixel vẫn thẳng hàng.
+      // Xoay một phần tư vòng nên pixel vẫn thẳng hàng; lưng nằm sát mặt đất.
       this.body.angle = 90;
-      this.body.position.set(Math.floor(x) + this.canvas.height - this.height / 2, Math.floor(y) - this.width + 2);
+      this.body.position.set(Math.floor(x) + this.canvas.height - this.height / 2, Math.floor(y) - footX - 7);
     } else this.body.angle = 0;
     this.body.alpha = this.character.veiled ? VEILED_ALPHA : 1;
     this.draw(Math.floor(x) - footX, Math.floor(y));
 
     this.marks.clear();
-    const [sx, sy] = camera.toScreen(x, y - this.height - lift - altitude);
+    const [sx, sy] = camera.toScreen(x, y - this.tall - lift - altitude);
     const mark = this.headMark();
     if (mark === 'player') {
       this.marks.poly([sx - 6, sy - 13, sx + 6, sy - 13, sx, sy - 5]).fill('#ffcf6b').stroke({ color: '#16283f', width: 1.5 });
@@ -104,7 +109,7 @@ export class CharacterView implements ActorView {
       const life = (time + i / MOTES) % 1;
       const angle = hash2(i, Math.floor(time + i / MOTES), 7) * Math.PI * 2;
       const reach = (1 - life) * 30 + 4;
-      const [sx, sy] = camera.toScreen(x + Math.cos(angle) * reach, y - 6 + Math.sin(angle) * reach * 0.7);
+      const [sx, sy] = camera.toScreen(x + Math.cos(angle) * reach, y - 9 + Math.sin(angle) * reach * 0.7);
       this.marks.rect(Math.round(sx), Math.round(sy), size, size).fill({ color: i % 3 ? '#8cf2e0' : '#ffd25e', alpha: Math.sin(life * Math.PI) });
     }
   }
@@ -134,28 +139,40 @@ export class CharacterView implements ActorView {
     this.shape = { at: this.character, rows, flipped: facingLeft, left, top: footY - ground + top - Math.round(altitude) };
     // Trên không thì không gì che được, và bóng do MountView vẽ.
     const isCovered = (i: number, j: number) => !aloft && this.isCovered(left + i, footY - ground + j, footY);
-    const covered = rows.flatMap((row, j) => [...row].map((_, i) => isCovered(i, top + j)));
-    const shaded = [...rows[0]].map((_, i) => !aloft && i >= 2 && !isCovered(i, ground));
-    const key = `${top}|${shaded.map(Number).join('')}|${pose}|${facingLeft}|${covered.map(Number).join('')}`;
+    const { width } = this;
+    const sideOf = (i: number) => (facingLeft ? width - 1 - i : i);
+    /** Những pixel của người đang bị che, và những pixel bóng thấy được. */
+    let hidden = '';
+    rows.forEach((row, j) => {
+      for (let i = 0; i < width; i++) if (row[sideOf(i)] !== '.') hidden += isCovered(i, top + j) ? '1' : '0';
+    });
+    const shade: [number, number][] = [];
+    if (!aloft && !this.character.lying) {
+      const middle = sideOf(this.sprite.footX);
+      SHADOW.forEach(([from, to], up) => {
+        for (let i = middle + from; i <= middle + to; i++) if (!isCovered(i, ground - up)) shade.push([i, ground - up]);
+      });
+    }
+    const key = `${top}|${shade.join()}|${pose}|${facingLeft}|${hidden}`;
     if (key === this.drawn) return;
     this.drawn = key;
 
     const ctx = this.canvas.getContext('2d')!;
-    ctx.clearRect(0, 0, this.width, this.canvas.height);
-    // Bóng đổ luôn ngả sang phải, không lật theo nhân vật.
+    ctx.clearRect(0, 0, width, this.canvas.height);
     ctx.globalAlpha = 0.35;
     ctx.fillStyle = '#16283f';
-    shaded.forEach((on, i) => on && ctx.fillRect(i, ground, 1, 1));
-    for (let j = 0; j < this.height; j++) {
-      for (let i = 0; i < this.width; i++) {
-        const color = colors[rows[j][facingLeft ? this.width - 1 - i : i]];
-        if (!color) continue;
-        ctx.globalAlpha = covered[j * this.width + i] ? COVERED_ALPHA : 1;
-        ctx.fillStyle = `#${color}`;
+    for (const [i, j] of shade) ctx.fillRect(i, j, 1, 1);
+    let seen = 0;
+    rows.forEach((row, j) => {
+      for (let i = 0; i < width; i++) {
+        const letter = row[sideOf(i)];
+        if (letter === '.') continue;
+        ctx.globalAlpha = hidden[seen++] === '1' ? COVERED_ALPHA : 1;
+        ctx.fillStyle = `#${colors[letter]}`;
         ctx.clearRect(i, top + j, 1, 1);
         ctx.fillRect(i, top + j, 1, 1);
       }
-    }
+    });
     this.texture.source.update();
   }
 }

@@ -7,7 +7,7 @@ description: Vẽ hoặc sửa hình pixel của game, gồm cây, nhà, địa 
 
 Hình được viết bằng code, không có file ảnh rời. Có hai bộ:
 
-- **Xem gần** (thứ người chơi nhìn nhiều nhất): cây ở `src/render/detail/plants.ts`, nhà ở `src/render/detail/buildingStamps.ts`, cỏ hoa sỏi và mặt đất ở `src/render/detail/painter.ts`, nhân vật ở `src/render/characterSprites.ts`.
+- **Xem gần** (thứ người chơi nhìn nhiều nhất): cây ở `src/render/detail/plants.ts`, nhà ở `src/render/detail/buildingStamps.ts`, cỏ hoa sỏi và mặt đất ở `src/render/detail/painter.ts`, người ở `src/render/figure.ts` (khung) và `src/render/people.ts` (ai trông thế nào).
 - **Toàn cảnh** (ảnh thu nhỏ khi zoom xa): `tools/build-map/sprites.ts`. Mỗi pixel ở đây bằng 16×16 pixel xem gần, nên chỉ cần gợi hình.
 
 Thêm một loại cây hay nhà mới thì thêm vào cả hai bộ, cùng tông màu.
@@ -16,13 +16,13 @@ Thêm một loại cây hay nhà mới thì thêm vào cả hai bộ, cùng tôn
 
 - Một pixel hình bằng một pixel bản đồ. Không phóng to, không xoay, không làm mờ, không có pixel nửa trong suốt.
 - Ánh sáng từ **trên bên trái**: phần sáng ở trên trái, phần tối ở dưới phải, bóng đổ sang phải ở hàng chân.
-- Mỗi chất liệu 2 màu gốc, sáng và tối cùng tông; dùng `tint` để có thêm sắc độ. Không viền đen quanh hình.
+- Mỗi chất liệu 2 màu gốc, sáng và tối cùng tông; dùng `tint` để có thêm sắc độ. Nhà, cây, đồ vật không viền đen; riêng người có viền tối cùng tông, khung tự vẽ.
 - Hình phải nổi trên nền. Màu nền nằm ở `data/biomes.json`.
 - Toạ độ (x, y) của hình là **chân**, giữa hàng dưới cùng.
 
 ## Kích thước khi xem gần (pixel)
 
-**Người là thước đo: cao 14, tức 1 mét chừng 8 pixel.** Trước khi vẽ thứ gì, hỏi nó cao gấp mấy lần người.
+**Thước đo: 1 mét chừng 8 pixel.** Cột cuối so với một người thật cao 14 pixel. Người trong game vẽ đầu to nên cao 19–26 pixel, đừng lấy cỡ đó mà phóng nhà hay cây.
 
 | Loại | Rộng × cao | So với người |
 |---|---|---|
@@ -49,7 +49,7 @@ Màu có nghĩa: xanh ngọc là tông môn, tím là nguy hiểm và cấm đ�
 - **Cỏ, hoa, sỏi**: thêm mảng chuỗi vào `DECALS`, mỗi ký tự một màu, `.` là trong suốt.
 - **Pháp bảo**: `src/render/treasureSprites.ts`, nằm ngang, rộng 20–22; `deck` là hàng bàn chân chạm vào.
 - **Linh thảo**: `src/render/herbSprites.ts`, 7–9 × 8, game tự thêm viền sáng nhạt.
-- **Nhân vật**: `src/render/characterSprites.ts`. **Yêu thú**: `src/render/beastSprites.ts`, mỗi loài hai khung bước và một khung ra đòn, vẽ quay sang phải, các khung cùng kích thước. Chúng nằm ở lớp giữa trong `mapView.ts`, không vẽ vào ảnh bản đồ. Vẽ theo thước người cao 14 pixel: sói 15 × 9, rắn 14 × 6, gấu 20 × 13.
+- **Người**: thêm một `Spec` vào `PEOPLE` (`people.ts`): kiểu tóc, mũ, áo, màu, đồ cầm tay, đồ đeo lưng. Cần kiểu tóc hay món đồ chưa có thì thêm vào `figure.ts`; thân người ở cột 7–19, đồ cầm tay từ cột 20. Đủ bảy dáng tự sinh ra. Nguyên anh và cọc gỗ ở `characterSprites.ts`. **Yêu thú**: `src/render/beastSprites.ts`, mỗi loài hai khung bước và một khung ra đòn, vẽ quay sang phải, các khung cùng kích thước. Chúng nằm ở lớp giữa trong `mapView.ts`, không vẽ vào ảnh bản đồ. Vẽ theo thước 1 mét 8 pixel: sói 15 × 9, rắn 14 × 6, gấu 20 × 13.
 - Cây rộng hơn 54 pixel mỗi bên (kể cả bóng) hoặc cao hơn 110 thì tăng `MAX_SIDE`, `MAX_TALL` trong `painter.ts`.
 - Dùng `hash2` theo toạ độ thay cho số ngẫu nhiên, để các ô ghép khít nhau.
 

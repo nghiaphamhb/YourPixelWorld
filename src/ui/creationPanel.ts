@@ -1,5 +1,5 @@
 /** Màn hình tạo nhân vật, che hết trò chơi cho tới khi chọn xong. */
-import { ROBES, swordsman, type Robe } from '../render/characterSprites.ts';
+import { heroSprite, LOOKS, ROBES, type HeroLook, type Robe } from '../render/people.ts';
 import type { Stats } from '../sim/cultivation.ts';
 import { BACKGROUNDS, POOR_ROOT, ROOTS, START_STATS, STAT_MAX, STAT_MIN, STAT_TOTAL, sumOf, type Background, type SpiritRoot } from '../sim/origins.ts';
 import { element } from './hud.ts';
@@ -10,6 +10,7 @@ export interface Choices {
   root: SpiritRoot;
   stats: Stats;
   background: Background;
+  look: HeroLook;
   robe: Robe;
 }
 
@@ -28,12 +29,14 @@ export class CreationPanel {
   private readonly stats: Stats = { ...START_STATS };
   private root = POOR_ROOT;
   private background = BACKGROUNDS[0];
+  private look = LOOKS[0];
   private robe = ROBES[0];
 
   /** Chờ người chơi chọn xong rồi gỡ màn hình này đi. */
   choose(): Promise<Choices> {
     this.pickable('#creation-roots', ROOTS, (r) => [r.element, r.heavenly ? 'Thiên linh căn' : 'Tạp linh căn'], (r) => (this.root = r), () => this.root);
     this.pickable('#creation-backgrounds', BACKGROUNDS, (b) => [b.name, b.gain], (b) => (this.background = b), () => this.background);
+    this.pickable('#creation-looks', LOOKS, (l) => [l.name], (l) => (this.look = l), () => this.look);
     this.pickable('#creation-robes', ROBES, (r) => [r.name], (r) => (this.robe = r), () => this.robe);
     this.buildStats();
     this.refresh();
@@ -43,10 +46,10 @@ export class CreationPanel {
     return new Promise((resolve) => {
       element('#creation form').addEventListener('submit', (e) => {
         e.preventDefault();
-        const { root, stats, background, robe } = this;
+        const { root, stats, background, look, robe } = this;
         if (sumOf(stats) !== STAT_TOTAL) return;
         this.screen.remove();
-        resolve({ name: this.nameInput.value.trim() || 'Vô Danh', root, stats, background, robe });
+        resolve({ name: this.nameInput.value.trim() || 'Vô Danh', root, stats, background, look, robe });
       });
     });
   }
@@ -110,7 +113,11 @@ export class CreationPanel {
     const left = STAT_TOTAL - sumOf(this.stats);
     element('#creation-left').textContent = left ? `Còn ${left} điểm chưa chia` : 'Đã chia hết. Bớt chỗ này để thêm chỗ khác.';
     this.start.disabled = left !== 0;
-    const { idle, colors } = swordsman(this.robe);
-    element('#creation-look').replaceChildren(pixelCanvas(idle, Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, `#${v}`]))));
+    // Mỗi kiểu mặc luôn màu áo đang chọn.
+    for (const button of document.querySelectorAll<HTMLElement>('#creation-looks button')) {
+      const { idle, colors } = heroSprite(button.dataset.id!, this.robe.id);
+      button.querySelector('.pixels')?.remove();
+      button.prepend(pixelCanvas(idle.map((row) => row.slice(1, 25)), Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, `#${v}`]))));
+    }
   }
 }

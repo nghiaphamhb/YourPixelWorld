@@ -7,19 +7,13 @@ import type { Cultivator } from './cultivator.ts';
 import type { Navigator, Point } from './navigator.ts';
 import { CORE_LEVEL, FOUNDATION_LEVEL, SOUL_LEVEL } from './skills.ts';
 
-/** Dáng vẻ; hình ở FOLK_SPRITES trong src/render/folkSprites.ts. */
-export type Look =
-  | 'disciple' | 'maiden' | 'fighter' | 'sweeper' | 'master' | 'alchemist' | 'gatekeeper'
-  | 'guard' | 'trader' | 'wanderer' | 'hostess' | 'seer' | 'child' | 'noble' | 'official' | 'scholar' | 'townsman'
-  | 'blade' | 'blade-maid' | 'blade-master' | 'frost' | 'frost-maid' | 'frost-lady' | 'hermit' | 'recluse' | 'firebeard' | 'drinker';
-
 export interface FolkDesign {
   /** Mã địa danh. */
   site: string;
+  /** Tên, cũng là mã tra hình ở `src/render/people.ts`. */
   name: string;
   /** Làm gì, hiện khi trỏ vào. */
   role: string;
-  look: Look;
   at: [number, number];
   /** Đi dạo qua lại giữa chỗ đứng và các điểm này, theo đường thẳng. */
   stroll?: [number, number][];
@@ -42,7 +36,7 @@ const PILLARS = 'thien-tru-son';
 export const FOLK: FolkDesign[] = [
   // ---- Vân Ẩn Tông
   {
-    site: SECT, name: 'Tạ Cương', role: 'đệ tử gác sơn môn', look: 'gatekeeper', at: [-44, 372],
+    site: SECT, name: 'Tạ Cương', role: 'đệ tử gác sơn môn', at: [-44, 372],
     talk: ({ stage }) => [
       stage.level >= FOUNDATION_LEVEL
         ? ['Tiền bối giá lâm! Mời vào, điện chính ở cuối bậc đá.']
@@ -51,14 +45,14 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: SECT, name: 'Đỗ Kha', role: 'đệ tử gác sơn môn', look: 'gatekeeper', at: [44, 372], facingLeft: true,
+    site: SECT, name: 'Đỗ Kha', role: 'đệ tử gác sơn môn', at: [44, 372], facingLeft: true,
     talk: () => [
       ['Yêu thú không dám bén mảng tới khuôn viên này. Bước ra khỏi rừng trúc thì ta không dám chắc.'],
       ['Thấy dấu chấm than đỏ trên đầu con thú là nó đã nhìn ra ngươi rồi. Sói thì đừng chạy, gấu thì cứ đi là thoát.'],
     ],
   },
   {
-    site: SECT, name: 'Vân Hạc chân nhân', role: 'chưởng môn Vân Ẩn Tông', look: 'master', at: [-28, -222],
+    site: SECT, name: 'Vân Hạc chân nhân', role: 'chưởng môn Vân Ẩn Tông', at: [-28, -222],
     talk: ({ stage: { level }, technique }) => [
       !technique
         ? ['Trên người ngươi chưa có chút công pháp nào. Về hỏi người già trong làng ngươi thử xem, duyên của ngươi không ở đây.']
@@ -73,7 +67,7 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: SECT, name: 'Hoắc Tùng', role: 'trưởng lão luyện đan', look: 'alchemist', at: [-312, -44], facingLeft: true,
+    site: SECT, name: 'Hoắc Tùng', role: 'trưởng lão luyện đan', at: [-312, -44], facingLeft: true,
     talk: ({ stage: { level } }) => [
       ['Ba lần thêm lửa, trúng mấy lần được mấy viên. Kẻ nóng tay thì cháy lò, kẻ chậm tay thì nguội lửa.', 'Ngộ tính cao thì nhìn lửa rõ hơn, vùng vàng cũng rộng hơn.'],
       level < FOUNDATION_LEVEL
@@ -83,14 +77,14 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: SECT, name: 'Tiểu Cúc', role: 'dược đồng', look: 'maiden', at: [-454, 88], stroll: [[-360, 88], [-274, 88]], pace: 0.45,
+    site: SECT, name: 'Tiểu Cúc', role: 'dược đồng', at: [-454, 88], stroll: [[-360, 88], [-274, 88]], pace: 0.45,
     talk: () => [
       ['Mấy luống này là của tông môn, hái là bị phạt chép kinh đấy! Ngoài kia cây dại thiếu gì.'],
       ['Tụ Linh Hoa thích linh địa, Dạ Minh Hoa thì chỉ mọc ở đầm lầy, huyết lâm. Hái rồi phải vài năm mới mọc lại.'],
     ],
   },
   {
-    site: SECT, name: 'Lục Thư', role: 'người giữ tàng kinh các', look: 'scholar', at: [356, -72], facingLeft: true,
+    site: SECT, name: 'Lục Thư', role: 'người giữ tàng kinh các', at: [356, -72], facingLeft: true,
     talk: () => [
       ['Mỗi công pháp hợp một loại đất. Ngồi đúng chỗ thì nhanh hơn hẳn, ngồi sai chỗ thì cũng chỉ như ngồi chơi.'],
       ['Sách chép rằng thần thức hẹp lại khi ngồi thiền. Người xưa chết vì sói nhiều hơn chết vì tẩu hoả nhập ma.'],
@@ -98,39 +92,39 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: SECT, name: 'Trịnh Võ', role: 'đệ tử luyện kiếm', look: 'fighter', at: [372, 24], habit: 'train',
+    site: SECT, name: 'Trịnh Võ', role: 'đệ tử luyện kiếm', at: [372, 24], habit: 'train',
     talk: () => [
       ['Đánh thì ai cũng biết. Khó là lúc vòng đỏ khép lại mà vẫn giữ được thế đỡ.'],
       ['Khoá mục tiêu rồi thì đòn tự hướng về nó, nhưng nó né sang bên thì vẫn trượt. Áp sát mà chém cho chắc.'],
     ],
   },
   {
-    site: SECT, name: 'Lâm Sương', role: 'đệ tử luyện kiếm', look: 'fighter', at: [372, 52], habit: 'train',
+    site: SECT, name: 'Lâm Sương', role: 'đệ tử luyện kiếm', at: [372, 52], habit: 'train',
     talk: () => [
       ['Nhảy đúng lúc thì né được cả cú tát của gấu. Nhưng chạm đất phải nghỉ một nhịp, đừng nhảy bừa.'],
       ['Trịnh Võ sư huynh khoe từng hạ một con gấu. Con gấu ấy què chân, huynh ấy quên kể.'],
     ],
   },
   {
-    site: SECT, name: 'Thẩm Tĩnh', role: 'đệ tử đang ngồi thiền', look: 'fighter', at: [-268, -166], habit: 'sit',
+    site: SECT, name: 'Thẩm Tĩnh', role: 'đệ tử đang ngồi thiền', at: [-268, -166], habit: 'sit',
     talk: () => [['…', 'Suỵt. Ta đang ở bình cảnh.'], ['Cạnh ao này linh khí dày, lại yên tĩnh. Ngươi cũng ngồi đi, đừng nói nữa.']],
   },
   {
-    site: SECT, name: 'Lão Bộc', role: 'người quét sân', look: 'sweeper', at: [-170, 30], stroll: [[-170, -56], [-100, -56], [-100, 60]], pace: 0.35,
+    site: SECT, name: 'Lão Bộc', role: 'người quét sân', at: [-170, 30], stroll: [[-170, -56], [-100, -56], [-100, 60]], pace: 0.35,
     talk: () => [
       ['Quét sân này sáu mươi năm rồi. Đệ tử năm xưa có người thành tiên, có người nằm sau núi.'],
       ['Người trẻ cứ nhìn tu vi. Lão thì nhìn tuổi: ngồi thiền một chốc là mấy năm trôi qua đấy.'],
     ],
   },
   {
-    site: SECT, name: 'Chu Bình', role: 'đệ tử ngoại môn', look: 'disciple', at: [8, 310], stroll: [[8, 100]], pace: 0.6,
+    site: SECT, name: 'Chu Bình', role: 'đệ tử ngoại môn', at: [8, 310], stroll: [[8, 100]], pace: 0.6,
     talk: () => [
       ['Ta mới nhập môn, linh căn cũng năm hệ lẫn lộn như ai. Chưởng môn bảo tu chậm thì sống cẩn thận là được.'],
       ['Khi liễm tức thì yêu thú tới rất gần mới nhận ra. Ta về làng thăm nhà toàn đi kiểu đó.'],
     ],
   },
   {
-    site: SECT, name: 'Ninh Chi', role: 'đệ tử nội môn', look: 'maiden', at: [-560, 0], stroll: [[-250, 0]], pace: 0.6,
+    site: SECT, name: 'Ninh Chi', role: 'đệ tử nội môn', at: [-560, 0], stroll: [[-250, 0]], pace: 0.6,
     talk: () => [
       ['Nhà đệ tử ở phía nam lối này. Đông nhất là lúc trời tối, đèn lên trông vui lắm.'],
       ['Ra cổng tây rồi theo đường núi là về Làng Thanh Thạch. Đường ấy có gấu, sư tỷ ta dặn phải đi ban ngày, mà thật ra ngày hay đêm gấu cũng như nhau.'],
@@ -139,14 +133,14 @@ export const FOLK: FolkDesign[] = [
 
   // ---- Phường thị Bến Đá
   {
-    site: MARKET, name: 'Triệu Bân', role: 'lính gác cổng chợ', look: 'guard', at: [-60, 234],
+    site: MARKET, name: 'Triệu Bân', role: 'lính gác cổng chợ', at: [-60, 234],
     talk: () => [
       ['Vào chợ thì cất kiếm đi. Đánh nhau trong này là bị cả phường thị đuổi.'],
       ['Khu rừng đỏ phía bắc là Cấm địa Huyết Nguyệt. Người vào thì ta thấy nhiều, người ra thì ít.'],
     ],
   },
   {
-    site: MARKET, name: 'Phạm Thất Nương', role: 'bà chủ quán trà', look: 'hostess', at: [82, -38], facingLeft: true,
+    site: MARKET, name: 'Phạm Thất Nương', role: 'bà chủ quán trà', at: [82, -38], facingLeft: true,
     talk: ({ stones }) => [
       ['Khách ngồi đâu cũng được, trà không lấy tiền. Tin tức thì phải tự nghe lấy.', 'Bà Lục bên kia thu mua đủ loại linh thảo, đan dược. Thạch Tam thì chỉ mê yêu đan với da thú.'],
       stones < 50
@@ -155,7 +149,7 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: MARKET, name: 'Quách Lãng', role: 'tán tu', look: 'wanderer', at: [-82, -38],
+    site: MARKET, name: 'Quách Lãng', role: 'tán tu', at: [-82, -38],
     talk: ({ stage: { level } }) => [
       level < 4
         ? ['Mới vào nghề hả? Gặp gấu thì đi chỗ khác. Ta nói thật đấy, vết sẹo này là vì không chịu đi.']
@@ -165,7 +159,7 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: MARKET, name: 'Mù Thất', role: 'thầy bói', look: 'seer', at: [160, -18], facingLeft: true,
+    site: MARKET, name: 'Mù Thất', role: 'thầy bói', at: [160, -18], facingLeft: true,
     talk: ({ root, lifespan, age }) => [
       root.heavenly
         ? [`Để già sờ xương tay nào… Hệ ${root.element} thuần một mạch! Đừng nói với ai ngoài chợ này.`]
@@ -174,21 +168,21 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: MARKET, name: 'Trương Phúc', role: 'lái buôn', look: 'trader', at: [-196, 0], stroll: [[196, 0]], pace: 0.55,
+    site: MARKET, name: 'Trương Phúc', role: 'lái buôn', at: [-196, 0], stroll: [[196, 0]], pace: 0.55,
     talk: () => [
       ['Hàng ta từ Cảng Vọng Hải chở lên, đường men núi phía đông nam. Chuyến nào cũng thiếu vài người.'],
       ['Kinh đô Thiên Đô ở tận miền đông, qua cả sa mạc. Thành ấy to gấp mấy lần chợ này.'],
     ],
   },
   {
-    site: MARKET, name: 'Bé Na', role: 'trẻ con trong chợ', look: 'child', at: [18, 70], stroll: [[18, 180], [-18, 180], [-18, 70]], pace: 1.15,
+    site: MARKET, name: 'Bé Na', role: 'trẻ con trong chợ', at: [18, 70], stroll: [[18, 180], [-18, 180], [-18, 70]], pace: 1.15,
     talk: ({ technique }) => [
       technique ? ['Tiên nhân! Tiên nhân biết bay không? Bay cho Na xem đi!'] : ['Bắt Na đi! Bắt được Na cho cái kẹo.'],
       ['Bà Lục bảo Na mà nghịch lò đan nữa là bà bán Na cho gấu.'],
     ],
   },
   {
-    site: MARKET, name: 'Lý Mộc', role: 'tán tu đi chợ', look: 'wanderer', at: [-6, 150], stroll: [[-6, -30]], pace: 0.6,
+    site: MARKET, name: 'Lý Mộc', role: 'tán tu đi chợ', at: [-6, 150], stroll: [[-6, -30]], pace: 0.6,
     talk: () => [
       ['Thạch Tam có bán phi kiếm. Chưa Trúc Cơ thì mua về cũng chỉ để ngắm, nhưng ta vẫn ngày nào cũng ra ngắm.'],
       ['Phá Chướng Đan ở quầy Bà Lục mỗi chuyến chỉ có một viên. Tới chậm là hết.'],
@@ -197,21 +191,21 @@ export const FOLK: FolkDesign[] = [
 
   // ---- Thiên Đô
   {
-    site: CAPITAL, name: 'Cấm vệ Hạ Uy', role: 'lính gác cổng thành', look: 'guard', at: [-56, 664],
+    site: CAPITAL, name: 'Cấm vệ Hạ Uy', role: 'lính gác cổng thành', at: [-56, 664],
     talk: () => [
       ['Thiên Đô của Đại Huyền. Đi giữa phố, đừng bay thấp qua nóc nhà người ta.'],
       ['Phía đông thành là Thiên Trụ Sơn, nơi các lão quái ẩn cư. Không có việc thì đừng lên đó.'],
     ],
   },
   {
-    site: CAPITAL, name: 'Cấm vệ Hạ Vũ', role: 'lính gác cổng thành', look: 'guard', at: [56, 664], facingLeft: true,
+    site: CAPITAL, name: 'Cấm vệ Hạ Vũ', role: 'lính gác cổng thành', at: [56, 664], facingLeft: true,
     talk: () => [
       ['Ra cửa đông rồi rẽ xuống phía nam là tới Thái Hư Kiếm Phái. Kiếm tu bên ấy nóng tính lắm.'],
       ['Huynh ta đứng cổng bên kia. Hai mươi năm rồi mà vẫn chưa được đổi chỗ.'],
     ],
   },
   {
-    site: CAPITAL, name: 'Tư Mã Lễ', role: 'quan coi thành', look: 'official', at: [92, -212], facingLeft: true,
+    site: CAPITAL, name: 'Tư Mã Lễ', role: 'quan coi thành', at: [92, -212], facingLeft: true,
     talk: ({ stage: { level } }) => [
       level >= CORE_LEVEL
         ? ['Kim Đan chân nhân tới kinh đô, bản quan thất lễ không ra đón. Mời ngài cứ tự nhiên.']
@@ -220,7 +214,7 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: CAPITAL, name: 'Bạch công tử', role: 'con nhà thế gia', look: 'noble', at: [-150, -56],
+    site: CAPITAL, name: 'Bạch công tử', role: 'con nhà thế gia', at: [-150, -56],
     talk: ({ root }) => [
       root.heavenly
         ? ['Thiên linh căn? Thảo nào khí độ khác người. Kết giao một phen chứ?']
@@ -229,7 +223,7 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: CAPITAL, name: 'Huyền Cơ đạo trưởng', role: 'cao nhân ẩn cư', look: 'master', at: [600, -224], facingLeft: true,
+    site: CAPITAL, name: 'Huyền Cơ đạo trưởng', role: 'cao nhân ẩn cư', at: [600, -224], facingLeft: true,
     talk: ({ stage: { level }, natal }) => [
       level < CORE_LEVEL
         ? ['Ngươi còn xa mới tới lúc hỏi ta. Nhớ một câu: kết đan rồi thì ngự không mà đi, trời đất rộng ra gấp bội.']
@@ -242,42 +236,42 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: CAPITAL, name: 'Cố Văn', role: 'thư sinh', look: 'scholar', at: [150, -56],
+    site: CAPITAL, name: 'Cố Văn', role: 'thư sinh', at: [150, -56],
     talk: () => [
       ['Sử chép rằng Cổ thành Lâu Sa xưa kia phồn hoa hơn cả Thiên Đô. Giờ chỉ còn cát, và trận pháp vẫn chạy.'],
       ['Ta không có linh căn, chỉ biết đọc sách. Nhưng chép chuyện tiên nhân thì phải có người còn ở lại mà chép chứ.'],
     ],
   },
   {
-    site: CAPITAL, name: 'Tô Nương', role: 'bán vải', look: 'hostess', at: [-196, 104],
+    site: CAPITAL, name: 'Tô Nương', role: 'bán vải', at: [-196, 104],
     talk: () => [
       ['Lụa này dệt ở Cảng Đông Lâm. Tiên nhân thì mặc gì chẳng đẹp, nhưng áo rách vì sói cắn thì cũng nên thay đi.'],
       ['Đan dược với pháp bảo thì ở đây không ai dám bày bán. Muốn mua, nghe nói phải về Bến Đá tận miền tây.'],
     ],
   },
   {
-    site: CAPITAL, name: 'Lỗ sư phó', role: 'thợ rèn', look: 'townsman', at: [196, 104], facingLeft: true,
+    site: CAPITAL, name: 'Lỗ sư phó', role: 'thợ rèn', at: [196, 104], facingLeft: true,
     talk: () => [
       ['Ta rèn cuốc, rèn dao. Bản mệnh pháp bảo thì tiên nhân phải tự luyện, bằng lửa và máu của mình.'],
       ['Nghe nói luyện bản mệnh cần cả ma giác của Ma Viêm Thú. Sừng cứng như thế, búa của ta chịu.'],
     ],
   },
   {
-    site: CAPITAL, name: 'Lính tuần Mã Đạt', role: 'lính tuần phố', look: 'guard', at: [-720, 4], stroll: [[720, 4]], pace: 0.6,
+    site: CAPITAL, name: 'Lính tuần Mã Đạt', role: 'lính tuần phố', at: [-720, 4], stroll: [[720, 4]], pace: 0.6,
     talk: () => [['Tuần từ cổng tây sang cổng đông, rồi lại quay về. Nhìn vậy chứ mỏi chân lắm.'], ['Đêm xuống đèn trong thành sáng hết. Ngoài kia tối, nhưng yêu thú đêm hay ngày cũng dữ như nhau.']],
   },
   {
-    site: CAPITAL, name: 'Uyển Nhi', role: 'tiểu thư đi dạo', look: 'maiden', at: [14, 560], stroll: [[14, -180]], pace: 0.5,
+    site: CAPITAL, name: 'Uyển Nhi', role: 'tiểu thư đi dạo', at: [14, 560], stroll: [[14, -180]], pace: 0.5,
     talk: () => [['Nghe kể có người cưỡi hồ lô bay ngang kinh thành. Ta đứng đợi cả buổi mà chẳng thấy.'], ['Bạch công tử lại đứng trước tháp khoe khoang rồi. Đi vòng thôi.']],
   },
   {
-    site: CAPITAL, name: 'Đinh Tam', role: 'phu khuân vác', look: 'townsman', at: [-16, 130], stroll: [[-16, 610]], pace: 0.75,
+    site: CAPITAL, name: 'Đinh Tam', role: 'phu khuân vác', at: [-16, 130], stroll: [[-16, 610]], pace: 0.75,
     talk: () => [['Nhường đường, nhường đường! Hàng của quan đấy!'], ['Vác một ngày được mấy đồng. Tiên nhân đánh rơi một viên linh thạch là nhà ta ăn cả năm.']],
   },
 
   // ---- Thái Hư Kiếm Phái
   {
-    site: SWORDS, name: 'Kỷ Hàn', role: 'đệ tử gác sơn môn', look: 'blade', at: [-28, 374],
+    site: SWORDS, name: 'Kỷ Hàn', role: 'đệ tử gác sơn môn', at: [-28, 374],
     talk: ({ stage: { level } }) => [
       level >= CORE_LEVEL
         ? ['Chân nhân ghé chơi, kiếm phái rạng rỡ hẳn. Mời vào.']
@@ -286,14 +280,14 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: SWORDS, name: 'Kỷ Sương', role: 'đệ tử gác sơn môn', look: 'blade', at: [28, 374], facingLeft: true,
+    site: SWORDS, name: 'Kỷ Sương', role: 'đệ tử gác sơn môn', at: [28, 374], facingLeft: true,
     talk: () => [
       ['Trong khuôn viên không có yêu thú. Ra tới rừng thì có rắn, rắn cắn là trúng độc, nhớ mang Hồi Huyết Đan.'],
       ['Có kẻ cưỡi phi kiếm lao thẳng vào sân, cạn linh lực giữa đường, đáp xuống mái bếp. Chưởng môn phạt quét sân ba tháng.'],
     ],
   },
   {
-    site: SWORDS, name: 'Nghiêm Trường Phong', role: 'chưởng môn Thái Hư Kiếm Phái', look: 'blade-master', at: [-28, -250],
+    site: SWORDS, name: 'Nghiêm Trường Phong', role: 'chưởng môn Thái Hư Kiếm Phái', at: [-28, -250],
     talk: ({ stage: { level }, natal }) => [
       level < FOUNDATION_LEVEL
         ? ['Chưa Trúc Cơ thì chưa ngự được kiếm. Nhưng tay cầm kiếm vững hay không, giờ đã nhìn ra được rồi.']
@@ -306,50 +300,50 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: SWORDS, name: 'Kha Luật', role: 'đệ tử thủ kiếm trận', look: 'blade', at: [-44, 24], habit: 'train',
+    site: SWORDS, name: 'Kha Luật', role: 'đệ tử thủ kiếm trận', at: [-44, 24], habit: 'train',
     talk: () => [
       ['Kiếm trận này khắc từ thời tổ sư. Đứng giữa tâm mà luyện thì đường kiếm thẳng hơn hẳn, hay ít ra ta tin thế.'],
       ['Mỗi nhát chém đều phải tự mình ra tay. Trông vào kiếm tự đánh thì chỉ có nước ăn đòn.'],
     ],
   },
   {
-    site: SWORDS, name: 'Mạc Thanh', role: 'đệ tử thủ kiếm trận', look: 'blade', at: [44, 24], habit: 'train', facingLeft: true,
+    site: SWORDS, name: 'Mạc Thanh', role: 'đệ tử thủ kiếm trận', at: [44, 24], habit: 'train', facingLeft: true,
     talk: () => [
       ['Luyện với Kha Luật mười năm, hắn định đánh bên nào ta biết trước. Yêu thú cũng vậy thôi: con nào ra đòn cũng có báo trước.'],
       ['Vòng đỏ khép lại thì đỡ, hoặc nhảy. Do dự là thứ duy nhất chắc chắn sai.'],
     ],
   },
   {
-    site: SWORDS, name: 'Phùng Kiệt', role: 'đệ tử luyện kiếm', look: 'blade', at: [-304, -28], habit: 'train',
+    site: SWORDS, name: 'Phùng Kiệt', role: 'đệ tử luyện kiếm', at: [-304, -28], habit: 'train',
     talk: () => [['Một trăm nhát nữa mới được ăn cơm. Ngươi đừng hỏi, ta đếm lẫn bây giờ.'], ['Bia gỗ thì không đánh trả. Lần đầu gặp sói ta mới biết hai chuyện ấy khác nhau.']],
   },
   {
-    site: SWORDS, name: 'Doãn Nhu', role: 'đệ tử luyện kiếm', look: 'blade', at: [-304, 32], habit: 'train',
+    site: SWORDS, name: 'Doãn Nhu', role: 'đệ tử luyện kiếm', at: [-304, 32], habit: 'train',
     talk: () => [['Sói hay đi đôi. Hạ được một con, con kia thấy yếu máu là bỏ chạy, đừng đuổi quá xa.'], ['Lôi giáo đầu ở ngay sau lưng, ngươi muốn nói chuyện thì nói nhỏ thôi.']],
   },
   {
-    site: SWORDS, name: 'Lôi giáo đầu', role: 'người dạy kiếm', look: 'blade-master', at: [-380, -30], stroll: [[-380, 70]], pace: 0.45,
+    site: SWORDS, name: 'Lôi giáo đầu', role: 'người dạy kiếm', at: [-380, -30], stroll: [[-380, 70]], pace: 0.45,
     talk: ({ stage: { level } }) => [
       level < 4 ? ['Đứng tấn còn chưa vững mà đã đi xa thế này? Gan to thật. Gan to thì hay chết sớm.'] : ['Dáng đi được đấy. Đã thấy máu rồi phải không?'],
       ['Đỡ thì đòn nhẹ đi, né thì không dính gì cả. Nhưng né hụt là ăn trọn. Mới tập thì cứ đỡ.'],
     ],
   },
   {
-    site: SWORDS, name: 'Cổ bà bà', role: 'người giữ kiếm trủng', look: 'sweeper', at: [340, 108], facingLeft: true,
+    site: SWORDS, name: 'Cổ bà bà', role: 'người giữ kiếm trủng', at: [340, 108], facingLeft: true,
     talk: () => [
       ['Mỗi thanh kiếm ở đây có một người chủ. Người đi rồi, kiếm ở lại.', 'Già nhớ tên từng người. Chẳng ai chết vì tu chậm cả, toàn chết vì vội.'],
       ['Thanh lớn ở giữa là của tổ sư. Đừng rút thử, năm nào cũng có đứa thử.'],
     ],
   },
   {
-    site: SWORDS, name: 'Tống Minh', role: 'người giữ kiếm các', look: 'scholar', at: [362, -212],
+    site: SWORDS, name: 'Tống Minh', role: 'người giữ kiếm các', at: [362, -212],
     talk: () => [
       ['Phi Kiếm bay nhanh nhất nhưng ngốn linh lực. Đi xa thì hồ lô chậm mà bền, sách nào cũng chép vậy.'],
       ['Người có Thiên linh căn hệ Kim thì đòn pháp bảo mạnh hơn người thường một phần tư. Trời cho, ghen cũng vô ích.'],
     ],
   },
   {
-    site: SWORDS, name: 'Úc trưởng lão', role: 'trưởng lão đang ngồi thiền', look: 'blade-master', at: [-440, -180], habit: 'sit',
+    site: SWORDS, name: 'Úc trưởng lão', role: 'trưởng lão đang ngồi thiền', at: [-440, -180], habit: 'sit',
     talk: ({ stage: { level } }) => [
       level >= CORE_LEVEL && level < SOUL_LEVEL
         ? ['Ôn dưỡng bản mệnh chỉ có một cách: ngồi. Ngồi tới khi nó lên cấp 3 rồi hãy nghĩ tới kết anh.']
@@ -358,7 +352,7 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: SWORDS, name: 'Diệp Lam', role: 'đệ tử nội môn', look: 'blade-maid', at: [-470, 270], stroll: [[250, 270]], pace: 0.6,
+    site: SWORDS, name: 'Diệp Lam', role: 'đệ tử nội môn', at: [-470, 270], stroll: [[250, 270]], pace: 0.6,
     talk: () => [
       ['Đi về phía bắc là Thiên Trụ Sơn. Các lão quái ở đó tính khí thất thường, nhưng chưa thấy ai bị đuổi đánh.'],
       ['Phía nam có Cảng Đông Lâm. Nghe nói ra khơi xa nữa có hòn đảo yêu thú, chỉ người bay được mới tới.'],
@@ -367,7 +361,7 @@ export const FOLK: FolkDesign[] = [
 
   // ---- Hàn Nguyệt Cung
   {
-    site: PALACE, name: 'Thanh Loan', role: 'cung nữ gác cổng', look: 'frost', at: [-28, 354],
+    site: PALACE, name: 'Thanh Loan', role: 'cung nữ gác cổng', at: [-28, 354],
     talk: ({ stage: { level } }) => [
       level < FOUNDATION_LEVEL
         ? ['Ngươi đi bộ lên tận đây? Ngoài kia có Băng Giao… Thôi vào sưởi đã, rồi kể ta nghe ngươi trốn kiểu gì.']
@@ -376,14 +370,14 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: PALACE, name: 'Thanh Loa', role: 'cung nữ gác cổng', look: 'frost', at: [28, 354], facingLeft: true,
+    site: PALACE, name: 'Thanh Loa', role: 'cung nữ gác cổng', at: [28, 354], facingLeft: true,
     talk: () => [
       ['Băng Giao trông xa như một dải tuyết. Thấy tuyết biết bò thì quay lại ngay.'],
       ['Liễm tức mà đi thì nó nhận ra ngươi muộn hơn. Muộn hơn thôi, không phải là không thấy.'],
     ],
   },
   {
-    site: PALACE, name: 'Tuyết Vi cung chủ', role: 'cung chủ Hàn Nguyệt Cung', look: 'frost-lady', at: [28, -236],
+    site: PALACE, name: 'Tuyết Vi cung chủ', role: 'cung chủ Hàn Nguyệt Cung', at: [28, -236],
     talk: ({ stage: { level }, root }) => [
       root.id === 'thuy'
         ? ['Thiên linh căn hệ Thuỷ… Đất băng này nuôi được ngươi. Ngồi giữa tuyết mà tu, ngươi nhanh hơn người khác nhiều.']
@@ -396,34 +390,34 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: PALACE, name: 'Nguyệt Ca', role: 'đệ tử múa kiếm', look: 'frost', at: [-64, 60], habit: 'train',
+    site: PALACE, name: 'Nguyệt Ca', role: 'đệ tử múa kiếm', at: [-64, 60], habit: 'train',
     talk: () => [['Sân trăng này sáng nhất lúc nửa đêm. Khi ấy băng trụ cũng phát sáng, đẹp lắm.'], ['Múa mười năm mới được đứng lên vầng trăng này. Ngươi vừa giẫm lên nó đấy.']],
   },
   {
-    site: PALACE, name: 'Nguyệt Dao', role: 'đệ tử múa kiếm', look: 'frost', at: [64, 60], habit: 'train', facingLeft: true,
+    site: PALACE, name: 'Nguyệt Dao', role: 'đệ tử múa kiếm', at: [64, 60], habit: 'train', facingLeft: true,
     talk: () => [['Sư tỷ chê ta vung kiếm thô. Thô mà trúng thì vẫn hơn đẹp mà trượt.'], ['Trúng hàn khí thì chân nặng như đeo đá. Đừng để trúng lần thứ hai.']],
   },
   {
-    site: PALACE, name: 'Băng Tâm', role: 'đệ tử ngồi thiền giữa hồ', look: 'frost', at: [-385, -38], habit: 'sit',
+    site: PALACE, name: 'Băng Tâm', role: 'đệ tử ngồi thiền giữa hồ', at: [-385, -38], habit: 'sit',
     talk: () => [['…', 'Băng dưới hồ dày ba thước. Tâm ta thì chưa được một nửa.'], ['Ngồi thiền thì thần thức hẹp lại. Trong cung thì không sao, ngoài kia thì chọn chỗ cho kỹ.']],
   },
   {
-    site: PALACE, name: 'Tiểu Tuyết', role: 'cung nữ nhỏ', look: 'frost-maid', at: [-450, 30], stroll: [[-330, 30], [-385, 100]], pace: 1.1,
+    site: PALACE, name: 'Tiểu Tuyết', role: 'cung nữ nhỏ', at: [-450, 30], stroll: [[-330, 30], [-385, 100]], pace: 1.1,
     talk: () => [['Trượt băng không? Ngã thì đừng khóc, nước mắt đông lại đau lắm!'], ['Băng Tâm sư tỷ bảo Tuyết trượt nhỏ tiếng thôi. Băng thì làm sao mà nhỏ tiếng được.']],
   },
   {
-    site: PALACE, name: 'Lãnh Thư', role: 'người giữ hàn nguyệt tháp', look: 'scholar', at: [352, -140],
+    site: PALACE, name: 'Lãnh Thư', role: 'người giữ hàn nguyệt tháp', at: [352, -140],
     talk: () => [
       ['Huyền Băng Liên mọc trên núi cao, đỉnh tuyết và đất băng quanh đây. Hiếm lắm, hái rồi phải năm năm mới có lại.'],
       ['Trúc Cơ Đan, Ngưng Đan Hoàn, Kết Anh Đan, đan nào cũng cần Huyền Băng Liên. Thế nên khách phương nam mới chịu lạnh mà lên.'],
     ],
   },
   {
-    site: PALACE, name: 'Hạ Vân', role: 'cung nữ gánh nước', look: 'frost-maid', at: [454, 2], stroll: [[236, 2]], pace: 0.5,
+    site: PALACE, name: 'Hạ Vân', role: 'cung nữ gánh nước', at: [454, 2], stroll: [[236, 2]], pace: 0.5,
     talk: () => [['Giếng này không bao giờ đóng băng. Cung chủ nói dưới đó là linh mạch.'], ['Ngày nào ta cũng gánh ba mươi gánh. Tu thể cũng chỉ đến thế thôi nhỉ?']],
   },
   {
-    site: PALACE, name: 'Mai trưởng lão', role: 'trưởng lão Hàn Nguyệt Cung', look: 'master', at: [-390, -246],
+    site: PALACE, name: 'Mai trưởng lão', role: 'trưởng lão Hàn Nguyệt Cung', at: [-390, -246],
     talk: ({ stage: { level } }) => [
       level < CORE_LEVEL
         ? ['Ngươi còn trẻ. Lão bằng tuổi ngươi còn chưa biết cầm kiếm bằng tay nào.']
@@ -432,11 +426,11 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: PALACE, name: 'Kiều Lạc', role: 'đệ tử tuần cung', look: 'frost', at: [-470, 250], stroll: [[470, 250]], pace: 0.6,
+    site: PALACE, name: 'Kiều Lạc', role: 'đệ tử tuần cung', at: [-470, 250], stroll: [[470, 250]], pace: 0.6,
     talk: () => [['Từ đây về phương nam không có đường lát, chỉ có tuyết rồi núi. Bay được thì nên bay.'], ['Hai mươi nóc nhà mà chỉ có chừng này người. Tuyết phủ lâu, người ta cũng đi dần.']],
   },
   {
-    site: PALACE, name: 'Hồ Bát', role: 'lái buôn lạc đường', look: 'trader', at: [54, 440], facingLeft: true,
+    site: PALACE, name: 'Hồ Bát', role: 'lái buôn lạc đường', at: [54, 440], facingLeft: true,
     talk: () => [
       ['Ta định tới Thiên Đô, rẽ nhầm một ngã. Một ngã thôi đấy!'],
       ['Hàng còn nguyên, chân thì không còn cảm giác. Các cô nương ở đây cho ta ở nhờ tới hết tuyết, mà tuyết ở đây có hết bao giờ.'],
@@ -445,7 +439,7 @@ export const FOLK: FolkDesign[] = [
 
   // ---- Thiên Trụ Sơn
   {
-    site: PILLARS, name: 'Mộc An', role: 'đồng tử giữ cổng', look: 'child', at: [-20, 344],
+    site: PILLARS, name: 'Mộc An', role: 'đồng tử giữ cổng', at: [-20, 344],
     talk: ({ stage: { level } }) => [
       level < CORE_LEVEL
         ? ['Các lão gia dặn: dưới Kim Đan thì cứ cho vào, đằng nào cũng chẳng làm hỏng được gì.']
@@ -454,7 +448,7 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: PILLARS, name: 'Khô Tùng lão nhân', role: 'lão quái trấn giữ trận pháp', look: 'hermit', at: [0, -6], habit: 'sit',
+    site: PILLARS, name: 'Khô Tùng lão nhân', role: 'lão quái trấn giữ trận pháp', at: [0, -6], habit: 'sit',
     talk: ({ stage: { level } }) => [
       level >= SOUL_LEVEL
         ? ['Lại một nguyên anh nữa. Ngồi xuống đi, tâm trận rộng, đủ chỗ cho hai người.', 'Thân xác có mất thì nguyên anh dựng lại được, chỉ lùi về Kim Đan và già đi sáu mươi năm. Lão từng trả cái giá ấy rồi.']
@@ -465,7 +459,7 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: PILLARS, name: 'Xích Tu lão tổ', role: 'lão quái mê luyện đan', look: 'firebeard', at: [-178, 248],
+    site: PILLARS, name: 'Xích Tu lão tổ', role: 'lão quái mê luyện đan', at: [-178, 248],
     talk: ({ stage: { level } }) => [
       level < SOUL_LEVEL && level >= CORE_LEVEL
         ? ['Kết Anh Đan? Mang yêu đan cực phẩm của Băng Giao tới rồi hẵng nói chuyện lửa củi.']
@@ -474,18 +468,18 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: PILLARS, name: 'Hồng Y phu nhân', role: 'ẩn sĩ bên ao', look: 'hostess', at: [292, 206],
+    site: PILLARS, name: 'Hồng Y phu nhân', role: 'ẩn sĩ bên ao', at: [292, 206],
     talk: () => [
       ['Ta tới đây tránh người, rồi phát hiện ra ai ở đây cũng tới để tránh người. Thành ra đông.'],
       ['Nguyên anh xuất khiếu đi được ba trăm mét. Ta thường để nó ra ngắm hoa đào, còn thân thì ngồi uống trà.'],
     ],
   },
   {
-    site: PILLARS, name: 'Hắc Thạch tán nhân', role: 'ẩn sĩ ngồi trước động', look: 'recluse', at: [-450, -62], habit: 'sit',
+    site: PILLARS, name: 'Hắc Thạch tán nhân', role: 'ẩn sĩ ngồi trước động', at: [-450, -62], habit: 'sit',
     talk: () => [['Động của ta. Đứng xa ra một chút.', '… Xa nữa.'], ['Vô Ảnh Quyết hợp ngồi trên núi. Ta chọn cái động sát vách đá này không phải vì phong cảnh.']],
   },
   {
-    site: PILLARS, name: 'Bạch Mi thượng nhân', role: 'ẩn sĩ Nguyên Anh', look: 'master', at: [392, -258], facingLeft: true,
+    site: PILLARS, name: 'Bạch Mi thượng nhân', role: 'ẩn sĩ Nguyên Anh', at: [392, -258], facingLeft: true,
     talk: ({ stage: { level } }) => [
       level >= SOUL_LEVEL
         ? ['Thuấn di được hai mươi mét, nghe thì ngắn. Thoát chết thường chỉ cần có thế.']
@@ -494,11 +488,11 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: PILLARS, name: 'Tuý Ông', role: 'lão say', look: 'drinker', at: [-380, 274], stroll: [[370, 274]], pace: 0.35,
+    site: PILLARS, name: 'Tuý Ông', role: 'lão say', at: [-380, 274], stroll: [[370, 274]], pace: 0.35,
     talk: () => [['Trụ đá kia… sao lại có hai cái? À, vốn có năm cái. Vậy là ta còn tỉnh.'], ['Ngươi cưỡi hồ lô tới à? Hồ lô của ta chỉ đựng rượu. Mà rượu cũng đưa người ta lên mây được đấy.']],
   },
   {
-    site: PILLARS, name: 'Linh Nhi', role: 'dược đồng hái hoa', look: 'maiden', at: [150, -24], stroll: [[430, -24]], pace: 0.6,
+    site: PILLARS, name: 'Linh Nhi', role: 'dược đồng hái hoa', at: [150, -24], stroll: [[430, -24]], pace: 0.6,
     talk: () => [['Tụ Linh Hoa mọc ngoài kia nhiều lắm, trong này thì các lão gia lát đá hết rồi.'], ['Ra khỏi mấy trụ đá là có sói với gấu đấy. Thích linh địa đâu chỉ có người.']],
   },
 ];

@@ -278,7 +278,7 @@ export class AscentScene {
     const shown = clamp(age / 0.06);
     const fade = 1 - part(age, 0.18, 0.42);
     const top = CLOUD_TOP + 12;
-    const end = CY - 13;
+    const end = CY - 21;
     let x = CX + (rnd(seed) - 0.5) * 50;
     let y = top;
     const points: [number, number][] = [[x, y]];

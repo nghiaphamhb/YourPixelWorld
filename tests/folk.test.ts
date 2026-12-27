@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { expect, test } from 'vitest';
-import { FOLK_SPRITES } from '../src/render/folkSprites.ts';
+import { PEOPLE, spriteOf } from '../src/render/people.ts';
 import { STAGES } from '../src/sim/cultivation.ts';
 import type { Cultivator } from '../src/sim/cultivator.ts';
 import { FOLK, Folk, Townsfolk } from '../src/sim/folk.ts';
 import { MERCHANTS, MARKET_SITE } from '../src/sim/market.ts';
 import type { Navigator } from '../src/sim/navigator.ts';
 import { ROOTS } from '../src/sim/origins.ts';
+import { ELDER } from '../src/sim/village.ts';
 import { WorldMap } from '../src/world/map.ts';
 
 const file = (name: string) => readFileSync(new URL(`../public/map/${name}`, import.meta.url));
@@ -74,15 +75,25 @@ test('đi dạo hết vòng rồi quay lại, có người hỏi thì đứng, h
   expect(Math.hypot(folk.who.x - x, folk.who.y - y)).toBeGreaterThan(5);
 });
 
-test('chỉ những người ở gần mới cử động; mọi dáng cùng cỡ', () => {
+test('chỉ những người ở gần mới cử động', () => {
   const town = new Townsfolk(map.sites, navigator);
   town.update(1, site('thien-do'), undefined);
   expect(town.near.length).toBeGreaterThan(5);
   expect(town.near.every((f) => f.design.site === 'thien-do')).toBe(true);
-  for (const [look, s] of Object.entries(FOLK_SPRITES)) {
-    for (const rows of [s.idle, ...s.walk, s.sit, ...s.strike]) {
-      expect(rows.length, look).toBe(s.idle.length);
-      expect(rows.every((r) => r.length === s.idle[0].length), look).toBe(true);
+});
+
+test('ai có tên cũng có hình riêng, mọi dáng cùng cỡ', () => {
+  const names = [ELDER.name, ...MERCHANTS.map((m) => m.name), ...FOLK.map((f) => f.name)];
+  expect(new Set(names).size).toBe(names.length);
+  expect(Object.keys(PEOPLE).sort()).toEqual([...names].sort());
+  const looks = new Set<string>();
+  for (const name of names) {
+    const s = spriteOf(name);
+    for (const rows of [s.idle, ...s.walk, s.sit, s.guard, ...s.strike]) {
+      expect(rows.length, name).toBe(s.idle.length);
+      expect(rows.every((row) => row.length === s.idle[0].length && [...row].every((c) => c === '.' || s.colors[c])), name).toBe(true);
     }
+    looks.add(s.idle.map((row) => [...row].map((c) => s.colors[c] ?? '.').join()).join('/'));
   }
+  expect(looks.size).toBe(names.length);
 });

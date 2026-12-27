@@ -12,7 +12,7 @@ Game nhập vai tu tiên bằng pixel, chơi ngay trên trình duyệt.
 
 </div>
 
-Bạn là một phàm nhân ở Làng Thanh Thạch. Tạo nhân vật thì tự chọn linh căn, chia điểm, chọn xuất thân: Tạp linh căn ngũ hành là đường khó, còn Thiên linh căn thuần một hệ thì tu nhanh gấp rưỡi. Một ông lão trao cho bạn cuốn sách mà cả đời ông không đọc nổi. Sách có ba thiên, đọc một thiên thì hai thiên kia tan mất.
+Bạn là một phàm nhân ở Làng Thanh Thạch. Tạo nhân vật thì tự chọn kiểu người, màu áo, linh căn, chia điểm, chọn xuất thân: Tạp linh căn ngũ hành là đường khó, còn Thiên linh căn thuần một hệ thì tu nhanh gấp rưỡi. Một ông lão trao cho bạn cuốn sách mà cả đời ông không đọc nổi. Sách có ba thiên, đọc một thiên thì hai thiên kia tan mất.
 
 Từ đó là một cuộc chạy đua với tuổi già. Ngồi lì trong làng thì tóc bạc trước khi thành tài. Bước ra ngoài thì có sói, có rắn, có gấu, và có cả linh địa mà người ta vẫn đồn. **Chết là hết, phải làm lại từ đầu.**
 
