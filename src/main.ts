@@ -574,7 +574,6 @@ async function start(): Promise<void> {
     bag.toggle(false);
     alchemy.toggle();
   };
-  element('#alchemy-open').addEventListener('click', openAlchemy);
   element('#bag-alchemy').addEventListener('click', openAlchemy);
   /** Những loài đã báo mẹo trong lần chơi này. */
   const met = new Set<SpeciesId>();

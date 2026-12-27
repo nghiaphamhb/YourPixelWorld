@@ -96,7 +96,7 @@ button.panel:hover { background: linear-gradient(#4f3726, #35241b) padding-box; 
 #sheet .stats dt { font-size: 12px; }
 #sheet .stats dd { font-size: 11px; line-height: 1.25; color: var(--dim); }
 #sheet .stats b { display: block; font: 700 19px/1.1 var(--title); color: var(--gold); }
-#sheet .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+#sheet .actions { display: grid; margin-top: 10px; }
 #sheet-close { position: absolute; top: 8px; right: 8px; }
 #new-game.danger { background: #8c3a35; border-color: #d9604a; }
 #dev-open { width: 100%; margin-top: 6px; }
