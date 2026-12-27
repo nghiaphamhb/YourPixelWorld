@@ -35,7 +35,7 @@ export const ITEMS: Item[] = [
   { id: 'qi-pill', name: 'Tụ Khí Đan', description: 'Tu luyện nhanh hơn 50% trong 1 năm ngồi thiền.' },
   { id: 'sense-pill', name: 'Dưỡng Thần Đan', description: 'Thần thức xa hơn 25% trong 3 phút.' },
   { id: 'life-pill', name: 'Diên Thọ Đan', description: 'Thọ nguyên +5 năm. Cả đời chỉ 3 viên đầu có tác dụng.' },
-  { id: 'gate-pill', name: 'Phá Chướng Đan', description: 'Dùng khi phá bình cảnh giữa hai kỳ, từ Luyện Khí tới Kim Đan: cơ hội +25%.' },
+  { id: 'gate-pill', name: 'Phá Chướng Đan', description: 'Dùng khi phá bình cảnh ở tầng 3, 6, 9 của mọi cảnh giới: cơ hội +25%.' },
   { id: 'foundation-pill', name: 'Trúc Cơ Đan', description: 'Dùng khi đột phá Trúc Cơ: cơ hội +45%.' },
   { id: 'core-pill', name: 'Ngưng Đan Hoàn', description: 'Dùng khi kết Kim Đan: cơ hội +40%.' },
   { id: 'soul-pill', name: 'Kết Anh Đan', description: 'Dùng khi kết Nguyên Anh: cơ hội +40%.' },

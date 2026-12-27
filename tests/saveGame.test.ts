@@ -143,3 +143,27 @@ test('linh thảo đã hái và tác dụng đan dược được lưu; bản l�
   const migrated = readSave(JSON.stringify({ ...old, version: 3 }));
   expect([migrated.picked, migrated.qiBoost, migrated.lifePills, migrated.battles, migrated.failures, migrated.stones, migrated.treasure, migrated.trade.bought, migrated.natal]).toEqual([{}, 0, 0, 0, 0, 0, null, {}, null]);
 });
+
+test('bản lưu trước khi chia mười tầng: giữ phần đường đã đi, không ai phải qua lại bình cảnh đã qua', () => {
+  const { me, exploration } = played();
+  const good = JSON.parse(writeSave(me, exploration, { slain: {}, picked: {}, trade: { year: 0, bought: {} } }));
+  const move = (stage: string, progress: number) => {
+    const save = readSave(JSON.stringify({ ...good, version: 9, stage, progress }));
+    return [save.stage, Math.round(save.progress)];
+  };
+  expect(move('pham-nhan', 50)).toEqual(['pham-nhan', 50]);
+  expect(move('luyen-khi-5', 700)).toEqual(['luyen-khi-5', 700]);
+  expect(move('luyen-khi-8', 1505)).toEqual(['luyen-khi-8', 1140]);
+  // Đang đứng trước cửa ải thì vẫn đứng trước cửa ải.
+  for (const [stage, need] of [['luyen-khi-9', 3460], ['luyen-khi-10', 0], ['truc-co-3', 4400], ['kim-dan-3', 5600]] as const) {
+    const [id, progress] = move(stage, need);
+    expect([id, progress]).toEqual([stage.startsWith('luyen-khi') ? stage : stage.replace(/3$/, '10'), stageById(id as string).need]);
+  }
+  expect(move('truc-co', 0)).toEqual(['truc-co-1', 0]);
+  expect(move('truc-co-2', 0)).toEqual(['truc-co-4', 630]);
+  expect(move('truc-co-3', 0)).toEqual(['truc-co-7', 1120]);
+  expect(move('kim-dan', 0)).toEqual(['kim-dan-1', 0]);
+  expect(move('kim-dan-2', 0)).toEqual(['kim-dan-4', 960]);
+  expect(move('kim-dan-3', 0)).toEqual(['kim-dan-7', 1600]);
+  expect(move('nguyen-anh', 0)).toEqual(['nguyen-anh-1', 0]);
+});

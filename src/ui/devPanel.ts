@@ -43,7 +43,7 @@ export class DevPanel {
       this.update();
     });
     this.addRow('Tu vi', this.stage);
-    this.addNumber('Tu vi trong tầng', () => me.progress, (v) => (me.progress = Math.min(v, me.stage.need ?? 0)));
+    this.addNumber('Tu vi trong tầng', () => me.progress, (v) => (me.progress = Math.min(v, me.stage.need)));
     this.addNumber('Linh thạch', () => me.stones, (v) => (me.stones = v));
     const pills = new Set<string>([...RECIPES.map((r) => r.pill), ...FORGE.needs.map((n) => n.item)]);
     for (const { id, name } of ITEMS) {

@@ -26,6 +26,7 @@ import { Exploration } from './sim/exploration.ts';
 import { Navigator } from './sim/navigator.ts';
 import { endow, rootById, statsFrom } from './sim/origins.ts';
 import { applySave, readSave, writeSave } from './sim/saveGame.ts';
+import { TIERS } from './sim/cultivation.ts';
 import { CORE_LEVEL, FOUNDATION_LEVEL, SKILLS, SOUL_LEVEL, canBreak, isAway, isGrounded, lockReason, type SkillId } from './sim/skills.ts';
 import { ESCAPE_SECONDS, REBIRTH_YEARS } from './sim/soul.ts';
 import { SpiritSense, VISIBLE } from './sim/spiritSense.ts';
@@ -649,7 +650,7 @@ async function start(): Promise<void> {
         bag.toggle(false);
         breaking.toggle();
       } else if (me.meditating) me.stopMeditating();
-      else if (me.meditate()) hud.showNotice(me.gate && !me.nurturing ? 'Ngồi xuống dưỡng thương trước khi đột phá' : me.nurturing && (me.gate || me.stage.need === undefined) ? `Ngồi xuống ôn dưỡng pháp bảo bản mệnh, linh khí ở đây ${describeQi(me.qi)}` : me.stage.need === undefined ? 'Ngồi xuống dưỡng thương và hồi linh lực' : me.stage.level ? `Bắt đầu thiền định, linh khí ở đây ${describeQi(me.qi)}` : 'Ngồi yên dẫn khí nhập thể…');
+      else if (me.meditate()) hud.showNotice(me.gate && !me.nurturing ? 'Ngồi xuống dưỡng thương trước khi đột phá' : me.nurturing && (me.gate || me.peaked) ? `Ngồi xuống ôn dưỡng pháp bảo bản mệnh, linh khí ở đây ${describeQi(me.qi)}` : me.peaked ? 'Ngồi xuống dưỡng thương và hồi linh lực' : me.stage.level ? `Bắt đầu thiền định, linh khí ở đây ${describeQi(me.qi)}` : 'Ngồi yên dẫn khí nhập thể…');
       else if (me.meditationBlock === 'peak') hud.showNotice(me.natal && natalLevel(me.natal) < NATAL_TOP ? 'Ở đây không có linh khí để ôn dưỡng pháp bảo' : 'Khí huyết và linh lực đang đầy. Con đường sau Nguyên Anh chưa có trong bản này');
       else hud.showNotice('Không ngồi thiền ở đây được');
     } else if (id === 'hide') {
@@ -714,10 +715,11 @@ async function start(): Promise<void> {
   });
   const report: Record<CultivatorEvent, () => void> = {
     advanced: () => hud.showNotice(me.stage.level === 1 ? 'Dẫn khí thành công! Đã vào Luyện Khí, mở Thiền định, Liễm tức và kỹ năng công pháp' : `Tu vi tăng tiến: ${me.stage.name}`),
+    peaked: () => hud.showNotice('Nguyên Anh đại viên mãn! Con đường sau Nguyên Anh chưa có trong bản này'),
     bottleneck: () => hud.showNotice(me.gate === 'major' ? 'Luyện Khí đại viên mãn, đã sẵn sàng đột phá Trúc Cơ. Ấn Z để xem cơ hội' : me.gate === 'core' ? 'Trúc Cơ viên mãn, đã sẵn sàng kết Kim Đan. Ấn Z để xem cơ hội' : me.gate === 'soul' ? (me.breakBlock === 'natal' ? 'Kim Đan viên mãn, nhưng muốn kết anh thì pháp bảo bản mệnh phải đạt cấp 3' : 'Kim Đan viên mãn, đã sẵn sàng kết Nguyên Anh. Ấn Z để xem cơ hội') : 'Chạm bình cảnh! Ngồi thêm cũng vô ích, ấn Z để đột phá'),
     'broke-through'() {
       combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
-      hud.showNotice(me.gate === 'major' ? 'Đột phá thành công: Luyện Khí đại viên mãn! Phía trước là Trúc Cơ' : `Đột phá thành công: ${me.stage.name}`);
+      hud.showNotice(`Đột phá thành công: ${me.stage.name}${me.stage.tier === TIERS ? '. Tích đầy tầng này là tới tận cùng cảnh giới' : ''}`);
       save(true);
     },
     founded() {
@@ -727,12 +729,12 @@ async function start(): Promise<void> {
     },
     'core-formed'() {
       combat.effects.push({ kind: 'ascend', x: player.x, y: player.y }, { kind: 'blast', x: player.x, y: player.y });
-      hud.showAscension(`${me.name} kết Kim Đan năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Từ nay ấn F là ngự không mà bay, không cần pháp bảo, và ra được đòn pháp bảo từ trên trời. Ấn L để luyện một pháp bảo thành bản mệnh. Kim Đan cũng có ba kỳ, phía trước là Nguyên Anh.`, 'Kết đan thành công');
+      hud.showAscension(`${me.name} kết Kim Đan năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Từ nay ấn F là ngự không mà bay, không cần pháp bảo, và ra được đòn pháp bảo từ trên trời. Ấn L để luyện một pháp bảo thành bản mệnh. Kim Đan cũng có mười tầng, phía trước là Nguyên Anh.`, 'Kết đan thành công');
       save(true);
     },
     'soul-formed'() {
       combat.effects.push({ kind: 'ascend', x: player.x, y: player.y }, { kind: 'blast', x: player.x, y: player.y });
-      hud.showAscension(`${me.name} kết Nguyên Anh năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Ấn V cho nguyên anh xuất khiếu đi do thám, ấn T để thuấn di. Từ nay thân xác bị huỷ chưa phải là hết: nguyên anh bay kịp tới linh địa thì dựng lại được. Con đường sau Nguyên Anh chưa có trong bản này.`, 'Kết anh thành công');
+      hud.showAscension(`${me.name} kết Nguyên Anh năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Ấn V cho nguyên anh xuất khiếu đi do thám, ấn T để thuấn di. Từ nay thân xác bị huỷ chưa phải là hết: nguyên anh bay kịp tới linh địa thì dựng lại được. Nguyên Anh vẫn còn mười tầng để tu tiếp.`, 'Kết anh thành công');
       save(true);
     },
     'soul-startled': () => hud.showNotice('Thân xác bị đánh! Nguyên anh đã quay về'),
@@ -835,7 +837,7 @@ async function start(): Promise<void> {
     if (me.dead || performance.now() - at < 5000) return;
     const sat = `Lúc bạn vắng mặt, nhân vật đã ngồi thiền ${((me.ageDays - ageDays) / 365).toLocaleString('vi', { maximumFractionDigits: 1 })} năm`;
     if (canSitAway(me, hunted())) hud.showNotice(sat);
-    else hud.showNotice(`${sat}, rồi dừng lại vì ${hunted() ? 'có yêu thú phát hiện ra bạn' : me.gate ? 'đã chạm bình cảnh' : me.lifespan - me.age <= 10 ? 'thọ nguyên sắp cạn' : 'bị ngắt giữa chừng'}`);
+    else hud.showNotice(`${sat}, rồi dừng lại vì ${hunted() ? 'có yêu thú phát hiện ra bạn' : me.gate ? 'đã chạm bình cảnh' : me.peaked ? 'tu vi đã viên mãn' : me.lifespan - me.age <= 10 ? 'thọ nguyên sắp cạn' : 'bị ngắt giữa chừng'}`);
   };
   app.ticker.add((ticker) => {
     fog.drift(ticker.elapsedMS / 1000);

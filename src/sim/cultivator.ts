@@ -5,12 +5,12 @@
 import { Brew, type Recipe } from './alchemy.ts';
 import { BREAK_HEALTH, breakFactors, GATES, totalOdds, Trial, type GateKind } from './breakthrough.ts';
 import type { Character } from './character.ts';
-import { STAGES, type Stage, type Stats } from './cultivation.ts';
+import { nextStage, stageById, type Stage, type Stats } from './cultivation.ts';
 import type { SpiritRoot } from './origins.ts';
 import { itemById, LIFE_PILLS, LIFE_YEARS, MEND_SHARE, QI_BOOST, QI_BOOST_DAYS, SENSE_BOOST, SENSE_BOOST_SECONDS, type Bag, type ItemId, type TonicId } from './items.ts';
 import type { Point } from './navigator.ts';
 import { CORE_LEVEL, lockReason, SOUL_LEVEL } from './skills.ts';
-import { BLINK_LENGTH, ESCAPE_SECONDS, HAVEN_QI, LEAST_YEARS, REBIRTH_HEALTH, REBIRTH_YEARS, SOUL_DRAIN, SOUL_ENERGY, SOUL_RANGE, SOUL_SPEED } from './soul.ts';
+import { BLINK_LENGTH, ESCAPE_SECONDS, HAVEN_QI, LEAST_YEARS, REBIRTH_HEALTH, REBIRTH_STAGE, REBIRTH_YEARS, SOUL_DRAIN, SOUL_ENERGY, SOUL_RANGE, SOUL_SPEED } from './soul.ts';
 import type { SpiritSense } from './spiritSense.ts';
 import type { Technique } from './techniques.ts';
 import { CORE_WINGS, FORGE, Forging, isTreasure, NATAL_TOP, natalLevel, TAKEOFF_MANA, treasureById, type Natal, type Strike, type Treasure, type Wings } from './treasures.ts';
@@ -87,7 +87,7 @@ export type SoulFailure = 'locked' | 'flying' | 'busy' | 'energy';
 
 export type MeditationBlock = 'dead' | 'no-technique' | 'peak' | 'bottleneck' | 'no-qi';
 
-export type CultivatorEvent = 'advanced' | 'bottleneck' | 'broke-through' | 'founded' | 'core-formed' | 'soul-formed' | 'soul-startled' | 'soul-drained' | 'soul-escaped' | 'reborn' | 'break-failed' | 'sense-drained' | 'mana-drained' | 'flight-drained' | 'tonic-ended' | 'brew-spoiled' | 'forge-spoiled' | 'natal-grown' | 'aging' | 'died';
+export type CultivatorEvent = 'advanced' | 'bottleneck' | 'peaked' | 'broke-through' | 'founded' | 'core-formed' | 'soul-formed' | 'soul-startled' | 'soul-drained' | 'soul-escaped' | 'reborn' | 'break-failed' | 'sense-drained' | 'mana-drained' | 'flight-drained' | 'tonic-ended' | 'brew-spoiled' | 'forge-spoiled' | 'natal-grown' | 'aging' | 'died';
 
 export class Cultivator {
   name: string;
@@ -195,7 +195,6 @@ export class Cultivator {
     this.sense.setStage(stage);
     this.health = this.maxHealth;
     this.mana = this.maxMana;
-    if (stage.need === undefined) this.stopMeditating();
     if (!this.maxMana) this.setHiding(false);
     this.applyPosture();
   }
@@ -359,12 +358,17 @@ export class Cultivator {
   /** Cửa ải đang chắn trước mặt: đã tích đủ tu vi mà còn phải đột phá. */
   get gate(): GateKind | undefined {
     const { gate, need } = this.current;
-    return need === undefined || this.progress >= need ? gate : undefined;
+    return this.progress >= need ? gate : undefined;
+  }
+
+  /** Đầy tu vi ở bậc cuối cùng, không còn đường tu tiếp. */
+  get peaked(): boolean {
+    return this.progress >= this.current.need && !nextStage(this.current);
   }
 
   /** Không tích thêm tu vi được nữa. */
   private get full(): boolean {
-    return this.current.need === undefined || this.gate !== undefined;
+    return this.peaked || this.gate !== undefined;
   }
 
   /** Khí huyết và linh lực đều đầy. */
@@ -393,7 +397,7 @@ export class Cultivator {
   /** Tu vi tích được mỗi ngày nếu ngồi thiền ở đây. */
   get gainPerDay(): number {
     if (!this.art) return 0;
-    if (!this.current.level) return (this.current.need ?? 0) / (AWAKENING_SECONDS * MEDITATION_DAYS_PER_SECOND);
+    if (!this.current.level) return this.current.need / (AWAKENING_SECONDS * MEDITATION_DAYS_PER_SECOND);
     return (this.qi * this.root.speed * this.stats.wit * this.art.speed * (this.qiBoost > 0 ? QI_BOOST : 1)) / 10;
   }
 
@@ -403,7 +407,7 @@ export class Cultivator {
     if (!this.art) return 'no-technique';
     // Chạm bình cảnh thì chỉ còn ngồi để dưỡng thương.
     if (this.gate) return this.health < this.maxHealth || this.tending ? undefined : 'bottleneck';
-    if (this.current.need === undefined) return this.rested && !this.nurturing ? 'peak' : undefined;
+    if (this.peaked) return this.rested && !this.nurturing ? 'peak' : undefined;
     return this.gainPerDay > 0 ? undefined : 'no-qi';
   }
 
@@ -682,7 +686,7 @@ export class Cultivator {
       this.applyPosture();
       return;
     }
-    this.setStage(STAGES[STAGES.indexOf(this.current) + 1]);
+    this.setStage(nextStage(this.current)!);
     this.battles = 0;
     this.failures = 0;
     this.applyPosture();
@@ -695,7 +699,7 @@ export class Cultivator {
     if (this.dead) return;
     const { wound, progressLoss, years } = GATES[attempt.kind];
     this.health = Math.max(Math.min(this.health, this.maxHealth * 0.1), this.health - this.maxHealth * wound);
-    this.progress -= (this.current.need ?? 0) * progressLoss;
+    this.progress -= this.current.need * progressLoss;
     this.grow(years);
     this.failures++;
     this.pending.push('break-failed');
@@ -841,7 +845,7 @@ export class Cultivator {
       if (this.gate && this.health >= this.maxHealth && !this.tending) {
         this.stopMeditating();
         events.push('bottleneck');
-      } else if (this.current.need === undefined && this.rested && !this.nurturing) this.stopMeditating();
+      } else if (this.peaked && this.rested && !this.nurturing) this.stopMeditating();
     }
 
     const left = this.lifespan - this.age;
@@ -903,7 +907,7 @@ export class Cultivator {
       this.setSoul(undefined);
       Object.assign(this.body, soul.ground);
       this.body.altitude = 0;
-      this.setStage(STAGES[STAGES.indexOf(this.current) - 1]);
+      this.setStage(stageById(REBIRTH_STAGE));
       this.health = this.maxHealth * REBIRTH_HEALTH;
       this.mana = 0;
       this.battles = 0;
@@ -947,14 +951,16 @@ export class Cultivator {
   /** Cộng tu vi; đủ thì lên bậc, phần dư chuyển sang bậc sau. Gặp bình cảnh thì dừng lại ở đó. */
   private gain(amount: number, events: CultivatorEvent[]): void {
     this.progress += amount;
-    while (this.current.need !== undefined && this.progress >= this.current.need) {
-      if (this.current.gate) {
+    while (this.progress >= this.current.need) {
+      const next = nextStage(this.current);
+      if (this.current.gate || !next) {
         this.progress = this.current.need;
-        if (!this.sitting) events.push('bottleneck');
+        if (!next) events.push('peaked');
+        else if (!this.sitting) events.push('bottleneck');
         return;
       }
       const rest = this.progress - this.current.need;
-      this.setStage(STAGES[STAGES.indexOf(this.current) + 1]);
+      this.setStage(next);
       events.push('advanced');
       this.progress = rest;
     }

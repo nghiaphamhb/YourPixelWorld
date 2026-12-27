@@ -12,6 +12,8 @@ export const SOUL_ENERGY = 25;
 export const ESCAPE_SECONDS = 14;
 /** Đất có linh khí từ mức này thì dựng lại được thân xác. */
 export const HAVEN_QI = 3;
+/** Dựng lại thân xác thì tu vi lùi về đây. */
+export const REBIRTH_STAGE = 'kim-dan-8';
 /** Dựng lại thân xác thì già đi chừng này năm, nhưng luôn còn ít nhất LEAST_YEARS để sống. */
 export const REBIRTH_YEARS = 60;
 export const LEAST_YEARS = 20;

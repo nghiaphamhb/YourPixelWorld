@@ -1,5 +1,5 @@
 /** Đóng gói tiến trình thành chữ để lưu, và đọc lại. Không biết chữ đó được cất ở đâu. */
-import { stageById, type Stats } from './cultivation.ts';
+import { STAGES, stageById, type Stats } from './cultivation.ts';
 import type { Cultivator } from './cultivator.ts';
 import type { Exploration } from './exploration.ts';
 import type { Picked } from './herbs.ts';
@@ -12,7 +12,7 @@ import { MAX_ENERGY } from './spiritSense.ts';
 import { techniqueById } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 9;
+const VERSION = 10;
 
 export interface SaveGame {
   version: number;
@@ -121,6 +121,36 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
   return JSON.stringify(save);
 }
 
+/** Tu vi cần của các bậc cũ ở bản 9, để biết người chơi đã đi được bao nhiêu phần. */
+const OLD_LATE_QI: Record<string, number> = { 'luyen-khi-7': 2620, 'luyen-khi-8': 3010, 'luyen-khi-9': 3460 };
+const OLD_REALMS = [
+  { realm: 'truc-co', periods: [['truc-co', 3600], ['truc-co-2', 4000], ['truc-co-3', 4400]] },
+  { realm: 'kim-dan', periods: [['kim-dan', 4800], ['kim-dan-2', 5200], ['kim-dan-3', 5600]] },
+] as const;
+
+/** Ba kỳ cũ thành mười tầng: giữ nguyên phần đường đã đi trong cảnh giới, bình cảnh nằm phía sau thì coi như đã qua. */
+function splitTiers(save: SaveGame): void {
+  if (save.stage === 'luyen-khi-10') save.progress = stageById(save.stage).need;
+  else if (save.stage in OLD_LATE_QI) save.progress = Math.min(1, save.progress / OLD_LATE_QI[save.stage]) * stageById(save.stage).need;
+  else if (save.stage === 'nguyen-anh') {
+    save.stage = 'nguyen-anh-1';
+    save.progress = 0;
+  }
+  for (const { realm, periods } of OLD_REALMS) {
+    const at = periods.findIndex(([id]) => id === save.stage);
+    if (at < 0) continue;
+    const sum = (needs: number[]) => needs.reduce((a, b) => a + b, 0);
+    const walked = sum(periods.slice(0, at).map(([, need]) => need)) + Math.min(save.progress, periods[at][1]);
+    const tiers = STAGES.filter((s) => s.id.startsWith(`${realm}-`));
+    let rest = (walked / sum(periods.map(([, need]) => need))) * sum(tiers.map((s) => s.need));
+    let tier = 0;
+    while (tier < tiers.length - 1 && rest >= tiers[tier].need) rest -= tiers[tier++].need;
+    save.stage = tiers[tier].id;
+    save.progress = Math.min(rest, tiers[tier].need);
+    break;
+  }
+}
+
 /** Đọc bản lưu; báo lỗi nếu hỏng, để nơi gọi giữ lại bản gốc thay vì ghi đè. */
 export function readSave(text: string): SaveGame {
   const save = JSON.parse(text) as SaveGame;
@@ -169,6 +199,11 @@ export function readSave(text: string): SaveGame {
     save.root = 'tap';
     save.robe = 'blue';
   }
+  // Bản 9 chưa chia mười tầng cho các cảnh giới sau Luyện Khí, và Luyện Khí tầng 10 chưa phải tích tu vi.
+  if (save?.version === 9) {
+    save.version = 10;
+    splitTiers(save);
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
   const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.qiBoost, save.senseBoost, save.lifePills, save.battles, save.failures, save.stones, save.trade?.year];
   const { bone, wit, soul, agility } = save.stats ?? {};
@@ -201,7 +236,7 @@ export function applySave(save: SaveGame, me: Cultivator, exploration: Explorati
   me.failures = save.failures;
   me.setStage(stageById(save.stage));
   const between = (v: number, max: number) => Math.max(0, Math.min(max, v));
-  me.progress = between(save.progress, me.stage.need ?? 0);
+  me.progress = between(save.progress, me.stage.need);
   me.ageDays = save.ageDays;
   me.health = between(save.health, me.maxHealth);
   me.mana = between(save.mana, me.maxMana);

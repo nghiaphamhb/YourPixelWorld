@@ -16,7 +16,7 @@ import { NURTURE_MARKS } from '../src/sim/treasures.ts';
 import { Wilds } from '../src/sim/wilds.ts';
 
 /** Người ở (1000, 5000). Từ x = haven trở đi là linh địa; wall là dải không đứng được. */
-function meet({ stage = 'nguyen-anh', age = 300, haven = 3000, wall = [0, 0], start = 1000, qi = 1 }: { stage?: string; age?: number; haven?: number; wall?: [number, number]; start?: number; qi?: number } = {}) {
+function meet({ stage = 'nguyen-anh-1', age = 300, haven = 3000, wall = [0, 0], start = 1000, qi = 1 }: { stage?: string; age?: number; haven?: number; wall?: [number, number]; start?: number; qi?: number } = {}) {
   const cost = (x: number) => (x > wall[0] && x < wall[1] ? 0 : 1);
   const navigator = new Navigator(16000, 10000, (x, _y, size) => (x + size > wall[0] && x < wall[1] ? 0 : 1));
   const body = new Character({ x: start, y: 5000 }, navigator, cost);
@@ -61,7 +61,7 @@ test('xuất khiếu tốn thần thức, cạn thì tự về; thân xác bị 
 });
 
 test('Kim Đan chưa xuất khiếu hay thuấn di được; đang bay hay luyện đan thì không xuất khiếu', () => {
-  const core = meet({ stage: 'kim-dan-3' });
+  const core = meet({ stage: 'kim-dan-10' });
   expect(core.me.soulBlock).toBe('locked');
   expect(new Combat(core.me, () => []).useArt('blink')).toBe('locked');
   const { me } = meet();
@@ -86,7 +86,7 @@ test('bị giết thì thoát xác; tới linh địa kịp thì dựng lại th
   expect(me.haven!.x).toBeLessThan(3100);
   me.walkTo(me.haven!);
   expect(run(10)).toEqual(['reborn']);
-  expect([me.dead, me.fleeing, me.spirit, me.stage.id, body.lying]).toEqual([false, false, undefined, 'kim-dan-3', false]);
+  expect([me.dead, me.fleeing, me.spirit, me.stage.id, body.lying]).toEqual([false, false, undefined, 'kim-dan-8', false]);
   expect(body.x).toBeGreaterThanOrEqual(3000);
   expect(me.age).toBeCloseTo(200 + REBIRTH_YEARS, 0);
 });
@@ -108,7 +108,7 @@ test('không kịp tới linh địa thì chết hẳn; chết già hay chưa c�
   expect([slow.me.dead, slow.me.fleeing]).toEqual([true, false]);
   const old = meet({ age: 5000 });
   expect(old.run(0.1)).toEqual(['died']);
-  const core = meet({ stage: 'kim-dan-3', age: 200 });
+  const core = meet({ stage: 'kim-dan-10', age: 200 });
   core.me.takeHit(Infinity);
   expect(core.run(0.1)).toEqual(['died']);
 });
@@ -161,7 +161,7 @@ test('thuấn di được khi đang ngự không, ở trên cả chỗ không đ
 });
 
 test('kết anh đòi bản mệnh cấp 3; đầy tu vi rồi vẫn ngồi ôn dưỡng tiếp được', () => {
-  const { me, run } = meet({ stage: 'kim-dan-3', age: 100, haven: 0 });
+  const { me, run } = meet({ stage: 'kim-dan-10', age: 100, haven: 0 });
   me.progress = me.stage.need!;
   expect(me.breakBlock).toBe('natal');
   me.natal = { id: 'flying-sword', nurture: NURTURE_MARKS[1] - 100 };
@@ -175,7 +175,7 @@ test('kết anh đòi bản mệnh cấp 3; đầy tu vi rồi vẫn ngồi ôn 
     me.pushBreak(() => 0);
   }
   expect(run(0.1)).toEqual(['soul-formed']);
-  expect([me.stage.id, me.lifespan]).toEqual(['nguyen-anh', 800 + (me.technique!.lifespan ?? 0)]);
+  expect([me.stage.id, me.lifespan]).toEqual(['nguyen-anh-1', 800 + (me.technique!.lifespan ?? 0)]);
 });
 
 test('Băng Giao ở vùng băng tuyết, không làm xê dịch tổ của loài khác, và đánh được người đang bay', () => {

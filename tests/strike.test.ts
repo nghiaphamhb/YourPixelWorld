@@ -15,7 +15,7 @@ const navigator = new Navigator(4000, 3200, () => 1);
 const bear = SPECIES.find((s) => s.id === 'bear')!;
 
 /** Người ở (1000, 1000), mỗi con gấu ở một chỗ lệch cho trước. */
-function meet(id: TreasureId, spots: [number, number][], stage = 'truc-co', canStand: (x: number, y: number) => boolean = () => true) {
+function meet(id: TreasureId, spots: [number, number][], stage = 'truc-co-1', canStand: (x: number, y: number) => boolean = () => true) {
   const body = new Character({ x: 1000, y: 1000 }, navigator, () => 1);
   const identity = { name: 'Thử', origin: 'Làng', age: 30, root: POOR_ROOT, stats: { bone: 10, wit: 10, soul: 10, agility: 10 } };
   const me = new Cultivator(identity, stageById(stage), body, new SpiritSense(stageById(stage)), () => ({ key: 'grassland', qi: 1 }));
@@ -66,7 +66,7 @@ test('Cuồng Phong hất văng thứ ở trước mặt và làm hỏng đòn s
   expect(bears[0].x).toBeCloseTo(x + 80, 0);
   expect([bears[0].health < bear.health, bears[1].health]).toEqual([true, behind]);
   expect(me.health).toBeGreaterThan(0);
-  const walled = meet('wind-fan', [[40, 0]], 'truc-co', (px) => px < 1060);
+  const walled = meet('wind-fan', [[40, 0]], 'truc-co-1', (px) => px < 1060);
   walled.combat.useArt('strike');
   expect(walled.bears[0].x).toBeLessThan(1060);
 });

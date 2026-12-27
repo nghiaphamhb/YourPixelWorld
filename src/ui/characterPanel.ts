@@ -105,7 +105,7 @@ export class CharacterPanel {
     this.meter('health', me.health, me.maxHealth);
     this.meter('mana', me.mana, me.maxMana);
     this.meter('energy', sense.energy, MAX_ENERGY);
-    this.meter('progress', stage.need ? me.progress : 1, stage.need ?? 1);
+    this.meter('progress', me.progress, stage.need);
     this.text('health-text', `${number(me.health)} / ${number(me.maxHealth)}`);
     this.text('mana-text', me.maxMana ? `${number(me.mana)} / ${number(me.maxMana)}` : '');
     this.text('stones', number(me.stones));
@@ -120,7 +120,7 @@ export class CharacterPanel {
     this.text('technique', me.technique?.name ?? 'Chưa có');
     this.text('attack', number(me.attackPower, 1));
     this.text('energy-text', stage.sense ? `${number(sense.energy)} / ${MAX_ENERGY}` : 'Chưa có');
-    this.text('progress-text', stage.need ? `${number(me.progress)} / ${number(stage.need)}` : me.gate ? 'Viên mãn, cần đột phá' : 'Đã tới đỉnh của bản này');
+    this.text('progress-text', me.peaked ? 'Đã tới đỉnh của bản này' : `${number(me.progress)} / ${number(stage.need)}`);
     this.text('pace', this.describePace(me));
     this.text('natal', this.describeNatal(me));
     this.text('bone', stats.bone);
@@ -142,7 +142,7 @@ export class CharacterPanel {
   private describePace(me: Cultivator): string {
     if (!me.technique) return 'Chưa biết cách tu luyện';
     if (me.gate) return me.gate === 'soul' && me.nurturing ? 'Tu vi đã đầy, chỉ còn ôn dưỡng bản mệnh' : 'Đã chạm bình cảnh, phải đột phá';
-    if (me.stage.need === undefined) return me.nurturing ? 'Ôn dưỡng pháp bảo bản mệnh' : 'Chưa thể tiến thêm';
+    if (me.peaked) return me.nurturing ? 'Ôn dưỡng pháp bảo bản mệnh' : 'Chưa thể tiến thêm';
     if (!me.gainPerDay) return 'Không tu luyện được ở đây';
     return `${number(me.gainPerDay, 1)} mỗi ngày, còn ${describeDays((me.stage.need - me.progress) / me.gainPerDay)}`;
   }
