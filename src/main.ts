@@ -37,7 +37,11 @@ import { isTreasure, NATAL_TOP, natalLevel } from './sim/treasures.ts';
 import { rollLoot, type SpeciesId } from './sim/species.ts';
 import { Wilds, type Land } from './sim/wilds.ts';
 import { bookStory, DUMMY, ELDER, elderAdvice } from './sim/village.ts';
+import { CloudSave } from './storage/cloud.ts';
+import { openSave } from './storage/openSave.ts';
 import { SaveSlot } from './storage/saveSlot.ts';
+import { AccountPanel } from './ui/accountPanel.ts';
+import { askWhichSave } from './ui/conflictPanel.ts';
 import { CharacterPanel, describeQi } from './ui/characterPanel.ts';
 import { AlchemyPanel } from './ui/alchemyPanel.ts';
 import { BreakPanel } from './ui/breakPanel.ts';
@@ -127,6 +131,17 @@ async function start(): Promise<void> {
   const player = new Character(home, navigator, (x, y) => map.moveCostAt(x, y));
   const sense = new SpiritSense(stageById(START_STAGE));
   const slot = new SaveSlot();
+  const cloud = new CloudSave();
+  const readable = (text: string) => {
+    try {
+      readSave(text);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const opening = await openSave(slot, cloud, readable, askWhichSave);
+  new AccountPanel(cloud);
   const saved = slot.read();
   let loaded: ReturnType<typeof readSave> | undefined;
   let saveBroken = false;
@@ -382,7 +397,8 @@ async function start(): Promise<void> {
     },
   });
 
-  const save = () => {
+  /** Việc lớn thì gửi lên mạng ngay, không chờ tới lượt. */
+  const save = (urgent = false) => {
     if (me.dead && !me.fleeing) return;
     const text = writeSave(me, exploration, { slain: wilds.remembered(me.ageDays), picked: garden.remembered(me.ageDays), trade: market.remembered() });
     // Không để một bản lưu đọc không được đè lên bản còn tốt.
@@ -393,19 +409,29 @@ async function start(): Promise<void> {
       return;
     }
     const problem = slot.write(text);
-    if (problem === 'other-tab') hud.showNotice('Game đang mở ở một tab khác, tab này thôi lưu');
+    if (problem === 'other-tab') {
+      cloud.stop('Game đang mở ở một tab khác');
+      hud.showNotice('Game đang mở ở một tab khác, tab này thôi lưu');
+    }
     if (problem === 'unavailable') hud.showNotice('Trình duyệt không cho lưu, tiến trình sẽ mất khi đóng trang');
+    cloud.offer(text, urgent);
+  };
+  cloud.onProblem = (text) => hud.showNotice(text);
+  const saveAndSend = () => {
+    save();
+    cloud.flush();
   };
   // Trên điện thoại, chuyển ứng dụng có khi là lần cuối trang còn chạy.
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) save();
+    if (document.hidden) saveAndSend();
   });
-  window.addEventListener('pagehide', save);
+  window.addEventListener('pagehide', saveAndSend);
 
   const panel = new CharacterPanel(me, {
-    onRename: save,
-    onRestart() {
+    onRename: () => save(),
+    async onRestart() {
       slot.clear();
+      await cloud.clear();
       location.reload();
     },
   });
@@ -694,22 +720,22 @@ async function start(): Promise<void> {
     'broke-through'() {
       combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
       hud.showNotice(me.gate === 'major' ? 'Đột phá thành công: Luyện Khí đại viên mãn! Phía trước là Trúc Cơ' : `Đột phá thành công: ${me.stage.name}`);
-      save();
+      save(true);
     },
     founded() {
       combat.effects.push({ kind: 'ascend', x: player.x, y: player.y }, { kind: 'blast', x: player.x, y: player.y });
       hud.showAscension(`${me.name} Trúc Cơ năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Đã mở Quét thần thức: giữ E để nhìn thật xa về một phía. ${me.treasure ? 'Ấn F để ngự pháp bảo phi hành' : 'Có pháp bảo thì phi hành được, hãy tìm mua ở Phường thị Bến Đá'}. Thần thức đã đủ mạnh để đọc phần chữ ẩn trong sách: cứ ngồi thiền tu tiếp, phía trước là Kim Đan.`);
-      save();
+      save(true);
     },
     'core-formed'() {
       combat.effects.push({ kind: 'ascend', x: player.x, y: player.y }, { kind: 'blast', x: player.x, y: player.y });
       hud.showAscension(`${me.name} kết Kim Đan năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Từ nay ấn F là ngự không mà bay, không cần pháp bảo, và ra được đòn pháp bảo từ trên trời. Ấn L để luyện một pháp bảo thành bản mệnh. Kim Đan cũng có ba kỳ, phía trước là Nguyên Anh.`, 'Kết đan thành công');
-      save();
+      save(true);
     },
     'soul-formed'() {
       combat.effects.push({ kind: 'ascend', x: player.x, y: player.y }, { kind: 'blast', x: player.x, y: player.y });
       hud.showAscension(`${me.name} kết Nguyên Anh năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Ấn 7 cho nguyên anh xuất khiếu đi do thám, ấn T để thuấn di. Từ nay thân xác bị huỷ chưa phải là hết: nguyên anh bay kịp tới linh địa thì dựng lại được. Con đường sau Nguyên Anh chưa có trong bản này.`, 'Kết anh thành công');
-      save();
+      save(true);
     },
     'soul-startled': () => hud.showNotice('Thân xác bị đánh! Nguyên anh đã quay về'),
     'soul-drained': () => hud.showNotice('Thần thức đã cạn, nguyên anh quay về thân xác'),
@@ -719,24 +745,24 @@ async function start(): Promise<void> {
       combat.effects.push({ kind: 'blast', x: player.x, y: player.y });
       for (const close of [alchemy, breaking, panel, bag, guide]) close.toggle(false);
       hud.showNotice(me.haven ? `Thân xác đã bị huỷ! Nhấp theo mũi tên, đưa nguyên anh tới linh địa trong ${ESCAPE_SECONDS} giây` : 'Thân xác đã bị huỷ, mà quanh đây không có linh địa nào');
-      save();
+      save(true);
     },
     reborn() {
       following = true;
       combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
       hud.showAscension(`Nguyên anh mượn linh khí nơi đây dựng lại thân xác, hao tổn ${REBIRTH_YEARS} năm tuổi thọ. Tu vi lùi về ${me.stage.name}, chỉ còn sống được ${Math.floor(me.lifespan - me.age)} năm nữa nếu không kết anh lại.`, 'Thoát xác thành công');
-      save();
+      save(true);
     },
     'natal-grown'() {
       if (!me.natal) return;
       combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
       hud.showNotice(`${itemById(me.natal.id).name} bản mệnh đã lên cấp ${natalLevel(me.natal)}`);
-      save();
+      save(true);
     },
     'forge-spoiled': () => hud.showNotice('Bỏ dở giữa chừng, nguyên liệu hỏng hết, chỉ còn lại phôi'),
     'break-failed'() {
       hud.showNotice(`Đột phá thất bại, khí tức chạy loạn. ${me.failures <= 3 ? 'Nhưng bạn đã hiểu ra đôi điều, lần sau cơ hội +10%' : 'Hãy dưỡng thương rồi thử lại'}`);
-      save();
+      save(true);
     },
     'sense-drained': () => hud.showNotice('Thần thức đã cạn'),
     'tonic-ended': () => hud.showNotice('Đan dược đã hết tác dụng'),
@@ -746,6 +772,7 @@ async function start(): Promise<void> {
     'mana-drained': () => hud.showNotice('Linh lực đã cạn, không giấu được khí tức nữa'),
     died() {
       slot.clear();
+      void cloud.clear();
       const end = `${me.name} dừng bước ở ${me.stage.name}, hưởng thọ ${Math.floor(me.age)} tuổi.`;
       if (me.age >= me.lifespan) hud.showDeath('Toạ hoá', end);
       else if (me.stage.level >= SOUL_LEVEL) hud.showDeath('Hồn phi phách tán', `${combat.lastFoe ?? 'Yêu thú'} đã huỷ thân xác, nguyên anh không kịp về tới linh địa. ${end}`);
@@ -808,12 +835,13 @@ async function start(): Promise<void> {
     mapView.update();
     minimap.update();
   });
-  if (saveBroken) hud.showNotice('Không đọc được bản lưu cũ, bắt đầu lại từ đầu');
+  if (opening) hud.showNotice(opening);
+  else if (saveBroken) hud.showNotice('Không đọc được bản lưu cũ, bắt đầu lại từ đầu');
   else if (loaded && me.technique) hud.showNotice(`Chào mừng trở lại, ${me.name}`);
   else hud.showNotice('Ông lão trong làng có chuyện muốn nói với bạn');
   hud.showBiome('Nhấp để đi, kéo để xem, cuộn để zoom');
   // Lưu ngay để tải lại trang không phải tạo nhân vật lần nữa.
-  if (born) save();
+  if (born) save(true);
 
   // Chỉ có ở bản dev: nút Dev trong bảng nhân vật, và biến game cho skill playtest đọc trạng thái.
   if (import.meta.env.DEV) {
