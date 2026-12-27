@@ -6,6 +6,8 @@
 
 Game nhập vai tu tiên bằng pixel, chơi ngay trên trình duyệt.
 
+### [▶ Chơi ngay](https://nghiaphamhb.github.io/YourPixelWorld/)
+
 ![Ngự kiếm bay qua linh địa](docs/phi-hanh.jpg)
 
 </div>
@@ -50,7 +52,9 @@ Cả thế giới là một bản đồ cố định rộng 16.000 × 10.000 pix
 
 ## Chơi thử
 
-Cần [Node.js](https://nodejs.org) 24 trở lên.
+Mở **https://nghiaphamhb.github.io/YourPixelWorld/** rồi đi tìm ông lão có dấu chấm than trên đầu. Không cần cài gì, game tự lưu trong trình duyệt.
+
+Muốn chạy trên máy mình thì cần [Node.js](https://nodejs.org) 24 trở lên.
 
 ```sh
 git clone https://github.com/nghiaphamhb/YourPixelWorld.git
@@ -59,7 +63,7 @@ npm install
 npm run dev
 ```
 
-Mở http://localhost:5173 rồi đi tìm ông lão có dấu chấm than trên đầu. Game tự lưu trong trình duyệt.
+Rồi mở http://localhost:5173.
 
 | Phím | Việc |
 |---|---|
@@ -91,7 +95,7 @@ Cấu trúc và quy tắc nằm ở [CLAUDE.md](CLAUDE.md).
 
 ## In English
 
-YourPixelWorld is a browser-based pixel RPG about a mortal with poor talent trying to cultivate toward immortality before old age wins. Real-time combat with no auto-targeting, vision limited by your spiritual sense, alchemy, breakthroughs, flying swords and permadeath. The game is in Vietnamese and still in development.
+YourPixelWorld is a browser-based pixel RPG about a mortal with poor talent trying to cultivate toward immortality before old age wins. Real-time combat with no auto-targeting, vision limited by your spiritual sense, alchemy, breakthroughs, flying swords and permadeath. [Play it here](https://nghiaphamhb.github.io/YourPixelWorld/). The game is in Vietnamese and still in development.
 
 ## Giấy phép
 
