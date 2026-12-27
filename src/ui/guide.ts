@@ -2,6 +2,7 @@
  * Cẩm nang cho người chơi. Thêm hay đổi cơ chế thì sửa GUIDE theo; mục yêu thú, công pháp và
  * vật phẩm tự lấy từ dữ liệu trong src/sim/ nên không phải sửa ở đây.
  */
+import { HAS_ACCOUNTS } from '../storage/cloudConfig.ts';
 import { BEAST_SPRITES } from '../render/beastSprites.ts';
 import { HERB_SPRITES } from '../render/herbSprites.ts';
 import { TREASURE_SPRITES } from '../render/treasureSprites.ts';
@@ -144,7 +145,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   },
   {
     heading: 'Lưu game',
-    entries: [{ title: 'Tự lưu', text: 'Game tự lưu mỗi 5 giây vào trình duyệt này. Đổi máy hoặc xoá dữ liệu trình duyệt là mất.' }],
+    entries: [{ title: 'Tự lưu', text: HAS_ACCOUNTS ? 'Game tự lưu mỗi 5 giây vào trình duyệt này. Muốn chơi tiếp trên máy khác thì đăng nhập ở cuối bảng nhân vật (phím C): khi đó game còn lưu lên mạng chừng 2 phút một lần, lúc đột phá và lúc rời trang. Mỗi lúc chỉ chơi trên một máy.' : 'Game tự lưu mỗi 5 giây vào trình duyệt này. Đổi máy hoặc xoá dữ liệu trình duyệt là mất.' }],
   },
 ];
 

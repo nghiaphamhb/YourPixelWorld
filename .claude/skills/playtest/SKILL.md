@@ -42,6 +42,7 @@ Luôn thử phần vừa sửa. Nếu sửa điều khiển hoặc khung nhìn, 
 20. Kim Đan: chọn bậc trong bảng Dev, F bay không cần pháp bảo, phím 6 ra đòn được khi đang bay. Luyện bản mệnh: thêm yêu đan thượng phẩm và ma giác trong bảng Dev, phím L. Ôn dưỡng nhanh bằng `game.me.natal.nurture = 3990` rồi ngồi thiền. Ma Viêm Thú ở quanh địa danh `ma-uyen`.
 21. Nguyên Anh: chọn bậc trong bảng Dev. Phím 7 xuất khiếu, nhấp để nguyên anh bay, phím 7 lần nữa thì về. Phím T thuấn di, thử cả khi đang bay. Thoát xác: `game.me.takeHit(1e9)`, rồi bay theo mũi tên; tải lại trang giữa chừng thì đồng hồ phải chạy tiếp. Để hết giờ là chết và mất bản lưu. Kết anh: chọn Kim Đan hậu kỳ, đặt `game.me.progress = game.me.stage.need` và `game.me.natal = { id: 'flying-sword', nurture: 12000 }`. Băng Giao ở quanh (8089, 385) và (8063, 885). Đặt thẳng `game.player.x/y` thì đặt thêm `game.me.eyeMoved = true` để mở sương.
 22. Thế giới động: `game.mapView.sky.time` là giờ trong ngày (0,3 trưa, 0,63 hoàng hôn, 0,8 đêm); xem đèn ở `van-an-tong`, nước ở `cang-vong-hai`, cổng đá ở `ma-uyen`.
+23. Tài khoản: `preview_start` với `server` và `two-devices`, rồi mở `http://localhost:5174` và `http://127.0.0.1:5174` như hai máy; nút Đăng nhập thử ở cuối bảng nhân vật. Chơi máy này, mở máy kia phải thấy đúng nhân vật; máy cũ báo thôi lưu; chết thì máy kia cũng mất.
 
 Người dùng có thể đang mở game ở `localhost`, và trang tự nạp lại khi code mới sửa được một nửa. `save` trong `main.ts` đã từ chối ghi bản lưu đọc không được; sửa xong vẫn nên xem trong localStorage có khoá `.broken` không.
 

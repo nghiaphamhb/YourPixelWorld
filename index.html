@@ -76,6 +76,7 @@
         <button id="alchemy-open">Luyện đan (phím L)</button>
         <button id="new-game">Tạo nhân vật mới</button>
       </div>
+      <div class="account" hidden><h3>Tài khoản</h3></div>
     </section>
     <section id="bag" class="panel" aria-labelledby="bag-title" hidden>
       <button id="bag-close" aria-label="Đóng">×</button>
@@ -173,6 +174,7 @@
     <div id="creation" hidden>
       <form class="panel" aria-labelledby="creation-title" autocomplete="off">
         <h2 id="creation-title">Tạo nhân vật</h2>
+        <div class="account" hidden></div>
         <div class="who">
           <span id="creation-look" class="portrait"></span>
           <div>
@@ -195,6 +197,14 @@
         <div id="creation-backgrounds" class="choices" role="group" aria-label="Xuất thân"></div>
         <button id="creation-start">Vào đời</button>
       </form>
+    </div>
+    <div id="conflict" role="dialog" aria-labelledby="conflict-title" hidden>
+      <div class="panel">
+        <h2 id="conflict-title">Chọn nhân vật để chơi tiếp</h2>
+        <p>Máy này và tài khoản của bạn có hai bản lưu khác nhau. Bản không được chọn sẽ bị thay thế.</p>
+        <button id="conflict-local"><b>Bản trên máy này</b><small></small></button>
+        <button id="conflict-cloud"><b>Bản trong tài khoản</b><small></small></button>
+      </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

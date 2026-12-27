@@ -15,5 +15,5 @@
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["src", "tools", "tests"]
+  "include": ["src", "tools", "tests", "server"]
 }

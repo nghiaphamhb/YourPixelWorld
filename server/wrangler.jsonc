@@ -1,0 +1,22 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "your-pixel-world",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "vars": {
+    // Những trang được phép gọi máy chủ, cách nhau bằng dấu phẩy.
+    "ALLOWED_ORIGINS": "https://nghiaphamhb.github.io",
+    // Client ID của Google, công khai được. Để trống thì không ai đăng nhập được.
+    "GOOGLE_CLIENT_ID": ""
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "your-pixel-world",
+      // Thay bằng mã mà `wrangler d1 create` in ra.
+      "database_id": "chua-tao",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
