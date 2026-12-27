@@ -26,7 +26,7 @@ Ngoài tầm thần thức là bóng tối. Lên Trúc Cơ, bạn dồn được
 
 ![Hồ lô hút bầy sói lại, Bạo Viêm nổ quanh người](docs/chien-dau.jpg)
 
-Chiến đấu thời gian thực, không nhắm mục tiêu hộ. Quay mặt sai phía là chém vào không khí. Đỡ đúng lúc thì gần như không đau, nhảy đúng lúc thì né sạch. Yếu quá thì giấu khí tức mà lẻn qua.
+Chiến đấu thời gian thực. Khoá một mục tiêu thì nhân vật tự quay mặt và áp sát, còn đỡ, né và chọn lúc ra đòn là việc của bạn. Đỡ đúng lúc thì gần như không đau, nhảy đúng lúc thì né sạch. Yếu quá thì giấu khí tức mà lẻn qua.
 
 ## Ba con đường, chỉ chọn một
 
@@ -71,7 +71,7 @@ Rồi mở http://localhost:5173.
 
 | Phím | Việc |
 |---|---|
-| Nhấp chuột | Đi, nói chuyện, hái thuốc |
+| Nhấp chuột | Đi, nói chuyện, hái thuốc, khoá mục tiêu |
 | `Q` / giữ `W` / `Space` | Đánh / đỡ / nhảy né |
 | Giữ `E` | Quét thần thức |
 | `1` / `2` | Thiền định, đột phá / liễm tức |

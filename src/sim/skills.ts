@@ -18,7 +18,7 @@ export interface Skill {
 }
 
 export const SKILLS: Skill[] = [
-  { id: 'attack', name: 'Đánh', code: 'KeyQ', key: 'Q', description: 'Chém một nhát ra trước mặt. Không có ai trong tầm kiếm thì hụt.' },
+  { id: 'attack', name: 'Đánh', code: 'KeyQ', key: 'Q', description: 'Khoá kẻ địch gần nhất, bước tới rồi chém một nhát. Quanh đây không có ai thì chém vào không khí.' },
   { id: 'guard', name: 'Phòng thủ', code: 'KeyW', key: 'W', hold: true, description: 'Giữ để đỡ: chỉ chịu 30% sát thương, nhưng phải đứng yên và không đánh được.' },
   { id: 'focus', name: 'Quét thần thức', code: 'KeyE', key: 'E', hold: true, description: 'Giữ để dồn thần thức về một phía, thấy rất xa nhưng quanh người chỉ còn sát thân. Yêu thú và người bị quét trúng hiện viền đỏ.' },
   { id: 'fly', name: 'Phi hành', code: 'KeyF', key: 'F', description: 'Bay lên, đi thẳng qua sông biển, nhà cửa và yêu thú. Bay thì tốn linh lực, không chém hay thiền được. Trúc Cơ phải nhờ pháp bảo, Kim Đan thì tự ngự không và vẫn ra đòn pháp bảo được. Bấm lần nữa để đáp.' },

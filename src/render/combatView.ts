@@ -1,6 +1,6 @@
 /** Vẽ cọc gỗ tập võ và mọi dấu hiệu đánh nhau: vệt chém, số sát thương, thanh máu, báo đòn, kỹ năng công pháp. */
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
-import { CYCLONE_RANGE, GOURD_SECONDS, GUST_RANGE, SWALLOW_SECONDS, type Combat, type Effect } from '../sim/combat.ts';
+import { CYCLONE_RANGE, GOURD_SECONDS, GUST_RANGE, SWALLOW_SECONDS, type Combat, type Effect, type Target } from '../sim/combat.ts';
 import type { TrainingDummy } from '../sim/trainingDummy.ts';
 import type { Camera } from './camera.ts';
 import { DUMMY_SPRITE, SWORDSMAN } from './characterSprites.ts';
@@ -12,6 +12,7 @@ const EFFECT_SECONDS = 0.7;
 /** Chữ báo nhặt được đồ thì để lâu hơn cho kịp đọc. */
 const NOTE_SECONDS = 1.8;
 const SLASH_SECONDS = 0.18;
+const LOCK_COLOR = '#ffcf6b';
 const LABEL_COLOR: Partial<Record<Effect['kind'], string>> = { hit: '#ffffff', hurt: '#ff8a70', blocked: '#9fc4ff', heal: '#9df0a0', dodged: '#ffe9b0', note: '#ffcf6b' };
 /** Vệt chém về bên phải, lệch so với chân người, tính bằng pixel thế giới. */
 const SLASH = [[5, -14], [7, -13], [9, -11], [10, -9], [11, -7], [10, -5], [9, -3], [7, -2]];
@@ -27,6 +28,8 @@ export class CombatView implements ActorView {
   private readonly player: { x: number; y: number };
   private readonly canSee: (p: { x: number; y: number }) => boolean;
   private readonly shapes = new Graphics();
+  /** Tên và khí huyết của kẻ đang khoá. */
+  private readonly lockLabel = new Text({ style: { fontFamily: 'system-ui, sans-serif', fontSize: 13, fontWeight: '700', fill: LOCK_COLOR, stroke: { color: '#16283f', width: 4, join: 'round' } } });
   private readonly live: { effect: Effect; age: number; label?: Text }[] = [];
 
   constructor(combat: Combat, dummy: TrainingDummy, player: { x: number; y: number }, canSee: (p: { x: number; y: number }) => boolean) {
@@ -49,7 +52,8 @@ export class CombatView implements ActorView {
     const texture = Texture.from(canvas);
     texture.source.scaleMode = 'nearest';
     this.body = new Sprite(texture);
-    this.marks.addChild(this.shapes);
+    this.lockLabel.anchor.set(0.5, 1);
+    this.marks.addChild(this.shapes, this.lockLabel);
   }
 
   /** Hình của cọc gỗ. */
@@ -101,16 +105,21 @@ export class CombatView implements ActorView {
     this.body.zIndex = dummy.y;
     this.body.alpha = dummy.down ? 0.45 : 1;
 
+    const locked = this.combat.lock.target;
+    this.lockLabel.visible = locked !== undefined && !locked.down && this.canSee(locked);
     for (const t of this.combat.targets) {
       if (t.down || !this.canSee(t)) continue;
       const [sx, sy] = camera.toScreen(t.x, t.y - t.height - 4);
-      if (t.health < t.maxHealth) {
+      if (t === locked) this.drawLock(camera, t, sx, sy);
+      if (t === locked || t.health < t.maxHealth) {
         shapes.rect(sx - 17, sy - 3, 34, 6).fill('#0c1828');
         shapes.rect(sx - 16, sy - 2, (32 * t.health) / t.maxHealth, 4).fill('#d9604a');
       }
       if (t.alarm > 0) {
-        shapes.rect(sx - 5, sy - 34, 10, 24).fill('#16283f');
-        shapes.rect(sx - 3, sy - 32, 6, 13).rect(sx - 3, sy - 17, 6, 5).fill('#ff6b4a');
+        // Nhường chỗ cho tên của kẻ đang khoá.
+        const top = sy - (t === locked ? 52 : 34);
+        shapes.rect(sx - 5, top, 10, 24).fill('#16283f');
+        shapes.rect(sx - 3, top + 2, 6, 13).rect(sx - 3, top + 17, 6, 5).fill('#ff6b4a');
       }
       if (t.threat > 0) {
         // Vòng đỏ khép dần: khép hết là đòn tới.
@@ -225,6 +234,27 @@ export class CombatView implements ActorView {
         label.alpha = Math.min(1, (lasts - age) * 4);
       }
     }
+  }
+
+  /** Bốn cung vàng dưới chân kẻ đang khoá, và tên trên đầu nó. */
+  private drawLock(camera: Camera, t: Target, sx: number, sy: number): void {
+    const [cx, cy] = camera.toScreen(t.x, t.y);
+    const reach = (t.girth + 9) * camera.zoom;
+    for (const [color, width] of [['#16283f', 6], [LOCK_COLOR, 3]] as const) {
+      for (let quarter = 0; quarter < 4; quarter++) {
+        for (let i = 0; i <= 8; i++) {
+          const angle = ((quarter + 0.14 + (i / 8) * 0.72) * Math.PI) / 2;
+          const x = cx + Math.cos(angle) * reach;
+          const y = cy + Math.sin(angle) * reach * 0.45;
+          if (i) this.shapes.lineTo(x, y);
+          else this.shapes.moveTo(x, y);
+        }
+      }
+      this.shapes.stroke({ color, width });
+    }
+    const text = `${t.name} ${Math.ceil(t.health)}/${t.maxHealth}`;
+    if (this.lockLabel.text !== text) this.lockLabel.text = text;
+    this.lockLabel.position.set(sx, sy - 4);
   }
 
   /** Phi kiếm: thân thẳng theo hướng bay, chuôi ở sau, vệt sáng kéo theo. */

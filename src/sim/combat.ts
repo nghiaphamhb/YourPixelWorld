@@ -1,6 +1,6 @@
 /**
  * Đánh nhau thời gian thực: mỗi lần ấn là một nhát chém ra trước mặt, trúng hay hụt tuỳ chỗ đứng.
- * Không có nhắm mục tiêu; Hoả Đạn cũng bay thẳng và có thể trượt. Gồm cả chín kỹ năng công pháp, ba đòn pháp bảo và ba đòn bản mệnh.
+ * Khoá mục tiêu (`targetLock.ts`) lo quay mặt, ngắm và bước tới; Hoả Đạn vẫn bay thẳng và có thể trượt. Gồm cả chín kỹ năng công pháp, ba đòn pháp bảo và ba đòn bản mệnh.
  * Riêng Kiếm Vũ thì bóng kiếm tự tìm yêu thú.
  * Không biết gì về hình ảnh; phần vẽ đọc `effects` sau mỗi lần cập nhật.
  */
@@ -9,6 +9,7 @@ import type { Point } from './navigator.ts';
 import type { ArtId } from './techniques.ts';
 import { NATAL_POWER, natalLevel, type StrikeId } from './treasures.ts';
 import { BLINK_LENGTH } from './soul.ts';
+import { REACH, SWEEP, TargetLock } from './targetLock.ts';
 import { isAway, isGrounded, lockReason, manaCost, moveOf, type SkillId } from './skills.ts';
 
 /** Một đòn giáng xuống người chơi; venom là số giây trúng độc kèm theo. */
@@ -120,9 +121,6 @@ export interface Decoy extends Point {
 export type ArtSlot = Extract<SkillId, 'art1' | 'art2' | 'art3' | 'strike' | 'blink'>;
 export type ArtFailure = 'locked' | 'cooldown' | 'mana' | 'full-health' | 'no-room' | 'no-target' | 'not-hidden' | 'flying' | 'away';
 
-/** Tầm với của kiếm về phía trước, và lệch lên xuống tối đa mà vẫn trúng. */
-const REACH = 24;
-const SWEEP = 10;
 /** Đứng chồng lên mục tiêu, hơi quá về sau lưng chừng này, vẫn tính là trước mặt. */
 const OVERLAP = 4;
 /** Lưỡi kiếm chém tới sau chừng này giây kể từ lúc ấn, rồi phải chờ mới chém tiếp được. */
@@ -204,6 +202,7 @@ export class Combat {
   cyclone: Cyclone | undefined;
   /** Kẻ vừa đánh trúng người chơi gần đây nhất. */
   lastFoe: string | undefined;
+  readonly lock: TargetLock;
 
   private readonly me: Cultivator;
   private readonly targetsNow: () => Target[];
@@ -217,10 +216,18 @@ export class Combat {
   constructor(me: Cultivator, targetsNow: () => Target[]) {
     this.me = me;
     this.targetsNow = targetsNow;
+    this.lock = new TargetLock(me, targetsNow);
   }
 
   get targets(): Target[] {
     return this.targetsNow();
+  }
+
+  /** Người chơi bấm đánh: khoá kẻ gần nhất nếu chưa khoá ai, bước tới rồi chém. Quanh đây không có ai thì chém vào không khí. */
+  press(): void {
+    if (this.me.guarding) return;
+    if (this.lock.seize()) this.lock.engage(() => this.attack());
+    else this.attack();
   }
 
   /** Vung kiếm về phía đang quay mặt. Trả về false nếu chưa vung được. */
@@ -234,7 +241,7 @@ export class Combat {
     return true;
   }
 
-  /** Dùng một kỹ năng công pháp hay đòn pháp bảo. aim là nơi người chơi đang chỉ. */
+  /** Dùng một kỹ năng công pháp hay đòn pháp bảo. aim là nơi người chơi đang chỉ; đã khoá ai thì đòn đánh hướng về kẻ đó. */
   useArt(slot: ArtSlot, aim?: Point): ArtFailure | undefined {
     const { me } = this;
     const art = moveOf(slot, me);
@@ -244,6 +251,14 @@ export class Combat {
     if (this.cooldowns[slot] > 0) return 'cooldown';
     const cost = manaCost(art, me);
     if (me.mana < cost) return 'mana';
+    if (art.id === 'ambush' && me.hiding && this.lock.seize() && !this.lock.inReach()) {
+      // Lẻn tới nơi mới chém, lúc đó mới tính linh lực.
+      this.lock.engage(() => {
+        this.useArt(slot);
+        return true;
+      });
+      return undefined;
+    }
     const failure = this.perform(art.id, aim);
     if (failure) return failure;
     me.mana -= cost;
@@ -254,7 +269,13 @@ export class Combat {
   private perform(id: ArtId | StrikeId | 'blink', aim: Point | undefined): ArtFailure | undefined {
     const { me } = this;
     const { body } = me;
-    const forward = body.facingLeft ? -1 : 1;
+    const prey = this.lock.target;
+    const forward = (prey ? prey.x < body.x : body.facingLeft) ? -1 : 1;
+    /** Lướt và thuấn di mà không chỉ đâu: tránh xa kẻ đang khoá, không khoá ai thì ra trước mặt. */
+    const away = prey ? this.awayFrom(prey) : { x: body.x + forward * BLINK_LENGTH, y: body.y };
+    /** Thứ bay ra từ tay thì ngắm giữa thân, thứ lướt trên đất thì ngắm chân. */
+    const chest = prey ? { x: prey.x, y: prey.y - prey.height / 2 } : aim;
+    const foot = prey ?? aim;
     const here = { x: body.x, y: body.y };
     switch (id) {
       case 'heal': {
@@ -278,7 +299,7 @@ export class Combat {
         return undefined;
       case 'firebolt': {
         const from = { x: body.x, y: body.y - HAND };
-        const [dx, dy] = this.towards(from, aim);
+        const [dx, dy] = this.towards(from, chest);
         me.cast(dx);
         this.bolts.push({ ...from, dx, dy, left: BOLT_RANGE, damage: me.attackPower * BOLT_POWER });
         return undefined;
@@ -293,7 +314,7 @@ export class Combat {
         for (const t of this.within(BLAST_RANGE)) this.strike(t, me.attackPower * BLAST_POWER);
         return undefined;
       case 'dash':
-        if (!me.dash(body.destination ?? aim ?? { x: body.x + forward, y: body.y }, DASH_LENGTH)) return 'no-room';
+        if (!me.dash(body.destination ?? aim ?? away, DASH_LENGTH)) return 'no-room';
         this.effects.push({ kind: 'dust', ...here });
         return undefined;
       case 'decoy':
@@ -303,20 +324,21 @@ export class Combat {
         return undefined;
       case 'ambush':
         if (!me.hiding) return 'not-hidden';
+        this.lock.face();
         return this.attack(AMBUSH_POWER) ? undefined : 'cooldown';
       case 'blink':
-        if (!me.blink(aim ?? body.destination ?? { x: body.x + forward * BLINK_LENGTH, y: body.y })) return 'no-room';
+        if (!me.blink(aim ?? body.destination ?? away)) return 'no-room';
         this.effects.push({ kind: 'blink', x: here.x, y: here.y - body.altitude }, { kind: 'blink', x: body.x, y: body.y - body.altitude });
         return undefined;
       case 'sword-flight': {
         const from = this.hand;
-        const [dx, dy] = this.towards(from, aim);
+        const [dx, dy] = this.towards(from, chest);
         me.cast(dx);
         this.blade = { ...from, dx, dy, left: BLADE_RANGE, damage: me.treasurePower * BLADE_POWER, struck: new Set() };
         return undefined;
       }
       case 'gale': {
-        const [dx, dy] = this.towards(here, aim);
+        const [dx, dy] = this.towards(here, foot);
         me.cast(dx);
         this.effects.push({ kind: 'gust', ...here, dx, dy });
         for (const t of this.within(GUST_RANGE)) {
@@ -335,19 +357,19 @@ export class Combat {
         return undefined;
       case 'sword-rain': {
         const from = this.hand;
-        const [dx, dy] = this.towards(from, aim);
+        const [dx, dy] = this.towards(from, chest);
         me.cast(dx);
-        const prey = this.within(SHADE_SEEK).sort((a, b) => apart(a, here) - apart(b, here));
+        const near = this.within(SHADE_SEEK).sort((a, b) => Number(b === prey) - Number(a === prey) || apart(a, here) - apart(b, here));
         const count = SHADES + this.natalLevel - 1;
         for (let i = 0; i < count; i++) {
           // Xoè ra rồi mới chụm về phía yêu thú.
           const angle = Math.atan2(dy, dx) + (i / (count - 1) - 0.5) * 1.8;
-          this.shades.push({ ...from, dx: Math.cos(angle), dy: Math.sin(angle), left: SHADE_RANGE, damage: this.natalAttack * SHADE_POWER, prey: prey[i % prey.length] });
+          this.shades.push({ ...from, dx: Math.cos(angle), dy: Math.sin(angle), left: SHADE_RANGE, damage: this.natalAttack * SHADE_POWER, prey: near[i % near.length] });
         }
         return undefined;
       }
       case 'cyclone': {
-        const [dx, dy] = this.towards(here, aim);
+        const [dx, dy] = this.towards(here, foot);
         me.cast(dx);
         this.cyclone = { x: body.x + dx * 24, y: body.y + dy * 24, dx, dy, left: CYCLONE_SECONDS, damage: this.natalAttack * CYCLONE_POWER };
         return undefined;
@@ -382,6 +404,14 @@ export class Combat {
     return aim && away ? [(aim.x - from.x) / away, (aim.y - from.y) / away] : [this.me.body.facingLeft ? -1 : 1, 0];
   }
 
+  /** Một chỗ ở phía ngược lại với p, đủ xa cho cả lướt lẫn thuấn di. */
+  private awayFrom(p: Point): Point {
+    const { body } = this.me;
+    const distance = apart(p, body);
+    const [ux, uy] = distance ? [(body.x - p.x) / distance, (body.y - p.y) / distance] : [body.facingLeft ? 1 : -1, 0];
+    return { x: body.x + ux * BLINK_LENGTH, y: body.y + uy * BLINK_LENGTH };
+  }
+
   /** Mục tiêu còn đứng trong bán kính range quanh một chỗ, mặc định là quanh người chơi. */
   private within(range: number, from: Point = this.me.body): Target[] {
     return this.targets.filter((t) => !t.down && apart(t, from) <= range + t.girth);
@@ -397,6 +427,7 @@ export class Combat {
       const blow = t.update(seconds, { x: me.body.x, y: me.body.y, stealth: me.dead ? 0 : me.stealth, aloft: me.flying, lure: this.decoy });
       if (blow && !me.dead) this.suffer(blow, t);
     }
+    this.lock.update(seconds);
     this.moveBolts(seconds);
     // Ngự pháp bảo bay lên thì nó phải về dưới chân; ngự không thì cứ để nó đánh.
     if (me.dead || (me.flying && !me.soaring)) this.blade = this.gourd = undefined;
@@ -439,13 +470,13 @@ export class Combat {
     if (this.flames) this.strike(from, me.attackPower);
   }
 
-  /** Mục tiêu gần nhất ngay trước mặt, trong tầm kiếm. */
+  /** Kẻ đang khoá, không thì mục tiêu gần nhất, miễn là ở ngay trước mặt và trong tầm kiếm. */
   private inFront(): Target | undefined {
     const { body } = this.me;
     const ahead = (t: Target) => (body.facingLeft ? body.x - t.x : t.x - body.x);
     return this.targets
       .filter((t) => !t.down && ahead(t) >= -OVERLAP - t.girth && ahead(t) <= REACH + t.girth && Math.abs(t.y - body.y) <= SWEEP)
-      .sort((a, b) => apart(a, body) - apart(b, body))[0];
+      .sort((a, b) => Number(b === this.lock.target) - Number(a === this.lock.target) || apart(a, body) - apart(b, body))[0];
   }
 
   private strike(target: Target, damage: number): void {

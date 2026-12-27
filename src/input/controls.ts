@@ -18,7 +18,7 @@ export interface ControlEvents {
   /** Người chơi tự kéo bản đồ đi chỗ khác. */
   onPan(): void;
   /** Bấm vào một điểm màn hình. */
-  onTap(x: number, y: number): void;
+  onTap(x: number, y: number, touch: boolean): void;
   /** Con trỏ đang ở trên một điểm màn hình. */
   onHover(x: number, y: number): void;
 }
@@ -65,7 +65,7 @@ export function attachControls(view: HTMLElement, camera: Camera, events: Contro
 
   view.addEventListener('pointerup', (e) => {
     pointers.delete(e.pointerId);
-    if (travelled <= DRAG_SLOP) events.onTap(...position(e));
+    if (travelled <= DRAG_SLOP) events.onTap(...position(e), e.pointerType === 'touch');
   });
   view.addEventListener('pointercancel', (e) => pointers.delete(e.pointerId));
 

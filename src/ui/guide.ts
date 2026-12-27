@@ -68,7 +68,8 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   {
     heading: 'Chiến đấu',
     entries: [
-      { title: 'Đánh', text: 'Mỗi lần ấn là một nhát chém ra trước mặt. Phải đứng gần và quay mặt đúng phía thì mới trúng, không thì hụt. Nên tập với cọc gỗ trong làng trước khi ra ngoài.' },
+      { title: 'Đánh', text: 'Mỗi lần ấn là một nhát chém. Còn xa kẻ đang khoá thì nhân vật tự bước tới rồi mới chém; chưa khoá ai thì tự khoá kẻ gần nhất trong vòng 10 mét. Nên tập với cọc gỗ trong làng trước khi ra ngoài.' },
+      { title: 'Khoá mục tiêu', text: 'Nhấp vào yêu thú để khoá và đi tới gần; dưới chân nó có vòng vàng. Nhấp con khác để đổi, nhấp lại chính nó để bỏ. Nhấp xuống đất thì đi chỗ khác mà vẫn giữ khoá. Đòn đánh tự hướng về kẻ đang khoá nhưng pháp thuật bay thẳng, nó chạy thì vẫn trượt. Đỡ và nhảy né phải tự canh. Khuất khỏi thần thức là mất khoá.' },
       { title: 'Phòng thủ', text: 'Vòng đỏ khép lại là sắp bị đánh. Giữ phòng thủ thì chỉ chịu 30% sát thương. Tung pháp thuật tấn công là hạ thế đỡ, phải giữ lại từ đầu.' },
       { title: 'Nhảy', text: 'Nhảy đúng lúc vòng đỏ khép hết thì né được hoàn toàn. Đang đi vẫn nhảy được, nhưng chạm đất phải nghỉ một chút.' },
       { title: 'Hồi phục', text: 'Khí huyết tự hồi chậm, thiền định thì hồi nhanh hơn nhiều, lên Trúc Cơ vẫn ngồi được để dưỡng thương. Trúng độc thì mất máu dần trong vài giây.' },
@@ -128,7 +129,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     heading: 'Pháp bảo và phi hành',
     entries: [
       { title: 'Ngự pháp bảo', text: 'Mở khi đạt Trúc Cơ và có pháp bảo. Mua ở Khí phường trong Phường thị Bến Đá, mua trước Trúc Cơ cũng được. Có nhiều món thì mở Túi đồ (B), chọn món, bấm Dùng để đổi.' },
-      { title: 'Đòn pháp bảo', text: 'Ấn 6 để ra đòn riêng của món đang dùng. Ngự Kiếm và Cuồng Phong hướng theo con trỏ. Đổi pháp bảo thì vẫn phải chờ hồi xong đòn cũ. Ngự pháp bảo bay lên thì nó quay về dưới chân ngay.' },
+      { title: 'Đòn pháp bảo', text: 'Ấn 6 để ra đòn riêng của món đang dùng. Ngự Kiếm và Cuồng Phong hướng về kẻ đang khoá, không khoá ai thì theo con trỏ. Đổi pháp bảo thì vẫn phải chờ hồi xong đòn cũ. Ngự pháp bảo bay lên thì nó quay về dưới chân ngay.' },
       { title: 'Phi hành', text: 'Ấn F để bay lên, rồi nhấp chỗ muốn tới. Bay thẳng qua sông biển, núi non, nhà cửa; yêu thú dưới đất không thấy và không với tới.' },
       { title: 'Linh lực', text: 'Ở trên không thì linh lực cạn dần, kể cả khi đứng yên. Cạn hết thì phải bay tới chỗ đứng được gần nhất để đáp.' },
       { title: 'Đáp xuống', text: 'Ấn F lần nữa. Đang ở trên nước hay mái nhà thì tự bay tới chỗ trống gần nhất. Phải đáp rồi mới đánh, thiền, luyện đan hay mua bán được; Kim Đan thì ra được đòn pháp bảo từ trên không.' },
@@ -137,7 +138,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   {
     heading: 'Phím tắt',
     entries: [
-      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, giữ E quét thần thức, Space nhảy, F phi hành, 1 thiền định, 2 liễm tức, 3, 4, 5 kỹ năng công pháp, 6 đòn pháp bảo, 7 xuất khiếu, T thuấn di. Thuấn di, Hoả Đạn, Phong Bộ, Ngự Kiếm, Cuồng Phong, Kiếm Vũ và Long Quyển hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt.' },
+      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, giữ E quét thần thức, Space nhảy, F phi hành, 1 thiền định, 2 liễm tức, 3, 4, 5 kỹ năng công pháp, 6 đòn pháp bảo, 7 xuất khiếu, T thuấn di. Thuấn di, Hoả Đạn, Phong Bộ, Ngự Kiếm, Cuồng Phong, Kiếm Vũ và Long Quyển hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt. Đang khoá mục tiêu thì đòn đánh hướng về nó; bấm nút Phong Bộ hay Thuấn di lúc đứng yên thì lùi xa nó.' },
       { title: 'Khác', text: 'C mở bảng nhân vật, B mở túi đồ, L luyện đan và luyện bản mệnh, R uống Hồi Huyết Đan, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
     ],
   },
