@@ -27,14 +27,17 @@ function run(c: Cultivator, seconds: number): CultivatorEvent[] {
   return events;
 }
 
-test('Luyện Khí có mười tầng chia bốn kỳ', () => {
+test('Luyện Khí có mười tầng chia bốn kỳ, rồi Trúc Cơ ba kỳ và Kim Đan', () => {
   expect(STAGES.map((s) => s.name)).toEqual([
     'Phàm nhân',
     ...[1, 2, 3].map((n) => `Luyện Khí tầng ${n} (sơ kỳ)`),
     ...[4, 5, 6].map((n) => `Luyện Khí tầng ${n} (trung kỳ)`),
     ...[7, 8, 9].map((n) => `Luyện Khí tầng ${n} (hậu kỳ)`),
     'Luyện Khí tầng 10 (đại viên mãn)',
-    'Trúc Cơ',
+    'Trúc Cơ sơ kỳ',
+    'Trúc Cơ trung kỳ',
+    'Trúc Cơ hậu kỳ',
+    'Kim Đan',
   ]);
 });
 
@@ -81,7 +84,7 @@ test('linh căn kém vẫn tới đại viên mãn lúc còn trẻ ở linh đ�
   expect(rich.age).toBeGreaterThan(30);
   expect(rich.age).toBeLessThan(45);
   expect([rich.meditationBlock, rich.gate]).toEqual(['bottleneck', 'major']);
-  expect(hero('truc-co').meditationBlock).toBe('peak');
+  expect([hero('truc-co').meditationBlock, hero('kim-dan').meditationBlock]).toEqual([undefined, 'peak']);
   const poor = reach(1);
   expect(poor.age).toBeGreaterThan(75);
 });
@@ -117,8 +120,8 @@ test('sắp hết thọ nguyên thì đứng dậy và báo một lần ở mỗ
   expect(c.meditating).toBe(true);
 });
 
-test('Trúc Cơ vẫn ngồi thiền để hồi khí huyết và linh lực, đầy thì đứng dậy', () => {
-  const c = hero('truc-co');
+test('Kim Đan vẫn ngồi thiền để hồi khí huyết và linh lực, đầy thì đứng dậy', () => {
+  const c = hero('kim-dan');
   c.health = c.maxHealth / 2;
   c.mana = 0;
   expect(c.meditate()).toBe(true);

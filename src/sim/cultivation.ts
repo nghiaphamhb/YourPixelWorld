@@ -4,7 +4,7 @@ import type { GateKind } from './breakthrough.ts';
 export interface Stage {
   id: string;
   name: string;
-  /** Tầng nhỏ; phàm nhân là 0. */
+  /** Tầng nhỏ; phàm nhân là 0. Sau Luyện Khí thì chỉ là thước đo sức mạnh, có quãng nhảy. */
   level: number;
   /** Bán kính thần thức, tính bằng pixel thế giới (8 pixel là 1 mét); 0 là chưa có thần thức. */
   sense: number;
@@ -45,7 +45,11 @@ export const STAGES: Stage[] = [
     gate: i + 1 === QI_LEVELS ? ('major' as const) : (i + 1) % 3 === 0 ? ('minor' as const) : undefined,
     lifespan: 100,
   })),
-  { id: 'truc-co', name: 'Trúc Cơ', level: 11, sense: 375, need: undefined, lifespan: 200 },
+  // Sau Luyện Khí, level cách quãng rộng hơn: khí huyết, linh lực, sức đánh tính theo nó nên mỗi kỳ là một bước lớn.
+  { id: 'truc-co', name: 'Trúc Cơ sơ kỳ', level: 11, sense: 375, need: 3600, gate: 'minor', lifespan: 200 },
+  { id: 'truc-co-2', name: 'Trúc Cơ trung kỳ', level: 13, sense: 410, need: 4000, gate: 'minor', lifespan: 200 },
+  { id: 'truc-co-3', name: 'Trúc Cơ hậu kỳ', level: 15, sense: 445, need: 4400, gate: 'core', lifespan: 200 },
+  { id: 'kim-dan', name: 'Kim Đan', level: 20, sense: 560, need: undefined, lifespan: 400 },
 ];
 
 export function stageById(id: string): Stage {

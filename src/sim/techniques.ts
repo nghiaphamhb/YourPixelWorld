@@ -1,4 +1,4 @@
-/** Ba công pháp mở đầu trong cuốn sách của tiên nhân. Chỉ học được một, và chỉ dạy tới hết Luyện Khí. */
+/** Ba công pháp mở đầu trong cuốn sách của tiên nhân. Chỉ học được một. Lên Trúc Cơ thì thần thức đọc được phần chữ ẩn, tu tiếp theo cùng công pháp. */
 export type ArtId = 'heal' | 'bind' | 'feign' | 'firebolt' | 'flames' | 'blast' | 'dash' | 'decoy' | 'ambush';
 
 /** Kỹ năng riêng của công pháp, mở dần ở Luyện Khí tầng 1, 4 và 7. */

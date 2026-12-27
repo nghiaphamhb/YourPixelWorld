@@ -1,7 +1,7 @@
 /** Các loài yêu thú: nơi sống, sức mạnh, cách đánh và chiến lợi phẩm. Khoảng cách tính bằng pixel thế giới. */
 import type { ItemId } from './items.ts';
 
-export type SpeciesId = 'wolf' | 'snake' | 'bear';
+export type SpeciesId = 'wolf' | 'snake' | 'bear' | 'fiend';
 
 export interface Species {
   id: SpeciesId;
@@ -13,6 +13,8 @@ export interface Species {
   damage: number;
   /** Số giây trúng độc sau khi bị cắn. */
   venom?: number;
+  /** Đánh được cả người đang bay, nếu người đó vừa ra đòn. */
+  sky?: boolean;
   /** Pixel mỗi giây; người đi bộ là 60. */
   speed: number;
   /** Thấy người trong chừng này. */
@@ -51,6 +53,13 @@ export const SPECIES: Species[] = [
     health: 150, damage: 30, speed: 50, sight: 90, reach: 27, windup: 0.9, rest: 1.6, girth: 9, height: 13, timid: false, pairs: 0,
     loot: [{ item: 'core-high', chance: 1 }, { item: 'pelt', chance: 1 }],
     tip: 'Ra đòn chậm nhưng rất nặng. Dưới tầng 4 thì nên tránh: nó chậm hơn người, cứ bỏ đi là thoát.',
+  },
+  {
+    // Chỉ ở những vùng đất chưa loài nào làm tổ, nên không xê dịch tổ cũ.
+    id: 'fiend', name: 'Ma Viêm Thú', habitats: ['demon-land'], home: 'ma thổ quanh Ma Uyên',
+    health: 600, damage: 75, sky: true, speed: 56, sight: 130, reach: 52, windup: 1, rest: 1.5, girth: 11, height: 17, timid: false, pairs: 0,
+    loot: [{ item: 'core-top', chance: 1 }, { item: 'demon-horn', chance: 1 }],
+    tip: 'Phun ma hoả từ xa, với tới cả người đang bay mà ra đòn. Chưa tới Trúc Cơ thì đừng lại gần. Nhảy hoặc đỡ khi vòng đỏ khép lại, rồi áp sát mà chém.',
   },
 ];
 

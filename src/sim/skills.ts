@@ -1,7 +1,7 @@
 /** Các ô trên thanh kỹ năng, theo thứ tự: tên, phím, và điều kiện mở khoá. */
 import type { Cultivator } from './cultivator.ts';
 import type { Art } from './techniques.ts';
-import type { Strike } from './treasures.ts';
+import { ALOFT_COST, type Strike } from './treasures.ts';
 
 export type SkillId = 'attack' | 'guard' | 'jump' | 'meditate' | 'hide' | 'art1' | 'art2' | 'art3' | 'focus' | 'fly' | 'strike';
 
@@ -20,7 +20,7 @@ export const SKILLS: Skill[] = [
   { id: 'attack', name: 'Đánh', code: 'KeyQ', key: 'Q', description: 'Chém một nhát ra trước mặt. Không có ai trong tầm kiếm thì hụt.' },
   { id: 'guard', name: 'Phòng thủ', code: 'KeyW', key: 'W', hold: true, description: 'Giữ để đỡ: chỉ chịu 30% sát thương, nhưng phải đứng yên và không đánh được.' },
   { id: 'focus', name: 'Quét thần thức', code: 'KeyE', key: 'E', hold: true, description: 'Giữ để dồn thần thức về một phía, thấy rất xa nhưng quanh người chỉ còn sát thân. Yêu thú và người bị quét trúng hiện viền đỏ.' },
-  { id: 'fly', name: 'Phi hành', code: 'KeyF', key: 'F', description: 'Ngự pháp bảo bay lên, đi thẳng qua sông biển, nhà cửa và yêu thú. Bay thì tốn linh lực, không đánh hay thiền được. Bấm lần nữa để đáp.' },
+  { id: 'fly', name: 'Phi hành', code: 'KeyF', key: 'F', description: 'Bay lên, đi thẳng qua sông biển, nhà cửa và yêu thú. Bay thì tốn linh lực, không chém hay thiền được. Trúc Cơ phải nhờ pháp bảo, Kim Đan thì tự ngự không và vẫn ra đòn pháp bảo được. Bấm lần nữa để đáp.' },
   { id: 'jump', name: 'Nhảy', code: 'Space', key: 'Space', description: 'Bật lên khỏi mặt đất. Đang trên không thì đòn đánh quét trượt. Chạm đất phải nghỉ một chút mới nhảy tiếp.' },
   { id: 'meditate', name: 'Thiền định', code: 'Digit1', key: '1', description: 'Ngồi xuống hấp thu linh khí để tăng tu vi. Thời gian trôi nhanh, thần thức thu hẹp. Bước đi là ngừng.' },
   { id: 'hide', name: 'Liễm tức', code: 'Digit2', key: '2', description: 'Giấu khí tức: đi chậm một nửa, thần thức thu hẹp, tốn linh lực. Ra đòn là lộ.' },
@@ -32,6 +32,7 @@ export const SKILLS: Skill[] = [
 
 const QI_LEVEL = 1;
 export const FOUNDATION_LEVEL = 11;
+export const CORE_LEVEL = 20;
 
 /** Kỹ năng công pháp nằm ở ô này; undefined nếu ô không phải của công pháp hoặc chưa học công pháp. */
 export function artOf(id: SkillId, me: Cultivator): Art | undefined {
@@ -39,7 +40,13 @@ export function artOf(id: SkillId, me: Cultivator): Art | undefined {
 }
 
 /** Kỹ năng tốn linh lực và phải hồi ở ô này: của công pháp, hoặc của pháp bảo đang dùng. */
-export const moveOf = (id: SkillId, me: Cultivator): Art | Strike | undefined => (id === 'strike' ? me.treasure?.strike : artOf(id, me));
+export const moveOf = (id: SkillId, me: Cultivator): Art | Strike | undefined => (id === 'strike' ? me.strike : artOf(id, me));
+
+/** Linh lực phải trả cho một đòn lúc này; ra đòn trên không thì tốn hơn. */
+export const manaCost = (move: Art | Strike, me: Cultivator): number => move.mana * (me.flying ? ALOFT_COST : 1);
+
+/** Đang bay nên không dùng được ô này. Ngự không thì tay rảnh, vẫn ra đòn pháp bảo được. */
+export const isGrounded = (id: SkillId, me: Cultivator): boolean => me.flying && id !== 'fly' && id !== 'focus' && !(id === 'strike' && me.soaring);
 
 /** Ô Thiền định đang là ô Đột phá: đã chạm bình cảnh và đủ khoẻ. Bị thương thì vẫn là Thiền định, để dưỡng thương. */
 export const canBreak = (me: Cultivator): boolean => me.trial !== undefined || (me.gate !== undefined && me.breakBlock !== 'weak');
@@ -50,6 +57,7 @@ export function lockReason(id: SkillId, me: Cultivator): string | undefined {
   switch (id) {
     case 'fly':
     case 'strike':
+      if (id === 'fly' && level >= CORE_LEVEL) return undefined;
       if (level < FOUNDATION_LEVEL) return 'Mở khi đạt Trúc Cơ và có pháp bảo';
       return me.treasure ? undefined : 'Chưa có pháp bảo, hãy tìm mua ở Phường thị Bến Đá';
     case 'attack':

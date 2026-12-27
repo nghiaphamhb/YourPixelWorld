@@ -19,6 +19,11 @@ export const RECIPES: Recipe[] = [
     needs: [{ item: 'ice-lotus', count: 1 }, { item: 'qi-flower', count: 2 }, { item: 'night-flower', count: 1 }, { item: 'core-high', count: 2 }],
     mana: 60,
   },
+  {
+    pill: 'core-pill',
+    needs: [{ item: 'ice-lotus', count: 2 }, { item: 'qi-flower', count: 2 }, { item: 'night-flower', count: 2 }, { item: 'core-top', count: 1 }],
+    mana: 90,
+  },
 ];
 
 /** Trúng lửa bao nhiêu lần thì được bấy nhiêu viên. */

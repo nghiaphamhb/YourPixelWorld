@@ -69,6 +69,8 @@ test('bản lưu hỏng thì báo lỗi thay vì chơi tiếp với số sai', (
     { ...good, bag: { pelt: -1 } },
     { ...good, slain: null },
     { ...good, treasure: 'khong-co' },
+    { ...good, natal: { id: 'pelt', nurture: 0 } },
+    { ...good, natal: { id: 'wind-fan' } },
     { ...good, trade: undefined },
     { ...good, explored: { ...good.explored, cells: good.explored.cells.slice(0, 40) } },
   ];
@@ -116,6 +118,7 @@ test('linh thảo đã hái và tác dụng đan dược được lưu; bản l�
   me.stones = 70;
   me.take('wind-fan');
   me.equip('wind-fan');
+  me.natal = { id: 'wind-fan', nurture: 4100 };
   const text = writeSave(me, exploration, { slain: {}, picked: { '1,2': 5900 }, trade: { year: 0, bought: {} } });
   const save = readSave(text);
   expect(save.picked).toEqual({ '1,2': 5900 });
@@ -124,8 +127,9 @@ test('linh thảo đã hái và tác dụng đan dược được lưu; bản l�
   expect([after.me.qiBoost, after.me.senseBoost, after.me.lifespan]).toEqual([100, 50, me.lifespan]);
   expect([after.me.battles, after.me.failures]).toEqual([4, 1]);
   expect([after.me.stones, after.me.treasure?.id]).toEqual([70, 'wind-fan']);
+  expect(after.me.natal).toEqual({ id: 'wind-fan', nurture: 4100 });
   expect(after.me.sense.multiplier).toBeCloseTo(1.5);
-  const { picked: _, qiBoost: __, senseBoost: ___, lifePills: ____, battles: _____, failures: ______, stones: _s, treasure: _t, trade: _r, ...old } = JSON.parse(text);
+  const { picked: _, qiBoost: __, senseBoost: ___, lifePills: ____, battles: _____, failures: ______, stones: _s, treasure: _t, trade: _r, natal: _n, ...old } = JSON.parse(text);
   const migrated = readSave(JSON.stringify({ ...old, version: 3 }));
-  expect([migrated.picked, migrated.qiBoost, migrated.lifePills, migrated.battles, migrated.failures, migrated.stones, migrated.treasure, migrated.trade.bought]).toEqual([{}, 0, 0, 0, 0, 0, null, {}]);
+  expect([migrated.picked, migrated.qiBoost, migrated.lifePills, migrated.battles, migrated.failures, migrated.stones, migrated.treasure, migrated.trade.bought, migrated.natal]).toEqual([{}, 0, 0, 0, 0, 0, null, {}, null]);
 });

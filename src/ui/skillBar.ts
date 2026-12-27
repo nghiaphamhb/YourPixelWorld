@@ -2,7 +2,7 @@
 import type { Combat } from '../sim/combat.ts';
 import type { Cultivator } from '../sim/cultivator.ts';
 import type { ArtSlot } from '../sim/combat.ts';
-import { canBreak, lockReason, moveOf, SKILLS, type Skill, type SkillId } from '../sim/skills.ts';
+import { canBreak, isGrounded, lockReason, manaCost, moveOf, SKILLS, type Skill, type SkillId } from '../sim/skills.ts';
 import { element } from './hud.ts';
 import { ICONS, pixelCanvas, type IconId } from './skillIcons.ts';
 
@@ -53,7 +53,7 @@ export class SkillBar {
       meditate: me.meditating || me.trial !== undefined,
       hide: me.hiding,
       fly: me.flying,
-      strike: combat.blade !== undefined || combat.gourd !== undefined,
+      strike: combat.blade !== undefined || combat.gourd !== undefined || combat.cyclone !== undefined || combat.shades.length > 0,
       focus: me.sense.focusing,
     };
     for (const slot of this.slots) {
@@ -75,7 +75,7 @@ export class SkillBar {
         // Tên dài xuống hai dòng thì thu hình lại cho vừa nút.
         button.classList.toggle('long', label.textContent!.length > 12);
       }
-      const usable = !locked && !(me.flying && skill.id !== 'fly' && skill.id !== 'focus') && !(skill.id === 'focus' && me.sense.blocked) && !(art && me.mana < art.mana);
+      const usable = !locked && !isGrounded(skill.id, me) && !(skill.id === 'focus' && me.sense.blocked) && !(art && me.mana < manaCost(art, me));
       this.set(button, 'aria-pressed', String(active[skill.id] ?? false));
       this.set(button, 'aria-disabled', String(!usable));
       // Đổi pháp bảo giữa chừng thì số giây còn lại có thể dài hơn lượt hồi của món mới.

@@ -145,7 +145,7 @@ export class Beast implements Target {
     const { species } = this;
     const prey: Point = foe.lure ?? foe;
     const distance = apart(this, prey);
-    const stealth = foe.lure ? 1 : foe.stealth;
+    const stealth = foe.lure ? 1 : foe.aloft && !species.sky ? 0 : foe.stealth;
 
     switch (this.mood) {
       case 'roam':
@@ -173,7 +173,7 @@ export class Beast implements Target {
         this.rest = species.rest;
         // Mồi nhử chịu đòn thay; người đã ra khỏi tầm thì đòn hụt.
         if (foe.lure || distance > species.reach + LUNGE) return undefined;
-        return { damage: species.damage, venom: species.venom };
+        return { damage: species.damage, venom: species.venom, sky: species.sky };
       case 'flee':
         this.timer -= seconds;
         if (this.timer <= 0) {

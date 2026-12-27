@@ -33,8 +33,8 @@ function push(me: Cultivator, roll: number) {
   return me.update(1 / 60).events;
 }
 
-test('bình cảnh nằm ở tầng 3, 6, 9; lên Trúc Cơ là cửa ải lớn', () => {
-  expect(STAGES.filter((s) => s.gate).map((s) => [s.level, s.gate])).toEqual([[3, 'minor'], [6, 'minor'], [9, 'minor'], [10, 'major']]);
+test('bình cảnh nằm ở tầng 3, 6, 9 và giữa ba kỳ Trúc Cơ; lên Trúc Cơ và Kim Đan là cửa ải lớn', () => {
+  expect(STAGES.filter((s) => s.gate).map((s) => [s.level, s.gate])).toEqual([[3, 'minor'], [6, 'minor'], [9, 'minor'], [10, 'major'], [11, 'minor'], [13, 'minor'], [15, 'core']]);
 });
 
 test('đầy tu vi ở bình cảnh thì dừng lại, báo một lần, không tự lên tầng', () => {
@@ -77,6 +77,13 @@ test('thành công thì lên bậc, mất đan, xoá thực chiến và cảm ng
   top.startBreak(false, half);
   expect(push(top, 0.19)).toEqual(['founded']);
   expect([top.stage.id, top.lifespan]).toEqual(['truc-co', 220]);
+
+  const last = hero('truc-co-3');
+  last.take('core-pill');
+  last.startBreak(true, half);
+  // 3 + 40 đan + 15 xung quan.
+  expect(push(last, 0.57)).toEqual(['core-formed']);
+  expect([last.stage.id, last.lifespan, last.gate]).toEqual(['kim-dan', 420, undefined]);
 });
 
 test('thất bại thì bị thương, mất tu vi hoặc tuổi thọ, nhưng không chết và được thêm cảm ngộ', () => {

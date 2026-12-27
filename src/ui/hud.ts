@@ -63,8 +63,9 @@ export class Hud {
     element('#restart').focus();
   }
 
-  /** Mừng Trúc Cơ thành công. */
-  showAscension(text: string): void {
+  /** Mừng lên cảnh giới lớn. */
+  showAscension(text: string, title = 'Trúc Cơ thành công'): void {
+    element('#ascended h2').textContent = title;
     element('#ascended p').textContent = text;
     element('#ascended').hidden = false;
     element('#ascended button').focus();

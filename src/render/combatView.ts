@@ -1,6 +1,6 @@
 /** Vẽ cọc gỗ tập võ và mọi dấu hiệu đánh nhau: vệt chém, số sát thương, thanh máu, báo đòn, kỹ năng công pháp. */
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
-import { GOURD_RANGE, GOURD_SECONDS, GUST_RANGE, type Combat, type Effect } from '../sim/combat.ts';
+import { CYCLONE_RANGE, GOURD_SECONDS, GUST_RANGE, SWALLOW_SECONDS, type Combat, type Effect } from '../sim/combat.ts';
 import type { TrainingDummy } from '../sim/trainingDummy.ts';
 import type { Camera } from './camera.ts';
 import { DUMMY_SPRITE, SWORDSMAN } from './characterSprites.ts';
@@ -61,7 +61,7 @@ export class CombatView implements ActorView {
   /** Còn gì đang chuyển động để phải vẽ lại không. */
   get busy(): boolean {
     const { combat } = this;
-    return this.live.length > 0 || combat.bolts.length > 0 || combat.flames > 0 || combat.decoy !== undefined || combat.blade !== undefined || combat.gourd !== undefined || combat.targets.some((t) => t.threat > 0 || t.health < t.maxHealth);
+    return this.live.length > 0 || combat.bolts.length > 0 || combat.flames > 0 || combat.decoy !== undefined || combat.blade !== undefined || combat.gourd !== undefined || combat.cyclone !== undefined || combat.shades.length > 0 || combat.targets.some((t) => t.threat > 0 || t.health < t.maxHealth);
   }
 
   tick(seconds: number): void {
@@ -136,8 +136,11 @@ export class CombatView implements ActorView {
       }
     }
 
-    this.drawBlade(dot);
+    const { blade, shades } = this.combat;
+    if (blade) this.drawBlade(dot, blade, '#8cf2e0');
+    for (const shade of shades) this.drawBlade(dot, shade, '#ffd25e');
     this.drawGourd(dot);
+    this.drawCyclone(dot);
 
     for (const b of this.combat.bolts) {
       for (const row of [-1, 0, 1]) {
@@ -161,6 +164,17 @@ export class CombatView implements ActorView {
           const angle = (i / 40) * Math.PI * 2;
           const reach = 10 + (i % 3) * 7;
           dot(x + Math.cos(angle) * reach, y - t * (30 + (i % 5) * 9) + Math.sin(angle) * reach * 0.4, ['#ffd25e', '#fff3c4', '#8cf2e0'][i % 3], 1 - t, 2 + (i % 2));
+        }
+      }
+      if (effect.kind === 'breath') {
+        // Luồng ma hoả phụt từ miệng tới chỗ người đứng, loe dần ra.
+        const t = age / EFFECT_SECONDS;
+        const length = Math.hypot(effect.dx, effect.dy) || 1;
+        for (let i = 0; i < 60; i++) {
+          const along = ((i * 7) % 60) / 60;
+          if (along > t * 4) continue;
+          const spread = ((i % 7) - 3) * (0.4 + along * 1.4);
+          dot(x + effect.dx * along - (effect.dy / length) * spread, y + effect.dy * along + (effect.dx / length) * spread - t * 6, ['#a04be0', '#e6b8ff', '#ff7a26'][i % 3], 1 - t, 2 + (i % 2));
         }
       }
       if (effect.kind === 'gust') {
@@ -206,11 +220,8 @@ export class CombatView implements ActorView {
   }
 
   /** Phi kiếm: thân thẳng theo hướng bay, chuôi ở sau, vệt sáng kéo theo. */
-  private drawBlade(dot: Dot): void {
-    const { blade } = this.combat;
-    if (!blade) return;
-    const { x, y, dx, dy } = blade;
-    for (let i = 10; i < 34; i += 2) dot(x - dx * i, y - dy * i, '#8cf2e0', 0.7 * (1 - i / 34), 1 + (i % 4) / 2);
+  private drawBlade(dot: Dot, { x, y, dx, dy }: { x: number; y: number; dx: number; dy: number }, trail: string): void {
+    for (let i = 10; i < 34; i += 2) dot(x - dx * i, y - dy * i, trail, 0.7 * (1 - i / 34), 1 + (i % 4) / 2);
     for (let i = -9; i <= 9; i++) {
       const color = i < -6 ? '#4b3122' : i < 8 ? '#e8eef5' : '#ffffff';
       dot(x + dx * i, y + dy * i, color);
@@ -224,12 +235,12 @@ export class CombatView implements ActorView {
     const { gourd } = this.combat;
     if (!gourd) return;
     const { rows, colors } = TREASURE_SPRITES['cloud-gourd'];
-    const turn = GOURD_SECONDS - gourd.left;
+    const turn = (gourd.swallow ? SWALLOW_SECONDS : GOURD_SECONDS) - gourd.left;
     for (let i = 0; i < 54; i++) {
       const life = (turn * 1.1 + i / 18) % 1;
       const angle = (i / 54) * Math.PI * 2 + life * 2.4;
-      const reach = (1 - life) * GOURD_RANGE;
-      dot(gourd.x + Math.cos(angle) * reach, gourd.y - 4 + Math.sin(angle) * reach * 0.8, i % 3 ? '#8cf2e0' : '#ffe9b0', 0.2 + life * 0.7, 2);
+      const reach = (1 - life) * gourd.range;
+      dot(gourd.x + Math.cos(angle) * reach, gourd.y - 4 + Math.sin(angle) * reach * 0.8, i % 3 ? (gourd.swallow ? '#ffd25e' : '#8cf2e0') : '#ffe9b0', 0.2 + life * 0.7, gourd.swallow ? 3 : 2);
     }
     const width = rows[0].length;
     rows.forEach((row, j) =>
@@ -237,6 +248,29 @@ export class CombatView implements ActorView {
         if (colors[c]) dot(gourd.x + (gourd.facingLeft ? width / 2 - i : i - width / 2), gourd.y - rows.length + j + 1, `#${colors[c]}`);
       }),
     );
+  }
+
+  /** Cơn lốc: những vòng gió xoay, càng lên cao càng rộng. */
+  private drawCyclone(dot: Dot): void {
+    const { cyclone } = this.combat;
+    if (!cyclone) return;
+    const { x, y, left } = cyclone;
+    const fade = Math.min(1, left * 2);
+    for (let ring = 0; ring < 9; ring++) {
+      const reach = 4 + ring * 2.6;
+      const sway = Math.sin(left * 5 + ring * 0.6) * 2;
+      for (let i = 0; i < 16; i++) {
+        if (i % 4 === 3) continue;
+        const angle = -left * (13 - ring * 0.7) + ring + (i / 16) * Math.PI * 2;
+        dot(x + sway + Math.cos(angle) * reach, y - ring * 5 + Math.sin(angle) * reach * 0.35, ['#f3ecd6', '#74d3b0', '#c3cedb'][(i + ring) % 3], fade * (Math.sin(angle) > 0 ? 0.95 : 0.45), 2);
+      }
+    }
+    // Bụi bị cuốn vào từ rìa tầm hút.
+    for (let i = 0; i < 24; i++) {
+      const life = (left * -0.9 + i / 8 + 10) % 1;
+      const angle = (i / 24) * Math.PI * 2 + life * 2.6;
+      dot(x + Math.cos(angle) * CYCLONE_RANGE * (1 - life), y + Math.sin(angle) * CYCLONE_RANGE * (1 - life) * 0.8, '#c3cedb', fade * life * 0.8, 2);
+    }
   }
 
   private drawVines(dot: Dot, at: { x: number; y: number }, alpha: number): void {

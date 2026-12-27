@@ -54,7 +54,8 @@ test('pháp bảo chỉ mua một lần', () => {
 test('không buôn qua bán lại kiếm lời được: bán rẻ hơn mua, kể cả sau khi luyện thành đan', () => {
   for (const o of offers) expect(PAYS[o.item] ?? 0, o.item).toBeLessThan(o.price);
   for (const r of RECIPES) {
-    const cost = r.needs.reduce((sum, n) => sum + offerOf(n.item).price * n.count, 0);
+    // Thứ chợ không bán thì tính bằng giá đem bán thẳng.
+    const cost = r.needs.reduce((sum, n) => sum + (offerOf(n.item)?.price ?? PAYS[n.item]!) * n.count, 0);
     expect((PAYS[r.pill] ?? 0) * STROKES, r.pill).toBeLessThanOrEqual(cost);
   }
   for (const m of MERCHANTS) for (const id of m.buys) expect(PAYS[id], id).toBeGreaterThan(0);
