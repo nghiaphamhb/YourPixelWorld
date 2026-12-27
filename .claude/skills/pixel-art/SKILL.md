@@ -34,7 +34,7 @@ Thêm một loại cây hay nhà mới thì thêm vào cả hai bộ, cùng tôn
 | Thông, tre | 39–41 × 80 | 6 lần |
 | Cổng, cửa cấm địa | 96–122 × 84–108 | 6–8 lần |
 | Tháp tông môn | 118 × 168 | 12 lần |
-| Yêu thú đang có | rắn 14 × 6, sói 15 × 9, gấu 20 × 13 | tới ngực; con mạnh hơn thì nên to hơn người |
+| Yêu thú đang có | rắn 37 × 19, sói 36 × 27, gấu 47 × 29, Ma Viêm Thú 59 × 43, Băng Giao 82 × 53 | loài yếu tới ngực hay tới vai, loài mạnh thì to hơn người |
 
 ## Màu đã dùng
 
@@ -49,7 +49,7 @@ Màu có nghĩa: xanh ngọc là tông môn, tím là nguy hiểm và cấm đ�
 - **Cỏ, hoa, sỏi**: thêm mảng chuỗi vào `DECALS`, mỗi ký tự một màu, `.` là trong suốt.
 - **Pháp bảo**: `src/render/treasureSprites.ts`, nằm ngang, rộng 20–22; `deck` là hàng bàn chân chạm vào.
 - **Linh thảo**: `src/render/herbSprites.ts`, 7–9 × 8, game tự thêm viền sáng nhạt.
-- **Người**: thêm một `Spec` vào `PEOPLE` (`people.ts`): kiểu tóc, mũ, áo, màu, đồ cầm tay, đồ đeo lưng. Cần kiểu tóc hay món đồ chưa có thì thêm vào `figure.ts`; thân người ở cột 7–19, đồ cầm tay từ cột 20. Đủ bảy dáng tự sinh ra. Nguyên anh và cọc gỗ ở `characterSprites.ts`. **Yêu thú**: `src/render/beastSprites.ts`, mỗi loài hai khung bước và một khung ra đòn, vẽ quay sang phải, các khung cùng kích thước. Chúng nằm ở lớp giữa trong `mapView.ts`, không vẽ vào ảnh bản đồ. Vẽ theo thước 1 mét 8 pixel: sói 15 × 9, rắn 14 × 6, gấu 20 × 13.
+- **Người**: thêm một `Spec` vào `PEOPLE` (`people.ts`): kiểu tóc, mũ, áo, màu, đồ cầm tay, đồ đeo lưng. Cần kiểu tóc hay món đồ chưa có thì thêm vào `figure.ts`; thân người ở cột 7–19, đồ cầm tay từ cột 20. Đủ bảy dáng tự sinh ra. Nguyên anh và cọc gỗ ở `characterSprites.ts`. **Yêu thú**: vẽ bằng hàm trong `src/render/beasts/` (`brush.ts` là cọ, `rig.ts` là khung bốn chân, `furred.ts` loài có lông, `crawlers.ts` các loài còn lại), nối vào `src/render/beastSprites.ts`. Mỗi loài bảy dáng: đứng, ba dáng bước, lấy đà, ra đòn, ngã; quay sang phải, các dáng cùng kích thước. Đầu đàn vẽ lại ở cỡ 1,25 và nhuộm theo `CHIEF_TINTS`. Chúng nằm ở lớp giữa trong `mapView.ts`, không vẽ vào ảnh bản đồ.
 - Cây rộng hơn 54 pixel mỗi bên (kể cả bóng) hoặc cao hơn 110 thì tăng `MAX_SIDE`, `MAX_TALL` trong `painter.ts`.
 - Dùng `hash2` theo toạ độ thay cho số ngẫu nhiên, để các ô ghép khít nhau.
 

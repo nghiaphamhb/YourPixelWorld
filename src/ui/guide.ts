@@ -3,7 +3,7 @@
  * vật phẩm tự lấy từ dữ liệu trong src/sim/ nên không phải sửa ở đây.
  */
 import { HAS_ACCOUNTS } from '../storage/cloudConfig.ts';
-import { BEAST_SPRITES } from '../render/beastSprites.ts';
+import { beastSprite } from '../render/beastSprites.ts';
 import { HERB_SPRITES } from '../render/herbSprites.ts';
 import { TREASURE_SPRITES } from '../render/treasureSprites.ts';
 import { RECIPES } from '../sim/alchemy.ts';
@@ -54,7 +54,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Động tĩnh', text: 'Đang đột phá thì yêu thú nhận ra từ rất xa. Bị đánh trúng, bước đi hay đóng bảng là thất bại, nên dọn sạch xung quanh trước.' },
       { title: 'Thất bại', text: 'Phá bình cảnh hỏng thì mất 30% tu vi của tầng và nửa khí huyết. Đột phá Trúc Cơ hỏng thì chỉ còn 10% khí huyết và già đi 3 tuổi; kết Kim Đan hỏng thì già đi 10 tuổi, kết anh hỏng thì già đi 30 tuổi. Phải có 80% khí huyết mới thử lại được.' },
       { title: 'Đột phá Trúc Cơ', text: 'Đầy tu vi ở Luyện Khí tầng 10 thì thử được, nhưng không có Trúc Cơ Đan thì cơ hội rất thấp. Thành công thì sống tới 200 năm, mở Quét thần thức và ngự được pháp bảo để phi hành và đánh.' },
-      { title: 'Kết Kim Đan', text: 'Đầy tu vi ở Trúc Cơ tầng 10 thì thử được. Ngưng Đan Hoàn cộng nhiều cơ hội nhất, muốn luyện phải có yêu đan thượng phẩm của Ma Viêm Thú. Thành công thì sống tới 400 năm, tự ngự không mà bay và luyện được pháp bảo bản mệnh.' },
+      { title: 'Kết Kim Đan', text: 'Đầy tu vi ở Trúc Cơ tầng 10 thì thử được. Ngưng Đan Hoàn cộng nhiều cơ hội nhất, muốn luyện phải có yêu đan thượng phẩm, chắc nhất là ở Ma Viêm Thú. Thành công thì sống tới 400 năm, tự ngự không mà bay và luyện được pháp bảo bản mệnh.' },
       { title: 'Kết Nguyên Anh', text: 'Đầy tu vi ở Kim Đan tầng 10, và pháp bảo bản mệnh phải đạt cấp 3. Tu vi đầy rồi vẫn ngồi thiền để ôn dưỡng tiếp được. Kết Anh Đan cộng nhiều cơ hội nhất, muốn luyện phải có yêu đan cực phẩm của Băng Giao trên vùng băng tuyết phía bắc. Thành công thì sống tới 800 năm.' },
     ],
   },
@@ -73,6 +73,8 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Đánh', text: 'Mỗi lần ấn là một nhát chém. Còn xa kẻ đang khoá thì nhân vật tự bước tới rồi mới chém; chưa khoá ai thì tự khoá kẻ gần nhất trong vòng 10 mét. Nên tập với cọc gỗ trong làng trước khi ra ngoài.' },
       { title: 'Khoá mục tiêu', text: 'Nhấp vào yêu thú để khoá và đi tới gần; dưới chân nó có vòng vàng. Nhấp con khác để đổi, nhấp lại chính nó để bỏ. Nhấp xuống đất thì đi chỗ khác mà vẫn giữ khoá. Đòn đánh tự hướng về kẻ đang khoá nhưng pháp thuật bay thẳng, nó chạy thì vẫn trượt. Đỡ và nhảy né phải tự canh. Khuất khỏi thần thức là mất khoá.' },
       { title: 'Phòng thủ', text: 'Vòng đỏ khép lại là sắp bị đánh. Giữ phòng thủ thì chỉ chịu 30% sát thương. Tung pháp thuật tấn công là hạ thế đỡ, phải giữ lại từ đầu.' },
+      { title: 'Vệt đỏ trên đất', text: 'Có loài báo đòn bằng đường đỏ hoặc vòng đỏ trên mặt đất: nó sắp húc, bổ xuống hay trồi lên đúng chỗ đó. Bước ra khỏi vệt đỏ là né được. Húc hụt thì nó choáng, đầu có sao, đó là lúc chém.' },
+      { title: 'Tơ trói', text: 'Dính tơ của Độc Chu thì không đi, không nhảy được chừng 2 giây, nhưng vẫn đỡ và đánh được. Giữ phòng thủ lúc nó phun thì không dính.' },
       { title: 'Nhảy', text: 'Nhảy đúng lúc vòng đỏ khép hết thì né được hoàn toàn. Đang đi vẫn nhảy được, nhưng chạm đất phải nghỉ một chút.' },
       { title: 'Hồi phục', text: 'Khí huyết tự hồi chậm, thiền định thì hồi nhanh hơn nhiều, lên Trúc Cơ vẫn ngồi được để dưỡng thương. Trúng độc thì mất máu dần trong vài giây.' },
       { title: 'Bỏ mạng', text: 'Yêu thú giết được người, và chết là mất nhân vật. Máu còn một nửa mà chưa thắng thì nên rút.' },
@@ -84,6 +86,8 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Nơi an toàn', text: 'Quanh làng, tông môn và thành thị không có yêu thú. Ngoài đó thì chỗ nào cũng có thể gặp, kể cả linh địa.' },
       { title: 'Hỏi chuyện', text: 'Ở các tông môn, Phường thị Bến Đá và Thiên Đô có người để hỏi chuyện: nhấp vào họ, người đang đi sẽ đứng lại chờ. Mỗi người có vài chuyện, hỏi lại thì kể chuyện khác, và lời họ đổi theo cảnh giới của bạn.' },
       { title: 'Bị phát hiện', text: 'Dấu "!" đỏ trên đầu yêu thú là nó đã thấy bạn. Chạy đủ xa thì nó bỏ cuộc và về tổ.' },
+      { title: 'Con đầu đàn', text: 'Loài nào thỉnh thoảng cũng có một con to hơn, khác màu, tên có chữ đầu đàn. Máu hơn gấp đôi, đánh đau hơn, nhưng rơi thêm một viên yêu đan tốt. Quanh làng khởi đầu không có.' },
+      { title: 'Ảo ảnh', text: 'Huyễn Hồ hiện thành ba con giống hệt nhau, chỉ một con là thật. Chém vào ảo ảnh thì nó tan; quét thần thức (E) trúng ảo ảnh thì nó tan và con thật choáng.' },
       { title: 'Lẻn qua', text: 'Liễm tức thì yêu thú chỉ nhận ra bạn khi ở rất gần, khoảng một phần ba bình thường.' },
       { title: 'Dọn chỗ ngồi thiền', text: 'Đang thiền thì nhìn rất gần, dễ bị đánh bất ngờ. Hãy hạ yêu thú quanh đó trước: tổ bị dọn thì khoảng 2 năm mới có con khác, và không con nào tới khi bạn còn ở ngay đó.' },
       { title: 'Yêu đan', text: 'Mở Túi đồ (B), chọn yêu đan, bấm Luyện hoá để đổi thành tu vi. Mỗi viên làm mất 15% khí huyết.' },
@@ -112,7 +116,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     heading: 'Kim Đan',
     entries: [
       { title: 'Ngự không', text: 'Ấn F là bay, không cần pháp bảo. Tay rảnh nên vẫn ra được đòn pháp bảo (phím 4) khi đang bay, nhưng tốn linh lực gấp rưỡi. Chém, đỡ, nhảy và kỹ năng công pháp thì phải đáp xuống.' },
-      { title: 'Lộ mình trên không', text: 'Ra đòn khi đang bay thì lộ mình 15 giây. Yêu thú thường không với tới, bị đánh thì chạy về tổ dưỡng thương; Ma Viêm Thú và Băng Giao thì phun lên tận nơi. Trên không không đỡ, không nhảy được, chỉ có thể bay ra khỏi tầm.' },
+      { title: 'Lộ mình trên không', text: 'Ra đòn khi đang bay thì lộ mình 15 giây. Yêu thú thường không với tới, bị đánh thì chạy về tổ dưỡng thương; Phong Ưng thì bổ tới, Ma Viêm Thú và Băng Giao thì phun lên tận nơi. Trên không không đỡ, không nhảy được, chỉ có thể bay ra khỏi tầm.' },
       { title: 'Luyện bản mệnh', text: 'Ấn L, chọn một pháp bảo đang có làm phôi. Cần 2 yêu đan thượng phẩm, 3 ma giác, 100 linh lực, 40% khí huyết và 5 năm tuổi thọ. Trúng lửa ít nhất 2 trên 3 lần là thành; hỏng hay bị ngắt thì mất hết, chỉ giữ được phôi.' },
       { title: 'Một đời một món', text: 'Luyện thành rồi thì không đổi được sang món khác. Đòn riêng của món đó đổi thành đòn bản mệnh mạnh hơn hẳn. Vẫn cầm món khác để dùng đòn thường được.' },
       { title: 'Ôn dưỡng', text: 'Ngồi thiền thì bản mệnh lớn dần, từ cấp 1 lên cấp 3; linh khí nơi ngồi càng dày càng nhanh. Cấp 2 đánh mạnh hơn 25%, cấp 3 mạnh hơn 50%, Kiếm Vũ còn thêm một bóng kiếm mỗi cấp.' },
@@ -133,7 +137,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     entries: [
       { title: 'Ngự pháp bảo', text: 'Mở khi đạt Trúc Cơ và có pháp bảo. Mua ở Khí phường trong Phường thị Bến Đá, mua trước Trúc Cơ cũng được. Có nhiều món thì mở Túi đồ (B), chọn món, bấm Dùng để đổi.' },
       { title: 'Đòn pháp bảo', text: 'Ấn 4 để ra đòn riêng của món đang dùng. Ngự Kiếm và Cuồng Phong hướng về kẻ đang khoá, không khoá ai thì theo con trỏ. Đổi pháp bảo thì vẫn phải chờ hồi xong đòn cũ. Ngự pháp bảo bay lên thì nó quay về dưới chân ngay.' },
-      { title: 'Phi hành', text: 'Ấn F để bay lên, rồi nhấp chỗ muốn tới. Bay thẳng qua sông biển, núi non, nhà cửa; yêu thú dưới đất không thấy và không với tới.' },
+      { title: 'Phi hành', text: 'Ấn F để bay lên, rồi nhấp chỗ muốn tới. Bay thẳng qua sông biển, núi non, nhà cửa; yêu thú không thấy bạn, trừ khi bạn ra đòn từ trên không.' },
       { title: 'Linh lực', text: 'Ở trên không thì linh lực cạn dần, kể cả khi đứng yên. Cạn hết thì phải bay tới chỗ đứng được gần nhất để đáp.' },
       { title: 'Đáp xuống', text: 'Ấn F lần nữa. Đang ở trên nước hay mái nhà thì tự bay tới chỗ trống gần nhất. Phải đáp rồi mới đánh, thiền, luyện đan hay mua bán được; Kim Đan thì ra được đòn pháp bảo từ trên không.' },
     ],
@@ -234,11 +238,13 @@ export class Guide {
   }
 
   private bestiary(): HTMLElement[] {
-    return SPECIES.map((s) => {
-      const { walk, colors } = BEAST_SPRITES[s.id];
+    // Từ yếu tới mạnh, để biết nên gặp con nào trước.
+    return [...SPECIES].sort((a, b) => a.health * a.damage - b.health * b.damage).map((s) => {
+      const sprite = beastSprite(s.id);
+      const rows = sprite.rows('stand');
       const loot = s.loot.map((l) => `${itemById(l.item).name}${l.chance < 1 ? ` (${Math.round(l.chance * 100)}%)` : ''}`);
       const facts = `Sống ở ${s.home}. Khí huyết ${s.health}, sát thương ${s.damage}${s.venom ? ', có độc' : ''}${s.sky ? ', đánh được người đang bay' : ''}. Rơi: ${loot.join(', ')}.`;
-      return this.illustrated(walk[0], colors, s.name, facts, s.tip);
+      return this.illustrated(rows, sprite.colors, s.name, facts, s.tip);
     });
   }
 

@@ -37,7 +37,7 @@ import { Garden, type Herb } from './sim/herbs.ts';
 import { isTonic, itemById, type ItemId } from './sim/items.ts';
 import { Market, MARKET_SITE, MERCHANTS } from './sim/market.ts';
 import { isTreasure, NATAL_TOP, natalLevel } from './sim/treasures.ts';
-import { rollLoot, type SpeciesId } from './sim/species.ts';
+import { rollLoot } from './sim/species.ts';
 import { Wilds, type Land } from './sim/wilds.ts';
 import { Townsfolk, type Folk } from './sim/folk.ts';
 import { heroSprite, spriteOf } from './render/people.ts';
@@ -219,7 +219,7 @@ async function start(): Promise<void> {
   }
   const localOf = (thing: unknown) => locals.find((l) => l.who === thing);
   const dummy = new TrainingDummy({ x: home.x + DUMMY.dx, y: home.y + DUMMY.dy });
-  const land: Land = { biomeAt: (x, y) => map.biomeAt(x, y), canStand: (x, y) => map.moveCostAt(x, y) > 0, havens: map.havens };
+  const land: Land = { biomeAt: (x, y) => map.biomeAt(x, y), canStand: (x, y) => map.moveCostAt(x, y) > 0, havens: map.havens, home };
   const wilds = new Wilds(land, loaded?.slain);
   const garden = new Garden({ ...land, canStand: (x, y) => land.canStand(x, y) && !map.isPaved(x, y) }, loaded?.picked);
   const combat = new Combat(me, () => [dummy, ...wilds.beasts]);
@@ -603,11 +603,11 @@ async function start(): Promise<void> {
   };
   element('#bag-alchemy').addEventListener('click', openAlchemy);
   /** Những loài đã báo mẹo trong lần chơi này. */
-  const met = new Set<SpeciesId>();
+  const met = new Set<string>();
   const meetBeasts = () => {
     for (const beast of wilds.update(player, me.ageDays, sense.reach, me.spirit)) {
       me.battles++;
-      const loot = rollLoot(beast.species, Math.random);
+      const loot = rollLoot(beast.species, Math.random, beast.chief);
       loot.forEach((id, i) => {
         me.take(id);
         combat.effects.push({ kind: 'note', x: beast.x, y: beast.y - i * 8, text: `+1 ${itemById(id).name}` });
@@ -615,10 +615,10 @@ async function start(): Promise<void> {
       save();
     }
     herd.sync(wilds.beasts);
-    for (const { alarm, species } of wilds.beasts) {
-      if (!alarm || met.has(species.id)) continue;
-      met.add(species.id);
-      hud.showNotice(`${species.name} đã phát hiện ra bạn! ${species.tip}`);
+    for (const { alarm, species, name, chief } of wilds.beasts) {
+      if (!alarm || met.has(name)) continue;
+      met.add(name);
+      hud.showNotice(`${name} đã phát hiện ra bạn! ${chief ? 'Con này to khoẻ hơn hẳn đồng loại, nhưng hạ được thì đồ rơi cũng quý hơn. ' : ''}${species.tip}`);
     }
   };
   /** Báo vì sao còn khoá; trả về true nếu khoá. */

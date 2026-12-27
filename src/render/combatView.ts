@@ -1,6 +1,6 @@
 /** Vẽ cọc gỗ tập võ và mọi dấu hiệu đánh nhau: vệt chém, số sát thương, thanh máu, báo đòn, kỹ năng công pháp. */
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
-import { CYCLONE_RANGE, GOURD_SECONDS, GUST_RANGE, SWALLOW_SECONDS, type Combat, type Effect, type Target } from '../sim/combat.ts';
+import { CYCLONE_RANGE, GOURD_SECONDS, GUST_RANGE, SWALLOW_SECONDS, type Combat, type Effect, type Omen, type Target } from '../sim/combat.ts';
 import type { TrainingDummy } from '../sim/trainingDummy.ts';
 import type { Camera } from './camera.ts';
 import { DUMMY_SPRITE, type CharacterSprite } from './characterSprites.ts';
@@ -14,6 +14,9 @@ const NOTE_SECONDS = 1.8;
 const SLASH_SECONDS = 0.18;
 const LOCK_COLOR = '#ffcf6b';
 const LABEL_COLOR: Partial<Record<Effect['kind'], string>> = { hit: '#ffffff', hurt: '#ff8a70', blocked: '#9fc4ff', heal: '#9df0a0', dodged: '#ffe9b0', note: '#ffcf6b' };
+/** Chém vào giáp cứng: số xám, để biết là chưa đúng lúc. */
+const DULLED_COLOR = '#a9b4c2';
+const OMEN_COLOR = '#ff6b4a';
 /** Vệt chém về bên phải, lệch so với chân người, tính bằng pixel thế giới. */
 const SLASH = [[11, -21], [14, -20], [16, -18], [18, -15], [19, -12], [19, -9], [17, -6], [14, -3]];
 
@@ -31,7 +34,7 @@ export class CombatView implements ActorView {
 
   private readonly combat: Combat;
   private readonly dummy: TrainingDummy;
-  private readonly player: { x: number; y: number };
+  private readonly player: { x: number; y: number; rooted: number };
   private readonly hero: CharacterSprite;
   private readonly canSee: (p: { x: number; y: number }) => boolean;
   private readonly shapes = new Graphics();
@@ -39,7 +42,7 @@ export class CombatView implements ActorView {
   private readonly lockLabel = new Text({ style: { fontFamily: 'system-ui, sans-serif', fontSize: 13, fontWeight: '700', fill: LOCK_COLOR, stroke: { color: '#16283f', width: 4, join: 'round' } } });
   private readonly live: { effect: Effect; age: number; label?: Text }[] = [];
 
-  constructor(combat: Combat, dummy: TrainingDummy, player: { x: number; y: number }, hero: CharacterSprite, canSee: (p: { x: number; y: number }) => boolean) {
+  constructor(combat: Combat, dummy: TrainingDummy, player: { x: number; y: number; rooted: number }, hero: CharacterSprite, canSee: (p: { x: number; y: number }) => boolean) {
     this.combat = combat;
     this.dummy = dummy;
     this.player = player;
@@ -73,7 +76,7 @@ export class CombatView implements ActorView {
   /** Còn gì đang chuyển động để phải vẽ lại không. */
   get busy(): boolean {
     const { combat } = this;
-    return this.live.length > 0 || combat.bolts.length > 0 || combat.flames > 0 || combat.decoy !== undefined || combat.blade !== undefined || combat.gourd !== undefined || combat.cyclone !== undefined || combat.shades.length > 0 || combat.targets.some((t) => t.threat > 0 || t.health < t.maxHealth);
+    return this.live.length > 0 || combat.bolts.length > 0 || combat.flames > 0 || combat.decoy !== undefined || combat.blade !== undefined || combat.gourd !== undefined || combat.cyclone !== undefined || combat.shades.length > 0 || combat.targets.some((t) => t.threat > 0 || t.dazed || t.health < t.maxHealth) || this.player.rooted > 0;
   }
 
   tick(seconds: number): void {
@@ -82,7 +85,7 @@ export class CombatView implements ActorView {
       if ('amount' in effect || effect.kind === 'dodged' || effect.kind === 'note') {
         entry.label = new Text({
           text: 'amount' in effect ? `${effect.kind === 'heal' ? '+' : ''}${Math.round(effect.amount)}` : effect.kind === 'note' ? effect.text : 'Né',
-          style: { fontFamily: 'system-ui, sans-serif', fontSize: 16, fontWeight: '700', fill: LABEL_COLOR[effect.kind] ?? '#ffffff', stroke: { color: '#16283f', width: 4, join: 'round' } },
+          style: { fontFamily: 'system-ui, sans-serif', fontSize: 16, fontWeight: '700', fill: 'dulled' in effect && effect.dulled ? DULLED_COLOR : (LABEL_COLOR[effect.kind] ?? '#ffffff'), stroke: { color: '#16283f', width: 4, join: 'round' } },
         });
         entry.label.anchor.set(0.5);
         this.marks.addChild(entry.label);
@@ -129,13 +132,16 @@ export class CombatView implements ActorView {
         shapes.rect(sx - 5, top, 10, 24).fill('#16283f');
         shapes.rect(sx - 3, top + 2, 6, 13).rect(sx - 3, top + 17, 6, 5).fill('#ff6b4a');
       }
-      if (t.threat > 0) {
+      if (t.omen) this.drawOmen(camera, t.omen, t.threat);
+      else if (t.threat > 0) {
         // Vòng đỏ khép dần: khép hết là đòn tới.
         const [cx, cy] = camera.toScreen(t.x, t.y - t.height / 2);
         shapes.circle(cx, cy, (11 + 14 * t.threat) * camera.zoom).stroke({ color: '#ff6b4a', width: 3, alpha: 1 - t.threat * 0.6 });
       }
       if (t.bound > 0) this.drawVines(dot, t, 1);
+      if (t.dazed) this.drawStars(dot, t, t.dazed);
     }
+    if (this.player.rooted > 0) this.drawWeb(dot, this.player, Math.min(1, this.player.rooted * 3));
 
     const { decoy, flames } = this.combat;
     if (decoy && this.canSee(decoy)) {
@@ -194,6 +200,16 @@ export class CombatView implements ActorView {
           if (along > t * 4) continue;
           const spread = ((i % 7) - 3) * (0.4 + along * 1.4);
           dot(x + effect.dx * along - (effect.dy / length) * spread, y + effect.dy * along + (effect.dx / length) * spread - t * 6, ['#a04be0', '#e6b8ff', '#ff7a26'].map((c, n) => (effect.frost ? ['#8cf2e0', '#ffffff', '#6f93ea'][n] : c))[i % 3], 1 - t, 2 + (i % 2));
+        }
+      }
+      if (effect.kind === 'web') {
+        // Sợi tơ văng tới người, rồi chùng xuống.
+        const t = age / EFFECT_SECONDS;
+        const reach = Math.min(1, t * 5);
+        for (let i = 0; i < 46; i++) {
+          const along = (i / 46) * reach;
+          const sag = Math.sin(along * Math.PI) * t * 10;
+          for (const strand of [-2, 0, 2]) dot(x + effect.dx * along, y + effect.dy * along + strand * along + sag, i % 5 ? '#e6e6ee' : '#ffffff', (1 - t) * 0.9);
         }
       }
       if (effect.kind === 'blink') {
@@ -319,6 +335,51 @@ export class CombatView implements ActorView {
       const angle = (i / 24) * Math.PI * 2 + life * 2.6;
       dot(x + Math.cos(angle) * CYCLONE_RANGE * (1 - life), y + Math.sin(angle) * CYCLONE_RANGE * (1 - life) * 0.8, '#c3cedb', fade * life * 0.8, 2);
     }
+  }
+
+  /** Chỗ đòn sắp giáng xuống, đỏ đậm dần tới lúc đòn tới. */
+  private drawOmen(camera: Camera, omen: Omen, threat: number): void {
+    const { shapes } = this;
+    const { zoom } = camera;
+    const [x, y] = camera.toScreen(omen.x, omen.y);
+    const near = 1 - threat;
+    if (omen.kind === 'ring') {
+      const reach = omen.radius * zoom;
+      shapes.ellipse(x, y, reach, reach * 0.8).fill({ color: OMEN_COLOR, alpha: 0.12 + near * 0.16 }).stroke({ color: OMEN_COLOR, width: 3, alpha: 0.5 + near * 0.5 });
+      shapes.ellipse(x, y, reach * near, reach * 0.8 * near).fill({ color: OMEN_COLOR, alpha: 0.28 });
+      return;
+    }
+    const length = Math.hypot(omen.dx, omen.dy) || 1;
+    const [ux, uy] = [omen.dx / length, omen.dy / length];
+    const half = omen.width * zoom;
+    const strip = (share: number) => {
+      const [ex, ey] = [x + omen.dx * zoom * share, y + omen.dy * zoom * share];
+      return [x - uy * half, y + ux * half, ex - uy * half, ey + ux * half, ex + uy * half, ey - ux * half, x + uy * half, y - ux * half];
+    };
+    shapes.poly(strip(1)).fill({ color: OMEN_COLOR, alpha: 0.12 + near * 0.14 }).stroke({ color: OMEN_COLOR, width: 2, alpha: 0.4 + near * 0.5 });
+    if (near > 0.02) shapes.poly(strip(near)).fill({ color: OMEN_COLOR, alpha: 0.22 });
+  }
+
+  /** Sao quay trên đầu kẻ đang choáng. */
+  private drawStars(dot: Dot, t: Target, seconds: number): void {
+    for (let i = 0; i < 5; i++) {
+      const angle = (i / 5) * Math.PI * 2 + seconds * 5;
+      const [x, y] = [t.x + Math.cos(angle) * 9, t.y - t.height + 1 + Math.sin(angle) * 3];
+      dot(x, y, '#ffe9b0', 1, 2);
+      for (const [dx, dy] of [[-1, 0.5], [2, 0.5], [0.5, -1], [0.5, 2]]) dot(x + dx, y + dy, '#ffcf6b');
+    }
+  }
+
+  /** Tơ quấn quanh chân. */
+  private drawWeb(dot: Dot, at: { x: number; y: number }, alpha: number): void {
+    for (let ring = 0; ring < 3; ring++) {
+      const reach = 8 - ring * 1.5;
+      for (let i = 0; i < 14; i++) {
+        const angle = (i / 14) * Math.PI * 2 + ring;
+        dot(at.x + Math.cos(angle) * reach, at.y - 1 - ring * 3 + Math.sin(angle) * 2.5, (i + ring) % 3 ? '#e6e6ee' : '#ffffff', alpha);
+      }
+    }
+    for (const side of [-1, 1]) for (let i = 0; i < 5; i++) dot(at.x + side * (8 + i), at.y + i * 0.5, '#c3cedb', alpha);
   }
 
   private drawVines(dot: Dot, at: { x: number; y: number }, alpha: number): void {

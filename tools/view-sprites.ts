@@ -3,7 +3,9 @@
  *   sprites.png            khi xem gần: mỗi hàng một vùng đất, rồi nhà cửa và nhân vật
  *   sprites-overview.png   trên ảnh toàn cảnh
  */
-import { BEAST_SPRITES } from '../src/render/beastSprites.ts';
+import { beastSprite, moundSprite } from '../src/render/beastSprites.ts';
+import { POSES } from '../src/render/beasts/brush.ts';
+import { SPECIES } from '../src/sim/species.ts';
 import { TREASURE_SPRITES } from '../src/render/treasureSprites.ts';
 import { ITEM_SPRITES } from '../src/render/itemSprites.ts';
 import { DUMMY_SPRITE, SOUL_SPRITE } from '../src/render/characterSprites.ts';
@@ -52,11 +54,16 @@ const people = [
   stampOf(SOUL_SPRITE.rows, SOUL_SPRITE.colors),
   ...Object.values(TREASURE_SPRITES).map((t) => stampOf(t.rows, t.colors)),
   ...Object.values(ITEM_SPRITES).map((i) => stampOf(i.rows, i.colors)),
-  ...Object.values(BEAST_SPRITES).flatMap((b) => [...b.walk, b.strike].map((rows) => stampOf(rows, b.colors))),
+  // Mỗi loài đủ bảy dáng, rồi con đầu đàn.
+  ...SPECIES.flatMap(({ id }) => {
+    const [usual, chief] = [beastSprite(id), beastSprite(id, true)];
+    return [...POSES.map((pose) => stampOf(usual.rows(pose), usual.colors)), stampOf(chief.rows('stand'), chief.colors)];
+  }),
+  stampOf(moundSprite().rows('stand'), moundSprite().colors),
 ];
 
 const ROW = 100;
-const near = new MapCanvas(1300, flora.length * ROW + 1500);
+const near = new MapCanvas(1300, flora.length * ROW + 2700);
 near.groundRect(0, 0, near.width, near.height, '86ba4d');
 flora.forEach(([key, { plants }], i) => {
   near.groundRect(0, i * ROW, near.width, ROW, biomes.find((b) => b.key === key)!.color);
@@ -69,15 +76,22 @@ flora.forEach(([key, { plants }], i) => {
   }
 });
 let x = 4;
-let y = flora.length * ROW + 250;
-for (const s of [...people, ...buildings.values()]) {
-  if (x + s.width > near.width) {
-    x = 4;
-    y += 250;
+let y = flora.length * ROW;
+/** Xếp thành hàng, mỗi hàng cao tall. */
+const line = (stamps: Iterable<Stamp>, tall: number) => {
+  x = 4;
+  y += tall;
+  for (const s of stamps) {
+    if (x + s.width > near.width) {
+      x = 4;
+      y += tall;
+    }
+    draw(near, s, x, y);
+    x += s.width + 4;
   }
-  draw(near, s, x, y);
-  x += s.width + 4;
-}
+};
+line(people, 74);
+line(buildings.values(), 250);
 save('sprites.png', near, 1);
 
 const far = new MapCanvas(230, 92);

@@ -6,6 +6,7 @@
  */
 import type { Cultivator } from './cultivator.ts';
 import type { Point } from './navigator.ts';
+import { VISIBLE } from './spiritSense.ts';
 import type { ArtId } from './techniques.ts';
 import { NATAL_POWER, natalLevel, type StrikeId } from './treasures.ts';
 import { BLINK_LENGTH } from './soul.ts';
@@ -19,7 +20,17 @@ export interface Blow {
   /** Với tới cả người đang bay. */
   sky?: boolean;
   frost?: boolean;
+  /** Bổ nhào chứ không phun: khỏi vẽ luồng hơi. */
+  dive?: boolean;
+  /** Tơ trói chân chừng này giây; đỡ hoặc nhảy được thì không dính. */
+  web?: number;
 }
+
+/** Đòn giáng xuống người chơi rồi ra sao. */
+export type Landing = 'hit' | 'guarded' | 'dodged';
+
+/** Chỗ đòn sắp giáng xuống: một đường thẳng, hoặc một vòng tròn. */
+export type Omen = { kind: 'lane'; x: number; y: number; dx: number; dy: number; width: number } | { kind: 'ring'; x: number; y: number; radius: number };
 
 /** Người chơi trong mắt kẻ địch. */
 export interface Foe extends Point {
@@ -29,6 +40,9 @@ export interface Foe extends Point {
   aloft?: boolean;
   /** Bóng giả đang thu hút kẻ địch. */
   lure?: Point;
+  facingLeft?: boolean;
+  /** Thần thức đang quét trúng chỗ này. */
+  scans?(at: Point): boolean;
 }
 
 /** Thứ có thể bị đánh. (x, y) là chân. */
@@ -48,17 +62,27 @@ export interface Target extends Point {
   /** Lớn hơn 0 khi vừa phát hiện ra người, và khi đang bị trói chân. */
   readonly alarm: number;
   readonly bound: number;
-  hurt(amount: number): void;
+  /** Đang ở chỗ không đánh tới được. */
+  readonly hidden?: boolean;
+  /** Đang choáng, số giây còn lại. */
+  readonly dazed?: number;
+  readonly omen?: Omen;
+  /** Những gì vừa xảy ra với nó mà cần vẽ; Combat lấy đi. */
+  signs?: Effect[];
+  /** Trả về sát thương thật sự phải chịu. */
+  hurt(amount: number): number;
   bind?(seconds: number): void;
   /** Bị xô đi một quãng, và choáng chừng daze giây. */
   shove?(dx: number, dy: number, daze: number): void;
+  onLanding?(landing: Landing, amount: number): void;
   /** Phần tự hoạt động: đuổi, đánh, hồi phục. Trả về đòn vừa giáng xuống người chơi. */
   update(seconds: number, foe: Foe): Blow | undefined;
 }
 
 export type Effect =
   | { kind: 'slash'; x: number; y: number; left: boolean }
-  | { kind: 'hit' | 'hurt' | 'blocked' | 'heal'; x: number; y: number; amount: number }
+  | { kind: 'hit' | 'hurt' | 'blocked' | 'heal'; x: number; y: number; amount: number; dulled?: boolean }
+  | { kind: 'web'; x: number; y: number; dx: number; dy: number }
   | { kind: 'breath'; x: number; y: number; dx: number; dy: number; frost?: boolean }
   | { kind: 'gust'; x: number; y: number; dx: number; dy: number }
   | { kind: 'note'; x: number; y: number; text: string }
@@ -186,6 +210,7 @@ const SWALLOW_MOUTH = 14;
 const SPARED_HEALTH = 0.1;
 
 const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+const isOpen = (t: Target) => !t.down && !t.hidden;
 
 export class Combat {
   readonly bolts: Bolt[] = [];
@@ -414,7 +439,7 @@ export class Combat {
 
   /** Mục tiêu còn đứng trong bán kính range quanh một chỗ, mặc định là quanh người chơi. */
   private within(range: number, from: Point = this.me.body): Target[] {
-    return this.targets.filter((t) => !t.down && apart(t, from) <= range + t.girth);
+    return this.targets.filter((t) => isOpen(t) && apart(t, from) <= range + t.girth);
   }
 
   update(seconds: number): void {
@@ -423,9 +448,13 @@ export class Combat {
     this.flames = Math.max(0, this.flames - seconds);
     if (this.decoy && (this.decoy.left -= seconds) <= 0) this.decoy = undefined;
     this.recovery = Math.max(0, this.recovery - seconds);
+    const { eye } = me;
+    const scans = (at: Point) => me.sense.focusing && me.sense.clarityAt(at.x - eye.x, at.y - eye.y) > VISIBLE;
     for (const t of this.targets) {
-      const blow = t.update(seconds, { x: me.body.x, y: me.body.y, stealth: me.dead ? 0 : me.stealth, aloft: me.flying, lure: this.decoy });
+      const { x, y, facingLeft } = me.body;
+      const blow = t.update(seconds, { x, y, facingLeft, stealth: me.dead ? 0 : me.stealth, aloft: me.flying, lure: this.decoy, scans });
       if (blow && !me.dead) this.suffer(blow, t);
+      if (t.signs?.length) this.effects.push(...t.signs.splice(0));
     }
     this.lock.update(seconds);
     this.moveBolts(seconds);
@@ -456,16 +485,21 @@ export class Combat {
   private suffer(blow: Blow, from: Target): void {
     const { me } = this;
     const here = { x: me.body.x, y: me.body.y };
-    if (blow.sky) this.effects.push({ kind: 'breath', x: from.x, y: from.y - from.height * 0.7, dx: here.x - from.x, dy: here.y - me.body.altitude - HAND - from.y + from.height * 0.7, frost: blow.frost });
+    if (blow.web) this.effects.push({ kind: 'web', x: from.x, y: from.y - from.height * 0.5, dx: here.x - from.x, dy: here.y - me.body.lift - HAND - from.y + from.height * 0.5 });
+    if (blow.sky && !blow.dive) this.effects.push({ kind: 'breath', x: from.x, y: from.y - from.height * 0.7, dx: here.x - from.x, dy: here.y - me.body.altitude - HAND - from.y + from.height * 0.7, frost: blow.frost });
     if (me.body.lift + (blow.sky && me.flying ? 0 : me.body.altitude) >= DODGE_LIFT) {
       this.effects.push({ kind: 'dodged', ...here });
+      from.onLanding?.('dodged', 0);
       return;
     }
     const damage = from.lethal ? blow.damage : Math.min(blow.damage, me.health - me.maxHealth * SPARED_HEALTH);
     if (damage <= 0) return;
     const guarded = me.guarding;
     this.lastFoe = from.name;
-    this.effects.push({ kind: guarded ? 'blocked' : 'hurt', ...here, amount: me.takeHit(damage) });
+    const amount = me.takeHit(damage);
+    this.effects.push({ kind: guarded ? 'blocked' : 'hurt', ...here, amount });
+    from.onLanding?.(guarded ? 'guarded' : 'hit', amount);
+    if (blow.web && !guarded) me.snare(blow.web);
     if (blow.venom && !guarded) me.venom = Math.max(me.venom, blow.venom);
     if (this.flames) this.strike(from, me.attackPower);
   }
@@ -475,13 +509,13 @@ export class Combat {
     const { body } = this.me;
     const ahead = (t: Target) => (body.facingLeft ? body.x - t.x : t.x - body.x);
     return this.targets
-      .filter((t) => !t.down && ahead(t) >= -OVERLAP - t.girth && ahead(t) <= REACH + t.girth && Math.abs(t.y - body.y) <= SWEEP)
+      .filter((t) => isOpen(t) && ahead(t) >= -OVERLAP - t.girth && ahead(t) <= REACH + t.girth && Math.abs(t.y - body.y) <= SWEEP)
       .sort((a, b) => Number(b === this.lock.target) - Number(a === this.lock.target) || apart(a, body) - apart(b, body))[0];
   }
 
   private strike(target: Target, damage: number): void {
-    target.hurt(damage);
-    this.effects.push({ kind: 'hit', x: target.x, y: target.y, amount: damage });
+    const amount = target.hurt(damage);
+    if (amount) this.effects.push({ kind: 'hit', x: target.x, y: target.y, amount, dulled: amount < damage });
   }
 
   /** Phi kiếm bay ra hết tầm rồi quay về tay; mỗi lượt trúng mỗi mục tiêu một lần. */
@@ -505,7 +539,7 @@ export class Combat {
       blade.x += blade.dx * step;
       blade.y += blade.dy * step;
       for (const t of this.targets) {
-        if (t.down || blade.struck.has(t) || apart(blade, { x: t.x, y: t.y - t.height / 2 }) > BLADE_RADIUS + t.girth) continue;
+        if (!isOpen(t) || blade.struck.has(t) || apart(blade, { x: t.x, y: t.y - t.height / 2 }) > BLADE_RADIUS + t.girth) continue;
         blade.struck.add(t);
         this.strike(t, blade.damage);
       }
@@ -531,7 +565,7 @@ export class Combat {
         }
         s.x += s.dx * step;
         s.y += s.dy * step;
-        hit = prey !== undefined && apart(s, { x: prey.x, y: prey.y - prey.height / 2 }) <= BLADE_RADIUS + prey.girth;
+        hit = prey !== undefined && !prey.hidden && apart(s, { x: prey.x, y: prey.y - prey.height / 2 }) <= BLADE_RADIUS + prey.girth;
       }
       s.left -= SHADE_SPEED * seconds;
       if (hit) this.strike(prey!, s.damage);
@@ -588,7 +622,7 @@ export class Combat {
       for (let i = 0; i < steps && !hit; i++) {
         b.x += (b.dx * distance) / steps;
         b.y += (b.dy * distance) / steps;
-        hit = this.targets.find((t) => !t.down && apart(b, { x: t.x, y: t.y - t.height / 2 }) <= BOLT_RADIUS + t.girth);
+        hit = this.targets.find((t) => isOpen(t) && apart(b, { x: t.x, y: t.y - t.height / 2 }) <= BOLT_RADIUS + t.girth);
       }
       b.left -= distance;
       if (!hit && b.left > 0) continue;

@@ -14,7 +14,7 @@ Game nhập vai tu tiên bằng pixel, chơi ngay trên trình duyệt.
 
 Bạn là một phàm nhân ở Làng Thanh Thạch. Tạo nhân vật thì tự chọn kiểu người, màu áo, linh căn, chia điểm, chọn xuất thân: Tạp linh căn ngũ hành là đường khó, còn Thiên linh căn thuần một hệ thì tu nhanh gấp rưỡi. Một ông lão trao cho bạn cuốn sách mà cả đời ông không đọc nổi. Sách có ba thiên, đọc một thiên thì hai thiên kia tan mất.
 
-Từ đó là một cuộc chạy đua với tuổi già. Ngồi lì trong làng thì tóc bạc trước khi thành tài. Bước ra ngoài thì có sói, có rắn, có gấu, và có cả linh địa mà người ta vẫn đồn. **Chết là hết, phải làm lại từ đầu.**
+Từ đó là một cuộc chạy đua với tuổi già. Ngồi lì trong làng thì tóc bạc trước khi thành tài. Bước ra ngoài thì có sói, có rắn, có gấu, có bọ cạp chui dưới cát, và có cả linh địa mà người ta vẫn đồn. **Chết là hết, phải làm lại từ đầu.**
 
 ## Bạn chỉ biết những gì thần thức chạm tới
 
@@ -44,7 +44,7 @@ Nước chảy, cây lay trong gió, đốm linh khí bay lên ở linh địa. 
 
 - **Tìm linh địa** mà ngồi thiền. Chỗ tốt nhanh gấp bốn lần ở làng.
 - **Hái linh thảo, luyện đan.** Thêm lửa ba lần, trúng mấy lần được mấy viên.
-- **Săn yêu thú** lấy yêu đan và da thú, mang ra phường thị đổi linh thạch.
+- **Săn yêu thú** lấy yêu đan và da thú, mang ra phường thị đổi linh thạch. Mười ba loài, loài nào cũng có cách đánh riêng: heo húc thẳng, nhện phun tơ, hồ ly phân thân, báo chớp ra sau lưng. Gặp con đầu đàn thì liệu sức.
 - **Phá bình cảnh.** Bảng đột phá nói rõ từng phần cơ hội, nhưng lúc xung quan thì tay bạn tự quyết. Động tĩnh lớn, yêu thú ở xa cũng kéo tới.
 - **Trúc Cơ rồi thì bay.** Phi Kiếm, Phong Phiến hay Vân Hồ Lô, món nào cũng cưỡi gió được và có một đòn riêng.
 - **Kết Kim Đan thì không cần cưỡi gì nữa.** Tự ngự không, đánh từ trên trời xuống, và luyện một pháp bảo thành bản mệnh. Cả đời chỉ một món.
@@ -52,7 +52,7 @@ Nước chảy, cây lay trong gió, đốm linh khí bay lên ở linh địa. 
 
 ![Đêm ở Vân Ẩn Tông](docs/tong-mon.jpg)
 
-Cả thế giới là một bản đồ cố định rộng 16.000 × 10.000 pixel, có băng nguyên, sa mạc, rừng máu và những cấm địa không nên tới sớm. Nơi chưa đặt chân tới thì chìm trong sương.
+Cả thế giới là một bản đồ cố định rộng 32.000 × 20.000 pixel, có băng nguyên, sa mạc, rừng máu và những cấm địa không nên tới sớm. Nơi chưa đặt chân tới thì chìm trong sương.
 
 ## Chơi thử
 

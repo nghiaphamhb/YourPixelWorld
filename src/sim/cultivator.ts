@@ -722,6 +722,11 @@ export class Cultivator {
     return amount;
   }
 
+  /** Bị tơ trói chân; nơi định tới thì vẫn nhớ, đứt tơ là đi tiếp. */
+  snare(seconds: number): void {
+    if (!this.dead) this.body.rooted = Math.max(this.body.rooted, seconds);
+  }
+
   /** Trả về lượng khí huyết hồi được. */
   heal(amount: number): number {
     const before = this.health;

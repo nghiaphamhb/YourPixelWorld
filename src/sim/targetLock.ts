@@ -66,7 +66,7 @@ export class TargetLock {
   seize(): Target | undefined {
     if (this.held) return this.held;
     const { body } = this.me;
-    const near = this.targetsNow().filter((t) => !t.down && apart(t, body) <= SEIZE_RANGE && this.sees(t));
+    const near = this.targetsNow().filter((t) => !t.down && !t.hidden && apart(t, body) <= SEIZE_RANGE && this.sees(t));
     const nearest = near.sort((a, b) => apart(a, body) - apart(b, body))[0];
     if (nearest) this.hold(nearest);
     return nearest;

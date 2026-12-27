@@ -11,6 +11,7 @@ import { Cultivator } from '../src/sim/cultivator.ts';
 import { Navigator } from '../src/sim/navigator.ts';
 import { SPECIES, type Species } from '../src/sim/species.ts';
 import { SpiritSense } from '../src/sim/spiritSense.ts';
+import { REACH } from '../src/sim/targetLock.ts';
 import { TECHNIQUES, type Technique } from '../src/sim/techniques.ts';
 import { natalLevel } from '../src/sim/treasures.ts';
 
@@ -63,23 +64,25 @@ function sit(technique: Technique, qi: number, root = POOR_ROOT): string {
   return `${(seconds / 60).toFixed(0)} phút (hậu kỳ ${(late / 60).toFixed(0)}), ${end}, ${Math.floor(me.age)}/${me.lifespan} tuổi`;
 }
 
-/** Người chơi chỉ dùng đòn thường; guards là biết giữ W khi yêu thú sắp ra đòn. */
+/** Người chơi chỉ dùng đòn thường; guards là biết giữ W khi yêu thú sắp ra đòn. Loài đi cả đàn thì gặp cả đàn. */
 function fight(species: Species, stage: Stage, technique: Technique, guards: boolean): string {
   const me = hero(stage, technique);
   const { body } = me;
-  const beast = new Beast(species, 'b', { x: 1080, y: 1000 }, 0, () => true);
-  const combat = new Combat(me, () => [beast]);
+  const pack = Array.from({ length: species.flock?.[0] ?? 1 }, (_, i) => new Beast(species, `b${i}`, { x: 1080 + i * 9, y: 1000 }, 0, () => true));
+  const combat = new Combat(me, () => pack.flatMap((b) => [b, ...b.images]));
+  const soon = (b: Beast) => b.rushing || (b.threat > 0 && b.threat * species.windup < 0.25);
   let time = 0;
-  for (; time < LONGEST_FIGHT && !me.dead && !beast.down; time += STEP) {
-    const danger = guards && beast.threat > 0 && beast.threat * species.windup < 0.25;
+  for (; time < LONGEST_FIGHT && !me.dead && pack.some((b) => !b.down); time += STEP) {
+    const danger = guards && pack.some(soon);
+    const beast = pack.filter((b) => !b.down).sort((a, b) => Math.hypot(a.x - body.x, a.y - body.y) - Math.hypot(b.x - body.x, b.y - body.y))[0];
     if (danger !== me.guarding) me.setGuard(danger);
     if (!me.guarding && body.swinging <= 0) {
       const dx = beast.x - body.x;
-      if (Math.abs(dx) < 26 && Math.abs(beast.y - body.y) < 9) {
+      if (Math.abs(dx) < REACH + species.girth - 2 && Math.abs(beast.y - body.y) < 9) {
         body.stop();
         body.facingLeft = dx < 0;
         combat.attack();
-      } else me.walkTo({ x: beast.x - Math.sign(dx || 1) * 18, y: beast.y });
+      } else me.walkTo({ x: beast.x - Math.sign(dx || 1) * (REACH + species.girth - 10), y: beast.y });
     }
     me.update(STEP);
     combat.update(STEP);
@@ -87,7 +90,7 @@ function fight(species: Species, stage: Stage, technique: Technique, guards: boo
   }
   if (me.dead) return 'chết';
   const health = `${Math.round((me.health / me.maxHealth) * 100)}%`;
-  return beast.down ? `${health} ${Math.round(time)}s` : `hoà ${health}`;
+  return pack.every((b) => b.down) ? `${health} ${Math.round(time)}s` : `hoà ${health}`;
 }
 
 console.log('NGỒI THIỀN, thời gian thật');
@@ -121,9 +124,10 @@ console.log('\nĐẤU MỘT CON bằng đòn thường: máu còn lại và số
 for (const technique of TECHNIQUES) {
   for (const guards of [false, true]) {
     console.log(`\n${technique.name}, ${guards ? 'biết đỡ' : 'lao vào chém'}`);
-    console.log('  ' + ['', ...levels.map((l) => (l === 0 ? 'phàm nhân' : `${['LK', 'TC', 'KĐ', 'NA'][Math.floor((l - 1) / 10)]} tầng ${STAGES[l].tier}`))].map((s) => s.padEnd(11)).join(''));
-    for (const species of SPECIES) {
-      console.log('  ' + [species.name, ...levels.map((l) => fight(species, STAGES[l], technique, guards))].map((s) => s.padEnd(11)).join(''));
+    console.log('  ' + ['', ...levels.map((l) => (l === 0 ? 'phàm nhân' : `${['LK', 'TC', 'KĐ', 'NA'][Math.floor((l - 1) / 10)]} tầng ${STAGES[l].tier}`))].map((s, i) => s.padEnd(i ? 11 : 17)).join(''));
+    for (const species of [...SPECIES].sort((a, b) => a.health * a.damage - b.health * b.damage)) {
+            const name = species.flock ? `${species.name} ×${species.flock[0]}` : species.name;
+      console.log('  ' + [name, ...levels.map((l) => fight(species, STAGES[l], technique, guards))].map((s, i) => s.padEnd(i ? 11 : 17)).join(''));
     }
   }
 }

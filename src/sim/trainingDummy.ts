@@ -42,8 +42,8 @@ export class TrainingDummy implements Target {
     return this.windup / WINDUP_SECONDS;
   }
 
-  hurt(amount: number): void {
-    if (this.down) return;
+  hurt(amount: number): number {
+    if (this.down) return 0;
     this.health = Math.max(0, this.health - amount);
     this.sinceHit = 0;
     if (this.down) this.windup = 0;
@@ -51,6 +51,7 @@ export class TrainingDummy implements Target {
       this.hits = 0;
       this.windup = WINDUP_SECONDS;
     }
+    return amount;
   }
 
   update(seconds: number, foe: Foe): Blow | undefined {

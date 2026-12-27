@@ -12,7 +12,7 @@ Ván mới mở bằng màn hình tạo nhân vật: tên, kiểu người (Tóc
 
 Người chơi khởi đầu là phàm nhân, gặp Lão Khương trong làng để nhận sách và chọn một trong ba công pháp mở đầu, rồi dẫn khí nhập thể vào Luyện Khí. Chiến đấu thời gian thực: nhấp vào kẻ địch hoặc ấn Q là **khoá mục tiêu**, nhân vật tự quay mặt, bước tới rồi chém một nhát mỗi lần ấn; đòn bay thẳng nên vẫn có thể trượt; giữ W để đỡ, Space nhảy để né; tập với cọc gỗ trong làng. Mỗi công pháp có ba kỹ năng, mở ở tầng 1, 4 và 7.
 
-Ra khỏi làng có yêu thú: sói rừng, rắn độc, gấu núi; ở ma thổ quanh Ma Uyên có Ma Viêm Thú, mạnh hơn hẳn. Chúng lảng vảng, đuổi, ra đòn có báo trước, bị liễm tức qua mặt, và giết được người chơi. Hạ chúng thì nhặt được yêu đan (luyện hoá thành tu vi) và da thú (bán lấy linh thạch) vào túi đồ. Nút Hướng dẫn mở cẩm nang.
+Ra khỏi làng có 13 loài yêu thú, mỗi loài một vùng đất. Sói rừng, rắn độc, gấu núi, Ma Viêm Thú, Băng Giao đánh cận chiến hoặc phun; tám loài kia có cách đánh riêng: Thiết Nha Trư húc thẳng, Độc Chu phun tơ trói, Thiết Giáp Giải có mai cứng, Huyết Bức đi cả đàn và hút máu, Sa Hạt chui dưới cát, Phong Ưng bổ nhào, Huyễn Hồ phân thân, Lôi Báo chớp ra sau lưng. Loài nào thỉnh thoảng cũng có con đầu đàn, to khoẻ hơn và rơi đồ tốt hơn. Chúng lảng vảng, đuổi, ra đòn có báo trước, bị liễm tức qua mặt, và giết được người chơi. Hạ chúng thì nhặt được yêu đan (luyện hoá thành tu vi) và da thú (bán lấy linh thạch) vào túi đồ. Nút Hướng dẫn mở cẩm nang.
 
 Bốn loài linh thảo mọc theo loại đất, nhấp để đi tới hái. Phím L mở bảng luyện đan: thêm lửa ba lần đúng lúc, trúng mấy lần được mấy viên; bị ngắt giữa chừng là mất mẻ. Có Hồi Huyết Đan (phím R uống nhanh), Tụ Khí Đan, Dưỡng Thần Đan, Diên Thọ Đan, và ba loại chỉ dùng khi đột phá: Phá Chướng Đan, Trúc Cơ Đan, Ngưng Đan Hoàn.
 
@@ -28,7 +28,7 @@ Kim Đan thì ngự không: phím F bay không cần pháp bảo, và vẫn ra �
 
 Nguyên Anh có ba thứ mới. Xuất khiếu (phím V): nguyên anh rời xác bay đi do thám, tốn thần thức, thân xác ngồi lại vẫn bị đánh được. Thuấn di (phím T): hiện ra cách đó 20 mét. Thoát xác: bị giết thì có 14 giây đưa nguyên anh tới linh địa, kịp thì dựng lại thân xác ở Kim Đan tầng 8 và già đi 60 năm, không kịp là chết hẳn; chết già thì không cứu được. Kết Anh Đan cần yêu đan cực phẩm của Băng Giao ở vùng băng phía bắc.
 
-Chưa có: đường tu luyện sau Nguyên Anh, đoạt xá, NPC tự tu luyện, tông môn.
+Chưa có: boss, đường tu luyện sau Nguyên Anh, đoạt xá, NPC tự tu luyện, tông môn.
 
 Dự định cho MVP: từ Luyện Khí tới Nguyên Anh, thọ nguyên có hạn, NPC tự tu luyện.
 
@@ -81,7 +81,11 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - Quét thần thức là phím E, trong code là `focus`. Thứ tác động được thì `ActorView` của nó phải có `shape` để hiện viền đỏ khi bị quét (`outline.ts`).
 - Thứ đánh được thì cài `Target` trong `combat.ts` và đưa vào `Combat`. `Combat` không vẽ, chỉ ghi `effects` cho `CombatView`. Đòn mạnh phải báo trước để người chơi kịp đỡ.
 - Khoá mục tiêu là `Combat.lock` (`TargetLock`). Người chơi bấm đánh thì gọi `Combat.press`, còn `attack` là chém ngay tại chỗ. Áp sát tự huỷ khi nơi đang đi tới khác nơi nó đã chọn, nên lệnh mới không cần báo cho nó. Khoá không tự đánh, đỡ hay né thay người chơi. Đòn đánh mới thì ngắm theo `chest` hoặc `foot` trong `perform`; kỹ năng thoát thân thì không lao vào kẻ đang khoá.
-- Thêm yêu thú: khai báo trong `SPECIES`, vẽ hình trong `BEAST_SPRITES`. Tổ do `hash2` quyết định nên cố định theo bản đồ; đổi `CELL`, `DENSITY` hay `habitats` là xê dịch tổ, và mã tổ trong bản lưu cũ sẽ lệch.
+- Thêm yêu thú: khai báo trong `SPECIES`, vẽ hình trong `src/render/beasts/` rồi nối vào `beastSprites.ts`. Tổ do `hash2` quyết định nên cố định theo bản đồ; đổi `CELL`, `DENSITY`, `rarity` hay `habitats` là xê dịch tổ, và mã tổ trong bản lưu cũ sẽ lệch.
+- Tổ xếp theo đợt (`WAVES` trong `wilds.ts`): năm loài đầu một đợt, tám loài sau là `wave: 2` có tổ riêng, mã bắt đầu bằng `b`. Loài mới thì mở đợt mới, đừng thêm vào đợt đang có. `remote` là khoảng cách tối thiểu tới làng khởi đầu, `flock` là số con một đàn.
+- Cách đánh riêng khai báo ở `manner` trong `SPECIES`, chạy trong `beast.ts`. Đòn đánh vào một chỗ thì báo bằng `omen` (đường hoặc vòng trên đất) để `CombatView` vẽ. `hidden` là đang ở dưới đất, không khoá và không đánh trúng được; `dazed` là choáng. Ảo ảnh là `Beast` có `master`, không rơi đồ và không tính là đã hạ.
+- Đầu đàn do `CHIEF` (`species.ts`) và `CHIEF_SHARE` (`wilds.ts`) quyết định, rơi thêm `prize`. Yêu đan cực phẩm chỉ Băng Giao có, vì Kết Anh Đan cần nó.
+- Hình yêu thú vẽ bằng hàm, có bảy dáng (`POSES`), chỉ vẽ khi cần rồi nhớ lại. Đầu đàn vẽ lại ở cỡ lớn hơn chứ không phóng hình.
 - Vật phẩm nào cũng phải có hình trong `ITEM_SPRITES` (`src/render/itemSprites.ts`), túi đồ tự xếp nhóm theo loại.
 - Giao diện gỗ sẫm viền đồng: màu và khung là các biến ở đầu `src/ui/style.css`, đừng viết mã màu nền, viền riêng trong từng bảng. Bảng mới chỉ cần lớp `panel`; tiêu đề `h2` là con trực tiếp thì tự canh giữa. Hình vật phẩm trong bảng lấy qua `itemIcon`.
 - Phím của kỹ năng chỉ khai báo ở `SKILLS`; hai phím giữ (W, E) còn ghi trong `main.ts` và `focusControls.ts`. Bố trí cho tay trái: `Q W Space` đánh đỡ, `1 2 3 4` ra đòn, `F T` di chuyển, `Z X` tĩnh tu, `E V` thần thức. Đổi phím thì sửa cả câu chữ trong `main.ts`, `guide.ts`, `README.md`, và tăng `LAYOUT` trong `src/storage/keyNotice.ts` để báo người chơi cũ.
@@ -104,7 +108,7 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - **Chỗ nhìn là `Cultivator.eye`**: thân xác, hoặc nguyên anh khi nó ở ngoài. Sương mù, thần thức, khung nhìn, bản đồ nhỏ, linh thảo hỏi `eye`; đánh nhau, yêu thú đuổi, linh khí nơi ngồi hỏi `body`. Trong `main.ts` hai thứ đó là `eye` và `player`.
 - Nguyên anh đang ở ngoài là khi `Cultivator.spirit` có giá trị; ô nào bị chặn thì hỏi `isAway` trong `skills.ts`. Về xác cũng đi qua `rise()`.
 - Đang thoát xác thì `dead` và `fleeing` cùng đúng: thân xác chết rồi nên mọi việc của thân xác tự bị chặn, chỉ `walkTo` và việc lưu game là còn chạy. Đồng hồ thoát xác có trong bản lưu.
-- Loài mới phải dùng vùng đất chưa loài nào ở, nếu không tổ cũ sẽ đổi loài. Loài mạnh thì xem có tổ nào gần Làng Thanh Thạch không: cạnh làng có một đỉnh tuyết.
+- Loài mạnh thì xem có tổ nào gần Làng Thanh Thạch không (cạnh làng có một đỉnh tuyết), gần quá thì đặt `remote`.
 - Người đứng yên để nói chuyện hay mua bán thì thêm vào `locals` trong `main.ts`; người chỉ để trò chuyện thì khai báo trong `FOLK` (`folk.ts`), hình ở `PEOPLE` (`people.ts`). Họ đi dạo theo đường thẳng, không tìm đường, nên `tests/folk.test.ts` kiểm tra đường không vướng tường; đổi bố cục địa danh thì chạy lại test này. Lời thoại phải đúng luật chơi, sửa luật thì sửa cả lời; tên người và tên tiệm do `NamePlate` vẽ.
 - Công pháp chỉ đổi số qua các trường trong `techniques.ts`. Chữ mô tả `gains`, `costs` viết tay, sửa số thì sửa cả chữ.
 - Thêm linh căn hay xuất thân: `ROOTS`, `BACKGROUNDS` trong `origins.ts`; chữ `gains`, `gain` viết tay. Mọi linh căn một nguyên tố là Thiên linh căn (`heavenly`). Đòn do pháp bảo tung ra thì lấy `Cultivator.treasurePower`, không lấy `attackPower`. Kiểu người và màu áo (`LOOKS`, `ROBES` trong `people.ts`) chỉ để vẽ, không đổi chỉ số hay lời thoại. Bản lưu chỉ ghi mã linh căn, mã kiểu người và mã màu áo; xuất thân là quà trao một lần.

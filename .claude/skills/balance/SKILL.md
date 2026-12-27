@@ -14,7 +14,7 @@ Không đoán: đo trước khi sửa, sửa xong đo lại, rồi đưa ngườ
 - **Ngồi thiền**: số phút thật từ tầng 1 tới đại viên mãn, riêng hậu kỳ, và tuổi lúc tới nơi, với từng công pháp ở đồng cỏ và linh địa. Các cảnh giới sau thì đo cả mười tầng.
 - **Đấu một con**: máu còn lại và số giây, với từng yêu thú, bậc tu vi và công pháp, khi lao vào chém và khi biết đỡ.
 
-Phép đo này chỉ dùng đòn thường, đánh từng con, trên đất bằng. Nó không tính kỹ năng, pháp bảo, đan dược, đánh cả bầy, đường đi hay lần đột phá hỏng. Muốn biết những thứ đó thì chơi thật (skill `playtest`).
+Phép đo này chỉ dùng đòn thường, đánh từng con (riêng loài có `flock` thì gặp cả đàn), trên đất bằng. Nó không biết bước ra khỏi vệt đỏ, không tính kỹ năng, pháp bảo, đan dược, con đầu đàn, đường đi hay lần đột phá hỏng. Muốn biết những thứ đó thì chơi thật (skill `playtest`).
 
 ## Số nằm ở đâu
 
@@ -39,7 +39,7 @@ Phép đo này chỉ dùng đòn thường, đánh từng con, trên đất bằ
 
 ## Đã biết
 
-Ngày 2026-12-27: từ khoảng tầng 6 tới hết Luyện Khí không có yêu thú nào vừa sức. Từ Trúc Cơ thì có Ma Viêm Thú, chỉ sáu tổ quanh Ma Uyên. Từ Kim Đan thì có Băng Giao, chừng mười hai tổ trên vùng băng phía bắc; không biết đỡ thì ở Nguyên Anh vẫn thường thua nó.
+Ngày 2026-12-28, người lao vào chém thắng được từ bậc nào: Thiết Nha Trư từ phàm nhân, Độc Chu tầng 1, Thiết Giáp Giải tầng 3, Phong Ưng tầng 7, Sa Hạt và đàn Huyết Bức đầu Trúc Cơ, Huyễn Hồ cuối Trúc Cơ, Ma Viêm Thú đầu Kim Đan, Lôi Báo đầu Nguyên Anh, Băng Giao cuối Nguyên Anh. Biết đỡ thì thắng sớm hơn chừng một cảnh giới; Sa Hạt và Huyễn Hồ lúc đó hơi dễ so với bậc nhắm tới. Con đầu đàn chưa đo bằng công cụ này.
 
 ## Các bước
 

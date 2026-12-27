@@ -32,6 +32,8 @@ export class Character {
   lying = false;
   /** Phi hành thì ngồi thay vì đứng. */
   seated = false;
+  /** Số giây còn bị trói chân: không bước đi, không nhảy được; lướt đi thì đứt tơ. */
+  rooted = 0;
   /** Số giây còn lại của nhát chém đang ra. */
   swinging = 0;
   /** Tốc độ bay; undefined là đang ở dưới đất. Trên không thì đi thẳng, không vướng gì. */
@@ -96,6 +98,7 @@ export class Character {
       const spot = this.navigator.clamp({ x: this.x + ((to.x - this.x) / distance) * far, y: this.y + ((to.y - this.y) / distance) * far });
       if (this.flight === undefined && this.costAt(spot.x, spot.y) <= 0) continue;
       this.stop();
+      this.rooted = 0;
       this.dashTo = undefined;
       if (Math.abs(to.x - this.x) > 1) this.facingLeft = to.x < this.x;
       this.x = spot.x;
@@ -117,7 +120,7 @@ export class Character {
 
   /** Bật nhảy tại chỗ hoặc trong lúc đi. Trả về false nếu chưa nhảy tiếp được. */
   jump(): boolean {
-    if (this.jumped !== undefined || this.dashing) return false;
+    if (this.jumped !== undefined || this.dashing || this.rooted) return false;
     this.jumped = 0;
     return true;
   }
@@ -145,12 +148,14 @@ export class Character {
     if (free < 8) return false;
     this.stop();
     if (Math.abs(ux) > 0.1) this.facingLeft = ux < 0;
+    this.rooted = 0;
     this.dashTo = { x: this.x + ux * free, y: this.y + uy * free };
     return true;
   }
 
   update(seconds: number): void {
     this.swinging = Math.max(0, this.swinging - seconds);
+    this.rooted = this.flight === undefined ? Math.max(0, this.rooted - seconds) : 0;
     const climb = CLIMB_SPEED * seconds;
     this.altitude = this.flight === undefined ? Math.max(0, this.altitude - climb) : Math.min(FLIGHT_HEIGHT, this.altitude + climb);
     if (this.jumped !== undefined) {
@@ -172,6 +177,7 @@ export class Character {
       this.travelled += step;
       return;
     }
+    if (this.rooted) return;
     while (seconds > 0 && this.route.length) {
       const next = this.route[0];
       const dx = next.x - this.x;

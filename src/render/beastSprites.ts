@@ -1,269 +1,77 @@
-/** Hình yêu thú, vẽ quay sang phải; game tự lật. Một ký tự là một pixel, `.` là trong suốt. */
-import type { SpeciesId } from '../sim/species.ts';
+/** Hình yêu thú, quay sang phải; game tự lật. Nét vẽ ở `beasts/`, ở đây đổi thành hàng ký tự và nhớ lại. */
+import { CHIEF, type SpeciesId } from '../sim/species.ts';
+import { hex, mix, NONE, type Drawing, type Pose } from './beasts/brush.ts';
+import { bat, crab, eagle, mound, scorpion, snake, spider, wyrm } from './beasts/crawlers.ts';
+import { bear, boar, fiend, fox, leopard, wolf } from './beasts/furred.ts';
 
 export interface BeastSprite {
+  /** Đầy dần khi có thêm dáng được vẽ. */
   colors: Record<string, string>;
-  /** Hai khung bước chân; đứng yên dùng khung đầu. */
-  walk: string[][];
-  /** Lúc sắp ra đòn. */
-  strike: string[];
+  /** Cột nằm giữa thân, đặt vào đúng chỗ đứng. */
+  footX: number;
+  /** Dáng nào cần tới mới vẽ, vẽ một lần rồi nhớ. */
+  rows(pose: Pose): string[];
 }
 
-export const BEAST_SPRITES: Record<SpeciesId, BeastSprite> = {
-  wolf: {
-    colors: { a: '8d93a3', b: '5b6070', c: 'c3cedb', e: 'ffcf6b', k: '241d2e', r: 'c9513d' },
-    walk: [
-      [
-        '..........a.a..',
-        '..........aaa..',
-        'b........aaeaa.',
-        'bb.aaaaaaaaaack',
-        '.baaaaaaaaaccc.',
-        '..aaaaaaaaac...',
-        '..abbbbbbab....',
-        '..a.b...a.b....',
-        '..b.b...b.b....',
-      ],
-      [
-        '..........a.a..',
-        '..........aaa..',
-        '.........aaeaa.',
-        'bb.aaaaaaaaaack',
-        'bbaaaaaaaaaccc.',
-        '..aaaaaaaaac...',
-        '..abbbbbbab....',
-        '.a...b.a...b...',
-        '.b...b.b...b...',
-      ],
-    ],
-    strike: [
-      '...............',
-      'b.........a.a..',
-      'bb........aaaa.',
-      '.b.aaaaaaaaeaak',
-      '..aaaaaaaaaarr.',
-      '..aaaaaaaaaccc.',
-      '.aabbbbbbaaa...',
-      '.a.b.....a.b...',
-      'b.b......b..b..',
-    ],
-  },
-  snake: {
-    colors: { a: '7fae4a', b: '4c6e2c', e: 'ffcf6b', r: 'c9513d', y: 'd9d07a' },
-    walk: [
-      [
-        '.........aaa..',
-        '........aaeaa.',
-        '..aa....aayy.r',
-        '.abba..aay....',
-        'ab..baaay.....',
-        'b....bbb......',
-      ],
-      [
-        '.........aaa..',
-        '........aaeaa.',
-        '........aayy..',
-        '..aaa..aay....',
-        '.abbbaaay.....',
-        'ab...bbb......',
-      ],
-    ],
-    strike: [
-      '......aaaa....',
-      '.....aaaeaa...',
-      '.....aay.rr.r.',
-      '..aa..aayy....',
-      '.abbaaaay.....',
-      'ab..bbbb......',
-    ],
-  },
-  bear: {
-    colors: { a: '7a5236', b: '4b3122', c: 'b98a63', e: 'ffcf6b', k: '241d2e', r: 'c9513d', w: 'f3ecd6' },
-    walk: [
-      [
-        '.............aa.aa..',
-        '....aaaaaa...aaaaa..',
-        '..aaaaaaaaaaaaaaeaa.',
-        '.aaaaaaaaaaaaaaaaack',
-        '.aaaaaaaaaaaaaaaaccc',
-        'aaaaaaaaaaaaaaaaaa..',
-        'aaaaaaaaaaaaaaaab...',
-        'abaaaaaaaaaaaaab....',
-        '.bbaaaaaaaaaaabb....',
-        '.aabbbbbbbbbbaab....',
-        '.aab.aab..aab.aab...',
-        '.aab.aab..aab.aab...',
-        '.bbb.bbb..bbb.bbb...',
-      ],
-      [
-        '.............aa.aa..',
-        '....aaaaaa...aaaaa..',
-        '..aaaaaaaaaaaaaaeaa.',
-        '.aaaaaaaaaaaaaaaaack',
-        '.aaaaaaaaaaaaaaaaccc',
-        'aaaaaaaaaaaaaaaaaa..',
-        'aaaaaaaaaaaaaaaab...',
-        'abaaaaaaaaaaaaab....',
-        '.bbaaaaaaaaaaabb....',
-        '.aabbbbbbbbbbaab....',
-        'aab...aabaab...aab..',
-        'aab...aabaab...aab..',
-        'bbb...bbbbbb...bbb..',
-      ],
-    ],
-    strike: [
-      '..........aa.aa.....',
-      '..........aaaaa..w..',
-      '.........aaaaeaa.aa.',
-      '........aaaaaaackaa.',
-      '.......aaaaaaarrcaa.',
-      '......aaaaaaaacaaab.',
-      '.....aaaaaaaaaaaab..',
-      '....aaaaaaaaaabb....',
-      '...aaaaaaaaaab......',
-      '..aaaaaaaaaab.......',
-      '..aaabbaaab.........',
-      '..aab..aaab.........',
-      '..bbb..bbbb.........',
-    ],
-  },
-  fiend: {
-    colors: { a: '8a3244', b: '4a1c2c', c: 'b9525c', e: 'ffd25e', f: 'e6b8ff', p: 'a04be0', h: 'f3ecd6', k: '241d2e', r: 'ff7a26', w: 'ffffff' },
-    walk: [
-      [
-        '.................h...h..',
-        '.................hh..hh.',
-        '.......p.....p....haaah.',
-        '...p..pf..p.pf...caaaaa.',
-        '..pf..pf.pf.pf..ccaaeaaa',
-        '..pfcccccccccccccaaaaaak',
-        '.ccccccccccccccaaaaaaaaa',
-        'pccaaaaaaaaaaaaaaaabwbw.',
-        'fcaaaaaaaaaaaaaaaab.....',
-        'p.aaaaaaaaaaaaaaaab.....',
-        '..aaaaaaaaaaaaaaab......',
-        '..baabbbbbbbbbaaab......',
-        '..aab.aab..aab.aab......',
-        '..aab.aab..aab.aab......',
-        '..aab.aab..aab.aab......',
-        '..aab.aab..aab.aab......',
-        '..hhb.hhb..hhb.hhb......',
-      ],
-      [
-        '.................h...h..',
-        '.................hh..hh.',
-        '......p.....p.....haaah.',
-        '..p...pf.p..pf...caaaaa.',
-        '..pf..pf.pf.pf..ccaaeaaa',
-        '..pfcccccccccccccaaaaaak',
-        '.ccccccccccccccaaaaaaaaa',
-        '.ccaaaaaaaaaaaaaaaabwbw.',
-        'pcaaaaaaaaaaaaaaaab.....',
-        'f.aaaaaaaaaaaaaaaab.....',
-        'p.aaaaaaaaaaaaaaab......',
-        '..baabbbbbbbbbaaab......',
-        '.aab...aabaab...aab.....',
-        '.aab...aabaab...aab.....',
-        'aab....aabaab....aab....',
-        'aab....aabaab....aab....',
-        'hhb....hhbhhb....hhb....',
-      ],
-    ],
-    strike: [
-      '...............h...h....',
-      '......p.....p..hh..hh...',
-      '..p..pf..p.pf...haaah...',
-      '.pf..pf.pf.pf..caaaaaa..',
-      '.pff.pffpffpf.ccaaeaaak.',
-      '..ffcccccccccccaaaaawww.',
-      '.cccccccccccccaaaabffwwf',
-      'pccaaaaaaaaaaaaaabpffwff',
-      'fcaaaaaaaaaaaaaaabppfff.',
-      'p.aaaaaaaaaaaaaaaabwbw..',
-      '..aaaaaaaaaaaaaaaaaab...',
-      '..baabbbbbbbbbaaab......',
-      '..aab.aab..aab..aab.....',
-      '..aab.aab..aab..aab.....',
-      '..aab.aab..aab...aab....',
-      '..aab.aab..aab...aab....',
-      '..hhb.hhb..hhb...hhb....',
-    ],
-  },
-  wyrm: {
-    colors: { a: '6f93ea', b: '3a4f9e', c: 'cfe6f2', e: 'ffd25e', f: 'd8f6ff', F: '8cf2e0', h: 'e0b04c', k: '241d2e', m: 'cfe6f2', r: 'c9513d', w: 'ffffff' },
-    walk: [
-      [
-        '......................................',
-        '......................................',
-        '.............................h..h.....',
-        '............................hh.hh.....',
-        '.............................haaaa....',
-        '............................caaaeaaa..',
-        '............h.hh...........cmaaaaaaak.',
-        '.............hcch..........cmaaaaawww.',
-        '.............cccch......h.caabaabrrr..',
-        '...........hccaaccc......ccaaabbaaaa..',
-        '...........ccaaaach.....ccaabb........',
-        '...........caaaaaach..h.caabbb........',
-        '.........hcaaabaaaccc..ccaabb.........',
-        '..........aabbbbbaachhccaabb..........',
-        '.......h.cabbbbbbbaaccccabb...........',
-        '.ac.....caabbb..bbaacccaabb...........',
-        '.bacchhccabbb....bbaacaabbb...........',
-        '..baccccabbab.....bbaaabbb............',
-        '...baaaabbbab.....bbaaabb.............',
-        '....baabbb.ab......bbaabb.............',
-        '.....bbbb..ab.......bbab..............',
-        '...........kkk.......bkkk.............',
-      ],
-      [
-        '......................................',
-        '......................................',
-        '.............................h..h.....',
-        '............................hh.hh.....',
-        '.............................haaaa....',
-        '............................caaaeaaa..',
-        '............h..............cmaaaaaaak.',
-        '...........hhh..........h.ccmaaaaawww.',
-        '...........ccchh.........ccaabaabrrr..',
-        '.........hccccccc........caaaabbaaaa..',
-        '..........caaaach.....h.ccaabb........',
-        '.........caaaaaach.....hcaabbb........',
-        '.......h.aabbaaaccc....caabbb.........',
-        '........cabbbbbaach....caabb..........',
-        '.......cabbbbbbaaachh.caabb...........',
-        '.....hcaabb...bbaacccccabbb...........',
-        '.c....aabb.....bbaacccaabb............',
-        '.bacccabb...ab..bbaacabbb.............',
-        '..baaabbb...ab...baaaabbb.............',
-        '...bbbbb....ab...bbaaabb..............',
-        '....bb......ab....bbaabb..............',
-        '............kkk...bbbkkk..............',
-      ],
-    ],
-    strike: [
-      '......................................',
-      '............................h..h......',
-      '............................hh.hh.....',
-      '.............................haaaaaa..',
-      '............................caaeaaaak.',
-      '...........................cmaaaawww..',
-      '............h.h............cmaaaffFf..',
-      '.............hch........h.caabaaafFFf.',
-      '...........hcccch........ccaaabbaaaa..',
-      '............caacch.......caabb........',
-      '...........caaaaccc.....ccabbb........',
-      '.........hccaaaaach...hhcaabb.........',
-      '..........caabbaaach...caabb..........',
-      '.........caabbbbaacch..caabb..........',
-      '.......h.aabbbbbbaacchcaabb...........',
-      '.c...h..cabbb..bbbaacccabbb...........',
-      '.bcc..hcabbb.....baaccaabb............',
-      '..accccaabbab....bbaaaabb.............',
-      '..baaaaabb.ab.....bbaaabb.............',
-      '...bbabbb..ab......baaab..............',
-      '....bbbb...ab......bbbab..............',
-      '...........kkk......bbkkk.............',
-    ],
-  },
+const DRAWINGS: Record<SpeciesId, Drawing> = { wolf, snake, bear, fiend, wyrm, boar, spider, crab, bat, scorpion, eagle, fox, leopard };
+
+/** Con đầu đàn ngả sang màu riêng: màu, độ đậm. */
+const CHIEF_TINTS: Record<SpeciesId, [string, number]> = {
+  wolf: ['3a4a86', 0.7], snake: ['b8402a', 0.75], bear: ['5a4a6a', 0.75], fiend: ['5a2ab0', 0.7], wyrm: ['8a3ac0', 0.65],
+  boar: ['b8402a', 0.7], spider: ['c0304a', 0.75], crab: ['d8a02a', 0.7], bat: ['6a4ad0', 0.75], scorpion: ['3a6a86', 0.8],
+  eagle: ['e0b04c', 0.6], fox: ['f08aa8', 0.6], leopard: ['e0a02a', 0.75],
 };
+
+const light = (c: number) => 0.3 * ((c >> 16) & 255) + 0.6 * ((c >> 8) & 255) + 0.1 * (c & 255);
+/** Nhuộm mà giữ nguyên độ sáng tối, để hình không bị bệt; màu tối hơn bản gốc một chút cho dữ. */
+function dye(color: number, [tint, strength]: [string, number]): number {
+  const base = hex(tint);
+  const share = (light(color) * 0.9) / light(base);
+  const dyed = share > 1 ? mix(base, 0xffffff, Math.min(1, (share - 1) / 1.2)) : mix(0, base, share);
+  return mix(color, dyed, strength);
+}
+
+/** Ký tự cho màu thứ n; bỏ qua dấu chấm vì đó là trong suốt. */
+const LETTER_BASE = 0x100;
+
+function spriteOf(drawing: Drawing, scale = 1, tint?: [string, number]): BeastSprite {
+  const letters = new Map<number, string>();
+  const colors: Record<string, string> = {};
+  const drawn = new Map<Pose, string[]>();
+  const letterOf = (color: number) => {
+    let letter = letters.get(color);
+    if (!letter) {
+      letter = String.fromCharCode(LETTER_BASE + letters.size);
+      letters.set(color, letter);
+      const shown = tint ? dye(color, tint) : color;
+      colors[letter] = shown.toString(16).padStart(6, '0');
+    }
+    return letter;
+  };
+  return {
+    colors,
+    footX: Math.round((drawing.footX + 0.5) * scale - 0.5),
+    rows(pose) {
+      let rows = drawn.get(pose);
+      if (!rows) {
+        const { width, height, pixels } = drawing.draw(pose, scale);
+        rows = Array.from({ length: height }, (_, j) => Array.from(pixels.subarray(j * width, (j + 1) * width), (c) => (c === NONE ? '.' : letterOf(c))).join(''));
+        drawn.set(pose, rows);
+      }
+      return rows;
+    },
+  };
+}
+
+const cache = new Map<string, BeastSprite>();
+const remember = (key: string, make: () => BeastSprite) => {
+  const known = cache.get(key) ?? make();
+  cache.set(key, known);
+  return known;
+};
+
+export const beastSprite = (id: SpeciesId, chief = false): BeastSprite =>
+  remember(`${id}|${chief}`, () => (chief ? spriteOf(DRAWINGS[id], CHIEF.size, CHIEF_TINTS[id]) : spriteOf(DRAWINGS[id])));
+
+/** Đụn cát thay cho con vật đang chui dưới đất. */
+export const moundSprite = (): BeastSprite => remember('mound', () => spriteOf(mound));
