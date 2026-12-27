@@ -76,7 +76,8 @@ Rồi mở http://localhost:5173.
 | `3` `4` `5` | Kỹ năng công pháp |
 | `F` / `6` | Phi hành / đòn pháp bảo |
 | `7` / `T` | Nguyên anh xuất khiếu / thuấn di |
-| `L` / `R` / `C` | Luyện đan, luyện bản mệnh / uống Hồi Huyết Đan / bảng nhân vật |
+| `L` / `R` | Luyện đan, luyện bản mệnh / uống Hồi Huyết Đan |
+| `C` / `B` | Bảng nhân vật / túi đồ |
 
 Chơi được trên điện thoại bằng các nút trên màn hình. Mọi thứ còn lại nằm trong nút **Hướng dẫn**.
 

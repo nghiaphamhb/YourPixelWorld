@@ -79,7 +79,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Bị phát hiện', text: 'Dấu "!" đỏ trên đầu yêu thú là nó đã thấy bạn. Chạy đủ xa thì nó bỏ cuộc và về tổ.' },
       { title: 'Lẻn qua', text: 'Liễm tức thì yêu thú chỉ nhận ra bạn khi ở rất gần, khoảng một phần ba bình thường.' },
       { title: 'Dọn chỗ ngồi thiền', text: 'Đang thiền thì nhìn rất gần, dễ bị đánh bất ngờ. Hãy hạ yêu thú quanh đó trước: tổ bị dọn thì khoảng 2 năm mới có con khác, và không con nào tới khi bạn còn ở ngay đó.' },
-      { title: 'Yêu đan', text: 'Mở bảng nhân vật (C), mục Túi đồ, bấm Luyện hoá để đổi thành tu vi. Mỗi viên làm mất 15% khí huyết.' },
+      { title: 'Yêu đan', text: 'Mở Túi đồ (B), chọn yêu đan, bấm Luyện hoá để đổi thành tu vi. Mỗi viên làm mất 15% khí huyết.' },
     ],
   },
   {
@@ -89,14 +89,14 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Nhóm lò', text: 'Từ Luyện Khí tầng 1, ấn L ở bất cứ đâu để chọn đan phương. Nguyên liệu và linh lực mất ngay khi nhóm lò.' },
       { title: 'Thêm lửa', text: 'Mỗi mẻ thêm lửa 3 lần. Bấm khi vạch trắng nằm trong vùng vàng, trúng mấy lần được mấy viên. Ngộ tính càng cao thì vùng vàng càng rộng.' },
       { title: 'Hỏng đan', text: 'Trượt cả 3 lần, bước đi hay bị đánh giữa chừng là mất cả mẻ. Hãy chọn chỗ không có yêu thú.' },
-      { title: 'Uống đan', text: 'Mở bảng nhân vật (C), mục Túi đồ, bấm Uống. Đang đánh nhau thì ấn R để uống nhanh Hồi Huyết Đan.' },
+      { title: 'Uống đan', text: 'Mở Túi đồ (B), chọn viên đan, bấm Uống. Đang đánh nhau thì ấn R để uống nhanh Hồi Huyết Đan.' },
     ],
   },
   {
     heading: 'Phường thị',
     entries: [
       { title: 'Tìm chợ', text: 'Phường thị Bến Đá nằm phía đông nam Làng Thanh Thạch. Nhấp vào người đứng trước sạp để mua bán.' },
-      { title: 'Linh thạch', text: 'Tiền của người tu tiên. Bán da thú, yêu đan, linh thảo, đan dược để có linh thạch; số đang có hiện ở mục Túi đồ.' },
+      { title: 'Linh thạch', text: 'Tiền của người tu tiên. Bán da thú, yêu đan, linh thảo, đan dược để có linh thạch; số đang có hiện ở đầu Túi đồ.' },
       { title: 'Chuyến hàng', text: 'Mỗi món chỉ có vài cái, bán hết thì phải chờ chuyến hàng năm sau.' },
       { title: 'Buôn có lời', text: 'Mua nguyên liệu ở chợ về luyện rồi bán lại thì không lời. Tự hái linh thảo rồi luyện thành đan thì bán được giá hơn bán cây.' },
     ],
@@ -124,7 +124,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   {
     heading: 'Pháp bảo và phi hành',
     entries: [
-      { title: 'Ngự pháp bảo', text: 'Mở khi đạt Trúc Cơ và có pháp bảo. Mua ở Khí phường trong Phường thị Bến Đá, mua trước Trúc Cơ cũng được. Có nhiều món thì mở Túi đồ, bấm Dùng để đổi.' },
+      { title: 'Ngự pháp bảo', text: 'Mở khi đạt Trúc Cơ và có pháp bảo. Mua ở Khí phường trong Phường thị Bến Đá, mua trước Trúc Cơ cũng được. Có nhiều món thì mở Túi đồ (B), chọn món, bấm Dùng để đổi.' },
       { title: 'Đòn pháp bảo', text: 'Ấn 6 để ra đòn riêng của món đang dùng. Ngự Kiếm và Cuồng Phong hướng theo con trỏ. Đổi pháp bảo thì vẫn phải chờ hồi xong đòn cũ. Ngự pháp bảo bay lên thì nó quay về dưới chân ngay.' },
       { title: 'Phi hành', text: 'Ấn F để bay lên, rồi nhấp chỗ muốn tới. Bay thẳng qua sông biển, núi non, nhà cửa; yêu thú dưới đất không thấy và không với tới.' },
       { title: 'Linh lực', text: 'Ở trên không thì linh lực cạn dần, kể cả khi đứng yên. Cạn hết thì phải bay tới chỗ đứng được gần nhất để đáp.' },
@@ -135,7 +135,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     heading: 'Phím tắt',
     entries: [
       { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, giữ E quét thần thức, Space nhảy, F phi hành, 1 thiền định, 2 liễm tức, 3, 4, 5 kỹ năng công pháp, 6 đòn pháp bảo, 7 xuất khiếu, T thuấn di. Thuấn di, Hoả Đạn, Phong Bộ, Ngự Kiếm, Cuồng Phong, Kiếm Vũ và Long Quyển hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt.' },
-      { title: 'Khác', text: 'C mở bảng nhân vật, L luyện đan và luyện bản mệnh, R uống Hồi Huyết Đan, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
+      { title: 'Khác', text: 'C mở bảng nhân vật, B mở túi đồ, L luyện đan và luyện bản mệnh, R uống Hồi Huyết Đan, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
     ],
   },
   {

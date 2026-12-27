@@ -4,8 +4,8 @@
  *   sprites-overview.png   trên ảnh toàn cảnh
  */
 import { BEAST_SPRITES } from '../src/render/beastSprites.ts';
-import { HERB_SPRITES } from '../src/render/herbSprites.ts';
 import { TREASURE_SPRITES } from '../src/render/treasureSprites.ts';
+import { ITEM_SPRITES } from '../src/render/itemSprites.ts';
 import { APOTHECARY_SPRITE, DUMMY_SPRITE, ELDER_SPRITE, SMITH_SPRITE, SOUL_SPRITE, SWORDSMAN } from '../src/render/characterSprites.ts';
 import { buildingStamp } from '../src/render/detail/buildingStamps.ts';
 import { FLORA } from '../src/render/detail/plants.ts';
@@ -44,7 +44,7 @@ const people = [
   stampOf(DUMMY_SPRITE.rows, DUMMY_SPRITE.colors),
   stampOf(SOUL_SPRITE.rows, SOUL_SPRITE.colors),
   ...Object.values(TREASURE_SPRITES).map((t) => stampOf(t.rows, t.colors)),
-  ...Object.values(HERB_SPRITES).map((h) => stampOf(h.rows, h.colors)),
+  ...Object.values(ITEM_SPRITES).map((i) => stampOf(i.rows, i.colors)),
   ...Object.values(BEAST_SPRITES).flatMap((b) => [...b.walk, b.strike].map((rows) => stampOf(rows, b.colors))),
 ];
 

@@ -116,7 +116,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 #market-stones, #stones { font-weight: 600; color: var(--gold); }
 #market-restock, #market-nothing { font-size: 13px; color: #9fb4cc; }
 #market .goods p { flex: 1; }
-#stones { margin: 0 0 6px; }
+#stones { margin: 0; }
 #alchemy-open { width: 100%; margin-bottom: 8px; }
 #dialogue { bottom: 100px; left: 50%; transform: translateX(-50%); display: flex; gap: 14px; width: min(560px, calc(100vw - 20px)); padding: 14px 16px; }
 #dialogue .portrait { align-self: flex-start; }
@@ -134,11 +134,35 @@ button:disabled { opacity: 0.45; cursor: default; }
 #book .gain::before { content: '+ '; color: #9df0a0; }
 #book .cost::before { content: '− '; color: #ff8a70; }
 #book .art { font-size: 13px; color: #c3cedb; }
-#bag div { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+#bag-open { top: 10px; right: 122px; padding: 6px 14px; }
+#bag-open::before { content: 'Túi đồ'; }
+/* Phần ô cuộn, phần chi tiết luôn nằm dưới cùng nên không bao giờ phải tìm nút dùng. */
+#bag { top: 10px; left: 10px; display: flex; flex-direction: column; width: 330px; max-height: calc(100dvh - 115px); padding: 12px 14px 14px; font-size: 13px; color: #c3cedb; }
+#bag h2 { margin: 0 32px 2px 0; font-size: 17px; font-weight: 600; color: #f3ecd6; }
 #bag p { margin: 0; }
-#bag { font-size: 13px; color: #c3cedb; }
-#bag b { color: #f3ecd6; }
-#bag button { flex: none; }
+#bag-close { position: absolute; top: 8px; right: 8px; }
+#bag-groups { overflow-y: auto; min-height: 60px; scrollbar-width: thin; scrollbar-color: #44617f transparent; }
+#bag-groups h3 { margin: 10px 0 5px; font-size: 13px; font-weight: 600; color: #9fb4cc; }
+#bag #bag-empty { margin-top: 10px; }
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; padding: 0 2px 2px; }
+.slot { position: relative; display: grid; place-items: center; height: 58px; padding: 0 0 8px; background: #0c1828; border-color: #2f4a6b; }
+.slot .pixels { width: 46px; height: 38px; object-fit: contain; }
+.slot span { position: absolute; right: 4px; bottom: 1px; font-size: 12px; font-weight: 600; color: #f3ecd6; text-shadow: 0 0 3px #0c1828, 0 1px 2px #0c1828, 1px 0 2px #0c1828; }
+.slot.using { border-color: #8cf2e0; }
+.slot.using span { color: #8cf2e0; }
+/* Nút chưa bật thường bị làm mờ; ô trong túi thì không. */
+.slot[aria-pressed='false'] { opacity: 1; }
+.slot[aria-pressed='true'] { background: #26405f; border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+#bag-detail { flex: none; display: grid; grid-template-columns: 52px 1fr; gap: 8px 12px; min-height: 128px; align-content: start; margin-top: 10px; padding-top: 10px; border-top: 1px solid #2f4a6b; }
+#bag-icon .pixels { width: 48px; height: 48px; object-fit: contain; }
+#bag-detail h3 { margin: 0 0 2px; font-size: 14px; font-weight: 600; color: var(--gold); }
+#bag-price { color: #9fb4cc; }
+#bag-use { grid-column: 1 / -1; padding: 7px; }
+/* Điện thoại xoay ngang: nút dùng nằm cạnh chữ để chừa chỗ cho các ô. */
+@media (max-height: 500px) {
+  #bag-detail { grid-template-columns: 52px 1fr auto; min-height: 0; margin-top: 6px; padding-top: 6px; }
+  #bag-use { grid-column: 3; align-self: center; padding: 7px 14px; }
+}
 #book article button { margin-top: auto; padding: 7px; }
 #book-confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
 #book-confirm p { flex: 1 1 300px; }
@@ -173,6 +197,9 @@ button[aria-pressed='false'] { opacity: 0.6; }
   #notice { top: 118px; max-width: calc(100vw - 20px); }
   #guide-open { padding: 8px 15px; font-size: 17px; }
   #guide-open::before { content: '?'; }
+  #bag-open { top: 62px; right: 10px; padding: 8px 9px; font-size: 12px; }
+  #bag-open::before { content: 'Túi'; }
+  #bag { right: 10px; width: auto; max-height: calc(100dvh - 20px); }
   #guide { top: 118px; max-height: calc(100dvh - 270px); }
   #follow { bottom: 98px; }
   #minimap { width: 112px; }

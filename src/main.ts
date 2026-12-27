@@ -41,7 +41,7 @@ import { CharacterPanel, describeQi } from './ui/characterPanel.ts';
 import { AlchemyPanel } from './ui/alchemyPanel.ts';
 import { BreakPanel } from './ui/breakPanel.ts';
 import { MarketPanel } from './ui/marketPanel.ts';
-import { BagList } from './ui/bagList.ts';
+import { BagPanel } from './ui/bagPanel.ts';
 import { DevPanel } from './ui/devPanel.ts';
 import { Dialogue } from './ui/dialogue.ts';
 import { Guide } from './ui/guide.ts';
@@ -172,6 +172,7 @@ async function start(): Promise<void> {
       sprite: MERCHANT_SPRITES[merchant.id],
       meet() {
         panel.toggle(false);
+        bag.toggle(false);
         alchemy.toggle(false);
         breaking.toggle(false);
         stall.open(merchant);
@@ -430,7 +431,18 @@ async function start(): Promise<void> {
     save();
     refresh();
   };
-  const bag = new BagList(useItem);
+  const bag = new BagPanel(useItem);
+  /** Bảng nhân vật và túi đồ nằm cùng một chỗ nên chỉ mở một. */
+  const toggleSheet = (open?: boolean) => {
+    bag.toggle(false);
+    panel.toggle(open);
+  };
+  const toggleBag = () => {
+    panel.toggle(false);
+    bag.toggle();
+    if (bag.open) alchemy.toggle(false);
+  };
+  element('#bag-open').addEventListener('click', toggleBag);
   const stoke = () => {
     const forged = me.temper();
     if (forged) {
@@ -502,6 +514,7 @@ async function start(): Promise<void> {
     dialogue.close();
     stall.close();
     panel.toggle(false);
+    bag.toggle(false);
     alchemy.toggle();
   };
   element('#alchemy-open').addEventListener('click', openAlchemy);
@@ -575,6 +588,7 @@ async function start(): Promise<void> {
         dialogue.close();
         stall.close();
         alchemy.toggle(false);
+        bag.toggle(false);
         breaking.toggle();
       } else if (me.meditating) me.stopMeditating();
       else if (me.meditate()) hud.showNotice(me.gate && !me.nurturing ? 'Ngồi xuống dưỡng thương trước khi đột phá' : me.nurturing && (me.gate || me.stage.need === undefined) ? `Ngồi xuống ôn dưỡng pháp bảo bản mệnh, linh khí ở đây ${describeQi(me.qi)}` : me.stage.need === undefined ? 'Ngồi xuống dưỡng thương và hồi linh lực' : me.stage.level ? `Bắt đầu thiền định, linh khí ở đây ${describeQi(me.qi)}` : 'Ngồi yên dẫn khí nhập thể…');
@@ -605,11 +619,13 @@ async function start(): Promise<void> {
     Digit7: () => useSkill('soul'),
     KeyT: () => useSkill('blink', true),
     KeyQ: () => useSkill('attack'),
-    KeyC: () => panel.toggle(),
+    KeyC: () => toggleSheet(),
+    KeyB: toggleBag,
     Escape() {
       alchemy.toggle(false);
       breaking.toggle(false);
       panel.toggle(false);
+      bag.toggle(false);
       guide.toggle(false);
       stall.close();
       dialogue.close();
@@ -675,7 +691,7 @@ async function start(): Promise<void> {
       following = true;
       errand = undefined;
       combat.effects.push({ kind: 'blast', x: player.x, y: player.y });
-      for (const close of [alchemy, breaking, panel, guide]) close.toggle(false);
+      for (const close of [alchemy, breaking, panel, bag, guide]) close.toggle(false);
       hud.showNotice(me.haven ? `Thân xác đã bị huỷ! Nhấp theo mũi tên, đưa nguyên anh tới linh địa trong ${ESCAPE_SECONDS} giây` : 'Thân xác đã bị huỷ, mà quanh đây không có linh địa nào');
       save();
     },

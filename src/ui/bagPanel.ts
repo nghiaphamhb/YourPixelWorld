@@ -1,0 +1,120 @@
+/** Túi đồ: ô có hình chia theo nhóm, chọn một ô thì hiện chi tiết và nút dùng ở dưới. */
+import { ITEM_SPRITES } from '../render/itemSprites.ts';
+import type { Cultivator } from '../sim/cultivator.ts';
+import { ITEMS, isTonic, itemById, type Item, type ItemId } from '../sim/items.ts';
+import { PAYS } from '../sim/market.ts';
+import { isTreasure, natalLevel, treasureById } from '../sim/treasures.ts';
+import { element } from './hud.ts';
+import { pixelCanvas } from './skillIcons.ts';
+
+const GROUPS: { name: string; holds(item: Item): boolean }[] = [
+  { name: 'Pháp bảo', holds: ({ id }) => isTreasure(id) },
+  { name: 'Đan dược', holds: ({ id }) => id.endsWith('-pill') },
+  { name: 'Yêu đan', holds: ({ cultivation }) => cultivation !== undefined },
+  { name: 'Nguyên liệu', holds: () => true },
+];
+
+interface Slot {
+  item: Item;
+  button: HTMLButtonElement;
+  count: HTMLElement;
+}
+
+const picture = (id: ItemId) => {
+  const { rows, colors } = ITEM_SPRITES[id];
+  return pixelCanvas(rows, Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, `#${v}`])));
+};
+
+export class BagPanel {
+  private readonly panel = element('#bag');
+  private readonly opener = element<HTMLButtonElement>('#bag-open');
+  private readonly purse = element('#stones');
+  private readonly empty = element('#bag-empty');
+  private readonly detail = element('#bag-detail');
+  private readonly icon = element('#bag-icon');
+  private readonly title = element('#bag-detail h3');
+  private readonly text = element('#bag-text');
+  private readonly price = element('#bag-price');
+  private readonly useButton = element<HTMLButtonElement>('#bag-use');
+  private readonly groups: { box: HTMLElement; slots: Slot[] }[];
+  private readonly slots: Slot[];
+  private chosen: ItemId | undefined;
+  private shown = '';
+
+  constructor(onUse: (id: ItemId) => void) {
+    this.groups = GROUPS.map(({ name }, index) => {
+      const box = document.createElement('section');
+      const heading = document.createElement('h3');
+      heading.textContent = name;
+      const grid = document.createElement('div');
+      grid.className = 'slots';
+      const slots = ITEMS.filter((item) => GROUPS.findIndex((g) => g.holds(item)) === index).map((item) => this.makeSlot(item));
+      grid.append(...slots.map((s) => s.button));
+      box.append(heading, grid);
+      return { box, slots };
+    });
+    this.slots = this.groups.flatMap((g) => g.slots);
+    element('#bag-groups').append(...this.groups.map((g) => g.box));
+    this.useButton.addEventListener('click', () => this.chosen && onUse(this.chosen));
+    element('#bag-close').addEventListener('click', () => this.toggle(false));
+  }
+
+  get open(): boolean {
+    return !this.panel.hidden;
+  }
+
+  toggle(open = !this.open): void {
+    this.panel.hidden = !open;
+    this.opener.setAttribute('aria-expanded', String(open));
+    if (document.activeElement === this.opener) this.opener.blur();
+  }
+
+  update(me: Cultivator): void {
+    if (!this.open) return;
+    const key = JSON.stringify([this.chosen, me.bag, me.stones, me.treasure?.id, me.flying, me.natal && [me.natal.id, natalLevel(me.natal)]]);
+    if (key === this.shown) return;
+    this.shown = key;
+    this.purse.textContent = `${me.stones.toLocaleString('vi')} linh thạch`;
+    const held = this.slots.filter(({ item }) => me.bag[item.id]);
+    // Món đang xem vừa dùng hết thì chuyển sang món đầu tiên còn lại.
+    if (!this.chosen || !me.bag[this.chosen]) this.chosen = held[0]?.item.id;
+    this.empty.hidden = held.length > 0;
+    this.detail.hidden = !held.length;
+    for (const { box, slots } of this.groups) box.hidden = slots.every(({ item }) => !me.bag[item.id]);
+    for (const { item, button, count } of this.slots) {
+      const held = me.bag[item.id] ?? 0;
+      const using = me.treasure?.id === item.id;
+      button.hidden = !held;
+      count.textContent = using ? '✓' : isTreasure(item.id) ? '' : held.toLocaleString('vi');
+      button.classList.toggle('using', using);
+      button.setAttribute('aria-pressed', String(item.id === this.chosen));
+      button.setAttribute('aria-label', `${item.name}, ${using ? 'đang dùng' : `có ${held}`}`);
+    }
+    if (this.chosen) this.showDetail(me, itemById(this.chosen));
+  }
+
+  private showDetail(me: Cultivator, { id, name, description, cultivation }: Item): void {
+    this.icon.replaceChildren(picture(id));
+    const natal = me.natal?.id === id ? me.natal : undefined;
+    this.title.textContent = natal ? `${name}, bản mệnh cấp ${natalLevel(natal)}` : isTreasure(id) ? name : `${name} × ${me.bag[id]!.toLocaleString('vi')}`;
+    const strike = natal && isTreasure(id) ? treasureById(id).natalStrike : undefined;
+    this.text.textContent = strike ? `Đòn bản mệnh ${strike.name}: ${strike.description}` : description;
+    const pay = PAYS[id];
+    this.price.textContent = pay ? `Phường thị trả ${pay} linh thạch mỗi món.` : '';
+    const using = me.treasure?.id === id;
+    const usable = cultivation !== undefined || isTonic(id) || isTreasure(id);
+    this.useButton.hidden = !usable;
+    this.useButton.textContent = cultivation ? 'Luyện hoá' : isTonic(id) ? 'Uống' : using ? 'Đang dùng' : me.flying ? 'Đáp xuống mới đổi được' : 'Dùng';
+    this.useButton.disabled = isTreasure(id) && (using || me.flying);
+  }
+
+  private makeSlot(item: Item): Slot {
+    const button = document.createElement('button');
+    const count = document.createElement('span');
+    button.className = 'slot';
+    button.title = item.name;
+    button.append(picture(item.id), count);
+    button.addEventListener('click', () => (this.chosen = item.id));
+    return { item, button, count };
+  }
+}

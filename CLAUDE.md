@@ -6,7 +6,7 @@ Trả lời người dùng bằng tiếng Việt. Chữ trong game và chú thí
 
 ## Hiện có gì
 
-Xem bản đồ (kéo, zoom, thẻ địa danh, bản đồ nhỏ), một nhân vật đi bộ tới chỗ được nhấp, sương mù che nơi chưa thấy, và thần thức quyết định nhìn xa tới đâu (từ Trúc Cơ mới giữ E để dồn thành cánh quạt được). Có thẻ và bảng nhân vật (phím C), thanh kỹ năng, thiền định để tăng tu vi và tuổi, liễm tức, chết khi hết thọ nguyên. Bản dev có nút Dev ở cuối bảng nhân vật để chỉnh tu vi, linh thạch, đan dược (`src/ui/devPanel.ts`). Game tự lưu vào trình duyệt.
+Xem bản đồ (kéo, zoom, thẻ địa danh, bản đồ nhỏ), một nhân vật đi bộ tới chỗ được nhấp, sương mù che nơi chưa thấy, và thần thức quyết định nhìn xa tới đâu (từ Trúc Cơ mới giữ E để dồn thành cánh quạt được). Có thẻ và bảng nhân vật (phím C), túi đồ (phím B), thanh kỹ năng, thiền định để tăng tu vi và tuổi, liễm tức, chết khi hết thọ nguyên. Bản dev có nút Dev ở cuối bảng nhân vật để chỉnh tu vi, linh thạch, đan dược (`src/ui/devPanel.ts`). Game tự lưu vào trình duyệt.
 
 Người chơi khởi đầu là phàm nhân, gặp Lão Khương trong làng để nhận sách và chọn một trong ba công pháp mở đầu, rồi dẫn khí nhập thể vào Luyện Khí. Chiến đấu thời gian thực: ấn Q là chém một nhát ra trước mặt, có thể hụt, **không có nhắm mục tiêu**; giữ W để đỡ, Space nhảy để né; tập với cọc gỗ trong làng. Mỗi công pháp có ba kỹ năng, mở ở tầng 1, 4 và 7.
 
@@ -70,6 +70,7 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - Quét thần thức là phím E, trong code là `focus`. Thứ tác động được thì `ActorView` của nó phải có `shape` để hiện viền đỏ khi bị quét (`outline.ts`).
 - Thứ đánh được thì cài `Target` trong `combat.ts` và đưa vào `Combat`. `Combat` không vẽ, chỉ ghi `effects` cho `CombatView`. Đòn mạnh phải báo trước để người chơi kịp đỡ.
 - Thêm yêu thú: khai báo trong `SPECIES`, vẽ hình trong `BEAST_SPRITES`. Tổ do `hash2` quyết định nên cố định theo bản đồ; đổi `CELL`, `DENSITY` hay `habitats` là xê dịch tổ, và mã tổ trong bản lưu cũ sẽ lệch.
+- Vật phẩm nào cũng phải có hình trong `ITEM_SPRITES` (`src/render/itemSprites.ts`), túi đồ tự xếp nhóm theo loại.
 - Thêm linh thảo hay đan dược: `HERBS`, `HERB_SPRITES`, `RECIPES`, `ITEMS`, và tác dụng trong `Cultivator.swallow` (đan chỉ dùng khi đột phá là `BreakPillId`, không uống được). Vị trí cây cũng cố định theo `hash2`, cùng lưu ý như tổ yêu thú.
 - Hình đến rồi đi theo chỗ đứng (yêu thú, linh thảo) thì dùng `ActorPool`.
 - Việc phải ngồi hay nằm (thiền, giả chết, luyện đan, luyện pháp bảo, đột phá) đều bị ngắt qua `rise()` trong `Cultivator`. Lên Nguyên Anh vẫn ngồi thiền được để dưỡng thương và hồi linh lực; đầy tu vi trước cửa kết anh vẫn ngồi được để ôn dưỡng bản mệnh. Phím L và 1 không được ngắt mẻ đan hay lần đột phá đang dở.

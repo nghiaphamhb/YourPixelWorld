@@ -25,6 +25,7 @@
       <div id="biome" class="panel">Đang mở bản đồ…</div>
     </div>
     <button id="guide-open" class="panel" aria-label="Hướng dẫn" aria-expanded="false" aria-controls="guide"></button>
+    <button id="bag-open" class="panel" aria-label="Túi đồ" title="Túi đồ (phím B)" aria-expanded="false" aria-controls="bag"></button>
     <button id="follow" class="panel" hidden>Về nhân vật</button>
     <div id="notice" class="panel" role="status" hidden></div>
     <section id="site" class="panel" aria-live="polite" hidden>
@@ -72,11 +73,24 @@
         <dt>Thần hồn</dt><dd><b data-field="soul"></b> <span data-field="range"></span></dd>
         <dt>Thân pháp</dt><dd><b data-field="agility"></b> tốc độ đi</dd>
       </dl>
-      <h3>Túi đồ</h3>
-      <p id="stones"></p>
       <button id="alchemy-open">Luyện đan (phím L)</button>
-      <div id="bag"></div>
       <button id="new-game">Chơi lại từ đầu</button>
+    </section>
+    <section id="bag" class="panel" aria-labelledby="bag-title" hidden>
+      <button id="bag-close" aria-label="Đóng">×</button>
+      <h2 id="bag-title">Túi đồ</h2>
+      <p id="stones"></p>
+      <div id="bag-groups"></div>
+      <p id="bag-empty">Chưa có gì. Hái linh thảo, hoặc hạ yêu thú để nhặt yêu đan và da thú.</p>
+      <div id="bag-detail" aria-live="polite">
+        <span id="bag-icon"></span>
+        <div>
+          <h3></h3>
+          <p id="bag-text"></p>
+          <p id="bag-price"></p>
+        </div>
+        <button id="bag-use"></button>
+      </div>
     </section>
     <section id="guide" class="panel" aria-labelledby="guide-title" hidden>
       <button id="guide-close" aria-label="Đóng">×</button>
