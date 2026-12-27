@@ -14,6 +14,12 @@ export interface CharacterSprite {
   strike: string[][];
 }
 
+/** Nguyên anh: hình nhân bằng ánh sáng, cao hơn nửa người một chút. */
+export const SOUL_SPRITE: { colors: Record<string, string>; rows: string[] } = {
+  colors: { g: 'ffd25e', w: 'fff3c4', k: '4b3122', y: 'c98a2e' },
+  rows: ['....y....', '...yyy...', '..yyyyy..', '..ywwww..', '..ywkwk..', '..wwwww..', '...www...', '..ggwgy..', '.gggwgyy.', '.gwgggwy.', '.ggwwwyy.', 'gggggyyyy'],
+};
+
 const BODY = [
   '....jh...',
   '...hhh...',
@@ -207,3 +213,23 @@ export const DUMMY_SPRITE = {
     '....WWwwWWW....',
   ],
 };
+
+/** Màu áo chọn lúc tạo nhân vật: màu sáng và màu tối. */
+export interface Robe {
+  id: string;
+  name: string;
+  light: string;
+  dark: string;
+}
+export const ROBES: Robe[] = [
+  { id: 'blue', name: 'Lam', light: SWORDSMAN.colors.r, dark: SWORDSMAN.colors.R },
+  { id: 'green', name: 'Lục', light: '4fa06a', dark: '2f6b48' },
+  { id: 'red', name: 'Đỏ', light: 'c9513d', dark: '8c3230' },
+  { id: 'purple', name: 'Tím', light: '9468c8', dark: '613f94' },
+  { id: 'white', name: 'Trắng', light: 'dfe3ea', dark: 'a3acbd' },
+  { id: 'black', name: 'Đen', light: '4d4f5e', dark: '2f303c' },
+];
+export const robeById = (id: string): Robe => ROBES.find((r) => r.id === id) ?? ROBES[0];
+
+/** Người chơi trong màu áo đã chọn. */
+export const swordsman = ({ light, dark }: Robe): CharacterSprite => ({ ...SWORDSMAN, colors: { ...SWORDSMAN.colors, r: light, R: dark } });

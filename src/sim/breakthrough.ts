@@ -3,8 +3,8 @@ import type { Cultivator } from './cultivator.ts';
 import { Gauge } from './gauge.ts';
 import { itemById, type BreakPillId } from './items.ts';
 
-/** minor là bình cảnh giữa hai kỳ, major là từ Luyện Khí lên Trúc Cơ, core là kết Kim Đan. */
-export type GateKind = 'minor' | 'major' | 'core';
+/** minor là bình cảnh giữa hai kỳ, major là từ Luyện Khí lên Trúc Cơ, core là kết Kim Đan, soul là kết anh. */
+export type GateKind = 'minor' | 'major' | 'core' | 'soul';
 
 interface GateRule {
   /** Phần trăm có sẵn. */
@@ -36,6 +36,7 @@ export const GATES: Record<GateKind, GateRule> = {
   minor: { base: 40, fairQi: 8, richQi: 15, battle: 4, battleMax: 20, insight: 10, insightMax: 30, pill: 'gate-pill', pillOdds: 25, hit: 6, charge: 3, loudness: 2, wound: 0.5, progressLoss: 0.3, years: 0 },
   major: { base: 5, fairQi: 5, richQi: 10, battle: 3, battleMax: 15, insight: 10, insightMax: 30, pill: 'foundation-pill', pillOdds: 45, hit: 5, charge: 6, loudness: 4, wound: 0.9, progressLoss: 0, years: 3 },
   core: { base: 3, fairQi: 5, richQi: 10, battle: 3, battleMax: 15, insight: 10, insightMax: 30, pill: 'core-pill', pillOdds: 40, hit: 5, charge: 7, loudness: 5, wound: 0.9, progressLoss: 0, years: 10 },
+  soul: { base: 2, fairQi: 5, richQi: 10, battle: 3, battleMax: 15, insight: 10, insightMax: 30, pill: 'soul-pill', pillOdds: 40, hit: 5, charge: 8, loudness: 6, wound: 0.9, progressLoss: 0, years: 30 },
 };
 export const MAX_ODDS = 95;
 /** Phải còn ít nhất chừng này khí huyết mới dám đột phá. */
@@ -52,6 +53,7 @@ export function breakFactors(me: Cultivator, kind: GateKind, usePill: boolean): 
   const rich = me.qi >= 3;
   return [
     { label: 'Tích luỹ bản thân', percent: rule.base },
+    ...(me.root.odds ? [{ label: 'Tạp linh căn, hệ nào cũng cảm ứng được', percent: me.root.odds }] : []),
     { label: `Linh khí ở đây ${rich ? 'dồi dào' : me.qi >= 1.5 ? 'khá' : 'loãng'}`, percent: rich ? rule.richQi : me.qi >= 1.5 ? rule.fairQi : 0 },
     { label: `Thực chiến, đã hạ ${me.battles} yêu thú`, percent: Math.min(rule.battleMax, me.battles * rule.battle) },
     { label: `Cảm ngộ sau ${me.failures} lần thất bại`, percent: Math.min(rule.insightMax, me.failures * rule.insight) },

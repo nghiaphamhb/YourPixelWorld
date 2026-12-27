@@ -49,21 +49,31 @@ export class Wilds {
     this.slain = { ...slain };
   }
 
-  /** Thêm bớt yêu thú theo chỗ đứng; trả về những con vừa bị hạ. Hành động của từng con do Combat gọi. */
-  update(eye: Point, day: number): Beast[] {
-    const apart = (p: Point) => Math.hypot(p.x - eye.x, p.y - eye.y);
+  /**
+   * Thêm bớt yêu thú theo chỗ đứng; trả về những con vừa bị hạ. Hành động của từng con do Combat gọi.
+   * reach là tầm nhìn xa nhất lúc này, soul là chỗ nguyên anh nếu nó đang ở ngoài.
+   */
+  update(eye: Point, day: number, reach = 0, soul?: Point): Beast[] {
+    const eyes = soul ? [eye, soul] : [eye];
+    const near = Math.max(NEAR, reach + 100);
+    const apart = (p: Point) => Math.min(...eyes.map((e) => Math.hypot(p.x - e.x, p.y - e.y)));
     const felled = this.beasts.filter((b) => b.down && !(b.key in this.slain));
     for (const b of felled) this.slain[b.key] = day;
     for (let i = this.beasts.length - 1; i >= 0; i--) {
       const b = this.beasts[i];
-      if (b.fallen > CORPSE_SECONDS || apart(b) > FAR) this.beasts.splice(i, 1);
+      if (b.fallen > CORPSE_SECONDS || apart(b) > near + FAR - NEAR) this.beasts.splice(i, 1);
     }
     const unseen = this.started ? UNSEEN : UNSEEN_AT_START;
     this.started = true;
-    for (let cy = Math.floor((eye.y - NEAR) / CELL); cy <= (eye.y + NEAR) / CELL; cy++) {
-      for (let cx = Math.floor((eye.x - NEAR) / CELL); cx <= (eye.x + NEAR) / CELL; cx++) {
+    for (const at of eyes) this.populate(at, near, unseen, day, apart);
+    return felled;
+  }
+
+  private populate(at: Point, near: number, unseen: number, day: number, apart: (p: Point) => number): void {
+    for (let cy = Math.floor((at.y - near) / CELL); cy <= (at.y + near) / CELL; cy++) {
+      for (let cx = Math.floor((at.x - near) / CELL); cx <= (at.x + near) / CELL; cx++) {
         const lair = this.lairIn(cx, cy);
-        if (!lair || apart(lair) > NEAR || apart(lair) < unseen) continue;
+        if (!lair || apart(lair) > near || apart(lair) < unseen) continue;
         for (let n = 0; n < lair.count; n++) {
           const key = `${cx},${cy},${n}`;
           if (this.beasts.some((b) => b.key === key)) continue;
@@ -76,7 +86,6 @@ export class Wilds {
         }
       }
     }
-    return felled;
   }
 
   /** Những con chưa tới hạn xuất hiện lại, để lưu. */
@@ -100,6 +109,7 @@ export class Wilds {
     const kinds = SPECIES.filter((s) => s.habitats.includes(biome.key));
     if (!kinds.length) return undefined;
     const species = kinds[Math.floor(hash2(cx, cy, 44) * kinds.length)];
+    if (hash2(cx, cy, 46) >= (species.rarity ?? 1)) return undefined;
     return { x, y, species, count: hash2(cx, cy, 45) < species.pairs ? 2 : 1 };
   }
 }

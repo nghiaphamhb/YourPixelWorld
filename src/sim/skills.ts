@@ -1,9 +1,10 @@
 /** Các ô trên thanh kỹ năng, theo thứ tự: tên, phím, và điều kiện mở khoá. */
 import type { Cultivator } from './cultivator.ts';
 import type { Art } from './techniques.ts';
+import { BLINK, type BlinkMove } from './soul.ts';
 import { ALOFT_COST, type Strike } from './treasures.ts';
 
-export type SkillId = 'attack' | 'guard' | 'jump' | 'meditate' | 'hide' | 'art1' | 'art2' | 'art3' | 'focus' | 'fly' | 'strike';
+export type SkillId = 'attack' | 'guard' | 'jump' | 'meditate' | 'hide' | 'art1' | 'art2' | 'art3' | 'focus' | 'fly' | 'strike' | 'blink' | 'soul';
 
 export interface Skill {
   id: SkillId;
@@ -28,28 +29,35 @@ export const SKILLS: Skill[] = [
   { id: 'art2', name: 'Tầng 4', code: 'Digit4', key: '4', description: 'Kỹ năng tầng 4 của công pháp.' },
   { id: 'art3', name: 'Tầng 7', code: 'Digit5', key: '5', description: 'Kỹ năng tầng 7 của công pháp.' },
   { id: 'strike', name: 'Pháp bảo', code: 'Digit6', key: '6', description: 'Đòn riêng của pháp bảo đang dùng.' },
+  { id: 'soul', name: 'Xuất khiếu', code: 'Digit7', key: '7', description: 'Nguyên anh rời xác bay đi do thám, xuyên qua mọi thứ, không ai thấy. Tốn thần thức, và thân xác ngồi lại không tự vệ được. Bấm lần nữa để về ngay.' },
+  { id: 'blink', name: BLINK.name, code: 'KeyT', key: 'T', description: BLINK.description },
 ];
 
 const QI_LEVEL = 1;
 export const FOUNDATION_LEVEL = 11;
 export const CORE_LEVEL = 20;
+export const SOUL_LEVEL = 34;
 
 /** Kỹ năng công pháp nằm ở ô này; undefined nếu ô không phải của công pháp hoặc chưa học công pháp. */
 export function artOf(id: SkillId, me: Cultivator): Art | undefined {
   return me.technique?.arts[['art1', 'art2', 'art3'].indexOf(id)];
 }
 
-/** Kỹ năng tốn linh lực và phải hồi ở ô này: của công pháp, hoặc của pháp bảo đang dùng. */
-export const moveOf = (id: SkillId, me: Cultivator): Art | Strike | undefined => (id === 'strike' ? me.strike : artOf(id, me));
+/** Kỹ năng tốn linh lực và phải hồi ở ô này: của công pháp, của pháp bảo đang dùng, hoặc thuấn di. */
+export type Move = Art | Strike | BlinkMove;
+export const moveOf = (id: SkillId, me: Cultivator): Move | undefined => (id === 'strike' ? me.strike : id === 'blink' ? BLINK : artOf(id, me));
 
 /** Linh lực phải trả cho một đòn lúc này; ra đòn trên không thì tốn hơn. */
-export const manaCost = (move: Art | Strike, me: Cultivator): number => move.mana * (me.flying ? ALOFT_COST : 1);
+export const manaCost = (move: Move, me: Cultivator): number => move.mana * (me.flying ? ALOFT_COST : 1);
 
-/** Đang bay nên không dùng được ô này. Ngự không thì tay rảnh, vẫn ra đòn pháp bảo được. */
-export const isGrounded = (id: SkillId, me: Cultivator): boolean => me.flying && id !== 'fly' && id !== 'focus' && !(id === 'strike' && me.soaring);
+/** Đang bay nên không dùng được ô này. Ngự không thì tay rảnh, vẫn ra đòn pháp bảo và thuấn di được. */
+export const isGrounded = (id: SkillId, me: Cultivator): boolean => me.flying && id !== 'fly' && id !== 'focus' && !((id === 'strike' || id === 'blink') && me.soaring);
 
-/** Ô Thiền định đang là ô Đột phá: đã chạm bình cảnh và đủ khoẻ. Bị thương thì vẫn là Thiền định, để dưỡng thương. */
-export const canBreak = (me: Cultivator): boolean => me.trial !== undefined || (me.gate !== undefined && me.breakBlock !== 'weak');
+/** Nguyên anh đang ở ngoài nên không dùng được ô này; chỉ còn gọi nó về. */
+export const isAway = (id: SkillId, me: Cultivator): boolean => me.spirit !== undefined && id !== 'soul';
+
+/** Ô Thiền định đang là ô Đột phá: đã chạm bình cảnh và đủ khoẻ. Còn phải dưỡng thương hay ôn dưỡng bản mệnh thì vẫn là Thiền định. */
+export const canBreak = (me: Cultivator): boolean => me.trial !== undefined || (me.gate !== undefined && me.breakBlock !== 'weak' && !(me.breakBlock === 'natal' && me.nurturing));
 
 /** Vì sao kỹ năng còn khoá; undefined là đã mở. */
 export function lockReason(id: SkillId, me: Cultivator): string | undefined {
@@ -76,6 +84,9 @@ export function lockReason(id: SkillId, me: Cultivator): string | undefined {
       if (level >= art.level) return undefined;
       return art.level === QI_LEVEL ? 'Mở khi vào Luyện Khí' : `Mở khi đạt Luyện Khí tầng ${art.level}`;
     }
+    case 'soul':
+    case 'blink':
+      return level >= SOUL_LEVEL ? undefined : 'Mở khi kết Nguyên Anh';
     case 'focus':
       return level >= FOUNDATION_LEVEL ? undefined : 'Mở khi đạt Trúc Cơ';
   }

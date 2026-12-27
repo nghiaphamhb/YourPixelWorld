@@ -39,7 +39,7 @@ export const MERCHANTS: Merchant[] = [
       { item: 'night-flower', price: 20, stock: 3 },
       { item: 'ice-lotus', price: 160, stock: 1 },
     ],
-    buys: ['blood-herb', 'qi-flower', 'night-flower', 'ice-lotus', 'mend-pill', 'qi-pill', 'sense-pill', 'gate-pill', 'life-pill', 'foundation-pill', 'core-pill'],
+    buys: ['blood-herb', 'qi-flower', 'night-flower', 'ice-lotus', 'mend-pill', 'qi-pill', 'sense-pill', 'gate-pill', 'life-pill', 'foundation-pill', 'core-pill', 'soul-pill'],
   },
   {
     id: 'smith', name: 'Thạch Tam', shop: 'Khí phường', dx: 112, dy: 40,
@@ -51,7 +51,7 @@ export const MERCHANTS: Merchant[] = [
       { item: 'wind-fan', price: 300, stock: 1 },
       { item: 'cloud-gourd', price: 300, stock: 1 },
     ],
-    buys: ['pelt', 'core-low', 'core-high', 'core-top', 'demon-horn'],
+    buys: ['pelt', 'core-low', 'core-high', 'core-top', 'core-prime', 'demon-horn'],
   },
 ];
 
@@ -60,9 +60,9 @@ export const MERCHANTS: Merchant[] = [
  * cũng không được lời; muốn có lời thì phải tự đi hái, đi săn.
  */
 export const PAYS: Partial<Record<ItemId, number>> = {
-  pelt: 6, 'core-low': 10, 'core-high': 45, 'core-top': 120, 'demon-horn': 40,
+  pelt: 6, 'core-low': 10, 'core-high': 45, 'core-top': 120, 'core-prime': 300, 'demon-horn': 40,
   'blood-herb': 2, 'qi-flower': 5, 'night-flower': 7, 'ice-lotus': 50,
-  'mend-pill': 4, 'qi-pill': 18, 'sense-pill': 13, 'gate-pill': 20, 'life-pill': 100, 'foundation-pill': 130, 'core-pill': 150,
+  'mend-pill': 4, 'qi-pill': 18, 'sense-pill': 13, 'gate-pill': 20, 'life-pill': 100, 'foundation-pill': 130, 'core-pill': 150, 'soul-pill': 250,
 };
 
 /** Hàng đã mua trong một năm tuổi của người chơi. */

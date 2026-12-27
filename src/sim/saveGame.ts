@@ -1,23 +1,27 @@
 /** Đóng gói tiến trình thành chữ để lưu, và đọc lại. Không biết chữ đó được cất ở đâu. */
-import { stageById, type SpiritRoot, type Stats } from './cultivation.ts';
+import { stageById, type Stats } from './cultivation.ts';
 import type { Cultivator } from './cultivator.ts';
 import type { Exploration } from './exploration.ts';
 import type { Picked } from './herbs.ts';
 import { itemById, type Bag, type ItemId } from './items.ts';
 import type { Trade } from './market.ts';
+import { rootById } from './origins.ts';
 import { isTreasure, type Natal } from './treasures.ts';
 import type { Slain } from './wilds.ts';
 import { MAX_ENERGY } from './spiritSense.ts';
 import { techniqueById } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 7;
+const VERSION = 9;
 
 export interface SaveGame {
   version: number;
   name: string;
   origin: string;
-  root: SpiritRoot;
+  /** Mã linh căn. */
+  root: string;
+  /** Mã màu áo. */
+  robe: string;
   stats: Stats;
   stage: string;
   /** Mã công pháp; null là chưa học. */
@@ -47,6 +51,8 @@ export interface SaveGame {
   treasure: string | null;
   /** Pháp bảo bản mệnh; null là chưa luyện. */
   natal: Natal | null;
+  /** Đang thoát xác: chỗ nguyên anh và số giây còn lại; null là không. Lưu để tải lại trang không thoát chết được. */
+  escape: { x: number; y: number; left: number } | null;
   /** Hàng đã mua trong năm nay ở phường thị. */
   trade: Trade;
   explored: { cols: number; rows: number; cells: string };
@@ -84,7 +90,8 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     version: VERSION,
     name: me.name,
     origin: me.origin,
-    root: me.root,
+    root: me.root.id,
+    robe: me.robe,
     stats: me.stats,
     stage: me.stage.id,
     technique: me.technique?.id ?? null,
@@ -107,6 +114,7 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     stones: me.stones,
     treasure: me.treasure?.id ?? null,
     natal: me.natal ?? null,
+    escape: me.fleeing ? { x: me.eye.x, y: me.eye.y, left: me.escapeLeft } : null,
     trade: land.trade,
     explored: { cols: exploration.cols, rows: exploration.rows, cells: pack(exploration.clarity) },
   };
@@ -150,12 +158,24 @@ export function readSave(text: string): SaveGame {
     save.version = 7;
     save.natal = null;
   }
+  // Bản 7 chưa có Nguyên Anh. Bậc 'kim-dan' cũ thành Kim Đan sơ kỳ.
+  if (save?.version === 7) {
+    save.version = 8;
+    save.escape = null;
+  }
+  // Bản 8 chưa chọn được linh căn và màu áo: ai cũng là Tạp linh căn, áo lam.
+  if (save?.version === 8) {
+    save.version = 9;
+    save.root = 'tap';
+    save.robe = 'blue';
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
-  const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.root?.speed, save.qiBoost, save.senseBoost, save.lifePills, save.battles, save.failures, save.stones, save.trade?.year];
+  const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.qiBoost, save.senseBoost, save.lifePills, save.battles, save.failures, save.stones, save.trade?.year];
   const { bone, wit, soul, agility } = save.stats ?? {};
   if (![...numbers, bone, wit, soul, agility].every(Number.isFinite)) throw new Error('Bản lưu có số bị hỏng');
-  if (typeof save.name !== 'string' || typeof save.origin !== 'string') throw new Error('Bản lưu thiếu thân phận');
+  if (typeof save.name !== 'string' || typeof save.origin !== 'string' || typeof save.robe !== 'string') throw new Error('Bản lưu thiếu thân phận');
   stageById(save.stage);
+  rootById(save.root);
   if (save.technique !== null) techniqueById(save.technique);
   for (const [id, count] of Object.entries(save.bag)) {
     itemById(id);
@@ -163,6 +183,7 @@ export function readSave(text: string): SaveGame {
   }
   if (save.treasure !== null && !isTreasure(save.treasure)) throw new Error('Pháp bảo bị hỏng');
   if (save.natal !== null && !(isTreasure(save.natal?.id) && Number.isFinite(save.natal.nurture))) throw new Error('Pháp bảo bản mệnh bị hỏng');
+  if (save.escape !== null && ![save.escape?.x, save.escape?.y, save.escape?.left].every(Number.isFinite)) throw new Error('Chỗ nguyên anh bị hỏng');
   for (const record of [save.slain, save.picked, save.trade.bought]) {
     if (!record || !Object.values(record).every(Number.isFinite)) throw new Error('Phần yêu thú đã hạ, linh thảo đã hái hoặc hàng đã mua bị hỏng');
   }
@@ -197,6 +218,7 @@ export function applySave(save: SaveGame, me: Cultivator, exploration: Explorati
     me.body.y = save.y;
     me.body.facingLeft = save.facingLeft;
   }
+  if (save.escape !== null) me.breakAway(save.escape);
   const { cols, rows, cells } = save.explored;
   if (cols === exploration.cols && rows === exploration.rows) exploration.restore(unpack(cells, cols * rows));
 }

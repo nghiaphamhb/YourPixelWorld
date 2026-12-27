@@ -53,10 +53,12 @@ export class Garden {
     this.picked = { ...picked };
   }
 
-  update(eye: Point, day: number): void {
+  /** reach là tầm nhìn xa nhất lúc này. */
+  update(eye: Point, day: number, reach = 0): void {
+    const near = Math.max(NEAR, reach);
     this.herbs = [];
-    for (let cy = Math.floor((eye.y - NEAR) / CELL); cy <= (eye.y + NEAR) / CELL; cy++) {
-      for (let cx = Math.floor((eye.x - NEAR) / CELL); cx <= (eye.x + NEAR) / CELL; cx++) {
+    for (let cy = Math.floor((eye.y - near) / CELL); cy <= (eye.y + near) / CELL; cy++) {
+      for (let cx = Math.floor((eye.x - near) / CELL); cx <= (eye.x + near) / CELL; cx++) {
         const herb = this.herbIn(cx, cy);
         if (herb && this.isGrown(herb, day)) this.herbs.push(herb);
       }

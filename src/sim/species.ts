@@ -1,7 +1,7 @@
 /** Các loài yêu thú: nơi sống, sức mạnh, cách đánh và chiến lợi phẩm. Khoảng cách tính bằng pixel thế giới. */
 import type { ItemId } from './items.ts';
 
-export type SpeciesId = 'wolf' | 'snake' | 'bear' | 'fiend';
+export type SpeciesId = 'wolf' | 'snake' | 'bear' | 'fiend' | 'wyrm';
 
 export interface Species {
   id: SpeciesId;
@@ -15,6 +15,10 @@ export interface Species {
   venom?: number;
   /** Đánh được cả người đang bay, nếu người đó vừa ra đòn. */
   sky?: boolean;
+  /** Phun hàn khí thay vì ma hoả; chỉ để vẽ. */
+  frost?: boolean;
+  /** Tổ hiếm: chỉ chừng này phần số tổ rơi vào loài này là có thật. */
+  rarity?: number;
   /** Pixel mỗi giây; người đi bộ là 60. */
   speed: number;
   /** Thấy người trong chừng này. */
@@ -60,6 +64,13 @@ export const SPECIES: Species[] = [
     health: 600, damage: 75, sky: true, speed: 56, sight: 130, reach: 52, windup: 1, rest: 1.5, girth: 11, height: 17, timid: false, pairs: 0,
     loot: [{ item: 'core-top', chance: 1 }, { item: 'demon-horn', chance: 1 }],
     tip: 'Phun ma hoả từ xa, với tới cả người đang bay mà ra đòn. Chưa tới Trúc Cơ thì đừng lại gần. Nhảy hoặc đỡ khi vòng đỏ khép lại, rồi áp sát mà chém.',
+  },
+  {
+    // Băng tuyết cũng chưa loài nào làm tổ. Không cho ở đỉnh tuyết: có một đỉnh nằm ngay cạnh làng khởi đầu.
+    id: 'wyrm', name: 'Băng Giao', habitats: ['ice'], home: 'vùng băng tuyết phía bắc', rarity: 0.4,
+    health: 1300, damage: 105, venom: 3, sky: true, frost: true, speed: 62, sight: 140, reach: 62, windup: 0.9, rest: 1.4, girth: 13, height: 20, timid: false, pairs: 0,
+    loot: [{ item: 'core-prime', chance: 1 }, { item: 'ice-lotus', chance: 0.5 }],
+    tip: 'Phun hàn khí rất xa, trúng là nhiễm hàn độc, đang bay mà ra đòn cũng bị với tới. Chưa kết Kim Đan thì tránh thật xa. Đỡ hoặc nhảy lúc vòng đỏ khép lại.',
   },
 ];
 

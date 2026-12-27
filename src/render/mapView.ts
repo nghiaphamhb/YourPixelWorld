@@ -1,10 +1,12 @@
-/** Vẽ bản đồ bằng PixiJS. Thứ tự lớp: ảnh toàn cảnh → mặt đất chi tiết → nhân vật (tự che theo depth) → sương mù → tên địa danh. */
+/** Vẽ bản đồ bằng PixiJS. Thứ tự lớp: ảnh toàn cảnh → mặt đất chi tiết → quầng đèn → nhân vật (tự che theo depth) → sương mù → tên địa danh. */
 import { type Application, Assets, Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
 import { DETAIL, type Site, type SiteType, type WorldMap } from '../world/map.ts';
 import type { Camera } from './camera.ts';
 import type { ChunkLayer } from './chunkLayer.ts';
 import type { Fog } from './fog.ts';
+import { LampLight } from './lampLight.ts';
 import { drawOutline, type Shape } from './outline.ts';
+import { Sky } from './sky.ts';
 
 /** Thứ chuyển động trên bản đồ. body nằm dưới sương, marks nằm trên màn hình. */
 export interface ActorView {
@@ -66,6 +68,12 @@ export class MapView {
   /** Thứ đứng ở đây có được viền đỏ không. */
   isScanned: (at: Shape['at']) => boolean = () => false;
 
+  readonly sky = new Sky();
+  private readonly backdrop: Sprite;
+  private readonly lamps: LampLight;
+  private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
+  /** Số giây nước đã chảy, cây đã lay. */
+  private flowed = 0;
   private readonly app: Application;
   private readonly camera: Camera;
   private readonly world = new Container();
@@ -87,9 +95,10 @@ export class MapView {
     this.chunks = chunks;
     this.fog = fog;
     this.isKnown = isKnown;
-    const backdrop = new Sprite(overview);
-    backdrop.scale.set(DETAIL);
-    this.world.addChild(backdrop, chunks.container, this.actors, fog.mesh);
+    this.backdrop = new Sprite(overview);
+    this.backdrop.scale.set(DETAIL);
+    this.lamps = new LampLight(map.buildings);
+    this.world.addChild(this.backdrop, chunks.container, this.lamps.container, this.actors, fog.mesh);
 
     this.regions = map.regions.map(({ name, x, y }) => ({ x, y, label: makeLabel(name, '#ffe9b0') }));
     this.sites = map.sites.map((site) => {
@@ -109,6 +118,18 @@ export class MapView {
       this.outlines,
     );
     app.stage.addChild(this.world, this.overlay);
+  }
+
+  /** Gọi mỗi khung hình, kể cả khi không ai đi đâu: trời đổi, nước chảy, cây lay. */
+  breathe(seconds: number, sitting: boolean): void {
+    const { sky, still } = this;
+    if (!still.matches) this.flowed += seconds;
+    sky.advance(seconds, sitting && !still.matches);
+    this.chunks.setAir(this.flowed, sky.light, sky.lamps);
+    this.lamps.update(this.camera, this.chunks.container.visible ? sky.lamps : 0);
+    this.backdrop.tint = sky.light;
+    // Người và yêu thú chỉ tối đi một nửa, đêm vẫn phải thấy rõ mà đánh.
+    this.actors.tint = sky.light.map((v) => (v + 1) / 2);
   }
 
   addActor(view: ActorView): void {

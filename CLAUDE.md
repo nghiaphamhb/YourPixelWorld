@@ -1,12 +1,14 @@
 # YourPixelWorld
 
-Game nhập vai tu tiên, góc nhìn pixel từ trên xuống kiểu WorldBox, trên **một bản đồ cố định duy nhất**. Người chơi là một phàm nhân linh căn kém, sống sót nhờ thận trọng.
+Game nhập vai tu tiên, góc nhìn pixel từ trên xuống kiểu WorldBox, trên **một bản đồ cố định duy nhất**. Người chơi là một phàm nhân, mặc định linh căn kém, sống sót nhờ thận trọng.
 
 Trả lời người dùng bằng tiếng Việt. Chữ trong game và chú thích trong code là tiếng Việt; tên biến, hàm, file là tiếng Anh.
 
 ## Hiện có gì
 
-Xem bản đồ (kéo, zoom, thẻ địa danh, bản đồ nhỏ), một nhân vật đi bộ tới chỗ được nhấp, sương mù che nơi chưa thấy, và thần thức quyết định nhìn xa tới đâu (từ Trúc Cơ mới giữ E để dồn thành cánh quạt được). Có thẻ và bảng nhân vật (phím C), thanh kỹ năng, thiền định để tăng tu vi và tuổi, liễm tức, chết khi hết thọ nguyên. Bản dev có nút Dev ở cuối bảng nhân vật để chỉnh tu vi, linh thạch, đan dược (`src/ui/devPanel.ts`). Game tự lưu vào trình duyệt.
+Xem bản đồ (kéo, zoom, thẻ địa danh, bản đồ nhỏ), một nhân vật đi bộ tới chỗ được nhấp, sương mù che nơi chưa thấy, và thần thức quyết định nhìn xa tới đâu (từ Trúc Cơ mới giữ E để dồn thành cánh quạt được). Có thẻ và bảng nhân vật (phím C), túi đồ (phím B), thanh kỹ năng, thiền định để tăng tu vi và tuổi, liễm tức, chết khi hết thọ nguyên. Thế giới có ngày đêm (cửa sổ và đèn sáng lên lúc tối), nước chảy, cây lay, linh khí bay ở linh địa; chỉ để nhìn, không ảnh hưởng luật chơi. Bản dev có nút Dev ở cuối bảng nhân vật để chỉnh tu vi, linh thạch, đan dược (`src/ui/devPanel.ts`). Game tự lưu vào trình duyệt.
+
+Ván mới mở bằng màn hình tạo nhân vật: tên, màu áo, linh căn, chia điểm chỉ số, xuất thân. Linh căn đủ năm hệ là Tạp linh căn (kém, độ khó gốc); chỉ một nguyên tố là Thiên linh căn, tu nhanh gấp rưỡi, mỗi hệ có điểm mạnh riêng. Nút Tạo nhân vật mới ở cuối bảng nhân vật bỏ người đang chơi.
 
 Người chơi khởi đầu là phàm nhân, gặp Lão Khương trong làng để nhận sách và chọn một trong ba công pháp mở đầu, rồi dẫn khí nhập thể vào Luyện Khí. Chiến đấu thời gian thực: ấn Q là chém một nhát ra trước mặt, có thể hụt, **không có nhắm mục tiêu**; giữ W để đỡ, Space nhảy để né; tập với cọc gỗ trong làng. Mỗi công pháp có ba kỹ năng, mở ở tầng 1, 4 và 7.
 
@@ -14,7 +16,7 @@ Ra khỏi làng có yêu thú: sói rừng, rắn độc, gấu núi; ở ma th�
 
 Bốn loài linh thảo mọc theo loại đất, nhấp để đi tới hái. Phím L mở bảng luyện đan: thêm lửa ba lần đúng lúc, trúng mấy lần được mấy viên; bị ngắt giữa chừng là mất mẻ. Có Hồi Huyết Đan (phím R uống nhanh), Tụ Khí Đan, Dưỡng Thần Đan, Diên Thọ Đan, và ba loại chỉ dùng khi đột phá: Phá Chướng Đan, Trúc Cơ Đan, Ngưng Đan Hoàn.
 
-Đầy tu vi ở Luyện Khí tầng 3, 6, 9 là gặp bình cảnh, ở tầng 10 là cửa ải Trúc Cơ: ô Thiền định thành Đột phá. Bảng đột phá cho thấy từng phần của cơ hội; bắt đầu thì vận khí rồi xung quan ba lần đúng lúc, yêu thú ở xa cũng nhận ra, bị ngắt là thất bại. Thất bại không chết, chỉ bị thương, mất tu vi hoặc tuổi thọ, và được thêm cảm ngộ. Trúc Cơ có ba kỳ, cũng gặp bình cảnh, rồi tới cửa ải kết Kim Đan. Kim Đan là đích của bản này, chưa tu luyện tiếp được.
+Đầy tu vi ở Luyện Khí tầng 3, 6, 9 là gặp bình cảnh, ở tầng 10 là cửa ải Trúc Cơ: ô Thiền định thành Đột phá. Bảng đột phá cho thấy từng phần của cơ hội; bắt đầu thì vận khí rồi xung quan ba lần đúng lúc, yêu thú ở xa cũng nhận ra, bị ngắt là thất bại. Thất bại không chết, chỉ bị thương, mất tu vi hoặc tuổi thọ, và được thêm cảm ngộ. Trúc Cơ có ba kỳ, cũng gặp bình cảnh, rồi tới cửa ải kết Kim Đan. Kim Đan cũng ba kỳ, cuối cùng là cửa ải kết anh, đòi bản mệnh cấp 3. Nguyên Anh là đích của bản này, chưa tu luyện tiếp được.
 
 Phường thị Bến Đá có hai quầy: Bà Lục (linh thảo, đan dược) và Thạch Tam (yêu đan, da thú, pháp bảo). Tiền là linh thạch; hàng có hạn, mỗi năm một chuyến.
 
@@ -22,9 +24,11 @@ Trúc Cơ mở khoá pháp bảo: Phi Kiếm, Phong Phiến, Vân Hồ Lô, món
 
 Kim Đan thì ngự không: phím F bay không cần pháp bảo, và vẫn ra đòn pháp bảo được khi đang bay, tốn linh lực gấp rưỡi và lộ mình một lúc. Phím L có thêm phần luyện một pháp bảo thành bản mệnh, cả đời một món, đòn phím 6 đổi thành Kiếm Vũ, Long Quyển hoặc Thôn Yêu. Ngồi thiền thì ôn dưỡng nó từ cấp 1 lên cấp 3.
 
-Chưa có: đường tu luyện sau Kim Đan, NPC tự tu luyện, tông môn.
+Nguyên Anh có ba thứ mới. Xuất khiếu (phím 7): nguyên anh rời xác bay đi do thám, tốn thần thức, thân xác ngồi lại vẫn bị đánh được. Thuấn di (phím T): hiện ra cách đó 20 mét. Thoát xác: bị giết thì có 14 giây đưa nguyên anh tới linh địa, kịp thì dựng lại thân xác ở Kim Đan hậu kỳ và già đi 60 năm, không kịp là chết hẳn; chết già thì không cứu được. Kết Anh Đan cần yêu đan cực phẩm của Băng Giao ở vùng băng phía bắc.
 
-Dự định cho MVP: từ Luyện Khí tới Kim Đan, thọ nguyên có hạn, NPC tự tu luyện.
+Chưa có: đường tu luyện sau Nguyên Anh, đoạt xá, NPC tự tu luyện, tông môn.
+
+Dự định cho MVP: từ Luyện Khí tới Nguyên Anh, thọ nguyên có hạn, NPC tự tu luyện.
 
 ## Lệnh
 
@@ -45,9 +49,10 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - `tools/build-map/`: biến `data/` thành ảnh và dữ liệu. Chỉ chạy lúc phát triển.
 - `public/map/`: **file sinh ra, không sửa tay**. Có đưa vào git.
 - `src/world/`: dữ liệu bản đồ lúc chạy, bố trí nhà cửa (`buildings.ts`)
-- `src/sim/`: luật chơi; hiện có tìm đường (`navigator.ts`), đi bộ (`character.ts`), khám phá (`exploration.ts`), bậc tu vi và chỉ số (`cultivation.ts`), tu sĩ (`cultivator.ts`), danh sách kỹ năng và điều kiện mở khoá (`skills.ts`), công pháp (`techniques.ts`), đánh nhau (`combat.ts`), cọc gỗ (`trainingDummy.ts`), các loài yêu thú (`species.ts`), hành vi một con (`beast.ts`), tổ trên bản đồ (`wilds.ts`), vật phẩm (`items.ts`), linh thảo (`herbs.ts`), đan phương và mẻ đan (`alchemy.ts`), bình cảnh và đột phá (`breakthrough.ts`), thanh canh lúc dùng chung cho luyện đan và đột phá (`gauge.ts`), phường thị và giá cả (`market.ts`), pháp bảo (`treasures.ts`), ông lão và lời thoại (`village.ts`), đóng gói bản lưu (`saveGame.ts`), thần thức (`spiritSense.ts`)
+- `src/sim/`: luật chơi; hiện có tìm đường (`navigator.ts`), đi bộ (`character.ts`), khám phá (`exploration.ts`), bậc tu vi và chỉ số (`cultivation.ts`), linh căn và xuất thân (`origins.ts`), tu sĩ (`cultivator.ts`), danh sách kỹ năng và điều kiện mở khoá (`skills.ts`), công pháp (`techniques.ts`), đánh nhau (`combat.ts`), cọc gỗ (`trainingDummy.ts`), các loài yêu thú (`species.ts`), hành vi một con (`beast.ts`), tổ trên bản đồ (`wilds.ts`), vật phẩm (`items.ts`), linh thảo (`herbs.ts`), đan phương và mẻ đan (`alchemy.ts`), bình cảnh và đột phá (`breakthrough.ts`), thanh canh lúc dùng chung cho luyện đan và đột phá (`gauge.ts`), phường thị và giá cả (`market.ts`), pháp bảo (`treasures.ts`), số của xuất khiếu, thoát xác, thuấn di (`soul.ts`), ông lão và lời thoại (`village.ts`), đóng gói bản lưu (`saveGame.ts`), thần thức (`spiritSense.ts`)
 - `src/render/`: vẽ bằng PixiJS và khung nhìn
 - `src/render/detail/`: vẽ mặt đất chi tiết từng ô, chạy trong luồng nền; không import `pixi.js` hay dùng DOM
+- `src/render/chunkShader.ts`: làm mặt đất động đậy và tối sáng; ngày đêm ở `sky.ts`, quầng đèn ở `lampLight.ts`
 - `src/input/`: chuột, cảm ứng, bàn phím
 - `src/storage/`: cất bản lưu vào localStorage
 - `src/ui/`: các bảng HTML; nội dung cẩm nang ở `guide.ts`, thêm hay đổi cơ chế thì sửa theo; mục yêu thú, kỹ năng công pháp và vật phẩm tự lấy từ `src/sim/`
@@ -60,6 +65,8 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - `src/` không import `tools/`.
 - **Hai hệ toạ độ.** Bản thiết kế 2000×1250 ô dùng trong `data/` và `public/map/`. Thế giới 16000×10000 pixel (`DETAIL` = 8) dùng trong game. `WorldMap` là nơi duy nhất đổi giữa hai bên.
 - **Mặt đất chi tiết không lưu thành file.** `ChunkLayer` xin luồng nền vẽ các ô 256×256 quanh khung nhìn, chỉ ở phần đã khám phá, và bỏ ô ở xa. Zoom dưới 0.4 chỉ dùng `overview.png`.
+- **Chuyển động của mặt đất:** bộ vẽ ghi cho mỗi pixel một mã trong `live` (bảng mã ở `detail/live.ts`), luồng nền cất mã vào kênh alpha, shader đọc mã theo `MapView.breathe`. Vì vậy alpha của ảnh ô không phải độ trong suốt. Sóng và bọt nước chỉ có trong shader, `view-map` không thấy. Nhà cửa sáng đèn là theo màu trong `LIGHTS` (`buildingStamps.ts`), đừng dùng các màu đó cho thứ không phát sáng.
+- Giờ trong ngày (`Sky`) chạy đồng hồ riêng, không theo `ageDays` và không lưu: ngồi thiền 1 giây là 5 ngày, theo tuổi thì trời nhấp nháy. Người chơi bật giảm chuyển động thì nước, cây và linh khí đứng yên.
 - **Tỉ lệ lấy người làm thước**: người cao 14 pixel, nên 1 mét chừng 8 pixel. Mọi hình mới phải theo thước này.
 - **Ba mức nhìn:** chưa khám phá thì sương dày; đã khám phá nhưng ngoài thần thức thì tối kín, không thấy địa hình hay người (chỉ bản đồ nhỏ còn giữ hình nơi đã khám phá); trong thần thức thì rõ. Người, yêu thú, linh thảo sau này chỉ được hiện khi `SpiritSense.clarityAt` lớn hơn 0.
 - Công thức vùng nhìn có ở hai nơi: `SpiritSense.clarityAt` và shader trong `src/render/fog.ts`. Sửa thì sửa cả hai.
@@ -68,20 +75,29 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - Quét thần thức là phím E, trong code là `focus`. Thứ tác động được thì `ActorView` của nó phải có `shape` để hiện viền đỏ khi bị quét (`outline.ts`).
 - Thứ đánh được thì cài `Target` trong `combat.ts` và đưa vào `Combat`. `Combat` không vẽ, chỉ ghi `effects` cho `CombatView`. Đòn mạnh phải báo trước để người chơi kịp đỡ.
 - Thêm yêu thú: khai báo trong `SPECIES`, vẽ hình trong `BEAST_SPRITES`. Tổ do `hash2` quyết định nên cố định theo bản đồ; đổi `CELL`, `DENSITY` hay `habitats` là xê dịch tổ, và mã tổ trong bản lưu cũ sẽ lệch.
+- Vật phẩm nào cũng phải có hình trong `ITEM_SPRITES` (`src/render/itemSprites.ts`), túi đồ tự xếp nhóm theo loại.
+- Giao diện gỗ sẫm viền đồng: màu và khung là các biến ở đầu `src/ui/style.css`, đừng viết mã màu nền, viền riêng trong từng bảng. Bảng mới chỉ cần lớp `panel`; tiêu đề `h2` là con trực tiếp thì tự canh giữa. Hình vật phẩm trong bảng lấy qua `itemIcon`.
+- Kỹ năng mới phải có nhóm trong `GROUP_OF` (`skillBar.ts`). Thanh kỹ năng ở 1280 pixel chỉ còn cách bản đồ nhỏ 3 pixel, thêm ô là phải thu nhỏ lại.
 - Thêm linh thảo hay đan dược: `HERBS`, `HERB_SPRITES`, `RECIPES`, `ITEMS`, và tác dụng trong `Cultivator.swallow` (đan chỉ dùng khi đột phá là `BreakPillId`, không uống được). Vị trí cây cũng cố định theo `hash2`, cùng lưu ý như tổ yêu thú.
 - Hình đến rồi đi theo chỗ đứng (yêu thú, linh thảo) thì dùng `ActorPool`.
-- Việc phải ngồi hay nằm (thiền, giả chết, luyện đan, luyện pháp bảo, đột phá) đều bị ngắt qua `rise()` trong `Cultivator`. Lên Kim Đan vẫn ngồi thiền được, để dưỡng thương, hồi linh lực và ôn dưỡng bản mệnh. Phím L và 1 không được ngắt mẻ đan hay lần đột phá đang dở.
+- Việc phải ngồi hay nằm (thiền, giả chết, luyện đan, luyện pháp bảo, đột phá) đều bị ngắt qua `rise()` trong `Cultivator`. Lên Nguyên Anh vẫn ngồi thiền được để dưỡng thương và hồi linh lực; đầy tu vi trước cửa kết anh vẫn ngồi được để ôn dưỡng bản mệnh. Phím L và 1 không được ngắt mẻ đan hay lần đột phá đang dở.
 - Yêu thú nhận ra người qua `Cultivator.stealth`; kỹ năng ẩn mình thì đổi ở đó, đừng xét riêng trong `beast.ts`.
 - Cửa ải khai báo bằng `gate` trong `STAGES`; mọi con số về cơ hội, đan, động tĩnh và cái giá nằm ở `GATES` trong `breakthrough.ts`. Bảng đột phá tự lấy phần cơ hội từ đó, còn câu nói về thất bại trong `breakPanel.ts` và `guide.ts` viết tay.
 - Hàng, giá mua ở `MERCHANTS`, giá bán ở `PAYS` trong `market.ts`. Mua nguyên liệu về luyện rồi bán lại không được có lời; `tests/market.test.ts` giữ điều này.
 - Thêm pháp bảo: `TREASURES`, `TREASURE_SPRITES`, `ITEMS`, và một quầy bán nó. Pháp bảo nằm trong túi đồ, món đang dùng là `Cultivator.treasure`. Đòn riêng khai báo ở `strike` trong `TREASURES`, cách đánh ở `perform` trong `combat.ts`, hình ở `combatView.ts`, biểu tượng ở `skillIcons.ts`. Ô nào tốn linh lực và phải hồi thì lấy qua `moveOf`.
 - Đang bay là khi `Character.flight` có giá trị; việc gì không làm được trên không thì chặn trong `Cultivator` bằng `flying`. Bản lưu ghi chỗ đáp được, không ghi chỗ đang bay.
-- `level` trong `STAGES` là thước đo sức mạnh, sau Luyện Khí thì nhảy quãng (11, 13, 15, 20). So với mốc cảnh giới thì dùng `FOUNDATION_LEVEL`, `CORE_LEVEL`, đừng cộng trừ `level` để tìm bậc kế.
+- `level` trong `STAGES` là thước đo sức mạnh, sau Luyện Khí thì nhảy quãng (11, 13, 15, 20, 23, 26, 34). So với mốc cảnh giới thì dùng `FOUNDATION_LEVEL`, `CORE_LEVEL`, `SOUL_LEVEL`, đừng cộng trừ `level` để tìm bậc kế.
 - Ngự không là `Cultivator.soaring`. Ô nào bị chặn khi bay hỏi `isGrounded`, giá linh lực hỏi `manaCost`, đều ở `skills.ts`. Loài đánh được người đang bay thì đặt `sky` trong `SPECIES`; các loài khác không để ý tới người trên không dù người đó đã lộ mình.
 - Pháp bảo bản mệnh: trạng thái là `Cultivator.natal`, giá luyện ở `FORGE`, mốc ôn dưỡng và sức đòn theo cấp ở `treasures.ts`, đòn khai báo ở `natalStrike`. Món làm phôi vẫn nằm trong túi. Giá luyện trong `guide.ts` viết tay.
+- **Chỗ nhìn là `Cultivator.eye`**: thân xác, hoặc nguyên anh khi nó ở ngoài. Sương mù, thần thức, khung nhìn, bản đồ nhỏ, linh thảo hỏi `eye`; đánh nhau, yêu thú đuổi, linh khí nơi ngồi hỏi `body`. Trong `main.ts` hai thứ đó là `eye` và `player`.
+- Nguyên anh đang ở ngoài là khi `Cultivator.spirit` có giá trị; ô nào bị chặn thì hỏi `isAway` trong `skills.ts`. Về xác cũng đi qua `rise()`.
+- Đang thoát xác thì `dead` và `fleeing` cùng đúng: thân xác chết rồi nên mọi việc của thân xác tự bị chặn, chỉ `walkTo` và việc lưu game là còn chạy. Đồng hồ thoát xác có trong bản lưu.
+- Loài mới phải dùng vùng đất chưa loài nào ở, nếu không tổ cũ sẽ đổi loài. Loài mạnh thì xem có tổ nào gần Làng Thanh Thạch không: cạnh làng có một đỉnh tuyết.
 - Người đứng yên để nói chuyện hay mua bán thì thêm vào `locals` trong `main.ts`; tên người và tên tiệm do `NamePlate` vẽ.
 - Công pháp chỉ đổi số qua các trường trong `techniques.ts`. Chữ mô tả `gains`, `costs` viết tay, sửa số thì sửa cả chữ.
-- Luyện Khí có 10 tầng: sơ kỳ 1–3, trung kỳ 4–6, hậu kỳ 7–9, đại viên mãn 10. Tốc độ tu luyện = `qi` của vùng đất (`data/biomes.json`) × linh căn × ngộ tính × công pháp; `qi` nhân thêm ở vùng đất hợp công pháp. Cân bằng: ở linh địa thì linh căn kém tới đại viên mãn khi còn trẻ, ngồi lì ở làng thì tới nơi đã già (trên 75 tuổi) hoặc chết trước đó. Tu vi cần tăng gấp rưỡi mỗi tầng tới tầng 6, từ tầng 7 chỉ tăng 15% để bớt ngồi chờ; `tests/cultivator.test.ts` giữ điều này. Cả ba kỳ Trúc Cơ ở linh địa mất chừng 15–20 phút thật, ít hơn cả chặng Luyện Khí.
+- Thêm linh căn hay xuất thân: `ROOTS`, `BACKGROUNDS` trong `origins.ts`; chữ `gains`, `gain` viết tay. Mọi linh căn một nguyên tố là Thiên linh căn (`heavenly`). Đòn do pháp bảo tung ra thì lấy `Cultivator.treasurePower`, không lấy `attackPower`. Màu áo ở `ROBES` (`characterSprites.ts`), chỉ để vẽ. Bản lưu chỉ ghi mã linh căn và mã màu áo; xuất thân là quà trao một lần.
+- Các mốc cân bằng dưới đây tính cho Tạp linh căn, Thiên linh căn mất chừng hai phần ba thời gian.
+- Luyện Khí có 10 tầng: sơ kỳ 1–3, trung kỳ 4–6, hậu kỳ 7–9, đại viên mãn 10. Tốc độ tu luyện = `qi` của vùng đất (`data/biomes.json`) × linh căn × ngộ tính × công pháp; `qi` nhân thêm ở vùng đất hợp công pháp. Cân bằng: ở linh địa thì linh căn kém tới đại viên mãn khi còn trẻ, ngồi lì ở làng thì tới nơi đã già (trên 75 tuổi) hoặc chết trước đó. Tu vi cần tăng gấp rưỡi mỗi tầng tới tầng 6, từ tầng 7 chỉ tăng 15% để bớt ngồi chờ; `tests/cultivator.test.ts` giữ điều này. Cả ba kỳ Trúc Cơ ở linh địa mất chừng 15–20 phút thật, ít hơn cả chặng Luyện Khí; ba kỳ Kim Đan chừng 19–26 phút, đủ để bản mệnh lên cấp 3.
 - **Bản lưu:** thêm thứ gì người chơi có thể mất thì thêm vào `src/sim/saveGame.ts`. Đổi cấu trúc thì tăng `VERSION` và viết bước chuyển từ bản cũ, đừng làm mất bản lưu của người chơi. Tư thế và việc đang làm thì không lưu. Chết là xoá bản lưu.
 - Chỉ thêm chỉ số khi nó có tác dụng thật trong game.
 - Thuộc tính, công pháp, đan dược ảnh hưởng thần thức qua `SpiritSense.multiplier`, không sửa bảng tu vi.

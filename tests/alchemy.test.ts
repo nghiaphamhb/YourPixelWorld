@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import { Brew, RECIPES } from '../src/sim/alchemy.ts';
 import { Character } from '../src/sim/character.ts';
-import { POOR_ROOT, stageById } from '../src/sim/cultivation.ts';
+import { stageById } from '../src/sim/cultivation.ts';
+import { POOR_ROOT } from '../src/sim/origins.ts';
 import { Cultivator } from '../src/sim/cultivator.ts';
 import { Garden, HERBS } from '../src/sim/herbs.ts';
 import { Navigator } from '../src/sim/navigator.ts';

@@ -5,10 +5,12 @@
 import { Brew, type Recipe } from './alchemy.ts';
 import { BREAK_HEALTH, breakFactors, GATES, totalOdds, Trial, type GateKind } from './breakthrough.ts';
 import type { Character } from './character.ts';
-import { STAGES, type SpiritRoot, type Stage, type Stats } from './cultivation.ts';
+import { STAGES, type Stage, type Stats } from './cultivation.ts';
+import type { SpiritRoot } from './origins.ts';
 import { itemById, LIFE_PILLS, LIFE_YEARS, MEND_SHARE, QI_BOOST, QI_BOOST_DAYS, SENSE_BOOST, SENSE_BOOST_SECONDS, type Bag, type ItemId, type TonicId } from './items.ts';
 import type { Point } from './navigator.ts';
-import { CORE_LEVEL, lockReason } from './skills.ts';
+import { CORE_LEVEL, lockReason, SOUL_LEVEL } from './skills.ts';
+import { BLINK_LENGTH, ESCAPE_SECONDS, HAVEN_QI, LEAST_YEARS, REBIRTH_HEALTH, REBIRTH_YEARS, SOUL_DRAIN, SOUL_ENERGY, SOUL_RANGE, SOUL_SPEED } from './soul.ts';
 import type { SpiritSense } from './spiritSense.ts';
 import type { Technique } from './techniques.ts';
 import { CORE_WINGS, FORGE, Forging, isTreasure, NATAL_TOP, natalLevel, TAKEOFF_MANA, treasureById, type Natal, type Strike, type Treasure, type Wings } from './treasures.ts';
@@ -44,6 +46,9 @@ const AGE_WARNINGS = [10, 1];
 const HIDING_STEALTH = 0.35;
 /** Ra đòn từ trên không thì lộ mình chừng này giây, dài hơn lúc chờ hồi đòn để không đánh mà không sợ trả đũa. */
 const ALOFT_EXPOSURE = 15;
+/** Dò linh địa gần nhất: mỗi bước, và xa nhất. */
+const HAVEN_STEP = 64;
+const HAVEN_SEARCH = 8000;
 /** Phần khí huyết tối đa mất mỗi giây khi trúng độc. */
 const VENOM_DAMAGE = 0.015;
 /** Luyện hoá yêu đan bị yêu khí phản phệ mất chừng này khí huyết tối đa, và phải còn đủ khoẻ mới làm được. */
@@ -56,6 +61,8 @@ export interface Identity {
   age: number;
   root: SpiritRoot;
   stats: Stats;
+  /** Mã màu áo, chỉ để vẽ. */
+  robe?: string;
 }
 
 export interface Ground {
@@ -74,17 +81,20 @@ export type ForgeFailure = 'level' | 'owned' | 'base' | 'ingredients' | 'mana' |
 
 export type FlightFailure = 'locked' | 'mana';
 
-export type BreakFailure = 'no-gate' | 'weak' | 'busy';
+export type BreakFailure = 'no-gate' | 'weak' | 'natal' | 'busy';
+
+export type SoulFailure = 'locked' | 'flying' | 'busy' | 'energy';
 
 export type MeditationBlock = 'dead' | 'no-technique' | 'peak' | 'bottleneck' | 'no-qi';
 
-export type CultivatorEvent = 'advanced' | 'bottleneck' | 'broke-through' | 'founded' | 'core-formed' | 'break-failed' | 'sense-drained' | 'mana-drained' | 'flight-drained' | 'tonic-ended' | 'brew-spoiled' | 'forge-spoiled' | 'natal-grown' | 'aging' | 'died';
+export type CultivatorEvent = 'advanced' | 'bottleneck' | 'broke-through' | 'founded' | 'core-formed' | 'soul-formed' | 'soul-startled' | 'soul-drained' | 'soul-escaped' | 'reborn' | 'break-failed' | 'sense-drained' | 'mana-drained' | 'flight-drained' | 'tonic-ended' | 'brew-spoiled' | 'forge-spoiled' | 'natal-grown' | 'aging' | 'died';
 
 export class Cultivator {
   name: string;
   readonly origin: string;
   readonly root: SpiritRoot;
   readonly stats: Stats;
+  readonly robe: string;
   readonly body: Character;
   readonly sense: SpiritSense;
   ageDays: number;
@@ -130,6 +140,12 @@ export class Cultivator {
   /** Số giây còn lộ mình trên không. */
   private exposure = 0;
   private attempt: Trial | undefined;
+  /** Nguyên anh đang ở ngoài thân xác. */
+  private soul: Character | undefined;
+  /** Đang thoát xác: còn bao nhiêu giây, và linh địa gần nhất. */
+  private escape: { left: number; haven: Point | undefined } | undefined;
+  /** Chỗ nhìn vừa nhảy từ thân xác sang nguyên anh hay ngược lại. */
+  private eyeMoved = false;
   /** Việc xảy ra giữa hai lần cập nhật, báo ở lần sau. */
   private pending: CultivatorEvent[] = [];
   private readonly groundAt: (x: number, y: number) => Ground | undefined;
@@ -139,6 +155,7 @@ export class Cultivator {
     this.origin = identity.origin;
     this.root = identity.root;
     this.stats = identity.stats;
+    this.robe = identity.robe ?? 'blue';
     this.ageDays = identity.age * DAYS_PER_YEAR;
     this.body = body;
     this.sense = sense;
@@ -171,6 +188,8 @@ export class Cultivator {
   /** Đặt thẳng bậc tu vi, bắt đầu lại từ đầu bậc đó. */
   setStage(stage: Stage): void {
     this.attempt = undefined;
+    this.escape = undefined;
+    if (this.soul) this.setSoul(undefined);
     this.current = stage;
     this.progress = 0;
     this.sense.setStage(stage);
@@ -182,17 +201,22 @@ export class Cultivator {
   }
 
   get maxHealth(): number {
-    return Math.round((60 + this.stats.bone * 4 + this.current.level * 12) * (this.art?.health ?? 1));
+    return Math.round((60 + this.stats.bone * 4 + this.current.level * 12) * (this.art?.health ?? 1) * this.root.health);
   }
 
   /** Phàm nhân chưa có linh lực. */
   get maxMana(): number {
-    return this.current.level ? 40 + this.current.level * 10 : 0;
+    return this.current.level ? Math.round((40 + this.current.level * 10) * this.root.mana) : 0;
   }
 
   /** Sát thương một đòn đánh thường. */
   get attackPower(): number {
-    return (6 + this.current.level * 2) * (this.art?.attack ?? 1);
+    return (6 + this.current.level * 2) * (this.art?.attack ?? 1) * this.root.attack;
+  }
+
+  /** Sức đánh khi đòn do pháp bảo tung ra. */
+  get treasurePower(): number {
+    return this.attackPower * this.root.treasure;
   }
 
   /** Thọ nguyên tính bằng năm, gồm cả phần công pháp cộng trừ. */
@@ -222,6 +246,31 @@ export class Cultivator {
 
   get feigning(): boolean {
     return this.feign > 0;
+  }
+
+  /** Nguyên anh nếu nó đang ở ngoài: xuất khiếu, hoặc thoát xác sau khi bị giết. */
+  get spirit(): Character | undefined {
+    return this.soul;
+  }
+
+  /** Đang nhìn từ đâu: nguyên anh nếu nó ở ngoài, không thì thân xác. */
+  get eye(): Character {
+    return this.soul ?? this.body;
+  }
+
+  /** Thân xác đã chết, nguyên anh đang tìm về linh địa. */
+  get fleeing(): boolean {
+    return this.escape !== undefined;
+  }
+
+  /** Số giây còn lại để nguyên anh tìm được linh địa. */
+  get escapeLeft(): number {
+    return this.escape?.left ?? 0;
+  }
+
+  /** Linh địa gần nhất khi thoát xác. */
+  get haven(): Point | undefined {
+    return this.escape?.haven;
   }
 
   /** Pháp bảo đang dùng. */
@@ -328,11 +377,17 @@ export class Cultivator {
     return this.current.level >= CORE_LEVEL && this.natal !== undefined && natalLevel(this.natal) < NATAL_TOP && this.qi > 0;
   }
 
-  /** Linh khí ở chỗ đang đứng, đã tính vùng đất hợp công pháp; đồng cỏ thường là 1. */
+  /** Đầy tu vi mà bản mệnh còn thiếu cấp để kết anh, nên ngồi tiếp để ôn dưỡng. */
+  private get tending(): boolean {
+    return this.gate === 'soul' && this.nurturing;
+  }
+
+  /** Linh khí ở chỗ đang đứng, đã tính vùng đất hợp công pháp và linh căn; đồng cỏ thường là 1. */
   get qi(): number {
     const ground = this.groundAt(this.body.x, this.body.y);
     if (!ground) return 0;
-    return ground.qi * (this.art?.favours.biomes.includes(ground.key) ? this.art.favours.qi : 1);
+    const boost = (favours?: { biomes: string[]; qi: number }) => (favours?.biomes.includes(ground.key) ? favours.qi : 1);
+    return ground.qi * boost(this.art?.favours) * boost(this.root.favours);
   }
 
   /** Tu vi tích được mỗi ngày nếu ngồi thiền ở đây. */
@@ -347,7 +402,7 @@ export class Cultivator {
     if (this.dead) return 'dead';
     if (!this.art) return 'no-technique';
     // Chạm bình cảnh thì chỉ còn ngồi để dưỡng thương.
-    if (this.gate) return this.health < this.maxHealth ? undefined : 'bottleneck';
+    if (this.gate) return this.health < this.maxHealth || this.tending ? undefined : 'bottleneck';
     if (this.current.need === undefined) return this.rested && !this.nurturing ? 'peak' : undefined;
     return this.gainPerDay > 0 ? undefined : 'no-qi';
   }
@@ -370,8 +425,9 @@ export class Cultivator {
     this.applyPosture();
   }
 
-  /** Thôi mọi việc phải ngồi hay nằm; bỏ dở mẻ đan thì mất nguyên liệu, bỏ dở đột phá là thất bại. */
+  /** Thôi mọi việc phải ngồi hay nằm; bỏ dở mẻ đan thì mất nguyên liệu, bỏ dở đột phá là thất bại, nguyên anh ở ngoài thì về ngay. */
   private rise(): void {
+    if (this.soul && !this.escape) this.setSoul(undefined);
     this.sitting = false;
     this.feign = 0;
     if (this.attempt) this.failBreak(this.attempt);
@@ -382,6 +438,49 @@ export class Cultivator {
     if (!this.batch) return;
     this.batch = undefined;
     if (!this.dead) this.pending.push('brew-spoiled');
+  }
+
+  /** Vì sao chưa xuất khiếu được lúc này; undefined nếu được. */
+  get soulBlock(): SoulFailure | undefined {
+    if (this.dead || lockReason('soul', this)) return 'locked';
+    if (this.flying) return 'flying';
+    if (this.batch || this.forging || this.attempt) return 'busy';
+    return this.sense.energy < SOUL_ENERGY || this.sense.blocked ? 'energy' : undefined;
+  }
+
+  /** Nguyên anh rời xác đi do thám; thân xác ngồi lại, bị đánh hay cử động là nó về ngay. */
+  project(): boolean {
+    if (this.soul || this.soulBlock) return false;
+    this.halt();
+    this.expose();
+    this.shielded = false;
+    this.setSoul(this.body.split(SOUL_SPEED));
+    this.applyPosture();
+    return true;
+  }
+
+  private setSoul(soul: Character | undefined): void {
+    this.soul = soul;
+    this.sense.drain = soul && !this.escape ? SOUL_DRAIN : 0;
+    this.eyeMoved = true;
+  }
+
+  /** Bay nguyên anh tới một chỗ; đang xuất khiếu thì không rời xác quá xa. */
+  private steer(soul: Character, target: Point): Point {
+    const { body } = this;
+    const away = this.escape ? 0 : Math.hypot(target.x - body.x, target.y - body.y);
+    const share = away > SOUL_RANGE ? SOUL_RANGE / away : 1;
+    return soul.walkTo({ x: body.x + (target.x - body.x) * share, y: body.y + (target.y - body.y) * share });
+  }
+
+  /** Thuấn di về phía to. Trả về false nếu không có chỗ hiện ra. */
+  blink(to: Point): boolean {
+    if (this.dead || this.soul || this.descending || !this.body.blink(to, BLINK_LENGTH)) return false;
+    this.sense.release();
+    this.shielded = false;
+    this.stopMeditating();
+    this.eyeMoved = true;
+    return true;
   }
 
   /** Bật hoặc tắt liễm tức; trả về false nếu không đủ linh lực để bật. */
@@ -398,7 +497,7 @@ export class Cultivator {
 
   /** Tập trung thần thức về một hướng; phải đứng yên và thôi thiền. */
   focus(angle: number): boolean {
-    if (this.dead || this.descending || lockReason('focus', this) || !this.sense.focus(angle)) return false;
+    if (this.dead || this.descending || this.soul || lockReason('focus', this) || !this.sense.focus(angle)) return false;
     this.body.stop();
     this.shielded = false;
     this.stopMeditating();
@@ -407,7 +506,7 @@ export class Cultivator {
 
   /** Giơ hoặc hạ thế phòng thủ; đang đỡ thì đứng yên. */
   setGuard(on: boolean): void {
-    if (on && (this.dead || this.flying)) return;
+    if (on && (this.dead || this.flying || this.soul)) return;
     if (on) {
       this.halt();
       this.sense.release();
@@ -550,8 +649,10 @@ export class Cultivator {
   /** Vì sao chưa đột phá được lúc này; undefined nếu được. */
   get breakBlock(): BreakFailure | undefined {
     if (!this.gate || this.dead) return 'no-gate';
-    if (this.batch || this.forging || this.attempt || this.flying) return 'busy';
-    return this.health < this.maxHealth * BREAK_HEALTH ? 'weak' : undefined;
+    if (this.batch || this.forging || this.attempt || this.flying || this.soul) return 'busy';
+    // Xét khí huyết trước, để còn ngồi dưỡng thương được.
+    if (this.health < this.maxHealth * BREAK_HEALTH) return 'weak';
+    return this.gate === 'soul' && !(this.natal && natalLevel(this.natal) >= NATAL_TOP) ? 'natal' : undefined;
   }
 
   /** Ngồi xuống đột phá; đan dược mất ngay. Bị ngắt giữa chừng là thất bại. */
@@ -585,7 +686,7 @@ export class Cultivator {
     this.battles = 0;
     this.failures = 0;
     this.applyPosture();
-    this.pending.push(({ minor: 'broke-through', major: 'founded', core: 'core-formed' } as const)[attempt.kind]);
+    this.pending.push(({ minor: 'broke-through', major: 'founded', core: 'core-formed', soul: 'soul-formed' } as const)[attempt.kind]);
   }
 
   /** Khí tức chạy loạn: bị thương nhưng không chết ngay, và rút ra được chút cảm ngộ. */
@@ -609,6 +710,7 @@ export class Cultivator {
   takeHit(damage: number): number {
     const amount = Math.min(this.health, damage * (this.shielded ? GUARDED_DAMAGE : 1));
     this.health -= amount;
+    if (this.soul && this.health > 0) this.pending.push('soul-startled');
     this.stopMeditating();
     return amount;
   }
@@ -663,8 +765,9 @@ export class Cultivator {
     this.stopMeditating();
   }
 
-  /** Bước đi là mất tập trung và thôi thiền. Trả về nơi sẽ dừng. */
+  /** Bước đi là mất tập trung và thôi thiền; nguyên anh đang ở ngoài thì nó đi thay. Trả về nơi sẽ dừng. */
   walkTo(target: Point): Point {
+    if (this.soul) return this.steer(this.soul, target);
     if (this.dead) return this.body;
     // Cạn linh lực thì không đổi hướng được nữa, phải đáp đã.
     if (this.descending && this.mana <= 0) return this.body.destination ?? this.body;
@@ -681,6 +784,7 @@ export class Cultivator {
     this.pending = [];
     if (this.buried) return { visionChanged: false, events };
     this.body.update(seconds);
+    this.soul?.update(seconds);
 
     const days = seconds * (this.sitting ? MEDITATION_DAYS_PER_SECOND : DAYS_PER_SECOND);
     this.ageDays += days;
@@ -703,7 +807,7 @@ export class Cultivator {
       this.feign = Math.max(0, this.feign - seconds);
       if (!this.feign) this.applyPosture();
     }
-    if (!this.dead) this.heal(this.maxHealth * (HEALING_PER_DAY * days + HEALING_PER_SECOND * seconds) * (this.art?.healing ?? 1));
+    if (!this.dead) this.heal(this.maxHealth * (HEALING_PER_DAY * days + HEALING_PER_SECOND * seconds) * (this.art?.healing ?? 1) * this.root.healing);
     if (this.veiled) {
       this.mana = Math.max(0, this.mana - HIDING_MANA * seconds);
       if (!this.mana) {
@@ -734,7 +838,7 @@ export class Cultivator {
         this.natal.nurture += this.qi * days;
         if (natalLevel(this.natal) > before) events.push('natal-grown');
       }
-      if (this.gate && this.health >= this.maxHealth) {
+      if (this.gate && this.health >= this.maxHealth && !this.tending) {
         this.stopMeditating();
         events.push('bottleneck');
       } else if (this.current.need === undefined && this.rested && !this.nurturing) this.stopMeditating();
@@ -749,22 +853,90 @@ export class Cultivator {
     }
 
     const wasFocusing = this.sense.focusing;
-    const visionChanged = this.sense.update(seconds) || this.lastMultiplier !== this.sense.multiplier;
+    const visionChanged = this.sense.update(seconds) || this.eyeMoved || this.lastMultiplier !== this.sense.multiplier;
+    this.eyeMoved = false;
     this.lastMultiplier = this.sense.multiplier;
     if (wasFocusing && this.sense.blocked === 'exhausted') events.push('sense-drained');
+    if (this.soul && !this.escape && this.sense.blocked === 'exhausted') {
+      this.stopMeditating();
+      events.push('soul-drained');
+    }
     if (this.sense.focusing) this.body.facingLeft = Math.cos(this.sense.angle) < 0;
 
-    if (this.dead) {
-      this.buried = true;
+    if (this.escape) this.flee(this.escape, seconds, events);
+    else if (this.dead) {
       this.shielded = false;
       this.body.stop();
       this.touchDown();
       this.sense.release();
       this.stopMeditating();
       this.setHiding(false);
-      events.push('died');
+      if (this.current.level >= SOUL_LEVEL && this.age < this.lifespan) {
+        this.breakAway({ x: this.body.x, y: this.body.y, left: ESCAPE_SECONDS });
+        events.push('soul-escaped');
+      } else {
+        this.buried = true;
+        events.push('died');
+      }
     }
     return { visionChanged, events };
+  }
+
+  /** Nguyên anh thoát khỏi thân xác đã chết; cũng dùng khi mở lại bản lưu đang thoát dở. */
+  breakAway({ x, y, left }: Point & { left: number }): void {
+    this.health = 0;
+    this.venom = 0;
+    this.escape = { left, haven: this.nearestHaven({ x, y }) };
+    const soul = this.body.split(SOUL_SPEED);
+    soul.x = x;
+    soul.y = y;
+    this.setSoul(soul);
+    this.applyPosture();
+  }
+
+  /** Bay tới linh địa thì dựng lại thân xác, hết giờ thì tan. */
+  private flee(escape: { left: number }, seconds: number, events: CultivatorEvent[]): void {
+    const soul = this.soul!;
+    escape.left -= seconds;
+    if ((this.groundAt(soul.x, soul.y)?.qi ?? 0) >= HAVEN_QI) {
+      this.escape = undefined;
+      this.setSoul(undefined);
+      Object.assign(this.body, soul.ground);
+      this.body.altitude = 0;
+      this.setStage(STAGES[STAGES.indexOf(this.current) - 1]);
+      this.health = this.maxHealth * REBIRTH_HEALTH;
+      this.mana = 0;
+      this.battles = 0;
+      this.failures = 0;
+      // Kim Đan sống ngắn hơn, nên thân xác mới luôn chừa lại ít năm để còn gỡ.
+      this.ageDays = Math.min(this.age + REBIRTH_YEARS, this.lifespan - LEAST_YEARS) * DAYS_PER_YEAR;
+      this.yearsLeft = undefined;
+      events.push('reborn');
+    } else if (escape.left <= 0 || this.age >= this.lifespan) {
+      this.escape = undefined;
+      this.setSoul(undefined);
+      this.buried = true;
+      this.applyPosture();
+      events.push('died');
+    }
+  }
+
+  /** Linh địa gần nhất, dò theo từng vòng vuông lớn dần. */
+  private nearestHaven({ x, y }: Point): Point | undefined {
+    const rich = (p: Point) => (this.groundAt(p.x, p.y)?.qi ?? 0) >= HAVEN_QI;
+    for (let ring = 0; ring * HAVEN_STEP <= HAVEN_SEARCH; ring++) {
+      let best: Point | undefined;
+      let least = Infinity;
+      for (let i = -ring; i <= ring; i++) {
+        for (const [a, b] of [[i, -ring], [i, ring], [-ring, i], [ring, i]]) {
+          const p = { x: x + a * HAVEN_STEP, y: y + b * HAVEN_STEP };
+          const away = Math.hypot(a, b);
+          if (away < least && rich(p)) [best, least] = [p, away];
+        }
+      }
+      if (best) return best;
+    }
+    return undefined;
   }
 
   private touchDown(): void {
@@ -792,9 +964,9 @@ export class Cultivator {
     this.sense.multiplier = (this.stats.soul / 10) * (this.senseBoost > 0 ? SENSE_BOOST : 1);
     this.sense.scale = this.sitting ? MEDITATION_SENSE : this.veiled ? (this.art?.hidingSense ?? HIDING_SENSE) : 1;
     this.body.pace = (this.stats.agility / 10) * (this.veiled ? HIDING_PACE : 1);
-    this.body.sitting = this.sitting || this.batch !== undefined || this.forging !== undefined || this.attempt !== undefined;
+    this.body.sitting = this.sitting || this.batch !== undefined || this.forging !== undefined || this.attempt !== undefined || (this.soul !== undefined && !this.escape);
     this.body.veiled = this.veiled;
     this.body.guarding = this.shielded;
-    this.body.lying = this.feign > 0;
+    this.body.lying = this.feign > 0 || this.escape !== undefined;
   }
 }

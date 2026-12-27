@@ -5,15 +5,17 @@ import { STROKES } from '../sim/gauge.ts';
 import { itemById } from '../sim/items.ts';
 import { element, showGauge } from './hud.ts';
 
-const TITLES: Record<GateKind, string> = { minor: 'Phá bình cảnh', major: 'Đột phá Trúc Cơ', core: 'Kết Kim Đan' };
+const TITLES: Record<GateKind, string> = { minor: 'Phá bình cảnh', major: 'Đột phá Trúc Cơ', core: 'Kết Kim Đan', soul: 'Kết Nguyên Anh' };
 const LOSSES: Record<GateKind, string> = {
   minor: 'Thất bại: mất 30% tu vi của tầng này và nửa khí huyết.',
   major: 'Thất bại: chỉ còn 10% khí huyết, già đi 3 tuổi.',
   core: 'Thất bại: chỉ còn 10% khí huyết, già đi 10 tuổi.',
+  soul: 'Thất bại: chỉ còn 10% khí huyết, già đi 30 tuổi.',
 };
 const BLOCKS: Record<BreakFailure, string> = {
   'no-gate': 'Tu vi chưa đầy',
   weak: 'Khí huyết phải từ 80% trở lên',
+  natal: 'Pháp bảo bản mệnh phải đạt cấp 3',
   busy: 'Đang bận việc khác',
 };
 

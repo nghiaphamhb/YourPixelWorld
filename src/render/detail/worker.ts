@@ -22,6 +22,8 @@ self.onmessage = ({ data }: MessageEvent<MapFiles | PaintRequest>) => {
     return;
   }
   const picture = painter.paint(data.x, data.y, data.size, data.size);
+  // Mã chuyển động đi nhờ kênh alpha, shader khỏi phải đọc thêm một ảnh nữa.
+  picture.live.forEach((kind, p) => (picture.pixels[p * 4 + 3] = kind));
   const reply: PaintReply = { id: data.id, picture };
   self.postMessage(reply, { transfer: [picture.pixels.buffer, picture.depth.buffer] });
 };

@@ -2,7 +2,8 @@ import { expect, test } from 'vitest';
 import { Beast } from '../src/sim/beast.ts';
 import { breakFactors, totalOdds } from '../src/sim/breakthrough.ts';
 import { Character } from '../src/sim/character.ts';
-import { POOR_ROOT, stageById, STAGES } from '../src/sim/cultivation.ts';
+import { stageById, STAGES } from '../src/sim/cultivation.ts';
+import { POOR_ROOT } from '../src/sim/origins.ts';
 import { Cultivator } from '../src/sim/cultivator.ts';
 import { Navigator } from '../src/sim/navigator.ts';
 import { canBreak } from '../src/sim/skills.ts';
@@ -33,8 +34,8 @@ function push(me: Cultivator, roll: number) {
   return me.update(1 / 60).events;
 }
 
-test('bình cảnh nằm ở tầng 3, 6, 9 và giữa ba kỳ Trúc Cơ; lên Trúc Cơ và Kim Đan là cửa ải lớn', () => {
-  expect(STAGES.filter((s) => s.gate).map((s) => [s.level, s.gate])).toEqual([[3, 'minor'], [6, 'minor'], [9, 'minor'], [10, 'major'], [11, 'minor'], [13, 'minor'], [15, 'core']]);
+test('bình cảnh nằm ở tầng 3, 6, 9 và giữa ba kỳ Trúc Cơ; ba kỳ Kim Đan; lên cảnh giới mới là cửa ải lớn', () => {
+  expect(STAGES.filter((s) => s.gate).map((s) => [s.level, s.gate])).toEqual([[3, 'minor'], [6, 'minor'], [9, 'minor'], [10, 'major'], [11, 'minor'], [13, 'minor'], [15, 'core'], [20, 'minor'], [23, 'minor'], [26, 'soul']]);
 });
 
 test('đầy tu vi ở bình cảnh thì dừng lại, báo một lần, không tự lên tầng', () => {
@@ -50,11 +51,11 @@ test('đầy tu vi ở bình cảnh thì dừng lại, báo một lần, không 
 
 test('cơ hội cộng từ linh khí, thực chiến, cảm ngộ và đan dược, có trần', () => {
   const plain = hero('luyen-khi-10');
-  expect(totalOdds(breakFactors(plain, 'major', false))).toBe(5);
+  expect(totalOdds(breakFactors(plain, 'major', false))).toBe(5 + POOR_ROOT.odds);
   const ready = hero('luyen-khi-10', 4);
   ready.battles = 50;
   ready.failures = 1;
-  expect(totalOdds(breakFactors(ready, 'major', true))).toBe(5 + 10 + 15 + 10 + 45);
+  expect(totalOdds(breakFactors(ready, 'major', true))).toBe(5 + POOR_ROOT.odds + 10 + 15 + 10 + 45);
   ready.failures = 9;
   expect(totalOdds(breakFactors(ready, 'major', true))).toBe(95);
 });

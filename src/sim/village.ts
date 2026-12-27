@@ -1,15 +1,19 @@
 /** Người và đồ vật ở Làng Thanh Thạch lúc mở đầu. Vị trí tính lệch so với tâm làng. */
 import type { Cultivator } from './cultivator.ts';
-import { CORE_LEVEL, FOUNDATION_LEVEL } from './skills.ts';
+import type { SpiritRoot } from './origins.ts';
+import { CORE_LEVEL, FOUNDATION_LEVEL, SOUL_LEVEL } from './skills.ts';
 
 export const ELDER = { name: 'Lão Khương', dx: -22, dy: -50 };
 export const DUMMY = { dx: 44, dy: 44 };
 
-export const BOOK_STORY = [
+export const bookStory = (root: SpiritRoot) => [
   'Cháu lại đây. Lão già rồi, có chuyện này không nói ra thì mang theo xuống mồ mất.',
   'Hồi còn trẻ, lão cứu một người bị thương nằm bên suối. Vết thương của người ấy tự liền lại, rồi người ấy đạp kiếm bay đi.',
   'Người ấy để lại cuốn sách này, bảo rằng tu luyện theo nó thì có thể thành tiên. Lão không có linh căn, đọc cả đời không hiểu nổi một chữ.',
-  'Lão thấy cháu có linh căn, tuy kém. Sách có ba thiên, nhưng chữ viết bằng linh lực: đọc một thiên thì hai thiên kia tan mất. Nghĩ cho kỹ rồi hẵng chọn.',
+  root.heavenly
+    ? `Người ấy từng dặn: kẻ nào linh căn thuần một hệ thì gọi là Thiên linh căn, vạn người không có một. Lão nhìn cháu, đúng là hệ ${root.element} rồi.`
+    : 'Lão thấy cháu có linh căn, tuy năm hệ lẫn lộn, thuộc loại kém. Nhưng có vẫn hơn không.',
+  'Sách có ba thiên, nhưng chữ viết bằng linh lực: đọc một thiên thì hai thiên kia tan mất. Nghĩ cho kỹ rồi hẵng chọn.',
 ];
 
 /** Lời ông lão khi đã trao sách, đổi theo bước tiếp theo của người chơi. */
@@ -25,6 +29,8 @@ export function elderAdvice(me: Cultivator): string[] {
   }
   if (level < 10) return ['Cháu khác hẳn ngày trước rồi. Người ấy từng bảo: hết mỗi kỳ là gặp bình cảnh, cứ ngồi mãi không qua được. Phải ra ngoài va chạm, tìm nơi linh khí dày, rồi hẵng xung quan.'];
   if (level === 10) return ['Trong lò đan có khắc một phương thuốc, chữ là Trúc Cơ Đan. Thiếu nó thì mười phần chết chín. Huyền Băng Liên chỉ mọc trên núi cao, cháu nhớ cẩn thận gấu.'];
+  if (level >= SOUL_LEVEL) return ['Lão nhìn cháu mà thấy như có hai người… Một người đứng đây, một người nhỏ xíu ngồi trong bụng.', 'Người ấy từng bảo: có Nguyên Anh rồi thì thân xác chết chưa phải là hết. Nhưng phải ở gần linh địa, xa quá là không kịp đâu.'];
+  if (level > CORE_LEVEL) return ['Lò đan lại hiện chữ rồi: Kết Anh Đan. Nó cần yêu đan cực phẩm của Băng Giao, thứ sống trên băng tuyết tận phía bắc.', 'Dưới phương thuốc còn một dòng nhỏ: bản mệnh chưa ôn dưỡng tới cấp 3 thì chớ kết anh.'];
   if (level >= CORE_LEVEL) return ['Cháu bay về mà chân chẳng giẫm lên thứ gì… Người ấy năm xưa còn phải đạp kiếm đấy.'];
   if (level > FOUNDATION_LEVEL) return ['Trong lò đan lại hiện ra một phương thuốc nữa, chữ là Ngưng Đan Hoàn. Nó cần yêu đan thượng phẩm, mà thứ ấy thì chỉ Ma Viêm Thú ở Ma Uyên, tít phía tây bắc, mới có.', 'Con ấy phun lửa tím. Cháu đi thì liệu mà về.'];
   return ['Cháu… cháu thành tiên nhân thật rồi. Lão sống tới giờ, thấy được ngày này là mãn nguyện.', 'Người ấy năm xưa đạp kiếm mà bay. Nghe nói ở Bến Đá có bán pháp bảo như thế: kiếm, quạt, hồ lô, món nào cũng cưỡi gió được.'];

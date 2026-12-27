@@ -2,7 +2,7 @@
 
 # YourPixelWorld
 
-**Linh căn kém. Thọ nguyên có hạn. Thế giới thì rộng.**
+**Một phàm nhân. Thọ nguyên có hạn. Thế giới thì rộng.**
 
 Game nhập vai tu tiên bằng pixel, chơi ngay trên trình duyệt.
 
@@ -12,7 +12,7 @@ Game nhập vai tu tiên bằng pixel, chơi ngay trên trình duyệt.
 
 </div>
 
-Bạn không phải thiên tài. Bạn là một phàm nhân ở Làng Thanh Thạch, linh căn thuộc loại kém nhất. Một ông lão trao cho bạn cuốn sách mà cả đời ông không đọc nổi. Sách có ba thiên, đọc một thiên thì hai thiên kia tan mất.
+Bạn là một phàm nhân ở Làng Thanh Thạch. Tạo nhân vật thì tự chọn linh căn, chia điểm, chọn xuất thân: Tạp linh căn ngũ hành là đường khó, còn Thiên linh căn thuần một hệ thì tu nhanh gấp rưỡi. Một ông lão trao cho bạn cuốn sách mà cả đời ông không đọc nổi. Sách có ba thiên, đọc một thiên thì hai thiên kia tan mất.
 
 Từ đó là một cuộc chạy đua với tuổi già. Ngồi lì trong làng thì tóc bạc trước khi thành tài. Bước ra ngoài thì có sói, có rắn, có gấu, và có cả linh địa mà người ta vẫn đồn. **Chết là hết, phải làm lại từ đầu.**
 
@@ -38,6 +38,8 @@ Chiến đấu thời gian thực, không nhắm mục tiêu hộ. Quay mặt sa
 
 ## Một thế giới để đi
 
+Nước chảy, cây lay trong gió, đốm linh khí bay lên ở linh địa. Đêm xuống thì cửa sổ và đèn đá sáng lên.
+
 ![Phường thị Bến Đá](docs/phuong-thi.jpg)
 
 - **Tìm linh địa** mà ngồi thiền. Chỗ tốt nhanh gấp bốn lần ở làng.
@@ -46,8 +48,9 @@ Chiến đấu thời gian thực, không nhắm mục tiêu hộ. Quay mặt sa
 - **Phá bình cảnh.** Bảng đột phá nói rõ từng phần cơ hội, nhưng lúc xung quan thì tay bạn tự quyết. Động tĩnh lớn, yêu thú ở xa cũng kéo tới.
 - **Trúc Cơ rồi thì bay.** Phi Kiếm, Phong Phiến hay Vân Hồ Lô, món nào cũng cưỡi gió được và có một đòn riêng.
 - **Kết Kim Đan thì không cần cưỡi gì nữa.** Tự ngự không, đánh từ trên trời xuống, và luyện một pháp bảo thành bản mệnh. Cả đời chỉ một món.
+- **Kết Nguyên Anh thì chết chưa phải là hết.** Nguyên anh rời xác đi do thám, thuấn di thoát hiểm, và khi thân xác bị huỷ thì còn 14 giây để bay tới linh địa mà dựng lại.
 
-![Trước điện Vân Ẩn Tông](docs/tong-mon.jpg)
+![Đêm ở Vân Ẩn Tông](docs/tong-mon.jpg)
 
 Cả thế giới là một bản đồ cố định rộng 16.000 × 10.000 pixel, có băng nguyên, sa mạc, rừng máu và những cấm địa không nên tới sớm. Nơi chưa đặt chân tới thì chìm trong sương.
 
@@ -74,13 +77,15 @@ Rồi mở http://localhost:5173.
 | `1` / `2` | Thiền định, đột phá / liễm tức |
 | `3` `4` `5` | Kỹ năng công pháp |
 | `F` / `6` | Phi hành / đòn pháp bảo |
-| `L` / `R` / `C` | Luyện đan, luyện bản mệnh / uống Hồi Huyết Đan / bảng nhân vật |
+| `7` / `T` | Nguyên anh xuất khiếu / thuấn di |
+| `L` / `R` | Luyện đan, luyện bản mệnh / uống Hồi Huyết Đan |
+| `C` / `B` | Bảng nhân vật / túi đồ |
 
 Chơi được trên điện thoại bằng các nút trên màn hình. Mọi thứ còn lại nằm trong nút **Hướng dẫn**.
 
 ## Đang ở đâu
 
-Game đang phát triển. Bản này chơi trọn được từ phàm nhân tới Kim Đan. Chưa có đường tu luyện sau Kim Đan, tông môn để gia nhập, hay những tu sĩ khác cùng tranh đoạt; đó là hướng đi tiếp theo.
+Game đang phát triển. Bản này chơi trọn được từ phàm nhân tới Nguyên Anh. Chưa có đường tu luyện sau Nguyên Anh, tông môn để gia nhập, hay những tu sĩ khác cùng tranh đoạt; đó là hướng đi tiếp theo.
 
 ## Dành cho người viết code
 

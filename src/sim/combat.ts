@@ -8,7 +8,8 @@ import type { Cultivator } from './cultivator.ts';
 import type { Point } from './navigator.ts';
 import type { ArtId } from './techniques.ts';
 import { NATAL_POWER, natalLevel, type StrikeId } from './treasures.ts';
-import { isGrounded, lockReason, manaCost, moveOf, type SkillId } from './skills.ts';
+import { BLINK_LENGTH } from './soul.ts';
+import { isAway, isGrounded, lockReason, manaCost, moveOf, type SkillId } from './skills.ts';
 
 /** Một đòn giáng xuống người chơi; venom là số giây trúng độc kèm theo. */
 export interface Blow {
@@ -16,6 +17,7 @@ export interface Blow {
   venom?: number;
   /** Với tới cả người đang bay. */
   sky?: boolean;
+  frost?: boolean;
 }
 
 /** Người chơi trong mắt kẻ địch. */
@@ -56,10 +58,10 @@ export interface Target extends Point {
 export type Effect =
   | { kind: 'slash'; x: number; y: number; left: boolean }
   | { kind: 'hit' | 'hurt' | 'blocked' | 'heal'; x: number; y: number; amount: number }
-  | { kind: 'breath'; x: number; y: number; dx: number; dy: number }
+  | { kind: 'breath'; x: number; y: number; dx: number; dy: number; frost?: boolean }
   | { kind: 'gust'; x: number; y: number; dx: number; dy: number }
   | { kind: 'note'; x: number; y: number; text: string }
-  | { kind: 'burst' | 'blast' | 'ascend' | 'vines' | 'dust' | 'dodged'; x: number; y: number };
+  | { kind: 'burst' | 'blast' | 'ascend' | 'vines' | 'dust' | 'dodged' | 'blink'; x: number; y: number };
 
 export interface Bolt extends Point {
   /** Hướng bay, dài 1. */
@@ -115,8 +117,8 @@ export interface Decoy extends Point {
   left: number;
 }
 
-export type ArtSlot = Extract<SkillId, 'art1' | 'art2' | 'art3' | 'strike'>;
-export type ArtFailure = 'locked' | 'cooldown' | 'mana' | 'full-health' | 'no-room' | 'no-target' | 'not-hidden' | 'flying';
+export type ArtSlot = Extract<SkillId, 'art1' | 'art2' | 'art3' | 'strike' | 'blink'>;
+export type ArtFailure = 'locked' | 'cooldown' | 'mana' | 'full-health' | 'no-room' | 'no-target' | 'not-hidden' | 'flying' | 'away';
 
 /** Tầm với của kiếm về phía trước, và lệch lên xuống tối đa mà vẫn trúng. */
 const REACH = 24;
@@ -192,7 +194,7 @@ export class Combat {
   /** Những gì vừa xảy ra; nơi vẽ lấy ra rồi xoá. */
   effects: Effect[] = [];
   /** Số giây còn phải chờ của từng kỹ năng công pháp và đòn pháp bảo. */
-  readonly cooldowns: Record<ArtSlot, number> = { art1: 0, art2: 0, art3: 0, strike: 0 };
+  readonly cooldowns: Record<ArtSlot, number> = { art1: 0, art2: 0, art3: 0, strike: 0, blink: 0 };
   /** Số giây Viêm Giáp còn cháy. */
   flames = 0;
   decoy: Decoy | undefined;
@@ -237,6 +239,7 @@ export class Combat {
     const { me } = this;
     const art = moveOf(slot, me);
     if (!art || lockReason(slot, me) || me.dead) return 'locked';
+    if (isAway(slot, me)) return 'away';
     if (isGrounded(slot, me)) return 'flying';
     if (this.cooldowns[slot] > 0) return 'cooldown';
     const cost = manaCost(art, me);
@@ -248,7 +251,7 @@ export class Combat {
     return undefined;
   }
 
-  private perform(id: ArtId | StrikeId, aim: Point | undefined): ArtFailure | undefined {
+  private perform(id: ArtId | StrikeId | 'blink', aim: Point | undefined): ArtFailure | undefined {
     const { me } = this;
     const { body } = me;
     const forward = body.facingLeft ? -1 : 1;
@@ -301,11 +304,15 @@ export class Combat {
       case 'ambush':
         if (!me.hiding) return 'not-hidden';
         return this.attack(AMBUSH_POWER) ? undefined : 'cooldown';
+      case 'blink':
+        if (!me.blink(aim ?? body.destination ?? { x: body.x + forward * BLINK_LENGTH, y: body.y })) return 'no-room';
+        this.effects.push({ kind: 'blink', x: here.x, y: here.y - body.altitude }, { kind: 'blink', x: body.x, y: body.y - body.altitude });
+        return undefined;
       case 'sword-flight': {
         const from = this.hand;
         const [dx, dy] = this.towards(from, aim);
         me.cast(dx);
-        this.blade = { ...from, dx, dy, left: BLADE_RANGE, damage: me.attackPower * BLADE_POWER, struck: new Set() };
+        this.blade = { ...from, dx, dy, left: BLADE_RANGE, damage: me.treasurePower * BLADE_POWER, struck: new Set() };
         return undefined;
       }
       case 'gale': {
@@ -317,14 +324,14 @@ export class Combat {
           // Đứng chồng lên người thì hướng nào cũng trúng.
           const [ux, uy] = away > OVERLAP ? [(t.x - here.x) / away, (t.y - here.y) / away] : [dx, dy];
           if (ux * dx + uy * dy < GUST_SPREAD) continue;
-          this.strike(t, me.attackPower * GUST_POWER);
+          this.strike(t, me.treasurePower * GUST_POWER);
           t.shove?.(ux * GUST_PUSH, uy * GUST_PUSH, GUST_DAZE);
         }
         return undefined;
       }
       case 'devour':
         me.cast(forward);
-        this.gourd = { x: body.x + forward * 18, y: body.y, facingLeft: forward < 0, left: GOURD_SECONDS, damage: me.attackPower * GOURD_POWER, range: GOURD_RANGE, swallow: 0 };
+        this.gourd = { x: body.x + forward * 18, y: body.y, facingLeft: forward < 0, left: GOURD_SECONDS, damage: me.treasurePower * GOURD_POWER, range: GOURD_RANGE, swallow: 0 };
         return undefined;
       case 'sword-rain': {
         const from = this.hand;
@@ -364,7 +371,7 @@ export class Combat {
 
   /** Sức đánh khi dùng pháp bảo bản mệnh. */
   private get natalAttack(): number {
-    return this.me.attackPower * NATAL_POWER[this.natalLevel - 1];
+    return this.me.treasurePower * NATAL_POWER[this.natalLevel - 1];
   }
 
   /** Hướng từ from tới chỗ đang chỉ, dài 1; không chỉ đâu thì ra trước mặt, đang bay thì chếch xuống đất. */
@@ -382,7 +389,7 @@ export class Combat {
 
   update(seconds: number): void {
     const { me } = this;
-    for (const slot of ['art1', 'art2', 'art3', 'strike'] as const) this.cooldowns[slot] = Math.max(0, this.cooldowns[slot] - seconds);
+    for (const slot of ['art1', 'art2', 'art3', 'strike', 'blink'] as const) this.cooldowns[slot] = Math.max(0, this.cooldowns[slot] - seconds);
     this.flames = Math.max(0, this.flames - seconds);
     if (this.decoy && (this.decoy.left -= seconds) <= 0) this.decoy = undefined;
     this.recovery = Math.max(0, this.recovery - seconds);
@@ -418,7 +425,7 @@ export class Combat {
   private suffer(blow: Blow, from: Target): void {
     const { me } = this;
     const here = { x: me.body.x, y: me.body.y };
-    if (blow.sky) this.effects.push({ kind: 'breath', x: from.x, y: from.y - from.height * 0.7, dx: here.x - from.x, dy: here.y - me.body.altitude - HAND - from.y + from.height * 0.7 });
+    if (blow.sky) this.effects.push({ kind: 'breath', x: from.x, y: from.y - from.height * 0.7, dx: here.x - from.x, dy: here.y - me.body.altitude - HAND - from.y + from.height * 0.7, frost: blow.frost });
     if (me.body.lift + (blow.sky && me.flying ? 0 : me.body.altitude) >= DODGE_LIFT) {
       this.effects.push({ kind: 'dodged', ...here });
       return;

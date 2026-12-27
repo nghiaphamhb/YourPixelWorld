@@ -1,5 +1,5 @@
 /** Thẻ nhân vật luôn hiện ở góc trái và bảng nhân vật đầy đủ. */
-import { SWORDSMAN } from '../render/characterSprites.ts';
+import { robeById, swordsman } from '../render/characterSprites.ts';
 import { DAYS_PER_YEAR, type Cultivator } from '../sim/cultivator.ts';
 import { itemById } from '../sim/items.ts';
 import { CORE_LEVEL } from '../sim/skills.ts';
@@ -28,7 +28,7 @@ export function describeQi(qi: number): string {
 
 export interface PanelEvents {
   onRename(): void;
-  /** Bỏ nhân vật này, chơi lại từ đầu. */
+  /** Bỏ nhân vật này, tạo người mới. */
   onRestart(): void;
 }
 
@@ -45,8 +45,9 @@ export class CharacterPanel {
       const key = el.dataset.field!;
       this.fields.set(key, [...(this.fields.get(key) ?? []), el]);
     }
-    const colors = Object.fromEntries(Object.entries(SWORDSMAN.colors).map(([k, v]) => [k, `#${v}`]));
-    for (const el of document.querySelectorAll('.portrait')) el.append(pixelCanvas(SWORDSMAN.idle.slice(0, PORTRAIT_ROWS), colors));
+    const sprite = swordsman(robeById(me.robe));
+    const colors = Object.fromEntries(Object.entries(sprite.colors).map(([k, v]) => [k, `#${v}`]));
+    for (const el of document.querySelectorAll('.portrait')) el.append(pixelCanvas(sprite.idle.slice(0, PORTRAIT_ROWS), colors));
 
     this.card.addEventListener('click', () => this.toggle());
     element('#sheet-close').addEventListener('click', () => this.toggle(false));
@@ -76,7 +77,7 @@ export class CharacterPanel {
     button.addEventListener('click', () => {
       if (armed) return onRestart();
       armed = window.setTimeout(disarm, 4000);
-      button.textContent = 'Bấm lần nữa để xoá nhân vật này';
+      button.textContent = 'Bấm nữa là xoá hẳn';
       button.classList.add('danger');
     });
     button.addEventListener('blur', disarm);
@@ -97,15 +98,15 @@ export class CharacterPanel {
     this.meter('mana', me.mana, me.maxMana);
     this.meter('energy', sense.energy, MAX_ENERGY);
     this.meter('progress', stage.need ? me.progress : 1, stage.need ?? 1);
+    this.text('health-text', `${number(me.health)} / ${number(me.maxHealth)}`);
+    this.text('mana-text', me.maxMana ? `${number(me.mana)} / ${number(me.maxMana)}` : '');
     if (this.sheet.hidden) return;
 
     this.text('lifespan', `${Math.floor(me.age)} / ${me.lifespan} tuổi`);
     this.text('origin', me.origin);
-    this.text('root', me.root.name);
+    this.text('root', `${me.root.name}. ${me.root.gains.join(', ')}`);
     this.text('technique', me.technique?.name ?? 'Chưa có');
     this.text('attack', number(me.attackPower, 1));
-    this.text('health-text', `${number(me.health)} / ${number(me.maxHealth)}`);
-    this.text('mana-text', me.maxMana ? `${number(me.mana)} / ${number(me.maxMana)}` : 'Chưa có');
     this.text('energy-text', stage.sense ? `${number(sense.energy)} / ${MAX_ENERGY}` : 'Chưa có');
     this.text('progress-text', stage.need ? `${number(me.progress)} / ${number(stage.need)}` : me.gate ? 'Viên mãn, cần đột phá' : 'Đã tới đỉnh của bản này');
     this.text('qi', describeQi(me.qi));
@@ -129,13 +130,14 @@ export class CharacterPanel {
 
   private describePace(me: Cultivator): string {
     if (!me.technique) return 'Chưa biết cách tu luyện';
-    if (me.gate) return 'Đã chạm bình cảnh, phải đột phá';
+    if (me.gate) return me.gate === 'soul' && me.nurturing ? 'Tu vi đã đầy, chỉ còn ôn dưỡng bản mệnh' : 'Đã chạm bình cảnh, phải đột phá';
     if (me.stage.need === undefined) return me.nurturing ? 'Ôn dưỡng pháp bảo bản mệnh' : 'Chưa thể tiến thêm';
     if (!me.gainPerDay) return 'Không tu luyện được ở đây';
     return `${number(me.gainPerDay, 1)} mỗi ngày, còn ${describeDays((me.stage.need - me.progress) / me.gainPerDay)}`;
   }
 
   private describeState(me: Cultivator): string {
+    if (me.fleeing) return 'Mất thân xác, nguyên anh đang tìm linh địa';
     if (me.dead) return 'Đã toạ hoá';
     const states = [
       me.meditating && 'Đang thiền định',
@@ -145,6 +147,7 @@ export class CharacterPanel {
       me.brew && 'Đang luyện đan',
       me.forge && 'Đang luyện pháp bảo',
       me.trial && 'Đang đột phá',
+      me.spirit && 'Nguyên anh đang xuất khiếu',
       me.qiBoost > 0 && `Tụ Khí Đan còn ${describeDays(me.qiBoost)} thiền`,
       me.senseBoost > 0 && `Dưỡng Thần Đan còn ${Math.ceil(me.senseBoost)} giây`,
       me.hiding && 'Đang liễm tức',

@@ -2,9 +2,19 @@
 import type { Combat } from '../sim/combat.ts';
 import type { Cultivator } from '../sim/cultivator.ts';
 import type { ArtSlot } from '../sim/combat.ts';
-import { canBreak, isGrounded, lockReason, manaCost, moveOf, SKILLS, type Skill, type SkillId } from '../sim/skills.ts';
+import { canBreak, isAway, isGrounded, lockReason, manaCost, moveOf, SKILLS, type Skill, type SkillId } from '../sim/skills.ts';
 import { element } from './hud.ts';
 import { ICONS, pixelCanvas, type IconId } from './skillIcons.ts';
+
+/** Các nhóm ô, theo thứ tự trên thanh. */
+const GROUPS = ['Đánh đỡ', 'Di chuyển', 'Công pháp', 'Pháp bảo', 'Thần thức'] as const;
+const GROUP_OF: Record<SkillId, (typeof GROUPS)[number]> = {
+  attack: 'Đánh đỡ', guard: 'Đánh đỡ',
+  fly: 'Di chuyển', jump: 'Di chuyển', hide: 'Di chuyển', blink: 'Di chuyển',
+  meditate: 'Công pháp', art1: 'Công pháp', art2: 'Công pháp', art3: 'Công pháp',
+  strike: 'Pháp bảo',
+  focus: 'Thần thức', soul: 'Thần thức',
+};
 
 interface Slot {
   skill: Skill;
@@ -36,7 +46,16 @@ export class SkillBar {
       }
       return { skill, button, label, icon: undefined };
     });
-    element('#skills').append(...this.slots.map((s) => s.button));
+    element('#skills').append(
+      ...GROUPS.map((name) => {
+        const box = document.createElement('div');
+        box.className = 'skill-group';
+        box.role = 'group';
+        box.ariaLabel = name;
+        box.append(...this.slots.filter((s) => GROUP_OF[s.skill.id] === name).map((s) => s.button));
+        return box;
+      }),
+    );
   }
 
   button(id: SkillId): HTMLButtonElement {
@@ -55,6 +74,7 @@ export class SkillBar {
       fly: me.flying,
       strike: combat.blade !== undefined || combat.gourd !== undefined || combat.cyclone !== undefined || combat.shades.length > 0,
       focus: me.sense.focusing,
+      soul: me.spirit !== undefined,
     };
     for (const slot of this.slots) {
       const { skill, button, label } = slot;
@@ -75,7 +95,7 @@ export class SkillBar {
         // Tên dài xuống hai dòng thì thu hình lại cho vừa nút.
         button.classList.toggle('long', label.textContent!.length > 12);
       }
-      const usable = !locked && !isGrounded(skill.id, me) && !(skill.id === 'focus' && me.sense.blocked) && !(art && me.mana < manaCost(art, me));
+      const usable = !locked && !isGrounded(skill.id, me) && !isAway(skill.id, me) && !(skill.id === 'soul' && !me.spirit && me.soulBlock) && !(skill.id === 'focus' && me.sense.blocked) && !(art && me.mana < manaCost(art, me));
       this.set(button, 'aria-pressed', String(active[skill.id] ?? false));
       this.set(button, 'aria-disabled', String(!usable));
       // Đổi pháp bảo giữa chừng thì số giây còn lại có thể dài hơn lượt hồi của món mới.

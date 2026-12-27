@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { Character } from '../src/sim/character.ts';
-import { POOR_ROOT, stageById } from '../src/sim/cultivation.ts';
+import { stageById } from '../src/sim/cultivation.ts';
+import { POOR_ROOT } from '../src/sim/origins.ts';
 import { Cultivator } from '../src/sim/cultivator.ts';
 import { Exploration } from '../src/sim/exploration.ts';
 import { Navigator } from '../src/sim/navigator.ts';
@@ -68,6 +69,8 @@ test('bản lưu hỏng thì báo lỗi thay vì chơi tiếp với số sai', (
     { ...good, bag: { vang: 3 } },
     { ...good, bag: { pelt: -1 } },
     { ...good, slain: null },
+    { ...good, root: 'khong-co' },
+    { ...good, robe: null },
     { ...good, treasure: 'khong-co' },
     { ...good, natal: { id: 'pelt', nurture: 0 } },
     { ...good, natal: { id: 'wind-fan' } },
@@ -92,6 +95,13 @@ test('bản lưu cũ chưa có công pháp vẫn đọc được, giữ nguyên 
   applySave(readSave(JSON.stringify({ ...old, version: 1 })), after.me, after.exploration, () => true);
   expect([after.me.stage.id, after.me.technique]).toEqual(['luyen-khi-2', undefined]);
   expect(after.me.learn(techniqueById('xich-viem'))).toBe(true);
+});
+
+test('bản lưu trước khi chọn được linh căn thì vẫn là Tạp linh căn, áo lam', () => {
+  const { me, exploration } = played();
+  const good = JSON.parse(writeSave(me, exploration, { slain: {}, picked: {}, trade: { year: 0, bought: {} } }));
+  const old = readSave(JSON.stringify({ ...good, version: 8, root: { name: 'Tạp linh căn ngũ hành (kém)', speed: 0.5 }, robe: undefined }));
+  expect([old.root, old.robe]).toEqual(['tap', 'blue']);
 });
 
 test('túi đồ và yêu thú đã hạ được lưu; bản lưu trước khi có yêu thú thì túi trống', () => {

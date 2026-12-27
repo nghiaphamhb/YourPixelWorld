@@ -27,9 +27,10 @@ export class Minimap {
 
     const jump = (e: PointerEvent) => {
       const r = canvas.getBoundingClientRect();
+      // Khung viền không thuộc bản đồ.
       camera.centerOn(
-        ((e.clientX - r.left) / r.width) * camera.worldWidth,
-        ((e.clientY - r.top) / r.height) * camera.worldHeight,
+        ((e.clientX - r.left - canvas.clientLeft) / canvas.clientWidth) * camera.worldWidth,
+        ((e.clientY - r.top - canvas.clientTop) / canvas.clientHeight) * camera.worldHeight,
       );
       onJump();
     };
@@ -50,9 +51,9 @@ export class Minimap {
     const h = camera.viewHeight / camera.zoom;
     ctx.drawImage(this.background, 0, 0);
     ctx.drawImage(this.fog, 0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#16283f';
+    ctx.fillStyle = '#160d08';
     ctx.fillRect(this.player.x * scale - 3.5, this.player.y * scale - 3.5, 7, 7);
-    ctx.fillStyle = '#ffcf6b';
+    ctx.fillStyle = '#f0c060';
     ctx.fillRect(this.player.x * scale - 2, this.player.y * scale - 2, 4, 4);
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 1.5;

@@ -2,7 +2,7 @@
 import type { ArtId } from '../sim/techniques.ts';
 import type { StrikeId } from '../sim/treasures.ts';
 
-export type IconId = 'attack' | 'guard' | 'jump' | 'focus' | 'meditate' | 'hide' | 'locked' | 'breakthrough' | 'fly' | ArtId | StrikeId;
+export type IconId = 'attack' | 'guard' | 'jump' | 'focus' | 'meditate' | 'hide' | 'locked' | 'breakthrough' | 'fly' | 'soul' | 'blink' | ArtId | StrikeId;
 
 interface Icon {
   colors: Record<string, string>;
@@ -97,6 +97,14 @@ export const ICONS: Record<IconId, Icon> = {
   swallow: {
     colors: { y: '#e0a04c', Y: '#a86a2e', w: '#ffe9b0', r: '#a04be0', k: '#4b3122', c: '#8cf2e0', g: '#ffd25e' },
     rows: ['cc..c..c..cc', '.cc.c..c.cc.', '..cccccccc..', '...ckkkkc...', '....kkkk....', '....ywyY....', '.g..yyyY..g.', '....rrrr....', '..yywyyyYY..', '.yywyyyyyYY.', '.yyyyyyyyYY.', '..YYYYYYYY..'],
+  },
+  soul: {
+    colors: { g: '#ffd25e', w: '#fff3c4', k: '#4b3122', c: '#8cf2e0', b: '#3a4f9e', h: '#241d2e' },
+    rows: ['....gggg....', '...gwwwwg...', 'c..wkwwkw..c', '...wwwwww...', '.c..gggg..c.', '..wggggggw..', '....gggg....', '.....cc.....', '....c..c....', '.....hh.....', '...bbhhbb...', '..bbbbbbbb..'],
+  },
+  blink: {
+    colors: { a: '#5f7fd6', b: '#3a4f9e', h: '#241d2e', s: '#f3c9a0', c: '#8cf2e0', w: '#ffffff' },
+    rows: ['.........hh.', '.c.c.....hs.', 'c.c.....aaa.', '.c.c.w..aab.', 'c.c.www.aab.', '.c.c.w..aab.', 'c.c.....aab.', '.c.c....aaab', 'c.c....aaabb', '.c.c....h.h.', '............', '.cccc..cccc.'],
   },
   hide: {
     colors: { a: '#7b86a8', b: '#241d2e', c: '#4a5475' },

@@ -6,17 +6,20 @@
 import type { Building, GroundPatch } from '../../world/buildings.ts';
 import type { Segment, WorldMap } from '../../world/map.ts';
 import { createNoise, hash2 } from '../../world/noise.ts';
-import { buildingStamp } from './buildingStamps.ts';
+import { buildingStamp, LIGHTS } from './buildingStamps.ts';
+import { LAMP_LIVE, LAVA_LIVE, RIVER_LIVE, SEA_LIVE, SPIRIT_LIVE, STILL, SWAY_MAX } from './live.ts';
 import { FLORA, VARIANTS, type Flora } from './plants.ts';
 import { hex, NONE, tint, type Stamp } from './stamp.ts';
 
 export interface Picture {
   width: number;
   height: number;
-  /** RGBA, không có pixel trong suốt. */
+  /** RGBA, luôn đặc; worker.ts sẽ ghi mã live vào kênh alpha. */
   pixels: Uint8Array;
   /** 0 = mặt đất; n = pixel thuộc vật thể có chân nằm dưới nó n - 1 hàng. */
   depth: Uint8Array;
+  /** Pixel này động đậy ra sao, xem live.ts. Sóng và bọt nước do shader vẽ, ở đây chỉ có màu nền. */
+  live: Uint8Array;
 }
 
 /** Số pixel nhìn thêm quanh khung để biết vách núi và bờ nước. */
@@ -59,6 +62,7 @@ interface Item {
   /** Nửa bề rộng bóng đổ. */
   shadow: number;
   flat: boolean;
+  plant: boolean;
 }
 
 const roofless = new Set<Building['kind']>(['ship']);
@@ -85,6 +89,7 @@ export class DetailPainter {
       height,
       pixels: new Uint8Array(width * height * 4).fill(255),
       depth: new Uint8Array(width * height),
+      live: new Uint8Array(width * height).fill(STILL),
     };
     const roads = this.map.roads.filter(
       (r) =>
@@ -99,11 +104,12 @@ export class DetailPainter {
     const items = [...this.plantsAround(left, top, width, height, roads), ...this.buildingsAround(left, top, width, height)];
     items.sort((a, b) => a.y - b.y || a.x - b.x);
     for (const i of items) if (i.shadow) this.castShadow(picture, i.x - left, i.y - top, i.shadow, i.flat);
-    for (const i of items) this.place(picture, i.x - left, i.y - top, i.stamp);
+    for (const i of items) this.place(picture, i.x - left, i.y - top, i.stamp, i.plant);
     return picture;
   }
 
-  private paintGround({ pixels, width, height }: Picture, left: number, top: number): void {
+  private paintGround(picture: Picture, left: number, top: number): void {
+    const { width, height } = picture;
     const { noise, levels, colors, keys } = this;
     const w = width + 2 * MARGIN;
     const biome = new Uint8Array(w * (height + 2 * MARGIN));
@@ -125,9 +131,9 @@ export class DetailPainter {
         let color = colors[b];
 
         if (isSea[b]) {
-          tone = noise.value(wx / 15, wy / 4) > 0.74 ? 9 : noise.value(wx / 40 + 60, wy / 30) > 0.6 ? -4 : 0;
+          tone = noise.value(wx / 40 + 60, wy / 30) > 0.6 ? -4 : 0;
         } else if (key === 'river') {
-          tone = noise.value(wx / 5 + 7, wy / 9) > 0.7 ? 18 : 0;
+          tone = 0;
         } else if (key === 'lava') {
           const flow = noise.value(wx / 9, wy / 7);
           color = flow > 0.62 ? hex('ffd25e') : flow > 0.36 ? color : hex('c23e1c');
@@ -143,8 +149,12 @@ export class DetailPainter {
         if (speck > 0.94) tone += 8;
         else if (speck < 0.07) tone -= 8;
 
-        if (level === 0) {
-          // Bọt sóng ôm bờ, chỗ dày chỗ mỏng.
+        let live = key === 'spirit-land' ? SPIRIT_LIVE : key === 'lava' ? LAVA_LIVE : STILL;
+        if (isSea[b] || key === 'river') {
+          const shore = this.near(biome, w, p, (l) => l > 0);
+          live = (isSea[b] ? SEA_LIVE : RIVER_LIVE) + (shore <= 6 ? shore : 0);
+        } else if (level === 0) {
+          // Băng biển: mép sáng ôm bờ, chỗ dày chỗ mỏng.
           const shore = this.near(biome, w, p, (l) => l > 0);
           const foam = noise.value(wx / 6, wy / 6 + 30);
           if (shore === 1) tone += 48;
@@ -159,7 +169,7 @@ export class DetailPainter {
           } else if (drop && drop <= 2) tone -= 24;
           else if (level > 1 && (levels[biome[p - w]] < level || levels[biome[p - 2 * w]] < level)) tone += 18;
         }
-        this.put(pixels, (y * width + x) * 4, tint(color, tone));
+        this.put(picture, y * width + x, tint(color, tone), live);
       }
     }
   }
@@ -192,7 +202,8 @@ export class DetailPainter {
             const px = x + dx - left;
             const py = y + dy - top;
             if (ch === '.' || px < 0 || py < 0 || px >= picture.width || py >= picture.height) return;
-            this.put(picture.pixels, (py * picture.width + px) * 4, hex(decal.colors[ch]));
+            const p = py * picture.width + px;
+            this.put(picture, p, hex(decal.colors[ch]), picture.live[p]);
           }),
         );
       }
@@ -200,7 +211,7 @@ export class DetailPainter {
   }
 
   private paintRoads(picture: Picture, left: number, top: number, roads: Segment[]): void {
-    const { width, height, pixels } = picture;
+    const { width, height } = picture;
     // Khoảng cách tới tim đường gần nhất; tính hết các đoạn rồi mới tô để chỗ nối liền mạch.
     const distance = new Float32Array(width * height).fill(99);
     const reach = ROAD_HALF + 4;
@@ -234,13 +245,13 @@ export class DetailPainter {
           const speck = hash2(wx, wy, 21);
           color = tint(color, edge ? -18 : Math.abs(distance[p] - 4.5) < 1.1 ? -9 : speck > 0.9 ? 14 : 0);
         }
-        this.put(pixels, p * 4, color);
+        this.put(picture, p, color, STILL);
       }
     }
   }
 
   private paintPatch(picture: Picture, left: number, top: number, r: GroundPatch): void {
-    const { width, height, pixels } = picture;
+    const { width, height } = picture;
     const x1 = Math.min(width, r.x + r.w - left);
     const y1 = Math.min(height, r.y + r.h - top);
     for (let y = Math.max(0, r.y - top); y < y1; y++) {
@@ -281,7 +292,7 @@ export class DetailPainter {
           color = tint(hex('6d6874'), crack ? -34 : speck > 0.9 ? 10 : Math.floor(hash2(wx >> 3, wy >> 3, 36) * 12) - 6);
           if (Math.abs(d - 0.72) < 0.014 || (Math.abs(d - 0.62) < 0.05 && Math.sin(Math.atan2(v - r.h / 2, u - r.w / 2) * 12) > 0.6)) color = hex('a86fd0');
         }
-        this.put(pixels, (y * width + x) * 4, color);
+        this.put(picture, y * width + x, color, STILL);
       }
     }
   }
@@ -312,7 +323,7 @@ export class DetailPainter {
         let left = hash2(i, j, 44) * total;
         const [plant] = flora.plants.find(([, share]) => (left -= share) < 0) ?? flora.plants[0];
         const stamp = plant.stamps[Math.floor(hash2(i, j, 45) * VARIANTS)];
-        items.push({ x, y, stamp, shadow: stamp.width * 0.4, flat: false });
+        items.push({ x, y, stamp, shadow: stamp.width * 0.4, flat: false, plant: true });
       }
     }
     return items;
@@ -325,7 +336,7 @@ export class DetailPainter {
         ({ b, stamp }) =>
           b.x + stamp.width > left && b.x - stamp.width < left + width && b.y + 12 > top && b.y - stamp.height < top + height,
       )
-      .map(({ b, stamp }) => ({ x: Math.floor(b.x), y: b.y, stamp, shadow: roofless.has(b.kind) ? 0 : b.w / 2, flat: b.w > 9 }));
+      .map(({ b, stamp }) => ({ x: Math.floor(b.x), y: b.y, stamp, shadow: roofless.has(b.kind) ? 0 : b.w / 2, flat: b.w > 9, plant: false }));
   }
 
   /** Bóng ngả sang phải. Vật có chân phẳng thì bóng là dải, cây thì bóng tròn. */
@@ -342,7 +353,7 @@ export class DetailPainter {
     }
   }
 
-  private place(picture: Picture, x: number, y: number, s: Stamp): void {
+  private place(picture: Picture, x: number, y: number, s: Stamp, plant: boolean): void {
     const left = x - s.footX;
     const top = y - s.height + 1;
     const x1 = Math.min(s.width, picture.width - left);
@@ -352,16 +363,17 @@ export class DetailPainter {
         const color = s.pixels[j * s.width + i];
         if (color === NONE) continue;
         const p = (top + j) * picture.width + left + i;
-        this.put(picture.pixels, p * 4, color);
+        this.put(picture, p, color, plant ? Math.min(SWAY_MAX, s.height - j) : LIGHTS.has(color) ? LAMP_LIVE : STILL);
         picture.depth[p] = Math.min(255, s.height - j);
       }
     }
   }
 
-  private put(pixels: Uint8Array, p: number, color: number): void {
-    pixels[p] = color >> 16;
-    pixels[p + 1] = color >> 8;
-    pixels[p + 2] = color;
+  private put({ pixels, live }: Picture, p: number, color: number, kind: number): void {
+    pixels[p * 4] = color >> 16;
+    pixels[p * 4 + 1] = color >> 8;
+    pixels[p * 4 + 2] = color;
+    live[p] = kind;
   }
 }
 

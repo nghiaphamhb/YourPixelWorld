@@ -1,4 +1,4 @@
-/** Các bậc tu vi, linh căn và chỉ số gốc. */
+/** Các bậc tu vi và chỉ số gốc. Linh căn ở origins.ts. */
 import type { GateKind } from './breakthrough.ts';
 
 export interface Stage {
@@ -49,7 +49,10 @@ export const STAGES: Stage[] = [
   { id: 'truc-co', name: 'Trúc Cơ sơ kỳ', level: 11, sense: 375, need: 3600, gate: 'minor', lifespan: 200 },
   { id: 'truc-co-2', name: 'Trúc Cơ trung kỳ', level: 13, sense: 410, need: 4000, gate: 'minor', lifespan: 200 },
   { id: 'truc-co-3', name: 'Trúc Cơ hậu kỳ', level: 15, sense: 445, need: 4400, gate: 'core', lifespan: 200 },
-  { id: 'kim-dan', name: 'Kim Đan', level: 20, sense: 560, need: undefined, lifespan: 400 },
+  { id: 'kim-dan', name: 'Kim Đan sơ kỳ', level: 20, sense: 560, need: 4800, gate: 'minor', lifespan: 400 },
+  { id: 'kim-dan-2', name: 'Kim Đan trung kỳ', level: 23, sense: 600, need: 5200, gate: 'minor', lifespan: 400 },
+  { id: 'kim-dan-3', name: 'Kim Đan hậu kỳ', level: 26, sense: 640, need: 5600, gate: 'soul', lifespan: 400 },
+  { id: 'nguyen-anh', name: 'Nguyên Anh', level: 34, sense: 800, need: undefined, lifespan: 800 },
 ];
 
 export function stageById(id: string): Stage {
@@ -57,14 +60,6 @@ export function stageById(id: string): Stage {
   if (!stage) throw new Error(`Không có bậc tu vi "${id}"`);
   return stage;
 }
-
-/** Tư chất trời sinh; speed nhân vào tốc độ tu luyện. */
-export interface SpiritRoot {
-  name: string;
-  speed: number;
-}
-
-export const POOR_ROOT: SpiritRoot = { name: 'Tạp linh căn ngũ hành (kém)', speed: 0.5 };
 
 /** Chỉ số gốc; người thường là 10. */
 export interface Stats {
