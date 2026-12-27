@@ -35,6 +35,8 @@ Dự định cho MVP: từ Luyện Khí tới Trúc Cơ, thọ nguyên có hạn
 
 Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và không dùng `enum`, `namespace` hay parameter property.
 
+Đẩy lên `main` là GitHub tự kiểm tra rồi đăng game ở https://nghiaphamhb.github.io/YourPixelWorld/ (`.github/workflows/pages.yml`). Game nằm trong thư mục con, nên đường dẫn tới file trong `public/` phải bắt đầu bằng `import.meta.env.BASE_URL`. Bản lưu gắn với tên miền: đổi nơi đăng là người chơi mất tiến trình.
+
 ## Cấu trúc
 
 - `data/`: thiết kế thế giới (địa hình, địa danh, vùng, loại đất). Sửa bản đồ bắt đầu từ đây.
