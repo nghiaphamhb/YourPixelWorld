@@ -312,7 +312,7 @@ export class Combat {
         const from = this.hand;
         const [dx, dy] = this.towards(from, aim);
         me.cast(dx);
-        this.blade = { ...from, dx, dy, left: BLADE_RANGE, damage: me.attackPower * BLADE_POWER, struck: new Set() };
+        this.blade = { ...from, dx, dy, left: BLADE_RANGE, damage: me.treasurePower * BLADE_POWER, struck: new Set() };
         return undefined;
       }
       case 'gale': {
@@ -324,14 +324,14 @@ export class Combat {
           // Đứng chồng lên người thì hướng nào cũng trúng.
           const [ux, uy] = away > OVERLAP ? [(t.x - here.x) / away, (t.y - here.y) / away] : [dx, dy];
           if (ux * dx + uy * dy < GUST_SPREAD) continue;
-          this.strike(t, me.attackPower * GUST_POWER);
+          this.strike(t, me.treasurePower * GUST_POWER);
           t.shove?.(ux * GUST_PUSH, uy * GUST_PUSH, GUST_DAZE);
         }
         return undefined;
       }
       case 'devour':
         me.cast(forward);
-        this.gourd = { x: body.x + forward * 18, y: body.y, facingLeft: forward < 0, left: GOURD_SECONDS, damage: me.attackPower * GOURD_POWER, range: GOURD_RANGE, swallow: 0 };
+        this.gourd = { x: body.x + forward * 18, y: body.y, facingLeft: forward < 0, left: GOURD_SECONDS, damage: me.treasurePower * GOURD_POWER, range: GOURD_RANGE, swallow: 0 };
         return undefined;
       case 'sword-rain': {
         const from = this.hand;
@@ -371,7 +371,7 @@ export class Combat {
 
   /** Sức đánh khi dùng pháp bảo bản mệnh. */
   private get natalAttack(): number {
-    return this.me.attackPower * NATAL_POWER[this.natalLevel - 1];
+    return this.me.treasurePower * NATAL_POWER[this.natalLevel - 1];
   }
 
   /** Hướng từ from tới chỗ đang chỉ, dài 1; không chỉ đâu thì ra trước mặt, đang bay thì chếch xuống đất. */

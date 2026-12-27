@@ -4,7 +4,7 @@ import { attachControls } from './input/controls.ts';
 import { attachHold } from './input/holdControls.ts';
 import { attachHotkeys } from './input/hotkeys.ts';
 import { Camera } from './render/camera.ts';
-import { APOTHECARY_SPRITE, ELDER_SPRITE, SMITH_SPRITE, SWORDSMAN, type CharacterSprite } from './render/characterSprites.ts';
+import { APOTHECARY_SPRITE, ELDER_SPRITE, SMITH_SPRITE, robeById, swordsman, type CharacterSprite } from './render/characterSprites.ts';
 import { CharacterView } from './render/characterView.ts';
 import { ActorPool } from './render/actorPool.ts';
 import { MountView } from './render/mountView.ts';
@@ -19,10 +19,11 @@ import { loadOverview, MapView } from './render/mapView.ts';
 import { NamePlate } from './render/namePlate.ts';
 import { Character } from './sim/character.ts';
 import { Combat, type ArtFailure, type ArtSlot, type Target } from './sim/combat.ts';
-import { POOR_ROOT, stageById } from './sim/cultivation.ts';
-import { Cultivator, type PillFailure, type RefineFailure, type CultivatorEvent, type SoulFailure } from './sim/cultivator.ts';
+import { stageById } from './sim/cultivation.ts';
+import { Cultivator, type Identity, type PillFailure, type RefineFailure, type CultivatorEvent, type SoulFailure } from './sim/cultivator.ts';
 import { Exploration } from './sim/exploration.ts';
 import { Navigator } from './sim/navigator.ts';
+import { endow, rootById, statsFrom } from './sim/origins.ts';
 import { applySave, readSave, writeSave } from './sim/saveGame.ts';
 import { CORE_LEVEL, FOUNDATION_LEVEL, SOUL_LEVEL, canBreak, isAway, isGrounded, lockReason, type SkillId } from './sim/skills.ts';
 import { ESCAPE_SECONDS, REBIRTH_YEARS } from './sim/soul.ts';
@@ -35,7 +36,7 @@ import { Market, MARKET_SITE, MERCHANTS, type MerchantId } from './sim/market.ts
 import { isTreasure, NATAL_TOP, natalLevel } from './sim/treasures.ts';
 import { rollLoot, type SpeciesId } from './sim/species.ts';
 import { Wilds, type Land } from './sim/wilds.ts';
-import { BOOK_STORY, DUMMY, ELDER, elderAdvice } from './sim/village.ts';
+import { bookStory, DUMMY, ELDER, elderAdvice } from './sim/village.ts';
 import { SaveSlot } from './storage/saveSlot.ts';
 import { CharacterPanel, describeQi } from './ui/characterPanel.ts';
 import { AlchemyPanel } from './ui/alchemyPanel.ts';
@@ -43,6 +44,7 @@ import { BreakPanel } from './ui/breakPanel.ts';
 import { MarketPanel } from './ui/marketPanel.ts';
 import { BagPanel } from './ui/bagPanel.ts';
 import { DevPanel } from './ui/devPanel.ts';
+import { CreationPanel } from './ui/creationPanel.ts';
 import { Dialogue } from './ui/dialogue.ts';
 import { Guide } from './ui/guide.ts';
 import { element, Hud } from './ui/hud.ts';
@@ -53,13 +55,7 @@ import { loadMapFiles, WorldMap, type Site } from './world/map.ts';
 
 const START_SITE = 'lang-thanh-thach';
 const START_STAGE = 'pham-nhan';
-const HERO = {
-  name: 'Vô Danh',
-  origin: 'Con nhà nông ở Làng Thanh Thạch',
-  age: 16,
-  root: POOR_ROOT,
-  stats: { bone: 8, wit: 11, soul: 12, agility: 10 },
-};
+const START_AGE = 16;
 /** Dừng cách chỗ nhấp xa hơn số pixel bản đồ này thì báo là không tới được. */
 const NEAR_ENOUGH = 60;
 /** Nhấp cách tâm địa danh chừng này pixel bản đồ thì mở thẻ mô tả. */
@@ -141,9 +137,13 @@ async function start(): Promise<void> {
       saveBroken = true;
     }
   }
-  const identity = loaded ? { ...loaded, age: 0 } : HERO;
+  const born = loaded ? undefined : await new CreationPanel().choose();
+  const identity: Identity = loaded
+    ? { ...loaded, age: 0, root: rootById(loaded.root) }
+    : { name: born!.name, origin: born!.background.origin, age: START_AGE, root: born!.root, stats: statsFrom(born!.stats, born!.background), robe: born!.robe.id };
   const me = new Cultivator(identity, stageById(START_STAGE), player, sense, (x, y) => map.biomeAt(x, y));
   if (loaded) applySave(loaded, me, exploration, (x, y) => map.moveCostAt(x, y) > 0);
+  if (born) endow(me, born.background);
   /** Chỗ đang nhìn: thân xác, hoặc nguyên anh khi nó ở ngoài. */
   const eye = {
     get x() {
@@ -188,7 +188,7 @@ async function start(): Promise<void> {
   const herd = new ActorPool(mapView, (beast: Beast) => new BeastView(beast, isCovered));
   const plants = new ActorPool(mapView, (herb: Herb) => new HerbView(herb, isCovered));
   const combatView = new CombatView(combat, dummy, player, canSee);
-  mapView.addActor(new CharacterView(player, isCovered, SWORDSMAN, () => (me.fleeing ? undefined : 'player')));
+  mapView.addActor(new CharacterView(player, isCovered, swordsman(robeById(me.robe)), () => (me.fleeing ? undefined : 'player')));
   mapView.addActor(new MountView(me));
   mapView.addActor(new SoulView(me));
   for (const { who, sprite } of locals) mapView.addActor(new CharacterView(who, isCovered, sprite, () => (who === elder && !me.technique && canSee(elder) ? 'talk' : undefined)));
@@ -259,7 +259,7 @@ async function start(): Promise<void> {
   const dialogue = new Dialogue();
   const talk = () => {
     if (me.technique) dialogue.play(ELDER.name, ELDER_SPRITE, elderAdvice(me));
-    else dialogue.play(ELDER.name, ELDER_SPRITE, BOOK_STORY, () => book.show());
+    else dialogue.play(ELDER.name, ELDER_SPRITE, bookStory(me.root), () => book.show());
   };
   const greet = (local: Local) => {
     errand = undefined;
@@ -786,6 +786,8 @@ async function start(): Promise<void> {
   else if (loaded && me.technique) hud.showNotice(`Chào mừng trở lại, ${me.name}`);
   else hud.showNotice('Ông lão trong làng có chuyện muốn nói với bạn');
   hud.showBiome('Nhấp để đi, kéo để xem, cuộn để zoom');
+  // Lưu ngay để tải lại trang không phải tạo nhân vật lần nữa.
+  if (born) save();
 
   // Chỉ có ở bản dev: nút Dev trong bảng nhân vật, và biến game cho skill playtest đọc trạng thái.
   if (import.meta.env.DEV) {

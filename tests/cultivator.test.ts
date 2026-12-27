@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from 'vitest';
 import { Character } from '../src/sim/character.ts';
-import { POOR_ROOT, stageById, STAGES } from '../src/sim/cultivation.ts';
+import { stageById, STAGES } from '../src/sim/cultivation.ts';
+import { POOR_ROOT } from '../src/sim/origins.ts';
 import { Cultivator, type CultivatorEvent } from '../src/sim/cultivator.ts';
 import { Navigator } from '../src/sim/navigator.ts';
 import { TECHNIQUES, techniqueById } from '../src/sim/techniques.ts';

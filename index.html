@@ -74,7 +74,7 @@
       </dl>
       <div class="actions">
         <button id="alchemy-open">Luyện đan (phím L)</button>
-        <button id="new-game">Chơi lại từ đầu</button>
+        <button id="new-game">Tạo nhân vật mới</button>
       </div>
     </section>
     <section id="bag" class="panel" aria-labelledby="bag-title" hidden>
@@ -168,8 +168,34 @@
     <section id="death" class="panel" role="alertdialog" aria-labelledby="death-title" hidden>
       <h2 id="death-title">Toạ hoá</h2>
       <p></p>
-      <button id="restart">Bắt đầu lại</button>
+      <button id="restart">Tạo nhân vật mới</button>
     </section>
+    <div id="creation" hidden>
+      <form class="panel" aria-labelledby="creation-title" autocomplete="off">
+        <h2 id="creation-title">Tạo nhân vật</h2>
+        <div class="who">
+          <span id="creation-look" class="portrait"></span>
+          <div>
+            <label for="creation-name">Tên</label>
+            <input id="creation-name" maxlength="20" placeholder="Vô Danh" spellcheck="false" />
+            <div id="creation-robes" class="choices" role="group" aria-label="Màu áo"></div>
+          </div>
+        </div>
+        <h3>Linh căn</h3>
+        <div id="creation-roots" class="choices" role="group" aria-label="Linh căn"></div>
+        <div id="creation-note" aria-live="polite">
+          <b id="creation-root-title"></b>
+          <p id="creation-root-text"></p>
+          <ul id="creation-root-gains"></ul>
+        </div>
+        <h3>Chỉ số</h3>
+        <p id="creation-left" aria-live="polite"></p>
+        <div id="creation-stats"></div>
+        <h3>Xuất thân</h3>
+        <div id="creation-backgrounds" class="choices" role="group" aria-label="Xuất thân"></div>
+        <button id="creation-start">Vào đời</button>
+      </form>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

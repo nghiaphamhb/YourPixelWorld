@@ -27,6 +27,8 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   {
     heading: 'Bắt đầu',
     entries: [
+      { title: 'Linh căn', text: 'Đủ năm nguyên tố là Tạp linh căn: tu chậm, bù lại mỗi lần đột phá +5% cơ hội. Chỉ một nguyên tố là Thiên linh căn: tu nhanh gấp rưỡi. Kim mạnh về pháp bảo, Mộc hồi máu nhanh, Thuỷ nhiều linh lực, Hoả đánh mạnh, Thổ nhiều khí huyết; trừ Kim, hệ nào cũng có vùng đất hợp riêng, linh khí +25%.' },
+      { title: 'Tạo nhân vật mới', text: 'Nút ở cuối bảng nhân vật (C), phải bấm hai lần. Người cũ, túi đồ và bản đồ đã khám phá mất hẳn.' },
       { title: 'Gặp Lão Khương', text: 'Bạn khởi đầu là phàm nhân. Nhấp vào ông lão có dấu "!" trong làng để nhận cuốn sách, rồi chọn một trong ba công pháp. Chọn rồi không đổi được.' },
       { title: 'Dẫn khí nhập thể', text: 'Học công pháp xong, bấm ô Dẫn khí và ngồi yên chừng 20 giây là vào Luyện Khí tầng 1.' },
     ],
@@ -34,7 +36,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   {
     heading: 'Tu luyện',
     entries: [
-      { title: 'Tốc độ tu luyện', text: 'Linh khí nơi ngồi × linh căn × ngộ tính × công pháp. Linh địa dồi dào gấp 4 lần đồng cỏ; mỗi công pháp lại hợp một loại đất riêng.' },
+      { title: 'Tốc độ tu luyện', text: 'Linh khí nơi ngồi × linh căn × ngộ tính × công pháp. Linh địa dồi dào gấp 4 lần đồng cỏ; mỗi công pháp và mỗi hệ linh căn lại hợp một loại đất riêng, trùng nhau thì nhân cả hai.' },
       { title: 'Cảnh giới', text: 'Phàm nhân, rồi Luyện Khí 10 tầng, Trúc Cơ ba kỳ, Kim Đan ba kỳ, và Nguyên Anh. Luyện Khí chia sơ kỳ 1–3, trung kỳ 4–6, hậu kỳ 7–9, tầng 10 là đại viên mãn. Lên bậc thì khí huyết, linh lực, sức đánh và thần thức đều tăng.' },
       { title: 'Thọ nguyên', text: 'Khi thiền, mỗi giây là 5 ngày. Còn 10 năm và còn 1 năm thì được báo, đang thiền sẽ tự đứng dậy. Hết thọ nguyên hoặc hết khí huyết là chết, phải chơi lại từ đầu. Chỉ Nguyên Anh mới có cơ hội thoát xác khi bị giết.' },
       { title: 'Đoạt xá', text: 'Nguyên Anh mất thân xác có thể cướp xác người khác, cả đời một lần duy nhất.', planned: true },

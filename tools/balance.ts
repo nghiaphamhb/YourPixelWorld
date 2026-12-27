@@ -5,7 +5,8 @@
 import { Beast } from '../src/sim/beast.ts';
 import { Character } from '../src/sim/character.ts';
 import { Combat } from '../src/sim/combat.ts';
-import { POOR_ROOT, stageById, STAGES, type Stage } from '../src/sim/cultivation.ts';
+import { stageById, STAGES, type Stage } from '../src/sim/cultivation.ts';
+import { POOR_ROOT, rootById } from '../src/sim/origins.ts';
 import { Cultivator } from '../src/sim/cultivator.ts';
 import { Navigator } from '../src/sim/navigator.ts';
 import { SPECIES, type Species } from '../src/sim/species.ts';
@@ -21,9 +22,9 @@ const LONGEST_FIGHT = 120;
 
 const flat = new Navigator(4000, 3200, () => 1);
 
-function hero(stage: Stage, technique: Technique, qi = 1): Cultivator {
+function hero(stage: Stage, technique: Technique, qi = 1, root = POOR_ROOT): Cultivator {
   const body = new Character({ x: 1000, y: 1000 }, flat, () => 1);
-  const me = new Cultivator({ name: '', origin: '', age: START_AGE, root: POOR_ROOT, stats: STATS }, stage, body, new SpiritSense(stage), () => ({ key: 'grassland', qi }));
+  const me = new Cultivator({ name: '', origin: '', age: START_AGE, root, stats: STATS }, stage, body, new SpiritSense(stage), () => ({ key: 'grassland', qi }));
   me.learn(technique);
   me.health = me.maxHealth;
   me.mana = me.maxMana;
@@ -31,8 +32,8 @@ function hero(stage: Stage, technique: Technique, qi = 1): Cultivator {
 }
 
 /** Ngồi một mạch hết ba kỳ của một cảnh giới, bắt đầu ở tuổi age, coi như mọi bình cảnh đều qua ngay. */
-function sitRealm(first: string, last: 'core' | 'soul', technique: Technique, qi: number, age: number): string {
-  const me = hero(stageById(first), technique, qi);
+function sitRealm(first: string, last: 'core' | 'soul', technique: Technique, qi: number, age: number, root = POOR_ROOT): string {
+  const me = hero(stageById(first), technique, qi, root);
   // Kim Đan thì ôn dưỡng bản mệnh cùng lúc, bắt đầu từ cấp 1.
   if (last === 'soul') me.natal = { id: 'flying-sword', nurture: 0 };
   me.ageDays = age * 365;
@@ -47,8 +48,8 @@ function sitRealm(first: string, last: 'core' | 'soul', technique: Technique, qi
 }
 
 /** Ngồi một mạch từ tầng 1 tới đại viên mãn, coi như mọi bình cảnh đều qua ngay. */
-function sit(technique: Technique, qi: number): string {
-  const me = hero(STAGES[1], technique, qi);
+function sit(technique: Technique, qi: number, root = POOR_ROOT): string {
+  const me = hero(STAGES[1], technique, qi, root);
   let seconds = 0;
   let late = 0;
   while (!me.dead && me.stage.level < 10) {
@@ -100,6 +101,16 @@ for (const technique of TECHNIQUES) {
 console.log('\nNGỒI THIỀN KIM ĐAN, ba kỳ');
 for (const technique of TECHNIQUES) {
   for (const [place, qi, age] of [['đồng cỏ, qi 1, từ 120 tuổi', 1, 120], ['linh địa, qi 4, từ 80 tuổi', 4, 80]] as const) console.log(`  ${technique.name}, ${place}: ${sitRealm('kim-dan', 'soul', technique, qi, age)}`);
+}
+
+// Mọi hệ của Thiên linh căn tu nhanh như nhau ở đất không hợp hệ, nên đo một hệ là đủ.
+const HEAVENLY = rootById('kim');
+console.log('\nTHIÊN LINH CĂN');
+for (const technique of TECHNIQUES) {
+  console.log(`  ${technique.name}, Luyện Khí, đồng cỏ: ${sit(technique, 1, HEAVENLY)}`);
+  console.log(`  ${technique.name}, Luyện Khí, linh địa: ${sit(technique, 4, HEAVENLY)}`);
+  console.log(`  ${technique.name}, Trúc Cơ, linh địa: ${sitRealm('truc-co', 'core', technique, 4, 30, HEAVENLY)}`);
+  console.log(`  ${technique.name}, Kim Đan, linh địa: ${sitRealm('kim-dan', 'soul', technique, 4, 50, HEAVENLY)}`);
 }
 
 const levels = [0, 1, 3, 5, 7, 10, 11, 13, 14, 16, 17];

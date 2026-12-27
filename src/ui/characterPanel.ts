@@ -1,5 +1,5 @@
 /** Thẻ nhân vật luôn hiện ở góc trái và bảng nhân vật đầy đủ. */
-import { SWORDSMAN } from '../render/characterSprites.ts';
+import { robeById, swordsman } from '../render/characterSprites.ts';
 import { DAYS_PER_YEAR, type Cultivator } from '../sim/cultivator.ts';
 import { itemById } from '../sim/items.ts';
 import { CORE_LEVEL } from '../sim/skills.ts';
@@ -28,7 +28,7 @@ export function describeQi(qi: number): string {
 
 export interface PanelEvents {
   onRename(): void;
-  /** Bỏ nhân vật này, chơi lại từ đầu. */
+  /** Bỏ nhân vật này, tạo người mới. */
   onRestart(): void;
 }
 
@@ -45,8 +45,9 @@ export class CharacterPanel {
       const key = el.dataset.field!;
       this.fields.set(key, [...(this.fields.get(key) ?? []), el]);
     }
-    const colors = Object.fromEntries(Object.entries(SWORDSMAN.colors).map(([k, v]) => [k, `#${v}`]));
-    for (const el of document.querySelectorAll('.portrait')) el.append(pixelCanvas(SWORDSMAN.idle.slice(0, PORTRAIT_ROWS), colors));
+    const sprite = swordsman(robeById(me.robe));
+    const colors = Object.fromEntries(Object.entries(sprite.colors).map(([k, v]) => [k, `#${v}`]));
+    for (const el of document.querySelectorAll('.portrait')) el.append(pixelCanvas(sprite.idle.slice(0, PORTRAIT_ROWS), colors));
 
     this.card.addEventListener('click', () => this.toggle());
     element('#sheet-close').addEventListener('click', () => this.toggle(false));
@@ -103,7 +104,7 @@ export class CharacterPanel {
 
     this.text('lifespan', `${Math.floor(me.age)} / ${me.lifespan} tuổi`);
     this.text('origin', me.origin);
-    this.text('root', me.root.name);
+    this.text('root', `${me.root.name}. ${me.root.gains.join(', ')}`);
     this.text('technique', me.technique?.name ?? 'Chưa có');
     this.text('attack', number(me.attackPower, 1));
     this.text('energy-text', stage.sense ? `${number(sense.energy)} / ${MAX_ENERGY}` : 'Chưa có');

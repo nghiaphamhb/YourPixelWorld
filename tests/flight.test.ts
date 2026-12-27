@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import { Character, FLIGHT_HEIGHT } from '../src/sim/character.ts';
 import { Combat } from '../src/sim/combat.ts';
-import { POOR_ROOT, stageById } from '../src/sim/cultivation.ts';
+import { stageById } from '../src/sim/cultivation.ts';
+import { POOR_ROOT } from '../src/sim/origins.ts';
 import { Cultivator, type CultivatorEvent } from '../src/sim/cultivator.ts';
 import { Navigator } from '../src/sim/navigator.ts';
 import { lockReason } from '../src/sim/skills.ts';

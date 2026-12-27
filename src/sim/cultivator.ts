@@ -5,7 +5,8 @@
 import { Brew, type Recipe } from './alchemy.ts';
 import { BREAK_HEALTH, breakFactors, GATES, totalOdds, Trial, type GateKind } from './breakthrough.ts';
 import type { Character } from './character.ts';
-import { STAGES, type SpiritRoot, type Stage, type Stats } from './cultivation.ts';
+import { STAGES, type Stage, type Stats } from './cultivation.ts';
+import type { SpiritRoot } from './origins.ts';
 import { itemById, LIFE_PILLS, LIFE_YEARS, MEND_SHARE, QI_BOOST, QI_BOOST_DAYS, SENSE_BOOST, SENSE_BOOST_SECONDS, type Bag, type ItemId, type TonicId } from './items.ts';
 import type { Point } from './navigator.ts';
 import { CORE_LEVEL, lockReason, SOUL_LEVEL } from './skills.ts';
@@ -60,6 +61,8 @@ export interface Identity {
   age: number;
   root: SpiritRoot;
   stats: Stats;
+  /** Mã màu áo, chỉ để vẽ. */
+  robe?: string;
 }
 
 export interface Ground {
@@ -91,6 +94,7 @@ export class Cultivator {
   readonly origin: string;
   readonly root: SpiritRoot;
   readonly stats: Stats;
+  readonly robe: string;
   readonly body: Character;
   readonly sense: SpiritSense;
   ageDays: number;
@@ -151,6 +155,7 @@ export class Cultivator {
     this.origin = identity.origin;
     this.root = identity.root;
     this.stats = identity.stats;
+    this.robe = identity.robe ?? 'blue';
     this.ageDays = identity.age * DAYS_PER_YEAR;
     this.body = body;
     this.sense = sense;
@@ -196,17 +201,22 @@ export class Cultivator {
   }
 
   get maxHealth(): number {
-    return Math.round((60 + this.stats.bone * 4 + this.current.level * 12) * (this.art?.health ?? 1));
+    return Math.round((60 + this.stats.bone * 4 + this.current.level * 12) * (this.art?.health ?? 1) * this.root.health);
   }
 
   /** Phàm nhân chưa có linh lực. */
   get maxMana(): number {
-    return this.current.level ? 40 + this.current.level * 10 : 0;
+    return this.current.level ? Math.round((40 + this.current.level * 10) * this.root.mana) : 0;
   }
 
   /** Sát thương một đòn đánh thường. */
   get attackPower(): number {
-    return (6 + this.current.level * 2) * (this.art?.attack ?? 1);
+    return (6 + this.current.level * 2) * (this.art?.attack ?? 1) * this.root.attack;
+  }
+
+  /** Sức đánh khi đòn do pháp bảo tung ra. */
+  get treasurePower(): number {
+    return this.attackPower * this.root.treasure;
   }
 
   /** Thọ nguyên tính bằng năm, gồm cả phần công pháp cộng trừ. */
@@ -372,11 +382,12 @@ export class Cultivator {
     return this.gate === 'soul' && this.nurturing;
   }
 
-  /** Linh khí ở chỗ đang đứng, đã tính vùng đất hợp công pháp; đồng cỏ thường là 1. */
+  /** Linh khí ở chỗ đang đứng, đã tính vùng đất hợp công pháp và linh căn; đồng cỏ thường là 1. */
   get qi(): number {
     const ground = this.groundAt(this.body.x, this.body.y);
     if (!ground) return 0;
-    return ground.qi * (this.art?.favours.biomes.includes(ground.key) ? this.art.favours.qi : 1);
+    const boost = (favours?: { biomes: string[]; qi: number }) => (favours?.biomes.includes(ground.key) ? favours.qi : 1);
+    return ground.qi * boost(this.art?.favours) * boost(this.root.favours);
   }
 
   /** Tu vi tích được mỗi ngày nếu ngồi thiền ở đây. */
@@ -796,7 +807,7 @@ export class Cultivator {
       this.feign = Math.max(0, this.feign - seconds);
       if (!this.feign) this.applyPosture();
     }
-    if (!this.dead) this.heal(this.maxHealth * (HEALING_PER_DAY * days + HEALING_PER_SECOND * seconds) * (this.art?.healing ?? 1));
+    if (!this.dead) this.heal(this.maxHealth * (HEALING_PER_DAY * days + HEALING_PER_SECOND * seconds) * (this.art?.healing ?? 1) * this.root.healing);
     if (this.veiled) {
       this.mana = Math.max(0, this.mana - HIDING_MANA * seconds);
       if (!this.mana) {

@@ -213,3 +213,23 @@ export const DUMMY_SPRITE = {
     '....WWwwWWW....',
   ],
 };
+
+/** Màu áo chọn lúc tạo nhân vật: màu sáng và màu tối. */
+export interface Robe {
+  id: string;
+  name: string;
+  light: string;
+  dark: string;
+}
+export const ROBES: Robe[] = [
+  { id: 'blue', name: 'Lam', light: SWORDSMAN.colors.r, dark: SWORDSMAN.colors.R },
+  { id: 'green', name: 'Lục', light: '4fa06a', dark: '2f6b48' },
+  { id: 'red', name: 'Đỏ', light: 'c9513d', dark: '8c3230' },
+  { id: 'purple', name: 'Tím', light: '9468c8', dark: '613f94' },
+  { id: 'white', name: 'Trắng', light: 'dfe3ea', dark: 'a3acbd' },
+  { id: 'black', name: 'Đen', light: '4d4f5e', dark: '2f303c' },
+];
+export const robeById = (id: string): Robe => ROBES.find((r) => r.id === id) ?? ROBES[0];
+
+/** Người chơi trong màu áo đã chọn. */
+export const swordsman = ({ light, dark }: Robe): CharacterSprite => ({ ...SWORDSMAN, colors: { ...SWORDSMAN.colors, r: light, R: dark } });

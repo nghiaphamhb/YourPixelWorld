@@ -1,4 +1,4 @@
-/** Các bậc tu vi, linh căn và chỉ số gốc. */
+/** Các bậc tu vi và chỉ số gốc. Linh căn ở origins.ts. */
 import type { GateKind } from './breakthrough.ts';
 
 export interface Stage {
@@ -60,14 +60,6 @@ export function stageById(id: string): Stage {
   if (!stage) throw new Error(`Không có bậc tu vi "${id}"`);
   return stage;
 }
-
-/** Tư chất trời sinh; speed nhân vào tốc độ tu luyện. */
-export interface SpiritRoot {
-  name: string;
-  speed: number;
-}
-
-export const POOR_ROOT: SpiritRoot = { name: 'Tạp linh căn ngũ hành (kém)', speed: 0.5 };
 
 /** Chỉ số gốc; người thường là 10. */
 export interface Stats {

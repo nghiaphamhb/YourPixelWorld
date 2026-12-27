@@ -53,6 +53,7 @@ export function breakFactors(me: Cultivator, kind: GateKind, usePill: boolean): 
   const rich = me.qi >= 3;
   return [
     { label: 'Tích luỹ bản thân', percent: rule.base },
+    ...(me.root.odds ? [{ label: 'Tạp linh căn, hệ nào cũng cảm ứng được', percent: me.root.odds }] : []),
     { label: `Linh khí ở đây ${rich ? 'dồi dào' : me.qi >= 1.5 ? 'khá' : 'loãng'}`, percent: rich ? rule.richQi : me.qi >= 1.5 ? rule.fairQi : 0 },
     { label: `Thực chiến, đã hạ ${me.battles} yêu thú`, percent: Math.min(rule.battleMax, me.battles * rule.battle) },
     { label: `Cảm ngộ sau ${me.failures} lần thất bại`, percent: Math.min(rule.insightMax, me.failures * rule.insight) },
