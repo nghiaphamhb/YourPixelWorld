@@ -8,6 +8,8 @@ import { APOTHECARY_SPRITE, ELDER_SPRITE, SMITH_SPRITE, robeById, swordsman, typ
 import { CharacterView } from './render/characterView.ts';
 import { ActorPool } from './render/actorPool.ts';
 import { MountView } from './render/mountView.ts';
+import { AscentScene, type GreatGate } from './render/ascentScene.ts';
+import { AscentView } from './render/ascentView.ts';
 import { SoulView } from './render/soulView.ts';
 import { BeastView } from './render/beastView.ts';
 import { HerbView } from './render/herbView.ts';
@@ -210,7 +212,11 @@ async function start(): Promise<void> {
   const herd = new ActorPool(mapView, (beast: Beast) => new BeastView(beast, isCovered));
   const plants = new ActorPool(mapView, (herb: Herb) => new HerbView(herb, isCovered));
   const combatView = new CombatView(combat, dummy, player, canSee);
-  mapView.addActor(new CharacterView(player, isCovered, swordsman(robeById(me.robe)), () => (me.fleeing ? undefined : 'player')));
+  const ascent = new AscentScene();
+  const self = new CharacterView(player, isCovered, swordsman(robeById(me.robe)), () => (me.fleeing ? undefined : 'player'));
+  self.isRapt = () => ascent.triumphant && !me.dead;
+  mapView.addActor(self);
+  for (const layer of ['back', 'front'] as const) mapView.addActor(new AscentView(ascent, layer, player));
   mapView.addActor(new MountView(me));
   mapView.addActor(new SoulView(me));
   for (const { who, sprite } of locals) mapView.addActor(new CharacterView(who, isCovered, sprite, () => (who === elder && !me.technique && canSee(elder) ? 'talk' : undefined)));
@@ -713,6 +719,8 @@ async function start(): Promise<void> {
     onAim: (angle) => sense.aimAt(angle),
     onRelease: () => sense.release(),
   });
+  /** Chiếu hiệu ứng lên cảnh giới mới, xong mới hiện bảng chúc mừng để không che mất. */
+  const ascend = (kind: GreatGate, text: string, title?: string) => ascent.celebrate(kind, () => hud.showAscension(text, title));
   const report: Record<CultivatorEvent, () => void> = {
     advanced: () => hud.showNotice(me.stage.level === 1 ? 'Dẫn khí thành công! Đã vào Luyện Khí, mở Thiền định, Liễm tức và kỹ năng công pháp' : `Tu vi tăng tiến: ${me.stage.name}`),
     peaked: () => hud.showNotice('Nguyên Anh đại viên mãn! Con đường sau Nguyên Anh chưa có trong bản này'),
@@ -723,18 +731,15 @@ async function start(): Promise<void> {
       save(true);
     },
     founded() {
-      combat.effects.push({ kind: 'ascend', x: player.x, y: player.y }, { kind: 'blast', x: player.x, y: player.y });
-      hud.showAscension(`${me.name} Trúc Cơ năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Đã mở Quét thần thức: giữ E để nhìn thật xa về một phía. ${me.treasure ? 'Ấn F để ngự pháp bảo phi hành' : 'Có pháp bảo thì phi hành được, hãy tìm mua ở Phường thị Bến Đá'}. Thần thức đã đủ mạnh để đọc phần chữ ẩn trong sách: cứ ngồi thiền tu tiếp, phía trước là Kim Đan.`);
+      ascend('major', `${me.name} Trúc Cơ năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Đã mở Quét thần thức: giữ E để nhìn thật xa về một phía. ${me.treasure ? 'Ấn F để ngự pháp bảo phi hành' : 'Có pháp bảo thì phi hành được, hãy tìm mua ở Phường thị Bến Đá'}. Thần thức đã đủ mạnh để đọc phần chữ ẩn trong sách: cứ ngồi thiền tu tiếp, phía trước là Kim Đan.`);
       save(true);
     },
     'core-formed'() {
-      combat.effects.push({ kind: 'ascend', x: player.x, y: player.y }, { kind: 'blast', x: player.x, y: player.y });
-      hud.showAscension(`${me.name} kết Kim Đan năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Từ nay ấn F là ngự không mà bay, không cần pháp bảo, và ra được đòn pháp bảo từ trên trời. Ấn L để luyện một pháp bảo thành bản mệnh. Kim Đan cũng có mười tầng, phía trước là Nguyên Anh.`, 'Kết đan thành công');
+      ascend('core', `${me.name} kết Kim Đan năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Từ nay ấn F là ngự không mà bay, không cần pháp bảo, và ra được đòn pháp bảo từ trên trời. Ấn L để luyện một pháp bảo thành bản mệnh. Kim Đan cũng có mười tầng, phía trước là Nguyên Anh.`, 'Kết đan thành công');
       save(true);
     },
     'soul-formed'() {
-      combat.effects.push({ kind: 'ascend', x: player.x, y: player.y }, { kind: 'blast', x: player.x, y: player.y });
-      hud.showAscension(`${me.name} kết Nguyên Anh năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Ấn V cho nguyên anh xuất khiếu đi do thám, ấn T để thuấn di. Từ nay thân xác bị huỷ chưa phải là hết: nguyên anh bay kịp tới linh địa thì dựng lại được. Nguyên Anh vẫn còn mười tầng để tu tiếp.`, 'Kết anh thành công');
+      ascend('soul', `${me.name} kết Nguyên Anh năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Ấn V cho nguyên anh xuất khiếu đi do thám, ấn T để thuấn di. Từ nay thân xác bị huỷ chưa phải là hết: nguyên anh bay kịp tới linh địa thì dựng lại được. Nguyên Anh vẫn còn mười tầng để tu tiếp.`, 'Kết anh thành công');
       save(true);
     },
     'soul-startled': () => hud.showNotice('Thân xác bị đánh! Nguyên anh đã quay về'),
@@ -803,10 +808,12 @@ async function start(): Promise<void> {
     garden.update(eye, me.ageDays, sense.reach);
     plants.sync(garden.herbs);
     combat.update(seconds);
-    const animating = combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || wilds.beasts.some(canSee) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
+    const animating = ascent.busy || me.trial !== undefined || combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || wilds.beasts.some(canSee) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
     combatView.tick(seconds);
     runErrand();
     for (const event of events) report[event]();
+    if (me.dead) ascent.cancel();
+    ascent.tick(seconds, me.trial);
     sinceReveal += seconds;
     const waved = sense.focusing && sinceReveal >= WAVE_SECONDS;
     if (visionChanged || waved || (walking && me.eye.travelled - revealedAt >= REVEAL_STEP)) explore();
@@ -839,10 +846,21 @@ async function start(): Promise<void> {
     if (canSitAway(me, hunted())) hud.showNotice(sat);
     else hud.showNotice(`${sat}, rồi dừng lại vì ${hunted() ? 'có yêu thú phát hiện ra bạn' : me.gate ? 'đã chạm bình cảnh' : me.peaked ? 'tu vi đã viên mãn' : me.lifespan - me.age <= 10 ? 'thọ nguyên sắp cạn' : 'bị ngắt giữa chừng'}`);
   };
+  /** Lúc đột phá thì khung nhìn đẩy nhân vật lên chừng này pixel màn hình, để bảng không che mất thiên kiếp. */
+  let raised = 0;
+  const raise = (seconds: number) => {
+    const middle = app.screen.height / 2;
+    const wanted = me.trial ? Math.max(0, Math.min(middle - 90, middle + 80 - breaking.top)) : 0;
+    raised += (wanted - raised) * Math.min(1, seconds * 5);
+    if (Math.abs(wanted - raised) < 0.5) raised = wanted;
+  };
+  const stillness = matchMedia('(prefers-reduced-motion: reduce)');
   app.ticker.add((ticker) => {
     fog.drift(ticker.elapsedMS / 1000);
     // Chuyển tab rồi quay lại không làm nhân vật nhảy một quãng dài.
     const seconds = Math.min(ticker.elapsedMS / 1000, LONGEST_STEP);
+    mapView.gloom.amount = stillness.matches ? 0 : ascent.gloom;
+    mapView.gloom.tint = ascent.shadow;
     mapView.breathe(seconds, me.meditating);
     catchUp();
     ranAt = performance.now();
@@ -864,9 +882,11 @@ async function start(): Promise<void> {
     skills.update(me, combat);
     hud.offerFollow(!following);
     const leading = focusView.update(camera, sense, eye);
-    if (!dirty && !walking && !leading && !visionChanged && !me.meditating && !animating) return;
-    if (following && !leading) camera.centerOn(eye.x, eye.y);
+    raise(seconds);
+    if (!dirty && raised === 0 && !walking && !leading && !visionChanged && !me.meditating && !animating) return;
+    if (following && !leading) camera.centerOn(eye.x, eye.y + raised / camera.zoom);
     dirty = false;
+    if (ascent.busy) ascent.draw(stillness.matches);
     mapView.update();
     minimap.update();
   });
@@ -888,7 +908,7 @@ async function start(): Promise<void> {
       camera.centerOn(player.x, player.y, comfortableZoom(sense.range));
       refresh();
     });
-    Object.assign(window, { game: { app, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, garden, market, bazaar } });
+    Object.assign(window, { game: { app, ascent, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, garden, market, bazaar } });
   }
 }
 

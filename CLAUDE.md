@@ -16,7 +16,7 @@ Ra khỏi làng có yêu thú: sói rừng, rắn độc, gấu núi; ở ma th�
 
 Bốn loài linh thảo mọc theo loại đất, nhấp để đi tới hái. Phím L mở bảng luyện đan: thêm lửa ba lần đúng lúc, trúng mấy lần được mấy viên; bị ngắt giữa chừng là mất mẻ. Có Hồi Huyết Đan (phím R uống nhanh), Tụ Khí Đan, Dưỡng Thần Đan, Diên Thọ Đan, và ba loại chỉ dùng khi đột phá: Phá Chướng Đan, Trúc Cơ Đan, Ngưng Đan Hoàn.
 
-Cảnh giới nào cũng 10 tầng: đầy tu vi ở tầng 3, 6, 9 là gặp bình cảnh, đầy tầng 10 là tới cửa ải lên cảnh giới sau. Lúc đó ô Thiền định thành Đột phá. Bảng đột phá cho thấy từng phần của cơ hội; bắt đầu thì vận khí rồi xung quan ba lần đúng lúc, yêu thú ở xa cũng nhận ra, bị ngắt là thất bại. Thất bại không chết, chỉ bị thương, mất tu vi hoặc tuổi thọ, và được thêm cảm ngộ. Kết anh còn đòi bản mệnh cấp 3. Nguyên Anh tầng 10 là đích của bản này.
+Cảnh giới nào cũng 10 tầng: đầy tu vi ở tầng 3, 6, 9 là gặp bình cảnh, đầy tầng 10 là tới cửa ải lên cảnh giới sau. Lúc đó ô Thiền định thành Đột phá. Bảng đột phá cho thấy từng phần của cơ hội; bắt đầu thì vận khí rồi xung quan ba lần đúng lúc, yêu thú ở xa cũng nhận ra, bị ngắt là thất bại. Thất bại không chết, chỉ bị thương, mất tu vi hoặc tuổi thọ, và được thêm cảm ngộ. Lên Trúc Cơ thì hào quang vàng toả 5 giây; kết đan thì mây kiếp giáng ba đạo sét rồi linh lực tụ thành đan; kết anh thì tâm ma vây quanh, xong pháp tướng hiện ra rồi thu lại thành nguyên anh. Kết anh còn đòi bản mệnh cấp 3. Nguyên Anh tầng 10 là đích của bản này.
 
 Phường thị Bến Đá có hai quầy: Bà Lục (linh thảo, đan dược) và Thạch Tam (yêu đan, da thú, pháp bảo). Tiền là linh thạch; hàng có hạn, mỗi năm một chuyến.
 
@@ -91,6 +91,7 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - Nút canh lúc (thêm lửa, xung quan) phải có `data-hotkey` trong `index.html`, nếu không trình duyệt chờ nhả phím mới bấm.
 - Yêu thú nhận ra người qua `Cultivator.stealth`; kỹ năng ẩn mình thì đổi ở đó, đừng xét riêng trong `beast.ts`.
 - Cửa ải khai báo bằng `gate` trong `STAGES`; mọi con số về cơ hội, đan, động tĩnh và cái giá nằm ở `GATES` trong `breakthrough.ts`. Bảng đột phá tự lấy phần cơ hội từ đó, còn câu nói về thất bại trong `breakPanel.ts` và `guide.ts` viết tay.
+- Hiệu ứng lên cảnh giới mới ở `src/render/ascentScene.ts`: chỉ để nhìn, không đổi cơ hội hay sát thương, không khoá điều khiển; bình cảnh nhỏ thì không có. Nó vẽ từng pixel lên hai mặt `PixelPaint` (sau và trước nhân vật), `AscentView` đưa lên bản đồ, `MapView.gloom` làm trời tối. Chiếu xong mới hiện bảng chúc mừng. Mờ dần thì dùng chấm (`mist`), đừng dùng alpha. Người chơi bật giảm chuyển động thì chỉ còn quầng sáng đứng yên.
 - Hàng, giá mua ở `MERCHANTS`, giá bán ở `PAYS` trong `market.ts`. Mua nguyên liệu về luyện rồi bán lại không được có lời; `tests/market.test.ts` giữ điều này.
 - Thêm pháp bảo: `TREASURES`, `TREASURE_SPRITES`, `ITEMS`, và một quầy bán nó. Pháp bảo nằm trong túi đồ, món đang dùng là `Cultivator.treasure`. Đòn riêng khai báo ở `strike` trong `TREASURES`, cách đánh ở `perform` trong `combat.ts`, hình ở `combatView.ts`, biểu tượng ở `skillIcons.ts`. Ô nào tốn linh lực và phải hồi thì lấy qua `moveOf`.
 - Đang bay là khi `Character.flight` có giá trị; việc gì không làm được trên không thì chặn trong `Cultivator` bằng `flying`. Bản lưu ghi chỗ đáp được, không ghi chỗ đang bay.

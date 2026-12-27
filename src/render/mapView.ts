@@ -6,7 +6,7 @@ import type { ChunkLayer } from './chunkLayer.ts';
 import type { Fog } from './fog.ts';
 import { LampLight } from './lampLight.ts';
 import { drawOutline, type Shape } from './outline.ts';
-import { Sky } from './sky.ts';
+import { type Light, Sky } from './sky.ts';
 
 /** Thứ chuyển động trên bản đồ. body nằm dưới sương, marks nằm trên màn hình. */
 export interface ActorView {
@@ -68,6 +68,8 @@ export class MapView {
   /** Thứ đứng ở đây có được viền đỏ không. */
   isScanned: (at: Shape['at']) => boolean = () => false;
 
+  /** Trời tối lại vì thiên kiếp hay tâm ma: màu nhân thêm vào mặt đất, và phủ tới đâu (0 tới 1). */
+  readonly gloom: { amount: number; tint: readonly [number, number, number] } = { amount: 0, tint: [1, 1, 1] };
   readonly sky = new Sky();
   private readonly backdrop: Sprite;
   private readonly lamps: LampLight;
@@ -125,9 +127,11 @@ export class MapView {
     const { sky, still } = this;
     if (!still.matches) this.flowed += seconds;
     sky.advance(seconds, sitting && !still.matches);
-    this.chunks.setAir(this.flowed, sky.light, sky.lamps);
+    const { amount, tint } = this.gloom;
+    const ground = sky.light.map((v, i) => v * (1 - amount * (1 - tint[i]))) as Light;
+    this.chunks.setAir(this.flowed, ground, sky.lamps);
     this.lamps.update(this.camera, this.chunks.container.visible ? sky.lamps : 0);
-    this.backdrop.tint = sky.light;
+    this.backdrop.tint = ground;
     // Người và yêu thú chỉ tối đi một nửa, đêm vẫn phải thấy rõ mà đánh.
     this.actors.tint = sky.light.map((v) => (v + 1) / 2);
   }

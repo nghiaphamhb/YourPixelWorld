@@ -50,8 +50,17 @@ export class BreakPanel {
     element('#breakthrough-close').addEventListener('click', () => this.toggle(false));
   }
 
+  /** Mép trên của bảng trên màn hình; bảng đang đóng thì coi như ở rất thấp. */
+  get top(): number {
+    return this.panel.hidden ? Infinity : this.panel.getBoundingClientRect().top;
+  }
+
   toggle(open = this.panel.hidden): void {
-    if (!open && this.running) this.events.onAbandon();
+    if (!open && this.running) {
+      this.events.onAbandon();
+      // Không thì lần mở sau bảng tưởng vừa đột phá xong và tự đóng.
+      this.showRunning(false);
+    }
     this.panel.hidden = !open;
   }
 
@@ -59,9 +68,7 @@ export class BreakPanel {
     if (this.panel.hidden) return;
     const { trial, gate } = me;
     if (this.running !== (trial !== undefined)) {
-      this.running = trial !== undefined;
-      this.plan.hidden = this.running;
-      this.run.hidden = !this.running;
+      this.showRunning(trial !== undefined);
       if (this.running) this.pushButton.focus({ preventScroll: true });
       else {
         // Thành hay bại thì cũng xong, trả lại bản đồ.
@@ -73,6 +80,12 @@ export class BreakPanel {
     if (trial) this.showTrial(trial);
     else if (gate) this.showPlan(me, gate);
     else this.panel.hidden = true;
+  }
+
+  private showRunning(running: boolean): void {
+    this.running = running;
+    this.plan.hidden = running;
+    this.run.hidden = !running;
   }
 
   private showPlan(me: Cultivator, gate: GateKind): void {
