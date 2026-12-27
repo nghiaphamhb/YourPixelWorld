@@ -3,6 +3,7 @@ import type { Cultivator } from '../sim/cultivator.ts';
 import { itemById, type ItemId } from '../sim/items.ts';
 import { PAYS, type BuyFailure, type Market, type Merchant, type Offer } from '../sim/market.ts';
 import { element } from './hud.ts';
+import { itemIcon } from './itemIcon.ts';
 
 const BLOCKS: Record<BuyFailure, string> = {
   stones: 'Không đủ linh thạch',
@@ -68,7 +69,7 @@ export class MarketPanel {
   update(me: Cultivator): void {
     if (!this.merchant) return;
     const { market } = this;
-    this.write(this.purse, `Bạn có ${me.stones} linh thạch`);
+    this.write(this.purse, `Bạn có ${me.stones.toLocaleString('vi')} linh thạch`);
     this.write(this.restock, `Chuyến hàng mới sau ${Math.ceil(market.daysToRestock(me.ageDays))} ngày.`);
     for (const { offer, view } of this.offers) {
       const block = market.buyBlock(me, offer);
@@ -102,7 +103,7 @@ export class MarketPanel {
       button.addEventListener('click', act);
       return button;
     });
-    row.append(text, ...buttons);
+    row.append(itemIcon(item), text, ...buttons);
     return { row, facts, buttons };
   }
 

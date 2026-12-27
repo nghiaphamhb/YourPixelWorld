@@ -2,10 +2,11 @@
 import { RECIPES, type Recipe } from '../sim/alchemy.ts';
 import type { BrewFailure, Cultivator, ForgeFailure } from '../sim/cultivator.ts';
 import { STROKES, type Gauge } from '../sim/gauge.ts';
-import { itemById, type TreasureId } from '../sim/items.ts';
+import { itemById, type ItemId, type TreasureId } from '../sim/items.ts';
 import { CORE_LEVEL } from '../sim/skills.ts';
 import { FORGE, TREASURES } from '../sim/treasures.ts';
 import { element, showGauge } from './hud.ts';
+import { itemIcon } from './itemIcon.ts';
 
 const BLOCKS: Record<BrewFailure, string> = {
   mortal: 'Phải vào Luyện Khí mới nhóm được lò đan',
@@ -24,6 +25,11 @@ const FORGE_BLOCKS: Record<ForgeFailure, string> = {
   flying: 'Đáp xuống đất rồi mới luyện được',
 };
 
+interface Row {
+  counts: { item: ItemId; count: number; box: HTMLElement; text: HTMLElement }[];
+  button: HTMLButtonElement;
+}
+
 export interface AlchemyEvents {
   onForge(base: TreasureId): void;
   onStart(recipe: Recipe): void;
@@ -41,39 +47,48 @@ export class AlchemyPanel {
   private readonly hint = element('#furnace small');
   private readonly stokeButton = element<HTMLButtonElement>('#stoke');
   private readonly events: AlchemyEvents;
-  private readonly rows: { recipe: Recipe; needs: HTMLElement; button: HTMLButtonElement }[];
+  private readonly rows: { recipe: Recipe; row: Row }[];
   private readonly natal = element('#natal');
-  private readonly natalRows: { base: TreasureId; needs: HTMLElement; button: HTMLButtonElement }[];
+  private readonly natalRows: { base: TreasureId; row: Row }[];
   private brewing = false;
 
   constructor(events: AlchemyEvents) {
     this.events = events;
     this.natalRows = TREASURES.map(({ id, natalStrike }) => ({
       base: id,
-      ...this.addRow(this.natal, itemById(id).name, `Đòn ${natalStrike.name}: ${natalStrike.description}`, () => events.onForge(id)),
+      row: this.addRow(this.natal, id, `Đòn ${natalStrike.name}: ${natalStrike.description}`, FORGE.needs, `${FORGE.mana} linh lực, ${FORGE.health * 100}% khí huyết, ${FORGE.years} năm tuổi thọ`, () => events.onForge(id)),
     }));
-    this.rows = RECIPES.map((recipe) => {
-      const { name, description } = itemById(recipe.pill);
-      return { recipe, ...this.addRow(this.list, name, description, () => events.onStart(recipe)) };
-    });
+    this.rows = RECIPES.map((recipe) => ({
+      recipe,
+      row: this.addRow(this.list, recipe.pill, itemById(recipe.pill).description, recipe.needs, `${recipe.mana} linh lực`, () => events.onStart(recipe)),
+    }));
     this.stokeButton.addEventListener('click', () => events.onStoke());
     element('#alchemy-close').addEventListener('click', () => this.toggle(false));
   }
 
-  private addRow(list: HTMLElement, title: string, description: string, onClick: () => void): { needs: HTMLElement; button: HTMLButtonElement } {
+  private addRow(list: HTMLElement, id: ItemId, description: string, needs: Recipe['needs'], rest: string, onClick: () => void): Row {
+    const title = itemById(id).name;
     const row = document.createElement('div');
     const text = document.createElement('p');
     const name = document.createElement('b');
-    const needs = document.createElement('span');
+    const line = document.createElement('span');
     const button = document.createElement('button');
     name.textContent = title;
-    text.append(name, document.createElement('br'), description, document.createElement('br'), needs);
+    line.className = 'needs';
+    const counts = needs.map(({ item, count }) => {
+      const box = document.createElement('span');
+      const held = document.createElement('b');
+      box.append(itemIcon(item), itemById(item).name, held);
+      return { item, count, box, text: held };
+    });
+    line.append(...counts.map((c) => c.box), rest);
+    text.append(name, document.createElement('br'), description, line);
     button.textContent = 'Luyện';
     button.setAttribute('aria-label', `Luyện ${title}`);
     button.addEventListener('click', onClick);
-    row.append(text, button);
+    row.append(itemIcon(id), text, button);
     list.append(row);
-    return { needs, button };
+    return { counts, button };
   }
 
   toggle(open = this.panel.hidden): void {
@@ -98,19 +113,24 @@ export class AlchemyPanel {
     if (this.natal.hidden === offered) this.natal.hidden = !offered;
     if (brew) return this.showBatch(itemById(brew.recipe.pill).name, brew);
     if (forge) return this.showBatch(`${itemById(forge.base).name} bản mệnh`, forge);
-    const list = (needs: Recipe['needs'], ...rest: string[]) => [...needs.map(({ item, count }) => `${itemById(item).name} ${me.bag[item] ?? 0}/${count}`), ...rest].join(', ');
-    for (const { base, needs, button } of offered ? this.natalRows : []) {
+    for (const { base, row } of offered ? this.natalRows : []) {
       const block = me.forgeBlock(base);
-      this.showRow(needs, button, list(FORGE.needs, `${FORGE.mana} linh lực`, `${FORGE.health * 100}% khí huyết`, `${FORGE.years} năm tuổi thọ`), block && FORGE_BLOCKS[block]);
+      this.showRow(me, row, block && FORGE_BLOCKS[block]);
     }
-    for (const { recipe, needs, button } of this.rows) {
+    for (const { recipe, row } of this.rows) {
       const block = me.brewBlock(recipe);
-      this.showRow(needs, button, list(recipe.needs, `${recipe.mana} linh lực`), block && BLOCKS[block]);
+      this.showRow(me, row, block && BLOCKS[block]);
     }
   }
 
-  private showRow(needs: HTMLElement, button: HTMLButtonElement, text: string, block: string | undefined): void {
-    if (needs.textContent !== text) needs.textContent = text;
+  private showRow(me: Cultivator, { counts, button }: Row, block: string | undefined): void {
+    for (const { item, count, box, text } of counts) {
+      const held = me.bag[item] ?? 0;
+      const label = `${held}/${count}`;
+      if (text.textContent === label) continue;
+      text.textContent = label;
+      box.classList.toggle('short', held < count);
+    }
     if (button.disabled !== (block !== undefined)) button.disabled = block !== undefined;
     if (button.title !== (block ?? '')) button.title = block ?? '';
   }

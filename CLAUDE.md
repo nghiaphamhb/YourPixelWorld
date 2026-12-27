@@ -71,6 +71,8 @@ Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và khôn
 - Thứ đánh được thì cài `Target` trong `combat.ts` và đưa vào `Combat`. `Combat` không vẽ, chỉ ghi `effects` cho `CombatView`. Đòn mạnh phải báo trước để người chơi kịp đỡ.
 - Thêm yêu thú: khai báo trong `SPECIES`, vẽ hình trong `BEAST_SPRITES`. Tổ do `hash2` quyết định nên cố định theo bản đồ; đổi `CELL`, `DENSITY` hay `habitats` là xê dịch tổ, và mã tổ trong bản lưu cũ sẽ lệch.
 - Vật phẩm nào cũng phải có hình trong `ITEM_SPRITES` (`src/render/itemSprites.ts`), túi đồ tự xếp nhóm theo loại.
+- Giao diện gỗ sẫm viền đồng: màu và khung là các biến ở đầu `src/ui/style.css`, đừng viết mã màu nền, viền riêng trong từng bảng. Bảng mới chỉ cần lớp `panel`; tiêu đề `h2` là con trực tiếp thì tự canh giữa. Hình vật phẩm trong bảng lấy qua `itemIcon`.
+- Kỹ năng mới phải có nhóm trong `GROUP_OF` (`skillBar.ts`). Thanh kỹ năng ở 1280 pixel chỉ còn cách bản đồ nhỏ 3 pixel, thêm ô là phải thu nhỏ lại.
 - Thêm linh thảo hay đan dược: `HERBS`, `HERB_SPRITES`, `RECIPES`, `ITEMS`, và tác dụng trong `Cultivator.swallow` (đan chỉ dùng khi đột phá là `BreakPillId`, không uống được). Vị trí cây cũng cố định theo `hash2`, cùng lưu ý như tổ yêu thú.
 - Hình đến rồi đi theo chỗ đứng (yêu thú, linh thảo) thì dùng `ActorPool`.
 - Việc phải ngồi hay nằm (thiền, giả chết, luyện đan, luyện pháp bảo, đột phá) đều bị ngắt qua `rise()` trong `Cultivator`. Lên Nguyên Anh vẫn ngồi thiền được để dưỡng thương và hồi linh lực; đầy tu vi trước cửa kết anh vẫn ngồi được để ôn dưỡng bản mệnh. Phím L và 1 không được ngắt mẻ đan hay lần đột phá đang dở.

@@ -1,11 +1,10 @@
 /** Túi đồ: ô có hình chia theo nhóm, chọn một ô thì hiện chi tiết và nút dùng ở dưới. */
-import { ITEM_SPRITES } from '../render/itemSprites.ts';
 import type { Cultivator } from '../sim/cultivator.ts';
 import { ITEMS, isTonic, itemById, type Item, type ItemId } from '../sim/items.ts';
 import { PAYS } from '../sim/market.ts';
 import { isTreasure, natalLevel, treasureById } from '../sim/treasures.ts';
 import { element } from './hud.ts';
-import { pixelCanvas } from './skillIcons.ts';
+import { itemIcon } from './itemIcon.ts';
 
 const GROUPS: { name: string; holds(item: Item): boolean }[] = [
   { name: 'Pháp bảo', holds: ({ id }) => isTreasure(id) },
@@ -19,11 +18,6 @@ interface Slot {
   button: HTMLButtonElement;
   count: HTMLElement;
 }
-
-const picture = (id: ItemId) => {
-  const { rows, colors } = ITEM_SPRITES[id];
-  return pixelCanvas(rows, Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, `#${v}`])));
-};
 
 export class BagPanel {
   private readonly panel = element('#bag');
@@ -94,7 +88,7 @@ export class BagPanel {
   }
 
   private showDetail(me: Cultivator, { id, name, description, cultivation }: Item): void {
-    this.icon.replaceChildren(picture(id));
+    this.icon.replaceChildren(itemIcon(id));
     const natal = me.natal?.id === id ? me.natal : undefined;
     this.title.textContent = natal ? `${name}, bản mệnh cấp ${natalLevel(natal)}` : isTreasure(id) ? name : `${name} × ${me.bag[id]!.toLocaleString('vi')}`;
     const strike = natal && isTreasure(id) ? treasureById(id).natalStrike : undefined;
@@ -113,7 +107,7 @@ export class BagPanel {
     const count = document.createElement('span');
     button.className = 'slot';
     button.title = item.name;
-    button.append(picture(item.id), count);
+    button.append(itemIcon(item.id), count);
     button.addEventListener('click', () => (this.chosen = item.id));
     return { item, button, count };
   }

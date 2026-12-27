@@ -733,8 +733,9 @@ async function start(): Promise<void> {
   });
   // Thanh kỹ năng cao thấp tuỳ màn hình; tên địa danh phải nằm trên nó.
   new ResizeObserver(([bar]) => {
-    mapView.bottomInset = bar.target.clientHeight + 10;
-    document.documentElement.style.setProperty('--bar', `${bar.target.clientHeight}px`);
+    const height = Math.ceil(bar.target.getBoundingClientRect().height);
+    mapView.bottomInset = height + 10;
+    document.documentElement.style.setProperty('--bar', `${height}px`);
     refresh();
   }).observe(element('#skills'));
   camera.resize(app.screen.width, app.screen.height);

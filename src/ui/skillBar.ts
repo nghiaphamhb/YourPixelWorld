@@ -6,6 +6,16 @@ import { canBreak, isAway, isGrounded, lockReason, manaCost, moveOf, SKILLS, typ
 import { element } from './hud.ts';
 import { ICONS, pixelCanvas, type IconId } from './skillIcons.ts';
 
+/** Các nhóm ô, theo thứ tự trên thanh. */
+const GROUPS = ['Đánh đỡ', 'Di chuyển', 'Công pháp', 'Pháp bảo', 'Thần thức'] as const;
+const GROUP_OF: Record<SkillId, (typeof GROUPS)[number]> = {
+  attack: 'Đánh đỡ', guard: 'Đánh đỡ',
+  fly: 'Di chuyển', jump: 'Di chuyển', hide: 'Di chuyển', blink: 'Di chuyển',
+  meditate: 'Công pháp', art1: 'Công pháp', art2: 'Công pháp', art3: 'Công pháp',
+  strike: 'Pháp bảo',
+  focus: 'Thần thức', soul: 'Thần thức',
+};
+
 interface Slot {
   skill: Skill;
   button: HTMLButtonElement;
@@ -36,7 +46,16 @@ export class SkillBar {
       }
       return { skill, button, label, icon: undefined };
     });
-    element('#skills').append(...this.slots.map((s) => s.button));
+    element('#skills').append(
+      ...GROUPS.map((name) => {
+        const box = document.createElement('div');
+        box.className = 'skill-group';
+        box.role = 'group';
+        box.ariaLabel = name;
+        box.append(...this.slots.filter((s) => GROUP_OF[s.skill.id] === name).map((s) => s.button));
+        return box;
+      }),
+    );
   }
 
   button(id: SkillId): HTMLButtonElement {

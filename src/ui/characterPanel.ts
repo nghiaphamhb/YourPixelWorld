@@ -76,7 +76,7 @@ export class CharacterPanel {
     button.addEventListener('click', () => {
       if (armed) return onRestart();
       armed = window.setTimeout(disarm, 4000);
-      button.textContent = 'Bấm lần nữa để xoá nhân vật này';
+      button.textContent = 'Bấm nữa là xoá hẳn';
       button.classList.add('danger');
     });
     button.addEventListener('blur', disarm);
@@ -97,6 +97,8 @@ export class CharacterPanel {
     this.meter('mana', me.mana, me.maxMana);
     this.meter('energy', sense.energy, MAX_ENERGY);
     this.meter('progress', stage.need ? me.progress : 1, stage.need ?? 1);
+    this.text('health-text', `${number(me.health)} / ${number(me.maxHealth)}`);
+    this.text('mana-text', me.maxMana ? `${number(me.mana)} / ${number(me.maxMana)}` : '');
     if (this.sheet.hidden) return;
 
     this.text('lifespan', `${Math.floor(me.age)} / ${me.lifespan} tuổi`);
@@ -104,8 +106,6 @@ export class CharacterPanel {
     this.text('root', me.root.name);
     this.text('technique', me.technique?.name ?? 'Chưa có');
     this.text('attack', number(me.attackPower, 1));
-    this.text('health-text', `${number(me.health)} / ${number(me.maxHealth)}`);
-    this.text('mana-text', me.maxMana ? `${number(me.mana)} / ${number(me.maxMana)}` : 'Chưa có');
     this.text('energy-text', stage.sense ? `${number(sense.energy)} / ${MAX_ENERGY}` : 'Chưa có');
     this.text('progress-text', stage.need ? `${number(me.progress)} / ${number(stage.need)}` : me.gate ? 'Viên mãn, cần đột phá' : 'Đã tới đỉnh của bản này');
     this.text('qi', describeQi(me.qi));
