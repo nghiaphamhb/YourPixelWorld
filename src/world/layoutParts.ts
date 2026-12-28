@@ -12,7 +12,7 @@ export type BuildingKind =
   | 'house' | 'pagoda' | 'wall' | 'gate' | 'stall' | 'well' | 'lantern'
   | 'haystack' | 'pillar' | 'portal' | 'crate' | 'ship'
   | 'hall' | 'pavilion' | 'cauldron' | 'ledge' | 'screen' | 'lion' | 'stele' | 'rack' | 'target' | 'pond' | 'banner' | 'planter'
-  | 'gatehouse' | 'sword' | 'blade' | 'spire' | 'cave' | 'crystal'
+  | 'gatehouse' | 'auction' | 'sword' | 'blade' | 'spire' | 'cave' | 'crystal'
   // Cảnh sinh hoạt ở làng và phường thị, xem towns.ts
   | 'fence' | 'scarecrow' | 'clothesline' | 'trellis' | 'teatable'
   // Cảnh vật ngoài địa danh, xem scenery.ts

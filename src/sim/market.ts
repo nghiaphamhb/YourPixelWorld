@@ -1,7 +1,6 @@
 /** Phường thị Bến Đá: hai quầy hàng, giá cả, và hàng còn lại trong năm. */
 import { DAYS_PER_YEAR, type Cultivator } from './cultivator.ts';
 import type { ItemId } from './items.ts';
-import { CORE_LEVEL, SOUL_LEVEL } from './skills.ts';
 import { isTreasure } from './treasures.ts';
 
 export const MARKET_SITE = 'phuong-thi-ben-da';
@@ -12,8 +11,6 @@ export interface Offer {
   price: number;
   /** Số món mỗi chuyến hàng; mỗi năm có một chuyến. */
   stock: number;
-  /** Chưa tới mức này thì chủ quầy không bán. */
-  level?: number;
 }
 
 export type MerchantId = 'apothecary' | 'smith';
@@ -46,19 +43,13 @@ export const MERCHANTS: Merchant[] = [
   },
   {
     id: 'smith', name: 'Thạch Tam', shop: 'Khí phường', dx: 112, dy: 40,
-    greeting: 'Da thú, yêu đan, có bao nhiêu ta mua bấy nhiêu. Ba món pháp bảo rẻ thì Trúc Cơ là ngự nổi, mua trước để dành cũng được; ba món đắt thì kết đan rồi ta mới bán. Còn ba món cất dưới đáy rương, đợi ngươi có nguyên anh hẵng hỏi.',
+    greeting: 'Da thú, yêu đan, có bao nhiêu ta mua bấy nhiêu. Pháp bảo của ta Trúc Cơ là ngự nổi, mua trước để dành cũng được. Món quý hơn thì phải tới Thiên Đô, vào Lạc Chuỳ Lâu mà đấu giá.',
     sells: [
       { item: 'core-low', price: 30, stock: 3 },
       { item: 'core-high', price: 130, stock: 1 },
       { item: 'flying-sword', price: 300, stock: 1 },
       { item: 'wind-fan', price: 300, stock: 1 },
       { item: 'cloud-gourd', price: 300, stock: 1 },
-      { item: 'mountain-seal', price: 900, stock: 1, level: CORE_LEVEL },
-      { item: 'thunder-flags', price: 900, stock: 1, level: CORE_LEVEL },
-      { item: 'bronze-bell', price: 900, stock: 1, level: CORE_LEVEL },
-      { item: 'sword-casket', price: 2700, stock: 1, level: SOUL_LEVEL },
-      { item: 'river-scroll', price: 2700, stock: 1, level: SOUL_LEVEL },
-      { item: 'moon-mirror', price: 2700, stock: 1, level: SOUL_LEVEL },
     ],
     buys: ['pelt', 'core-low', 'core-high', 'core-top', 'core-prime', 'demon-horn'],
   },
@@ -80,9 +71,10 @@ export interface Trade {
   bought: Partial<Record<ItemId, number>>;
 }
 
-export type BuyFailure = 'stones' | 'sold-out' | 'owned' | 'level';
+export type BuyFailure = 'stones' | 'sold-out' | 'owned';
 
-const yearOf = (day: number) => Math.floor(day / DAYS_PER_YEAR);
+/** Năm tuổi thứ mấy của người chơi; chợ và Lạc Chuỳ Lâu đổi hàng theo năm này. */
+export const yearOf = (day: number) => Math.floor(day / DAYS_PER_YEAR);
 
 export class Market {
   private trade: Trade;
@@ -103,7 +95,6 @@ export class Market {
   /** Vì sao chưa mua được món này; undefined nếu được. */
   buyBlock(me: Cultivator, offer: Offer): BuyFailure | undefined {
     if (isTreasure(offer.item) && me.bag[offer.item]) return 'owned';
-    if (me.stage.level < (offer.level ?? 0)) return 'level';
     if (!this.left(offer, me.ageDays)) return 'sold-out';
     return me.stones < offer.price ? 'stones' : undefined;
   }

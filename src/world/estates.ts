@@ -121,8 +121,9 @@ function capital(): SiteLayout {
     ...pair((x) => prop('lion', x, -376, 16, 10), 58),
     ...[-440, -350, -276].flatMap((y) => pair((x) => lantern(x, y), 62)),
     ...pair((x) => prop('planter', x, -290, 22, 12), 110),
-    // Quảng trường: lầu chuông, lầu trống
-    ...pair((x) => prop('pagoda', x, -92, 88, 32, 'red'), 226),
+    // Quảng trường: lầu chuông phía tây, Lạc Chuỳ Lâu (nhà đấu giá, xem auction.ts) phía đông
+    prop('pagoda', -226, -92, 88, 32, 'red'),
+    prop('auction', 226, -92, 112, 36, 'red'),
     ...pair((x) => prop('planter', x, -84, 22, 12), 130),
     ...[-60, 70].flatMap((y) => pair((x) => lantern(x, y), 64)),
     ...pair((x) => prop('banner', x, -196, 8, 8, 'gold'), 60),

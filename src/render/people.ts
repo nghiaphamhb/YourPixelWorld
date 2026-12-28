@@ -42,7 +42,7 @@ export function heroSprite(lookId: string, robeId: string): CharacterSprite {
   return personSprite({ ...spec, c: robe.color, ...(robe.id === 'white' ? { trim: '8fa6c8' } : {}) });
 }
 
-/** Mọi người có tên trong game: ông lão, hai người bán hàng và `FOLK`. */
+/** Mọi người có tên trong game: ông lão, hai người bán hàng, người gõ búa và `FOLK`. */
 export const PEOPLE: Record<string, Spec> = {
   // Làng và phường thị
   'Lão Khương': { hair: 'bun', hc: white, orn: '8a5a38', beard: 'long', wrinkle: true, skin: 'e6bd94', shut: true, smile: true, fit: 'robe', c: '9a7450', in: 'e8d9b8', sash: 'c9b27a', item: 'crooked' },
@@ -79,6 +79,7 @@ export const PEOPLE: Record<string, Spec> = {
   // Thiên Đô
   'Cấm vệ Hạ Uy': { hair: 'short', hat: 'helmet', hatc: 'd8b04a', orn: 'c9513d', heavy: true, fit: 'armor', c: '8c3230', in: 'd8b04a', trim: 'd8432f', sash: '3a3040', item: 'spear' },
   'Cấm vệ Hạ Vũ': { hair: 'short', hat: 'helmet', hatc: 'd8b04a', orn: 'c9513d', skin: 'dba77c', beard: 'goatee', fit: 'armor', c: '8c3230', in: 'd8b04a', trim: 'd8432f', sash: '3a3040', item: 'spear' },
+  'Phùng Nhất Chuỳ': { hair: 'bun', hc: 'c8c4c8', hat: 'official', hatc: '8c2a2a', beard: 'mustache', wrinkle: true, smile: true, fit: 'robe', c: '7a2f4a', in: 'f3e2b0', trim: 'ffd25e', sash: '3a1f2a', item: 'hammer' },
   'Tư Mã Lễ': { hair: 'short', hat: 'official', hatc: '34303f', beard: 'goatee', fit: 'robe', c: '8a4aa0', trim: 'ffd25e', sash: 'ffd25e', stout: true, item: 'scroll' },
   'Bạch công tử': { hair: 'halfup', hat: 'guan', hatc: 'ffd25e', fit: 'coat', c: 'f4eee0', in: 'b996dc', trim: 'e0b04c', sash: '9468c8', item: 'fan', ic: 'f3ecd6' },
   'Huyền Cơ đạo trưởng': { hair: 'topknot', hc: grey, orn: '3a5a8c', beard: 'long', heavy: true, fit: 'daoist', c: '4a5f94', trim: 'f3ecd6', sash: '2a3458', back: 'sword' },

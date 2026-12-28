@@ -157,8 +157,8 @@ button.panel:hover { background: linear-gradient(#4f3726, #35241b) padding-box; 
 .skill[aria-pressed='true'] { background: #2f6f6a; border-color: var(--jade); }
 .skill[aria-disabled='true'] .pixels, .skill[aria-disabled='true'] span { opacity: 0.45; }
 .skill::after { content: ''; position: absolute; inset: auto 0 0; height: var(--wait, 0%); background: #0d0805b8; pointer-events: none; }
-#alchemy, #breakthrough, #market { bottom: 108px; left: 50%; transform: translateX(-50%); width: min(480px, calc(100vw - 20px)); max-height: calc(100dvh - 218px); overflow-y: auto; padding: 9px 12px 11px; }
-#market-close, #alchemy-close, #breakthrough-close { position: absolute; top: 8px; right: 8px; }
+#alchemy, #breakthrough, #market, #auction { bottom: 108px; left: 50%; transform: translateX(-50%); width: min(480px, calc(100vw - 20px)); max-height: calc(100dvh - 218px); overflow-y: auto; padding: 9px 12px 11px; }
+#market-close, #auction-close, #alchemy-close, #breakthrough-close { position: absolute; top: 8px; right: 8px; }
 .goods > div { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13px; }
 .goods p { margin: 0; color: var(--soft); }
 .goods b { color: var(--paper); font-size: 14px; }
@@ -181,7 +181,23 @@ button:disabled { opacity: 0.45; cursor: default; }
 .furnace { flex: none; width: calc(24px * var(--scale, 1)); }
 #furnace-cold { --scale: 3; display: flex; gap: 14px; align-items: center; margin-bottom: 8px; font-size: 13px; color: var(--soft); }
 #furnace .stage { --scale: 5; display: grid; justify-items: center; padding: 4px 8px 8px; background: radial-gradient(circle at 50% 70%, #7a3a1c, #2a1710 60%, var(--well)); border: 1px solid var(--line); }
-#stoke, #break-push, #break-start, #struggle-push { padding: 10px; touch-action: manipulation; }
+/* Lúc đang đấu giá. */
+#auction-floor { display: grid; gap: 8px; margin-top: 8px; }
+#auction-floor[hidden] { display: none; }
+#auction-price { font: 700 18px/1.3 var(--title); text-align: center; color: var(--paper); }
+#auction-price.mine { color: var(--gold); }
+#auction-knocks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+#auction-knocks li { height: 8px; background: var(--well); border: 1px solid var(--line); }
+#auction[data-knocks='1'] #auction-knocks li:first-child, #auction[data-knocks='2'] #auction-knocks li:nth-child(-n + 2) { background: var(--gold); }
+#auction-bid[aria-disabled='true'] { opacity: 0.45; cursor: default; }
+#auction-guests { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--dim); }
+#auction-guests li { display: flex; gap: 8px; align-items: center; min-height: 52px; padding: 4px; border: 1px solid transparent; }
+#auction-guests li.lead { border-color: var(--gold); background: var(--well); }
+#auction-guests li.out { opacity: 0.45; }
+#auction-guests b { color: var(--paper); }
+#auction-guests span { color: var(--soft); }
+#auction-guests .pixels { flex: none; width: 40px; }
+#stoke, #break-push, #break-start, #struggle-push, #auction-bid { padding: 10px; touch-action: manipulation; }
 .gauge.idle { opacity: 0.35; }
 #break-plan dl { display: grid; grid-template-columns: 1fr max-content; row-gap: 3px; margin: 0 0 10px; }
 #break-plan dt { color: var(--soft); }
@@ -190,12 +206,12 @@ button:disabled { opacity: 0.45; cursor: default; }
 #break-plan p { margin: 8px 0 0; font-size: 13px; color: var(--soft); }
 #break-loss { color: #ff8a70 !important; }
 #break-start { width: 100%; margin-top: 12px; }
-#market p { margin: 0; }
-#market h3 { margin: 12px 0 6px; font-size: 16px; color: var(--gold); }
-#market-greeting { color: var(--soft); }
-#market #market-stones { margin-top: 6px; }
-#market-stones, #stones { font-weight: 600; color: var(--gold); }
-#market-restock, #market-nothing { font-size: 13px; color: var(--dim); }
+#market p, #auction p { margin: 0; }
+#market h3, #auction h3 { margin: 12px 0 6px; font-size: 16px; color: var(--gold); }
+#market-greeting, #auction-call { color: var(--soft); }
+#market #market-stones, #auction #auction-stones { margin-top: 6px; }
+#market-stones, #auction-stones, #stones { font-weight: 600; color: var(--gold); }
+#market-restock, #market-nothing, #auction-note { font-size: 13px; color: var(--dim); }
 #bag-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 #bag-alchemy { display: flex; gap: 8px; align-items: center; padding: 4px 10px; color: var(--paper); }
 #dialogue { bottom: 108px; left: 50%; transform: translateX(-50%); display: flex; gap: 14px; width: min(560px, calc(100vw - 20px)); padding: 14px 16px; }
@@ -247,8 +263,8 @@ button:disabled { opacity: 0.45; cursor: default; }
 #bag-price { color: var(--dim); }
 #bag-use { grid-column: 1 / -1; padding: 7px; }
 /* Nút của việc chính trong bảng. */
-#bag-use, #stoke, #break-push, #break-start, #struggle-push { font-family: var(--title); font-weight: 700; background: linear-gradient(#a04528, #702a1a); border-color: #e08a4a; }
-#bag-use:hover, #stoke:hover, #break-push:hover, #break-start:hover, #struggle-push:hover { background: linear-gradient(#b85434, #853622); }
+#bag-use, #stoke, #break-push, #break-start, #struggle-push, #auction-bid { font-family: var(--title); font-weight: 700; background: linear-gradient(#a04528, #702a1a); border-color: #e08a4a; }
+#bag-use:hover, #stoke:hover, #break-push:hover, #break-start:hover, #struggle-push:hover, #auction-bid:hover { background: linear-gradient(#b85434, #853622); }
 /* Điện thoại xoay ngang: nút dùng nằm cạnh chữ để chừa chỗ cho các ô. */
 @media (max-height: 500px) {
   #bag-detail { grid-template-columns: 52px 1fr auto; min-height: 0; margin-top: 6px; padding-top: 6px; }
@@ -356,7 +372,7 @@ button[aria-pressed='false'] { opacity: 0.6; }
   .skill.long .pixels { width: 24px; height: 24px; }
   /* Thanh kỹ năng cao dần theo số kỹ năng đã mở; main.ts ghi chiều cao vào --bar. */
   #dialogue, #toll, #struggle { bottom: calc(var(--bar, 200px) + 20px); }
-  #alchemy, #breakthrough, #market { bottom: calc(var(--bar, 200px) + 20px); max-height: calc(100dvh - var(--bar, 200px) - 190px); }
+  #alchemy, #breakthrough, #market, #auction { bottom: calc(var(--bar, 200px) + 20px); max-height: calc(100dvh - var(--bar, 200px) - 190px); }
   #furnace .stage { --scale: 4; }
   #book-pages { grid-template-columns: 1fr; }
   #creation-roots { grid-template-columns: repeat(3, 1fr); }

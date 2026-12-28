@@ -110,6 +110,9 @@ export function layoutSprite(c: MapCanvas, x: number, y: number, { buildings, pa
     else if (b.kind === 'pagoda') {
       for (let i = 0; i < 3; i++) tier(by - i * 3, 5 - i * 2 || 1, 1, wall);
       c.objectRect(bx, by - 10, 1, 1, 'ffd25e');
+    } else if (b.kind === 'auction') {
+      for (let i = 0; i < 4; i++) tier(by - i * 3, 7 - i * 2, 1, wall);
+      c.objectRect(bx, by - 13, 1, 1, 'ffd25e');
     } else if (b.kind === 'hall') {
       tier(by, w - 1, 2, wall);
       for (let i = 1; i < w - 1; i += 2) c.objectRect(left + i, by, 1, 1, 'ffd98a');

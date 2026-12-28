@@ -8,6 +8,7 @@ import { HERB_SPRITES } from '../render/herbSprites.ts';
 import { TREASURE_SPRITES } from '../render/treasureSprites.ts';
 import { RECIPES } from '../sim/alchemy.ts';
 import { BOSS_RESPAWN_DAYS, BOSSES } from '../sim/bosses.ts';
+import { AUCTIONEER, KNOCKS } from '../sim/auction.ts';
 import { WALK_SPEED } from '../sim/character.ts';
 import { HERBS } from '../sim/herbs.ts';
 import { itemById, ITEMS } from '../sim/items.ts';
@@ -147,6 +148,8 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     heading: 'Phường thị',
     entries: [
       { title: 'Tìm chợ', text: 'Phường thị Bến Đá nằm phía đông nam Làng Thanh Thạch. Nhấp vào người đứng trước sạp để mua bán.' },
+      { title: 'Lạc Chuỳ Lâu', text: `Lầu treo biển búa vàng ở quảng trường Thiên Đô, nơi duy nhất bán pháp bảo Kim Đan và Nguyên Anh. Mỗi năm một phiên ba món: pháp bảo bạn dùng được mà còn thiếu, và đan dược, nguyên liệu hiếm. Nhấp vào ${AUCTIONEER.name} để vào.` },
+      { title: 'Đấu giá', text: `Giá mở ở sáu phần mười giá trị. Ấn Space để trả thêm; ${KNOCKS[2]} giây không ai trả nữa thì búa chốt. Mỗi vị khách có một mức cao nhất, sắp tới thì ngập ngừng, quá thì bỏ. Trả hụt không mất gì, pháp bảo đó năm sau bày lại. Đi khỏi hay đóng bảng là nhường.` },
       { title: 'Linh thạch', text: 'Tiền của người tu tiên. Bán da thú, yêu đan, linh thảo, đan dược để có linh thạch; số đang có hiện ở thẻ nhân vật và đầu Túi đồ.' },
       { title: 'Chuyến hàng', text: 'Mỗi món chỉ có vài cái, bán hết thì phải chờ chuyến hàng năm sau.' },
       { title: 'Buôn có lời', text: 'Mua nguyên liệu ở chợ về luyện rồi bán lại thì không lời. Tự hái linh thảo rồi luyện thành đan thì bán được giá hơn bán cây.' },
@@ -158,7 +161,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Ngự không', text: 'Ấn F là bay, không cần pháp bảo. Tay rảnh nên vẫn ra được đòn pháp bảo (phím 4) khi đang bay, nhưng tốn linh lực gấp rưỡi. Cầm một món Kim Đan hay Nguyên Anh thì cách bay đổi theo món đó. Chém, đỡ, nhảy và kỹ năng công pháp thì phải đáp xuống.' },
       { title: 'Lộ mình trên không', text: 'Ra đòn khi đang bay thì lộ mình 15 giây. Yêu thú thường không với tới, bị đánh thì chạy về tổ dưỡng thương; Phong Ưng thì bổ tới, Ma Viêm Thú và Băng Giao thì phun lên tận nơi. Trên không không đỡ, không nhảy được, chỉ có thể bay ra khỏi tầm.' },
       { title: 'Luyện bản mệnh', text: 'Ấn L, chọn một pháp bảo đang có làm phôi. Cần 2 yêu đan thượng phẩm, 3 ma giác, 100 linh lực, 40% khí huyết và 5 năm tuổi thọ. Trúng lửa ít nhất 2 trên 3 lần là thành; hỏng hay bị ngắt thì mất hết, chỉ giữ được phôi.' },
-      { title: 'Pháp bảo Kim Đan', text: 'Trấn Sơn Ấn, Lôi Trận Kỳ, Thanh Đồng Chung chỉ người kết đan mới dùng được. Thạch Tam ở Khí phường bán, mỗi món 900 linh thạch. Hạ ba boss Kim Đan cũng có một phần ba cơ hội nhặt được: Ma Uyên Cự Viên rơi Ấn, Trấn Thành Thạch Khôi rơi Chuông, Hư Không Thú rơi Kỳ.' },
+      { title: 'Pháp bảo Kim Đan', text: 'Trấn Sơn Ấn, Lôi Trận Kỳ, Thanh Đồng Chung chỉ người kết đan mới dùng được. Mua ở Lạc Chuỳ Lâu trong Thiên Đô, phải đấu giá, thường quanh 900 tới 1100 linh thạch. Hạ ba boss Kim Đan cũng có một phần ba cơ hội nhặt được: Ma Uyên Cự Viên rơi Ấn, Trấn Thành Thạch Khôi rơi Chuông, Hư Không Thú rơi Kỳ.' },
       { title: 'Mỗi lúc một món', text: 'Luyện thành rồi thì không đổi được sang món cùng bậc. Đòn riêng của món đó đổi thành đòn bản mệnh mạnh hơn hẳn. Vẫn cầm món khác để dùng đòn thường được.' },
       { title: 'Dung luyện', text: 'Bản mệnh là món Trúc Cơ thì ấn L để hoà nó vào một món Kim Đan; lên Nguyên Anh lại hoà được vào một món Nguyên Anh. Giá bằng một lần luyện bản mệnh. Thành thì món mới là bản mệnh, giữ nguyên cấp ôn dưỡng, món cũ tan mất. Hỏng thì chỉ mất nguyên liệu, bản mệnh cũ vẫn còn.' },
       { title: 'Ôn dưỡng', text: 'Ngồi thiền thì bản mệnh lớn dần, từ cấp 1 lên cấp 3; linh khí nơi ngồi càng dày càng nhanh. Cấp 2 đánh mạnh hơn 25%, cấp 3 mạnh hơn 50%, Kiếm Vũ còn thêm một bóng kiếm mỗi cấp.' },
@@ -174,7 +177,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Đoạt xá', text: `Đang thoát xác thì nhấp vào một tu sĩ qua đường: nguyên anh đuổi theo, chạm được là chiếm thân xác người đó. Bạn mang tu vi và dáng vẻ của họ, không già thêm; tên, linh căn, công pháp, túi đồ và bản mệnh giữ nguyên. Kẻ mạnh hơn bạn (chữ đỏ) thì chống cự: bấm Space đúng lúc vạch vào vùng vàng, trượt thì mất ${SEIZE_SLIP} giây. Cao nhân thì không nhập được.` },
       { title: 'Cái giá của đoạt xá', text: `Cả đời chỉ một lần, và từ đó bị giết là chết hẳn, không thoát xác được nữa. Chiếm xác người vô tội thì sát nghiệp nặng hơn cả giết họ: tán tu, hộ vệ ${SIN.drifter + SEIZE_SIN}, thương nhân ${SIN.merchant + SEIZE_SIN}, đủ để bị truy sát ngay. Kiếp tu và người truy sát thì không tính. Chiếm phải thân xác Kim Đan thì phải kết anh lại.` },
       { title: 'Liều ở đâu', text: 'Nguyên anh bay được chừng 500 mét trước khi tan. Phần lớn thế giới có linh địa trong tầm đó, nhưng ở Ma Uyên hay Đảo Vạn Thú thì rất sát, chậm một nhịp là không kịp.' },
-      { title: 'Pháp bảo Nguyên Anh', text: 'Thất Tinh Kiếm Hạp, Giang Sơn Đồ, Minh Nguyệt Kính chỉ người có nguyên anh mới dùng được. Thạch Tam ở Khí phường bán, mỗi món 2700 linh thạch. Mỗi lần hạ Vạn Thú Yêu Hoàng có một phần ba cơ hội nhặt được một món còn thiếu.' },
+      { title: 'Pháp bảo Nguyên Anh', text: 'Thất Tinh Kiếm Hạp, Giang Sơn Đồ, Minh Nguyệt Kính chỉ người có nguyên anh mới dùng được. Mua ở Lạc Chuỳ Lâu trong Thiên Đô, phải đấu giá, thường quanh 2700 tới 3300 linh thạch. Mỗi lần hạ Vạn Thú Yêu Hoàng có một phần ba cơ hội nhặt được một món còn thiếu.' },
       { title: 'Dùng Kiếm Hạp', text: 'Tung hộp rồi phải chém liền tay: mỗi nhát phóng một thanh kiếm vào kẻ địch cách chừng 24 mét trở lại. Hết 12 giây mà chưa phóng đủ thì kiếm tan, không có đòn kết.' },
       { title: 'Dùng Giang Sơn Đồ', text: 'Trải tranh lên chỗ kẻ địch đang đứng và đánh trong tranh. Kẻ trong tranh chậm đi hơn một nửa, boss chỉ chậm một phần năm. Khoá một kẻ trong tranh rồi ấn Q thì bạn hiện ra ngay cạnh nó.' },
       { title: 'Dùng Minh Nguyệt Kính', text: 'Đứng yên, đưa con trỏ tới đâu chùm sáng rọi tới đó; trên màn hình cảm ứng thì chạm và kéo ngón tay. Chùm sáng xuyên qua cả hàng. Bước đi, đỡ, nhảy, chém hay thuấn di là gương tắt. Linh lực không được trả lại, nhưng chiếu càng ít thì hồi càng nhanh, nên cứ mạnh dạn tắt mà né.' },
