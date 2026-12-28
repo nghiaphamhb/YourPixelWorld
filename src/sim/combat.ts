@@ -45,11 +45,11 @@ export type Landing = 'hit' | 'guarded' | 'dodged';
 /** Chỗ đòn sắp giáng xuống: một đường thẳng, một vòng tròn, hoặc một vòng lửa đang lan, chỉ có viền dày width tính từ mép ngoài vào. band là cả một dải rộng như thế giáng cùng lúc, đứng trong lòng nó thì yên. */
 export type Omen = { kind: 'lane'; x: number; y: number; dx: number; dy: number; width: number } | { kind: 'ring'; x: number; y: number; radius: number } | { kind: 'wave'; x: number; y: number; radius: number; width: number } | { kind: 'band'; x: number; y: number; radius: number; width: number };
 
-/** Một vùng sắp trúng đòn: còn bao nhiêu phần thời gian, từ 1 về 0, riêng vòng lửa là còn lan được bao xa; falls là thứ rơi từ trên xuống. */
+/** Một vùng sắp trúng đòn: còn bao nhiêu phần thời gian, từ 1 về 0, riêng vòng lửa là còn lan được bao xa; falls là thứ rơi từ trên xuống, riêng herd là bầy hồn thú chạy dọc theo đường. */
 export interface Zone {
   omen: Omen;
   left: number;
-  falls?: 'moon' | 'venom' | 'rock';
+  falls?: 'moon' | 'venom' | 'rock' | 'ember' | 'herd';
 }
 
 /** Người chơi trong mắt kẻ địch. */
@@ -100,6 +100,8 @@ export interface Target extends Point {
   readonly ward?: readonly Point[];
   /** Hai màu tàn lửa bốc quanh boss đã nổi giận. */
   readonly aura?: readonly [string, string];
+  /** Vòng lửa của nó màu ngọc chứ không phải màu lửa thường. */
+  readonly flame?: 'jade';
   /** Những gì vừa xảy ra với nó mà cần vẽ; Combat lấy đi. */
   signs?: Effect[];
   /** Trả về sát thương thật sự phải chịu. */
@@ -113,16 +115,16 @@ export interface Target extends Point {
 }
 
 export type Effect =
-  | { kind: 'slash'; x: number; y: number; left: boolean }
+  | { kind: 'slash' | 'maul'; x: number; y: number; left: boolean }
   | { kind: 'hit' | 'hurt' | 'blocked' | 'heal'; x: number; y: number; amount: number; dulled?: boolean }
   | { kind: 'web'; x: number; y: number; dx: number; dy: number }
   | { kind: 'breath'; x: number; y: number; dx: number; dy: number; frost?: boolean }
   | { kind: 'gust'; x: number; y: number; dx: number; dy: number }
   | { kind: 'note'; x: number; y: number; text: string }
   | { kind: 'burst' | 'blast' | 'ascend' | 'vines' | 'dust' | 'dodged' | 'blink' | 'howl' | 'nova' | 'shard' | 'splash' | 'ward' | 'spire' | 'rend'; x: number; y: number }
-  | { kind: 'tongue' | 'fissure' | 'beam' | 'gaze' | 'dart'; x: number; y: number; dx: number; dy: number }
-  | { kind: 'collapse'; x: number; y: number; reach: number; hollow: number }
-  | { kind: 'quake'; x: number; y: number; reach: number; matter?: 'venom' | 'fire' };
+  | { kind: 'tongue' | 'fissure' | 'beam' | 'gaze' | 'dart' | 'whip' | 'herd' | 'gleam'; x: number; y: number; dx: number; dy: number }
+  | { kind: 'collapse'; x: number; y: number; reach: number; hollow: number; matter?: 'jade' }
+  | { kind: 'quake'; x: number; y: number; reach: number; matter?: 'venom' | 'fire' | 'jade' };
 
 export interface Bolt extends Point {
   /** Hướng bay, dài 1. */

@@ -227,7 +227,7 @@ export class Cultivator {
 
   /** Sát thương một đòn đánh thường. */
   get attackPower(): number {
-    return (6 + this.current.level * 2) * (this.art?.attack ?? 1) * this.root.attack;
+    return (6 + this.current.level * 2) * (this.art?.attack ?? 1) * this.root.attack * (1 + trophyBonus(this.trophies, 'might'));
   }
 
   /** Sức đánh khi đòn do pháp bảo tung ra. */

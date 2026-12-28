@@ -38,6 +38,8 @@ button.panel:hover { background: linear-gradient(#4f3726, #35241b) padding-box; 
 #boss b { font-family: var(--title); font-size: 15px; color: var(--gold); }
 #boss .meter { position: relative; display: block; height: 12px; }
 #boss .meter::after { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: var(--gold); }
+/* Boss ba giai đoạn thì có hai vạch chia ba thanh máu. */
+#boss.thrice .meter::after { left: 33.33%; width: 33.33%; background: none; border: solid var(--gold); border-width: 0 2px; box-sizing: border-box; }
 #boss.enraged b { color: #ff9a8a; }
 #boss.warded .meter { filter: grayscale(0.85); }
 #guide-open { top: 10px; right: 10px; padding: 3px 11px; }

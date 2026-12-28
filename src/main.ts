@@ -638,7 +638,7 @@ async function start(): Promise<void> {
       me.battles++;
       design.loot.forEach(({ item, count }, i) => {
         me.take(item, count);
-        combat.effects.push({ kind: 'note', x: boss.x, y: boss.y - i * 8, text: `+${count} ${itemById(item).name}` });
+        combat.effects.push({ kind: 'note', x: boss.x, y: boss.y - i * 13, text: `+${count} ${itemById(item).name}` });
       });
       // Chờ nó gục xuống rồi mới hiện bảng mừng.
       if (me.triumph(design.id)) setTimeout(() => hud.showAscension(`${me.name} đã hạ được ${design.name}, và lấy được ${design.trophy.name}: từ nay ${design.trophy.text}. Khoảng mười năm nữa nó sẽ sống lại, nhưng lúc đó chỉ còn nguyên liệu.`, 'Trảm yêu'), 1600);
@@ -975,7 +975,7 @@ async function start(): Promise<void> {
     fog.drift(ticker.elapsedMS / 1000);
     // Chuyển tab rồi quay lại không làm nhân vật nhảy một quãng dài.
     const seconds = Math.min(ticker.elapsedMS / 1000, LONGEST_STEP);
-    const furious = dens.fighting?.enraged ? dens.fighting.design : undefined;
+    const furious = dens.fighting?.enraged ? dens.fighting : undefined;
     if (furious) wrathTint = furious.gloom;
     wrath = Math.max(0, Math.min(1, wrath + (furious ? seconds : -seconds) / 1.5));
     mapView.gloom.amount = stillness.matches ? 0 : Math.max(ascent.gloom, wrath);

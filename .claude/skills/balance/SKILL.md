@@ -13,7 +13,7 @@ Không đoán: đo trước khi sửa, sửa xong đo lại, rồi đưa ngườ
 
 - **Ngồi thiền**: số phút thật từ tầng 1 tới đại viên mãn, riêng hậu kỳ, và tuổi lúc tới nơi, với từng công pháp ở đồng cỏ và linh địa. Các cảnh giới sau thì đo cả mười tầng.
 - **Đấu một con**: máu còn lại và số giây, với từng yêu thú, bậc tu vi và công pháp, khi lao vào chém và khi biết đỡ.
-- **Boss** (`npm run balance -- boss`): bốn kiểu chơi, chỉ dùng đòn thường. Mốc ở bậc nên đến: lao vào chém thì chết, chỉ biết đỡ thì ngang ngửa, né mọi vùng đỏ thì thắng. Riêng Bách Độc Thiềm Vương thì đứng lì mà đỡ phải thua, vì vũng độc dồn dưới chân. Trấn Thành Thạch Khôi phải phá trụ nên trận dài hơn, né hết mất chừng 1–2 phút. Hư Không Thú cho đánh nhiều hơn vì hụt là choáng, né hết mất chừng một phút.
+- **Boss** (`npm run balance -- boss`): bốn kiểu chơi, chỉ dùng đòn thường. Mốc ở bậc nên đến: lao vào chém thì chết, chỉ biết đỡ thì ngang ngửa, né mọi vùng đỏ thì thắng. Riêng Bách Độc Thiềm Vương thì đứng lì mà đỡ phải thua, vì vũng độc dồn dưới chân. Trấn Thành Thạch Khôi phải phá trụ nên trận dài hơn, né hết mất chừng 1–2 phút. Hư Không Thú cho đánh nhiều hơn vì hụt là choáng, né hết mất chừng một phút. Vạn Thú Yêu Hoàng là trận khó nhất, đo ở Nguyên Anh tầng 8: chỉ biết đỡ thì ngang ngửa hoặc thua, né được hai phần ba vẫn thua, né hết mất chừng 1,5–3 phút.
 
 - **Tu sĩ qua đường** (`npm run balance -- tu-si`): đấu kiếp tu hơn 1 và 3 bậc, đấu hai hộ vệ cùng lúc, và linh thạch rơi ra. Mốc: một kiếp tu thì biết đỡ là thắng, còn chừng 45% máu trở lên; hai hộ vệ thì lao vào là chết, biết đỡ thì sát nút. Sức đánh và máu ở `rovers.ts`.
 
