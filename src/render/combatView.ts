@@ -1,6 +1,7 @@
 /** Vẽ cọc gỗ tập võ và mọi dấu hiệu đánh nhau: vệt chém, số sát thương, thanh máu, báo đòn, kỹ năng công pháp. */
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
-import { CYCLONE_RANGE, GOURD_SECONDS, GUST_RANGE, SWALLOW_SECONDS, type Combat, type Effect, type Omen, type Target } from '../sim/combat.ts';
+import { hash2 } from '../world/noise.ts';
+import { CYCLONE_RANGE, GOURD_SECONDS, GUST_RANGE, SHELL_REACH, SWALLOW_SECONDS, type Combat, type Effect, type Omen, type Target } from '../sim/combat.ts';
 import type { TrainingDummy } from '../sim/trainingDummy.ts';
 import type { Camera } from './camera.ts';
 import { DUMMY_SPRITE, type CharacterSprite } from './characterSprites.ts';
@@ -21,9 +22,9 @@ const HERD_SECONDS = 0.5;
 const JADE = ['#e8fff6', '#4fe0c0', '#2a90b8', '#2a4a90'];
 const FLAME = ['#fff3c4', '#ffc04a', '#ff7a26', '#a83ad0'];
 const LOCK_COLOR = '#ffcf6b';
-const LABEL_COLOR: Partial<Record<Effect['kind'], string>> = { hit: '#ffffff', hurt: '#ff8a70', blocked: '#9fc4ff', heal: '#9df0a0', dodged: '#ffe9b0', note: '#ffcf6b', ward: '#8cf2e0' };
+const LABEL_COLOR: Partial<Record<Effect['kind'], string>> = { hit: '#ffffff', hurt: '#ff8a70', blocked: '#9fc4ff', heal: '#9df0a0', dodged: '#ffe9b0', note: '#ffcf6b', ward: '#8cf2e0', chime: '#b8f0d4', shatter: '#ffe08a' };
 /** Dấu hiệu chỉ có chữ, không có số. */
-const WORDS: Partial<Record<Effect['kind'], string>> = { dodged: 'Né', ward: 'Trận che' };
+const WORDS: Partial<Record<Effect['kind'], string>> = { dodged: 'Né', ward: 'Trận che', chime: 'Chặn', shatter: 'Chuông vỡ' };
 /** Chém vào giáp cứng: số xám, để biết là chưa đúng lúc. */
 const DULLED_COLOR = '#a9b4c2';
 const OMEN_COLOR = '#ff6b4a';
@@ -90,7 +91,7 @@ export class CombatView implements ActorView {
   /** Còn gì đang chuyển động để phải vẽ lại không. */
   get busy(): boolean {
     const { combat } = this;
-    return this.live.length > 0 || combat.bolts.length > 0 || combat.flames > 0 || combat.decoy !== undefined || combat.blade !== undefined || combat.gourd !== undefined || combat.cyclone !== undefined || combat.shades.length > 0 || combat.targets.some((t) => t.threat > 0 || t.dazed || t.zones?.length || t.aura || t.health < t.maxHealth) || this.player.rooted > 0;
+    return this.live.length > 0 || combat.bolts.length > 0 || combat.flames > 0 || combat.decoy !== undefined || combat.blade !== undefined || combat.gourd !== undefined || combat.cyclone !== undefined || combat.shades.length > 0 || combat.seal !== undefined || combat.array !== undefined || combat.shell !== undefined || combat.targets.some((t) => t.threat > 0 || t.dazed || t.zones?.length || t.aura || t.health < t.maxHealth) || this.player.rooted > 0;
   }
 
   tick(seconds: number): void {
@@ -319,6 +320,24 @@ export class CombatView implements ActorView {
           dot(x + Math.cos(angle) * reach, y - Math.sin(Math.min(1, t * 1.8) * Math.PI) * (3 + (i % 5) * 3) + Math.sin(angle) * reach * 0.8, colors[i % 3], 1 - t, 2 + (i % 2));
         }
       }
+      if (effect.kind === 'lightning') this.drawLightning(dot, effect, age);
+      if (effect.kind === 'chime') {
+        // Tiếng chuông dội ra hai bên.
+        const t = age / EFFECT_SECONDS;
+        for (const side of [-1, 1]) for (let arc = 0; arc < 3; arc++) for (let i = -7; i <= 7; i++) {
+          const reach = 19 + t * 26 - arc * 5;
+          dot(x + side * Math.cos(i / 8) * reach, y - 16 + Math.sin(i / 8) * reach, arc ? '#8cf2e0' : '#ffffff', (1 - t) * (1 - arc * 0.25), 2);
+        }
+      }
+      if (effect.kind === 'toll') {
+        // Sóng vàng lan sát đất ra hết tầm.
+        const t = age / EFFECT_SECONDS;
+        for (const back of [0, 5, 10]) {
+          const reach = 14 + (effect.reach - 14) * Math.min(1, t * 1.5) - back;
+          for (let i = 0; i < 72; i++) dot(x + Math.cos((i / 36) * Math.PI) * reach, y + Math.sin((i / 36) * Math.PI) * reach * 0.8, back ? '#ffd25e' : '#fff3c4', (1 - t) * (1 - back / 14), back ? 2 : 3);
+        }
+      }
+      if (effect.kind === 'shatter') this.drawShatter(dot, effect, age);
       if (effect.kind === 'fissure') this.drawFissure(dot, effect, age);
       if (effect.kind === 'beam' || effect.kind === 'gaze') this.drawBeam(dot, effect, age, effect.kind === 'gaze' ? ['#d890ff', '#7a30c8'] : ['#8cf2e0', '#2ab0b0']);
       if (effect.kind === 'rend') this.drawRend(dot, effect, age);
@@ -598,6 +617,46 @@ export class CombatView implements ActorView {
       if (along * length > out) continue;
       const side = (((i * 7) % 9) - 4) * (1 + t * 2);
       dot(x + dx * along - uy * side, y + dy * along + ux * side - t * 16, i % 2 ? light : '#ffffff', 1 - t, 2);
+    }
+  }
+
+  /** Tia sét gãy khúc đánh từ trời xuống, đổi hình vài lần trong lúc loé, rồi còn tàn điện quanh chân. */
+  private drawLightning(dot: Dot, { x, y }: { x: number; y: number }, age: number): void {
+    const t = age / EFFECT_SECONDS;
+    const flash = 1 - age / 0.32;
+    if (flash > 0) {
+      const seed = Math.round(x) * 7 + (this.still.matches ? 0 : Math.floor(age / 0.09));
+      const [tall, bends] = [130, 9];
+      let [px, py] = [x + (hash2(seed, 1, 3) - 0.5) * 40, y - tall];
+      for (let k = 1; k <= bends; k++) {
+        const nx = k === bends ? x : px + (x - px) / (bends - k + 1) + (hash2(seed, k + 5, 3) - 0.5) * 22;
+        const ny = y - tall + (tall * k) / bends;
+        for (const [color, wide, alpha] of [['#7a6cff', 5, 0.5], ['#e8e4ff', 2, 1]] as const) for (let i = 0; i < 9; i++) dot(px + ((nx - px) * i) / 9 - wide / 2, py + ((ny - py) * i) / 9, color, alpha * flash, wide);
+        // Nhánh con toẽ ra.
+        const fork = (hash2(seed, k + 50, 3) - 0.5) * 24;
+        if (k % 3 === 0) for (let i = 0; i < 8; i++) dot(nx + (fork * i) / 8, ny + i, '#b0a8ff', 0.8 * flash);
+        [px, py] = [nx, ny];
+      }
+    }
+    for (let i = 0; i < 20; i++) {
+      const angle = (i / 20) * Math.PI * 2;
+      const reach = Math.min(1, t * 2.4) * (12 + (i % 4) * 4);
+      dot(x + Math.cos(angle) * reach, y - Math.sin(Math.min(1, t * 1.8) * Math.PI) * (4 + (i % 4) * 3) + Math.sin(angle) * reach * 0.8, ['#b0a8ff', '#ffffff', '#7a6cff'][i % 3], 1 - t, 1 + (i % 2));
+    }
+  }
+
+  /** Chuông vỡ: mảnh đồng văng cong ra rồi rơi, và vòng sáng quét tới hết tầm đẩy lùi. */
+  private drawShatter(dot: Dot, { x, y }: { x: number; y: number }, age: number): void {
+    const t = age / EFFECT_SECONDS;
+    const out = Math.min(1, t * 1.7);
+    for (const [back, color] of [[0, '#e8fff6'], [8, '#6fc4a4']] as const) for (let i = 0; i < 64; i++) {
+      const reach = 12 + (SHELL_REACH - 12) * out - back;
+      dot(x + Math.cos((i / 32) * Math.PI) * reach, y + Math.sin((i / 32) * Math.PI) * reach * 0.8, color, 1 - t, 3);
+    }
+    for (let i = 0; i < 44; i++) {
+      const angle = hash2(i, 3, 8) * Math.PI * 2;
+      const speed = 24 + hash2(i, 4, 8) * 52;
+      dot(x + Math.cos(angle) * speed * age, Math.min(y + 12, y - 18 + Math.sin(angle) * speed * 0.5 * age - 34 * age + 110 * age * age), ['#6fc4a4', '#256458', '#ffd25e', '#b8f0d4'][i % 4], 1 - t * t, 2 + (i % 3));
     }
   }
 

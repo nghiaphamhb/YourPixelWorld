@@ -42,7 +42,9 @@ Các tông môn (Vân Ẩn Tông, Thái Hư Kiếm Phái, Hàn Nguyệt Cung, Th
 
 Trúc Cơ mở khoá pháp bảo: Phi Kiếm, Phong Phiến, Vân Hồ Lô, món nào cũng phi hành được (phím F), khác nhau ở tốc độ và linh lực. Bay thì đi thẳng qua mọi thứ, yêu thú không thấy, nhưng không đánh hay thiền được; cạn linh lực thì tự bay tới chỗ đáp gần nhất. Mỗi món có một đòn riêng (phím 4): Ngự Kiếm phóng kiếm xuyên hàng rồi quay về, Cuồng Phong hất văng, Thu Yêu hút yêu thú lại một chỗ.
 
-Kim Đan thì ngự không: phím F bay không cần pháp bảo, và vẫn ra đòn pháp bảo được khi đang bay, tốn linh lực gấp rưỡi và lộ mình một lúc. Phím L có thêm phần luyện một pháp bảo thành bản mệnh, cả đời một món, đòn phím 4 đổi thành Kiếm Vũ, Long Quyển hoặc Thôn Yêu. Ngồi thiền thì ôn dưỡng nó từ cấp 1 lên cấp 3.
+Kim Đan thì ngự không: phím F bay không cần pháp bảo, và vẫn ra đòn pháp bảo được khi đang bay, tốn linh lực gấp rưỡi và lộ mình một lúc. Phím L có thêm phần luyện một pháp bảo thành bản mệnh, mỗi lúc một món, đòn phím 4 đổi thành Kiếm Vũ, Long Quyển hoặc Thôn Yêu. Ngồi thiền thì ôn dưỡng nó từ cấp 1 lên cấp 3.
+
+Kim Đan có thêm ba pháp bảo riêng, mua ở Thạch Tam hoặc nhặt từ ba boss Kim Đan: Trấn Sơn Ấn (Trấn Áp: ấn đá rơi xuống đè và làm choáng), Lôi Trận Kỳ (Lôi Trận: cắm cờ thành trận, sét đánh kẻ đứng trong), Thanh Đồng Chung (Hộ Thân: chuông úp quanh người đỡ trọn vài đòn rồi vỡ, đẩy lùi xung quanh). Không ai cưỡi chúng; cầm món nào thì ngự không theo tốc độ và linh lực của món đó. Bản mệnh Trúc Cơ thì dung luyện vào một món Kim Đan được, giữ nguyên cấp, món cũ tan mất; đòn thành Sơn Băng, Vạn Lôi, Hồng Chung.
 
 Nguyên Anh có ba thứ mới. Xuất khiếu (phím V): nguyên anh rời xác bay đi do thám, tốn thần thức, thân xác ngồi lại vẫn bị đánh được. Thuấn di (phím T): hiện ra cách đó 20 mét. Thoát xác: bị giết thì có 14 giây đưa nguyên anh tới linh địa, kịp thì dựng lại thân xác ở Kim Đan tầng 8 và già đi 60 năm, không kịp là chết hẳn; chết già thì không cứu được. Kết Anh Đan cần yêu đan cực phẩm của Băng Giao ở vùng băng phía bắc.
 
@@ -59,7 +61,7 @@ Dự định cho MVP: từ Luyện Khí tới Nguyên Anh, thọ nguyên có h�
 - `npm run build-map`: sinh lại `public/map/` từ `data/`
 - `npm run view-map -- <mã địa danh | x,y> [rộng]`: xuất ảnh mặt đất chi tiết vào `.preview/`; không có tham số thì ra toàn cảnh
 - `npm run view-sprites`: xuất ảnh mọi hình pixel vào `.preview/`
-- `npm run balance`: đo thời gian tu luyện và sức đấu với từng yêu thú (skill `balance`); thêm `-- tu-si` thì chỉ đo tu sĩ qua đường, `-- boss` thì chỉ đo boss, thêm mã boss nữa thì chỉ đo con đó
+- `npm run balance`: đo thời gian tu luyện và sức đấu với từng yêu thú (skill `balance`); thêm `-- phap-bao` thì chỉ đo đòn pháp bảo, `-- tu-si` thì chỉ đo tu sĩ qua đường, `-- boss` thì chỉ đo boss, thêm mã boss nữa thì chỉ đo con đó
 
 Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và không dùng `enum`, `namespace` hay parameter property.
 
@@ -127,10 +129,13 @@ Gộp vào `main` là GitHub tự kiểm tra rồi đăng game ở https://nghia
 - Hiệu ứng lên cảnh giới mới ở `src/render/ascentScene.ts`: chỉ để nhìn, không đổi cơ hội hay sát thương, không khoá điều khiển; bình cảnh nhỏ thì không có. Nó vẽ từng pixel lên hai mặt `PixelPaint` (sau và trước nhân vật), `AscentView` đưa lên bản đồ, `MapView.gloom` làm trời tối. Chiếu xong mới hiện bảng chúc mừng. Mờ dần thì dùng chấm (`mist`), đừng dùng alpha. Người chơi bật giảm chuyển động thì chỉ còn quầng sáng đứng yên.
 - Hàng, giá mua ở `MERCHANTS`, giá bán ở `PAYS` trong `market.ts`. Mua nguyên liệu về luyện rồi bán lại không được có lời; `tests/market.test.ts` giữ điều này.
 - Thêm pháp bảo: `TREASURES`, `TREASURE_SPRITES`, `ITEMS`, và một quầy bán nó. Pháp bảo nằm trong túi đồ, món đang dùng là `Cultivator.treasure`. Đòn riêng khai báo ở `strike` trong `TREASURES`, cách đánh ở `perform` trong `combat.ts`, hình ở `combatView.ts`, biểu tượng ở `skillIcons.ts`. Ô nào tốn linh lực và phải hồi thì lấy qua `moveOf`.
+- Bậc pháp bảo là `grade` (1 Trúc Cơ, 2 Kim Đan), mức cần có ở `GRADE_LEVELS` (`skills.ts`), hỏi qua `Cultivator.outranked`. Món bậc hai không cưỡi: `speed`, `drain` của nó là số lúc ngự không (`Cultivator.wings`), `aloft` là giá ra đòn trên không. Hình lúc ra đòn vẽ ở `relicArt.ts`, đưa lên bản đồ ở `relicView.ts`. Boss rơi pháp bảo khai báo ở `relic` trong `BOSSES`, chợ phải bán cùng món đó.
+- Dung luyện dùng chung `forgeBlock`, `startForge`, `temper` với luyện bản mệnh; `canFuse` chỉ cho đi lên bậc cao hơn. Thành thì `nurture` giữ nguyên và món cũ rời túi, hỏng thì cả hai còn.
+- Chuông là `Combat.shell`, chặn ngay trong `suffer`: sau phần né, trước phần đỡ; đòn `seeps` (vũng độc) đi xuyên qua. Đòn bị chặn thì không trói, kéo hay gây độc, và báo cho kẻ đánh là `guarded`.
 - Đang bay là khi `Character.flight` có giá trị; việc gì không làm được trên không thì chặn trong `Cultivator` bằng `flying`. Bản lưu ghi chỗ đáp được, không ghi chỗ đang bay.
 - `level` trong `STAGES` là thước đo sức mạnh, ở Luyện Khí bằng tầng, sau đó có số lẻ và nhảy quãng (Trúc Cơ 11–15,5, Kim Đan 20–26,3, Nguyên Anh 34–43). Hỏi tầng trong cảnh giới thì dùng `tier`. So với mốc cảnh giới thì dùng `FOUNDATION_LEVEL`, `CORE_LEVEL`, `SOUL_LEVEL`, đừng cộng trừ `level` để tìm bậc kế mà dùng `nextStage`. Hết đường tu là `Cultivator.peaked`.
 - Ngự không là `Cultivator.soaring`. Ô nào bị chặn khi bay hỏi `isGrounded`, giá linh lực hỏi `manaCost`, đều ở `skills.ts`. Loài đánh được người đang bay thì đặt `sky` trong `SPECIES`; các loài khác không để ý tới người trên không dù người đó đã lộ mình.
-- Pháp bảo bản mệnh: trạng thái là `Cultivator.natal`, giá luyện ở `FORGE`, mốc ôn dưỡng và sức đòn theo cấp ở `treasures.ts`, đòn khai báo ở `natalStrike`. Món làm phôi vẫn nằm trong túi. Giá luyện trong `guide.ts` viết tay.
+- Pháp bảo bản mệnh: trạng thái là `Cultivator.natal`, giá luyện ở `FORGE`, mốc ôn dưỡng và sức đòn theo cấp ở `treasures.ts`, đòn khai báo ở `natalStrike`. Món làm phôi vẫn nằm trong túi. Giá luyện và giá món Kim Đan trong `guide.ts` viết tay.
 - **Chỗ nhìn là `Cultivator.eye`**: thân xác, hoặc nguyên anh khi nó ở ngoài. Sương mù, thần thức, khung nhìn, bản đồ nhỏ, linh thảo hỏi `eye`; đánh nhau, yêu thú đuổi, linh khí nơi ngồi hỏi `body`. Trong `main.ts` hai thứ đó là `eye` và `player`.
 - Nguyên anh đang ở ngoài là khi `Cultivator.spirit` có giá trị; ô nào bị chặn thì hỏi `isAway` trong `skills.ts`. Về xác cũng đi qua `rise()`.
 - Đang thoát xác thì `dead` và `fleeing` cùng đúng: thân xác chết rồi nên mọi việc của thân xác tự bị chặn, chỉ `walkTo` và việc lưu game là còn chạy. Đồng hồ thoát xác có trong bản lưu.

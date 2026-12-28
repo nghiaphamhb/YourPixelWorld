@@ -44,8 +44,8 @@ test('phải Trúc Cơ và có pháp bảo mới phi hành được', () => {
   expect(tired.takeOff()).toBe('mana');
 });
 
-test('cả ba pháp bảo đều bay thẳng qua biển, đúng tốc độ, rồi đáp xuống được', () => {
-  for (const t of TREASURES) {
+test('cả ba pháp bảo Trúc Cơ đều bay thẳng qua biển, đúng tốc độ, rồi đáp xuống được', () => {
+  for (const t of TREASURES.filter((t) => t.grade === 1)) {
     const me = rider(t.id);
     expect(me.takeOff()).toBeUndefined();
     expect(me.walkTo({ x: 3000, y: 1000 })).toEqual({ x: 3000, y: 1000 });

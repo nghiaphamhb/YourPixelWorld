@@ -115,7 +115,7 @@ test('dưới đất thì nhảy vẫn né được ma hoả', () => {
   expect(me.health).toBe(me.maxHealth);
 });
 
-test('luyện bản mệnh: trả giá ngay, trúng hai lần lửa thì thành, và cả đời chỉ một món', () => {
+test('luyện bản mệnh: trả giá ngay, trúng hai lần lửa thì thành, và không đổi ngang sang món khác được', () => {
   const { me } = meet({ treasure: 'cloud-gourd' });
   expect([me.forgeBlock('flying-sword'), me.forgeBlock('cloud-gourd')]).toEqual(['base', 'ingredients']);
   stock(me);

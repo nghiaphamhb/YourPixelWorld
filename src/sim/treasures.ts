@@ -1,11 +1,14 @@
 /**
  * Pháp bảo: từ Trúc Cơ mới ngự được. Món nào cũng bay được, khác nhau ở tốc độ, linh lực và đòn đánh riêng.
- * Kim Đan thì tự bay được, và luyện được một món thành pháp bảo bản mệnh.
+ * Kim Đan thì tự bay được, luyện được một món thành pháp bảo bản mệnh, và dùng được món bậc hai; món bậc hai đổi cách ngự không.
  */
 import { Gauge } from './gauge.ts';
 import type { ItemId, TreasureId } from './items.ts';
 
-export type StrikeId = 'sword-flight' | 'gale' | 'devour' | 'sword-rain' | 'cyclone' | 'swallow';
+export type StrikeId = 'sword-flight' | 'gale' | 'devour' | 'sword-rain' | 'cyclone' | 'swallow' | 'crush' | 'landslide' | 'thunder-array' | 'thunder-storm' | 'bronze-guard' | 'great-bell';
+
+/** Bậc pháp bảo: 1 cần Trúc Cơ, 2 cần Kim Đan. Bản mệnh chỉ dung luyện được lên bậc cao hơn. */
+export type Grade = 1 | 2;
 
 /** Đòn đánh riêng của pháp bảo; sức mạnh và tầm nằm ở combat.ts. */
 export interface Strike {
@@ -19,12 +22,15 @@ export interface Strike {
 
 export interface Treasure {
   id: TreasureId;
-  /** Pixel thế giới mỗi giây; đi bộ là 60. */
+  grade: Grade;
+  /** Pixel thế giới mỗi giây; đi bộ là 60. Món bậc hai thì là tốc độ ngự không khi cầm nó. */
   speed: number;
   /** Linh lực mỗi giây khi ở trên không. */
   drain: number;
   /** Ngồi hay đứng trên pháp bảo. */
   seated: boolean;
+  /** Ra đòn pháp bảo từ trên không tốn linh lực gấp mấy; bỏ trống là ALOFT_COST. */
+  aloft?: number;
   strike: Strike;
   /** Đòn thay cho strike khi đã thành bản mệnh. */
   natalStrike: Strike;
@@ -35,23 +41,38 @@ export type Wings = Pick<Treasure, 'speed' | 'drain' | 'seated'>;
 
 export const TREASURES: Treasure[] = [
   {
-    id: 'flying-sword', speed: 360, drain: 2.25, seated: false,
+    id: 'flying-sword', grade: 1, speed: 360, drain: 2.25, seated: false,
     strike: { id: 'sword-flight', name: 'Ngự Kiếm', description: 'Phóng kiếm bay thẳng, xuyên qua mọi thứ trên đường rồi quay về tay, lượt về cũng gây sát thương.', mana: 25, cooldown: 8 },
     natalStrike: { id: 'sword-rain', name: 'Kiếm Vũ', description: 'Kiếm tách thành nhiều bóng kiếm, mỗi bóng tự tìm tới một yêu thú quanh đây.', mana: 45, cooldown: 10 },
   },
   {
-    id: 'wind-fan', speed: 285, drain: 1.35, seated: false,
+    id: 'wind-fan', grade: 1, speed: 285, drain: 1.35, seated: false,
     strike: { id: 'gale', name: 'Cuồng Phong', description: 'Quạt một luồng gió ra trước mặt, hất văng yêu thú và làm hỏng đòn chúng sắp ra.', mana: 20, cooldown: 10 },
     natalStrike: { id: 'cyclone', name: 'Long Quyển', description: 'Quạt ra một cơn lốc chạy thẳng tới trước, cuốn yêu thú theo và bào máu chúng.', mana: 40, cooldown: 12 },
   },
   {
-    id: 'cloud-gourd', speed: 225, drain: 0.75, seated: true,
+    id: 'cloud-gourd', grade: 1, speed: 225, drain: 0.75, seated: true,
     strike: { id: 'devour', name: 'Thu Yêu', description: 'Đặt hồ lô xuống trước mặt, hút yêu thú quanh đó lại trong 3 giây. Đang bị hút thì chúng mất máu dần và không đánh được.', mana: 35, cooldown: 18 },
     natalStrike: { id: 'swallow', name: 'Thôn Yêu', description: 'Hồ lô hút rất rộng trong 4 giây. Yêu thú còn dưới 35% khí huyết mà bị kéo tới miệng là bị thu luôn.', mana: 60, cooldown: 18 },
   },
+  {
+    id: 'mountain-seal', grade: 2, speed: 270, drain: 0.9, seated: false, aloft: 1,
+    strike: { id: 'crush', name: 'Trấn Áp', description: 'Ấn đá rơi xuống chỗ ngắm sau 0,7 giây, đè mọi thứ trong vòng vàng và làm choáng 1,2 giây. Boss không bị choáng.', mana: 45, cooldown: 12 },
+    natalStrike: { id: 'landslide', name: 'Sơn Băng', description: 'Ấn to gấp đôi, nện ba lần liền. Giữa hai lần nện thì nhích theo kẻ đang khoá.', mana: 70, cooldown: 12 },
+  },
+  {
+    id: 'thunder-flags', grade: 2, speed: 345, drain: 1.2, seated: false,
+    strike: { id: 'thunder-array', name: 'Lôi Trận', description: 'Cắm ba lá cờ thành trận ở chỗ ngắm. Sáu nhịp, mỗi giây một nhịp, sét đánh một kẻ đứng trong trận.', mana: 50, cooldown: 14 },
+    natalStrike: { id: 'thunder-storm', name: 'Vạn Lôi', description: 'Năm lá cờ, trận rộng hơn, tám nhịp sét, mỗi nhịp đánh hai kẻ.', mana: 75, cooldown: 16 },
+  },
+  {
+    id: 'bronze-bell', grade: 2, speed: 300, drain: 0.6, seated: false,
+    strike: { id: 'bronze-guard', name: 'Hộ Thân', description: 'Chuông úp quanh người 4 giây, đỡ trọn ba đòn, vẫn đi và chém được. Đỡ đủ hay hết giờ thì chuông vỡ, đẩy lùi xung quanh. Không cản được vũng độc.', mana: 45, cooldown: 20 },
+    natalStrike: { id: 'great-bell', name: 'Hồng Chung', description: 'Chuông úp 6 giây, đỡ trọn năm đòn, mỗi giây ngân một vòng sóng gây sát thương quanh người.', mana: 70, cooldown: 20 },
+  },
 ];
 
-/** Kim Đan ngự không: không cần pháp bảo, tay rảnh nên vẫn ra đòn pháp bảo được. */
+/** Kim Đan ngự không: không cần pháp bảo, tay rảnh nên vẫn ra đòn pháp bảo được. Cầm món bậc hai thì theo số của món đó. */
 export const CORE_WINGS: Wings = { speed: 300, drain: 0.9, seated: false };
 /** Ra đòn từ trên không tốn linh lực gấp chừng này. */
 export const ALOFT_COST = 1.5;
@@ -81,7 +102,7 @@ export class Forging extends Gauge {
   }
 }
 
-/** Pháp bảo bản mệnh: cả đời một món. nurture là linh khí đã ôn dưỡng, bằng số ngày thiền nhân linh khí nơi ngồi. */
+/** Pháp bảo bản mệnh: mỗi lúc chỉ một món, dung luyện vào món bậc cao hơn thì giữ nguyên nurture. nurture là linh khí đã ôn dưỡng, bằng số ngày thiền nhân linh khí nơi ngồi. */
 export interface Natal {
   id: TreasureId;
   nurture: number;

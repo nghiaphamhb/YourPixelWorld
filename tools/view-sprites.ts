@@ -7,6 +7,7 @@ import { beastSprite, bossSprite, moundSprite, pillarSprite } from '../src/rende
 import { POSES } from '../src/render/beasts/brush.ts';
 import { BOSSES } from '../src/sim/bosses.ts';
 import { SPECIES } from '../src/sim/species.ts';
+import { bellImage, flagImage, sealImage, type RelicImage } from '../src/render/relicArt.ts';
 import { TREASURE_SPRITES } from '../src/render/treasureSprites.ts';
 import { ITEM_SPRITES } from '../src/render/itemSprites.ts';
 import { DUMMY_SPRITE, SOUL_SPRITE } from '../src/render/characterSprites.ts';
@@ -49,6 +50,15 @@ const stampOf = (rows: string[], colors: Record<string, string>) => {
   s.rows(0, 0, rows, Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, hex(v)])));
   return s;
 };
+/** Ảnh vẽ bằng hàm; chỗ nhìn xuyên được thì trộn với màu nền. */
+const relicStamp = ({ width, height, bytes }: RelicImage) => {
+  const s = new Stamp(width, height);
+  for (let i = 0; i < width * height; i++) {
+    const alpha = bytes[i * 4 + 3] / 255;
+    if (alpha) s.pixels[i] = [0x86, 0xba, 0x4d].reduce((sum, ground, n) => (sum << 8) | Math.round(ground + (bytes[i * 4 + n] - ground) * alpha), 0);
+  }
+  return s;
+};
 const people = [
   // Người chơi: mọi dáng của từng kiểu, rồi các màu áo.
   ...LOOKS.flatMap((look) => {
@@ -60,6 +70,7 @@ const people = [
   stampOf(DUMMY_SPRITE.rows, DUMMY_SPRITE.colors),
   stampOf(SOUL_SPRITE.rows, SOUL_SPRITE.colors),
   ...Object.values(TREASURE_SPRITES).map((t) => stampOf(t.rows, t.colors)),
+  ...[sealImage(1), sealImage(2), flagImage(0), flagImage(5, true), bellImage(0), bellImage(2), bellImage(4, true), bellImage(1, false, true)].map(relicStamp),
   ...Object.values(ITEM_SPRITES).map((i) => stampOf(i.rows, i.colors)),
   // Mỗi loài đủ bảy dáng, rồi con đầu đàn.
   ...SPECIES.flatMap(({ id }) => {

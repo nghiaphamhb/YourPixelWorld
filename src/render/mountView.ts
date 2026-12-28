@@ -12,6 +12,9 @@ import { TREASURE_SPRITES } from './treasureSprites.ts';
 /** Bề rộng luồng khí dưới chân khi không đứng trên pháp bảo. */
 const BARE_WIDTH = 16;
 
+/** Màu khí xoáy khi ngự không, theo món đang cầm; món Trúc Cơ thì là đan khí vàng. */
+const BREATH: Partial<Record<TreasureId, readonly [string, string]>> = { 'mountain-seal': ['#b9a27a', '#f3ecd6'], 'thunder-flags': ['#8f86f2', '#e8e4ff'], 'bronze-bell': ['#6fc4a4', '#d8ffe0'] };
+
 /** Người và pháp bảo trên không nằm trên mọi thứ khác. */
 export const SKY = 1_000_000;
 
@@ -50,12 +53,13 @@ export class MountView implements ActorView {
       const top = y + 0.5 - altitude - deck;
       this.body.position.set(facingLeft ? left + width : left, top);
     } else {
-      // Đan khí vàng xoáy dưới chân.
+      // Đan khí xoáy dưới chân.
       const turn = performance.now() / 420;
+      const [deep, pale] = (treasure && BREATH[treasure.id]) ?? ['#ffd25e', '#fff3c4'];
       for (let i = 0; i < 14; i++) {
         const angle = turn + (i / 14) * Math.PI * 2;
         const [px, py] = camera.toScreen(x + Math.cos(angle) * 12, y - altitude + 1 + Math.sin(angle) * 3);
-        this.marks.rect(px, py, size * (1 + (i % 2)), size).fill({ color: i % 3 ? '#ffd25e' : '#fff3c4', alpha: Math.min(1, altitude / 8) * 0.85 });
+        this.marks.rect(px, py, size * (1 + (i % 2)), size).fill({ color: i % 3 ? deep : pale, alpha: Math.min(1, altitude / 8) * 0.85 });
       }
     }
 

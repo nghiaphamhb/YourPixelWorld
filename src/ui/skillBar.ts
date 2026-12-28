@@ -72,7 +72,7 @@ export class SkillBar {
       meditate: me.meditating || me.trial !== undefined,
       hide: me.hiding,
       fly: me.flying,
-      strike: combat.blade !== undefined || combat.gourd !== undefined || combat.cyclone !== undefined || combat.shades.length > 0,
+      strike: combat.blade !== undefined || combat.gourd !== undefined || combat.cyclone !== undefined || combat.shades.length > 0 || combat.seal !== undefined || combat.array !== undefined || combat.shell !== undefined,
       focus: me.sense.focusing,
       soul: me.spirit !== undefined,
     };

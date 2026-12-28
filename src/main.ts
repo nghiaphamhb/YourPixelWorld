@@ -16,6 +16,7 @@ import { PoolView } from './render/poolView.ts';
 import { RiftView } from './render/riftView.ts';
 import { HerbView } from './render/herbView.ts';
 import { CombatView } from './render/combatView.ts';
+import { relicViews } from './render/relicView.ts';
 import { ChunkLayer } from './render/chunkLayer.ts';
 import { comfortableZoom, FocusView } from './render/focusView.ts';
 import { Fog } from './render/fog.ts';
@@ -37,6 +38,7 @@ import { SpiritSense, VISIBLE } from './sim/spiritSense.ts';
 import { TrainingDummy } from './sim/trainingDummy.ts';
 import type { Beast } from './sim/beast.ts';
 import type { Boss, Rift } from './sim/boss.ts';
+import { rollRelic } from './sim/bosses.ts';
 import type { Pillar } from './sim/pillar.ts';
 import { Dens, densOf } from './sim/dens.ts';
 import { Garden, type Herb } from './sim/herbs.ts';
@@ -251,6 +253,7 @@ async function start(): Promise<void> {
   self.isRapt = () => ascent.triumphant && !me.dead;
   mapView.addActor(self);
   for (const layer of ['back', 'front'] as const) mapView.addActor(new AscentView(ascent, layer, player));
+  for (const view of relicViews(combat, player)) mapView.addActor(view);
   mapView.addActor(new MountView(me));
   mapView.addActor(new SoulView(me));
   const residents = locals.filter((l) => !townsfolk.all.some((f) => f.who === l.who));
@@ -555,11 +558,12 @@ async function start(): Promise<void> {
   };
   element('#bag-open').addEventListener('click', toggleBag);
   const stoke = () => {
+    const former = me.natal;
     const forged = me.temper();
     if (forged) {
       const { name } = itemById(forged.base);
       if (forged.success) combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
-      hud.showNotice(forged.success ? `${name} đã thành pháp bảo bản mệnh! Ấn 4 để ra đòn mới, ngồi thiền để ôn dưỡng nó` : `Lửa không đều, nguyên liệu hỏng hết. Phôi ${name} vẫn còn`);
+      hud.showNotice(forged.success ? `${former ? `${itemById(former.id).name} đã tan vào ${name}, bản mệnh giữ nguyên cấp ${natalLevel(former)}! Ấn 4 để ra đòn mới` : `${name} đã thành pháp bảo bản mệnh! Ấn 4 để ra đòn mới, ngồi thiền để ôn dưỡng nó`}` : `Lửa không đều, nguyên liệu hỏng hết. ${former ? `${itemById(former.id).name} bản mệnh và ${name} đều còn` : `Phôi ${name} vẫn còn`}`);
       save();
       return refresh();
     }
@@ -636,13 +640,14 @@ async function start(): Promise<void> {
     for (const boss of dens.update([player, eye], me.ageDays, sense.reach)) {
       const { design } = boss;
       me.battles++;
-      design.loot.forEach(({ item, count }, i) => {
+      const relic = rollRelic(design, me.bag, Math.random);
+      [...design.loot, ...(relic ? [{ item: relic, count: 1 }] : [])].forEach(({ item, count }, i) => {
         me.take(item, count);
         combat.effects.push({ kind: 'note', x: boss.x, y: boss.y - i * 13, text: `+${count} ${itemById(item).name}` });
       });
       // Chờ nó gục xuống rồi mới hiện bảng mừng.
-      if (me.triumph(design.id)) setTimeout(() => hud.showAscension(`${me.name} đã hạ được ${design.name}, và lấy được ${design.trophy.name}: từ nay ${design.trophy.text}. Khoảng mười năm nữa nó sẽ sống lại, nhưng lúc đó chỉ còn nguyên liệu.`, 'Trảm yêu'), 1600);
-      else hud.showNotice(`Lại hạ được ${design.name}. Mười năm nữa nó mới sống lại`);
+      if (me.triumph(design.id)) setTimeout(() => hud.showAscension(`${me.name} đã hạ được ${design.name}, và lấy được ${design.trophy.name}: từ nay ${design.trophy.text}.${relic ? ` Trong hang còn có ${itemById(relic).name}, mở Túi đồ để dùng.` : ''} Khoảng mười năm nữa nó sẽ sống lại, nhưng lúc đó chỉ còn đồ rơi, không có phần thưởng này nữa.`, 'Trảm yêu'), 1600);
+      else hud.showNotice(`Lại hạ được ${design.name}${relic ? `, nhặt được ${itemById(relic).name}` : ''}. Mười năm nữa nó mới sống lại`);
       save(true);
     }
     for (const { alarm, design, lair, hostile, down } of dens.bosses) {
@@ -875,7 +880,7 @@ async function start(): Promise<void> {
       hud.showNotice(`${itemById(me.natal.id).name} bản mệnh đã lên cấp ${natalLevel(me.natal)}`);
       save(true);
     },
-    'forge-spoiled': () => hud.showNotice('Bỏ dở giữa chừng, nguyên liệu hỏng hết, chỉ còn lại phôi'),
+    'forge-spoiled': () => hud.showNotice(`Bỏ dở giữa chừng, nguyên liệu hỏng hết, chỉ còn lại ${me.natal ? 'phôi và bản mệnh cũ' : 'phôi'}`),
     'break-failed'() {
       hud.showNotice(`Đột phá thất bại, khí tức chạy loạn. ${me.failures <= 3 ? 'Nhưng bạn đã hiểu ra đôi điều, lần sau cơ hội +10%' : 'Hãy dưỡng thương rồi thử lại'}`);
       save(true);

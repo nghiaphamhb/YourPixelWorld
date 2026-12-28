@@ -67,7 +67,7 @@ export class BagPanel {
 
   update(me: Cultivator): void {
     if (!this.open) return;
-    const key = JSON.stringify([this.chosen, me.bag, me.stones, me.treasure?.id, me.flying, me.natal && [me.natal.id, natalLevel(me.natal)]]);
+    const key = JSON.stringify([this.chosen, me.bag, me.stones, me.treasure?.id, me.flying, me.stage.id, me.natal && [me.natal.id, natalLevel(me.natal)]]);
     if (key === this.shown) return;
     this.shown = key;
     this.purse.textContent = `${me.stones.toLocaleString('vi')} linh thạch`;
@@ -100,8 +100,8 @@ export class BagPanel {
     const using = me.treasure?.id === id;
     const usable = cultivation !== undefined || isTonic(id) || isTreasure(id);
     this.useButton.hidden = !usable;
-    this.useButton.textContent = cultivation ? 'Luyện hoá' : isTonic(id) ? 'Uống' : using ? 'Đang dùng' : me.flying ? 'Đáp xuống mới đổi được' : 'Dùng';
-    this.useButton.disabled = isTreasure(id) && (using || me.flying);
+    this.useButton.textContent = cultivation ? 'Luyện hoá' : isTonic(id) ? 'Uống' : using ? 'Đang dùng' : me.flying ? 'Đáp xuống mới đổi được' : isTreasure(id) && me.outranked(id) ? 'Cần Kim Đan' : 'Dùng';
+    this.useButton.disabled = isTreasure(id) && (using || me.flying || me.outranked(id));
   }
 
   private makeSlot(item: Item): Slot {

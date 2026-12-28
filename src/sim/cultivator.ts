@@ -8,10 +8,10 @@ import { trophyBonus, type BossId, type Trophies } from './bosses.ts';
 import type { Character } from './character.ts';
 import { nextStage, stageById, type Stage, type Stats } from './cultivation.ts';
 import type { SpiritRoot } from './origins.ts';
-import { itemById, LIFE_PILLS, LIFE_YEARS, MEND_SHARE, QI_BOOST, QI_BOOST_DAYS, SENSE_BOOST, SENSE_BOOST_SECONDS, type Bag, type ItemId, type TonicId } from './items.ts';
+import { itemById, LIFE_PILLS, LIFE_YEARS, MEND_SHARE, QI_BOOST, QI_BOOST_DAYS, SENSE_BOOST, SENSE_BOOST_SECONDS, type Bag, type ItemId, type TonicId, type TreasureId } from './items.ts';
 import type { Point } from './navigator.ts';
 import { MOST_SIN, SIN, SIN_FADE, type RoverKind } from './rovers.ts';
-import { CORE_LEVEL, lockReason, SOUL_LEVEL } from './skills.ts';
+import { CORE_LEVEL, GRADE_LEVELS, lockReason, SOUL_LEVEL } from './skills.ts';
 import { BLINK_LENGTH, ESCAPE_SECONDS, ESCAPE_SPEED, HAVEN_QI, LEAST_YEARS, REBIRTH_HEALTH, REBIRTH_STAGE, REBIRTH_YEARS, SOUL_DRAIN, SOUL_ENERGY, SOUL_RANGE, SOUL_SPEED } from './soul.ts';
 import type { SpiritSense } from './spiritSense.ts';
 import type { Technique } from './techniques.ts';
@@ -124,7 +124,7 @@ export class Cultivator {
   sin = 0;
   /** Boss đã hạ; lần đầu thì được thưởng vĩnh viễn. */
   readonly trophies: Trophies = {};
-  /** Pháp bảo bản mệnh; luyện thành rồi thì không đổi được. */
+  /** Pháp bảo bản mệnh; luyện thành rồi thì chỉ dung luyện được vào món bậc cao hơn. */
   natal: Natal | undefined;
 
   private current: Stage;
@@ -305,7 +305,7 @@ export class Cultivator {
 
   /** Thứ nâng mình lên khi phi hành. */
   private get wings(): Wings | undefined {
-    return this.current.level >= CORE_LEVEL ? CORE_WINGS : this.chosen;
+    return this.current.level >= CORE_LEVEL && this.chosen?.grade !== 2 ? CORE_WINGS : this.chosen;
   }
 
   /** Món đang dùng là bản mệnh và đủ tu vi để dùng hết sức nó. */
@@ -318,9 +318,15 @@ export class Cultivator {
     return this.bonded ? this.chosen?.natalStrike : this.chosen?.strike;
   }
 
+  /** Chưa đủ tu vi để cầm món này; món Trúc Cơ thì cầm trước được, chỉ là chưa ngự nổi. */
+  outranked(id: TreasureId): boolean {
+    const { grade } = treasureById(id);
+    return grade > 1 && this.current.level < GRADE_LEVELS[grade];
+  }
+
   /** Đổi pháp bảo; phải có trong túi và đang ở dưới đất. */
   equip(id: ItemId): boolean {
-    if (!isTreasure(id) || !this.bag[id] || this.flying) return false;
+    if (!isTreasure(id) || !this.bag[id] || this.flying || this.outranked(id)) return false;
     this.chosen = treasureById(id);
     return true;
   }
@@ -635,10 +641,15 @@ export class Cultivator {
     return batch;
   }
 
+  /** Bản mệnh đang có thì chỉ dung luyện được vào món bậc cao hơn; chưa có thì món nào cũng làm phôi được. */
+  canFuse(base: TreasureId): boolean {
+    return !this.natal || treasureById(base).grade > treasureById(this.natal.id).grade;
+  }
+
   /** Vì sao chưa luyện được món này thành bản mệnh; undefined nếu được. */
   forgeBlock(base: ItemId): ForgeFailure | undefined {
     if (this.current.level < CORE_LEVEL) return 'level';
-    if (this.natal) return 'owned';
+    if (isTreasure(base) && !this.canFuse(base)) return 'owned';
     if (!isTreasure(base) || !this.bag[base]) return 'base';
     if (this.flying) return 'flying';
     if (FORGE.needs.some(({ item, count }) => (this.bag[item] ?? 0) < count)) return 'ingredients';
@@ -646,7 +657,7 @@ export class Cultivator {
     return this.health < this.maxHealth * BREAK_HEALTH ? 'weak' : undefined;
   }
 
-  /** Dùng tinh huyết và thọ nguyên luyện một pháp bảo thành bản mệnh. Mọi cái giá trả ngay lúc nhóm lò. */
+  /** Dùng tinh huyết và thọ nguyên luyện một pháp bảo thành bản mệnh, hoặc hoà bản mệnh cũ vào nó. Mọi cái giá trả ngay lúc nhóm lò; hỏng thì bản mệnh cũ và phôi đều còn. */
   startForge(base: ItemId, random: () => number): boolean {
     if (this.dead || this.batch || this.forging || this.attempt || !isTreasure(base) || this.forgeBlock(base)) return false;
     this.halt();
@@ -668,7 +679,10 @@ export class Cultivator {
     if (!forging?.done) return undefined;
     this.forging = undefined;
     if (forging.success) {
-      this.natal = { id: forging.base, nurture: 0 };
+      const { natal } = this;
+      // Món cũ tan vào món mới, linh khí đã ôn dưỡng thì giữ nguyên.
+      if (natal) this.bag[natal.id] = 0;
+      this.natal = { id: forging.base, nurture: natal?.nurture ?? 0 };
       this.equip(forging.base);
     }
     this.applyPosture();

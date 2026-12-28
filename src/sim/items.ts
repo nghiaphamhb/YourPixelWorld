@@ -5,7 +5,7 @@ export type TonicId = 'mend-pill' | 'qi-pill' | 'sense-pill' | 'life-pill';
 export type BreakPillId = 'gate-pill' | 'foundation-pill' | 'core-pill' | 'soul-pill';
 export type PillId = TonicId | BreakPillId;
 /** Pháp bảo để phi hành; số liệu nằm ở treasures.ts. */
-export type TreasureId = 'flying-sword' | 'wind-fan' | 'cloud-gourd';
+export type TreasureId = 'flying-sword' | 'wind-fan' | 'cloud-gourd' | 'mountain-seal' | 'thunder-flags' | 'bronze-bell';
 export type ItemId = 'core-low' | 'core-high' | 'core-top' | 'core-prime' | 'pelt' | 'demon-horn' | HerbId | PillId | TreasureId;
 
 export interface Item {
@@ -52,6 +52,9 @@ export const ITEMS: Item[] = [
   { id: 'flying-sword', name: 'Phi Kiếm', description: 'Pháp bảo phi hành nhanh nhất, nhưng rất tốn linh lực. Đòn riêng: Ngự Kiếm. Cần Trúc Cơ.' },
   { id: 'wind-fan', name: 'Phong Phiến', description: 'Pháp bảo phi hành cân bằng giữa tốc độ và linh lực. Đòn riêng: Cuồng Phong. Cần Trúc Cơ.' },
   { id: 'cloud-gourd', name: 'Vân Hồ Lô', description: 'Pháp bảo phi hành chậm nhất, nhưng ít tốn linh lực nên bay được xa nhất. Đòn riêng: Thu Yêu. Cần Trúc Cơ.' },
+  { id: 'mountain-seal', name: 'Trấn Sơn Ấn', description: 'Ấn đá núm hình núi, rơi xuống đè kẻ địch. Cầm nó thì ngự không chậm hơn 10%, nhưng ra đòn từ trên cao không tốn thêm linh lực. Đòn riêng: Trấn Áp. Cần Kim Đan.' },
+  { id: 'thunder-flags', name: 'Lôi Trận Kỳ', description: 'Bộ cờ tím thêu tia sét, cắm xuống thành trận. Cầm nó thì ngự không nhanh hơn 15%, nhưng tốn linh lực hơn một phần ba. Đòn riêng: Lôi Trận. Cần Kim Đan.' },
+  { id: 'bronze-bell', name: 'Thanh Đồng Chung', description: 'Chuông đồng xanh, úp quanh người mà đỡ đòn. Cầm nó thì ngự không tốn ít linh lực hơn một phần ba. Đòn riêng: Hộ Thân. Cần Kim Đan.' },
 ];
 
 const TONICS: ItemId[] = ['mend-pill', 'qi-pill', 'sense-pill', 'life-pill'] satisfies TonicId[];
