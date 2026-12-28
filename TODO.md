@@ -20,13 +20,12 @@ Tu sĩ đi theo đường lớn giữa các địa danh, thỉnh thoảng dừng
 - Gần làng và phường thị không ai ra tay.
 - Đợt 2 thêm sát nghiệp: giết người vô tội thì tăng, kéo kiếp tu và người truy sát tới. Giết kiếp tu thì không tăng.
 
-## 2. Hai boss còn lại
+## 2. Boss cuối
 
 Luật chung: đòn nào cũng báo vùng trên đất, đổi cách đánh ở nửa máu, chạy được nhưng nó hồi đầy máu, hạ lần đầu có thưởng vĩnh viễn nhỏ, không bắt buộc để đột phá. Cách thêm boss ở `CLAUDE.md`.
 
 | Boss | Ở đâu | Cảnh giới | Điểm riêng |
 |---|---|---|---|
-| Hư Không Thú | Cổ trận truyền tống | Kim Đan hậu kỳ | Dịch chuyển, mở khe nứt trên sân |
 | Vạn Thú Yêu Hoàng | Đảo Vạn Thú | Nguyên Anh | Ba giai đoạn, trận khó nhất bản này |
 
 Hình mẫu đã duyệt nằm ở `.preview/yeu-thu/boss.ts` (ảnh `canh-*.png` cùng thư mục). Thư mục này không đưa vào git, chỉ có trên máy đã vẽ.
@@ -46,7 +45,7 @@ Phần còn thiếu của MVP. Chưa có thiết kế, cần đề xuất trư�
 
 ## 5. Cần người chơi thử
 
-- Độ khó của Huyết Nguyệt Lang Vương, Bách Độc Thiềm Vương, Ma Uyên Cự Viên và Trấn Thành Thạch Khôi mới chỉ đo bằng máy (`npm run balance -- boss`).
+- Độ khó của Huyết Nguyệt Lang Vương, Bách Độc Thiềm Vương, Ma Uyên Cự Viên, Trấn Thành Thạch Khôi và Hư Không Thú mới chỉ đo bằng máy (`npm run balance -- boss`).
 
 ## Để sau MVP
 

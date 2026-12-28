@@ -7,11 +7,12 @@ import type { Point } from './navigator.ts';
 import type { Pillar } from './pillar.ts';
 import { StoneKing } from './stoneKing.ts';
 import { ToadKing } from './toadKing.ts';
+import { VoidBeast } from './voidBeast.ts';
 import { WolfKing } from './wolfKing.ts';
 
 type Stand = (x: number, y: number) => boolean;
 
-const KINDS: Record<BossId, new (design: BossDesign, lair: Point, canStand: Stand) => Boss> = { 'wolf-king': WolfKing, 'toad-king': ToadKing, 'ape-king': ApeKing, 'stone-king': StoneKing };
+const KINDS: Record<BossId, new (design: BossDesign, lair: Point, canStand: Stand) => Boss> = { 'wolf-king': WolfKing, 'toad-king': ToadKing, 'ape-king': ApeKing, 'stone-king': StoneKing, 'void-beast': VoidBeast };
 
 export const createBoss = (design: BossDesign, lair: Point, canStand: Stand): Boss => new KINDS[design.id](design, lair, canStand);
 

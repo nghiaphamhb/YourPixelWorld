@@ -13,7 +13,7 @@ Không đoán: đo trước khi sửa, sửa xong đo lại, rồi đưa ngườ
 
 - **Ngồi thiền**: số phút thật từ tầng 1 tới đại viên mãn, riêng hậu kỳ, và tuổi lúc tới nơi, với từng công pháp ở đồng cỏ và linh địa. Các cảnh giới sau thì đo cả mười tầng.
 - **Đấu một con**: máu còn lại và số giây, với từng yêu thú, bậc tu vi và công pháp, khi lao vào chém và khi biết đỡ.
-- **Boss** (`npm run balance -- boss`): bốn kiểu chơi, chỉ dùng đòn thường. Mốc ở bậc nên đến: lao vào chém thì chết, chỉ biết đỡ thì ngang ngửa, né mọi vùng đỏ thì thắng. Riêng Bách Độc Thiềm Vương thì đứng lì mà đỡ phải thua, vì vũng độc dồn dưới chân. Trấn Thành Thạch Khôi phải phá trụ nên trận dài hơn, né hết mất chừng 1–2 phút.
+- **Boss** (`npm run balance -- boss`): bốn kiểu chơi, chỉ dùng đòn thường. Mốc ở bậc nên đến: lao vào chém thì chết, chỉ biết đỡ thì ngang ngửa, né mọi vùng đỏ thì thắng. Riêng Bách Độc Thiềm Vương thì đứng lì mà đỡ phải thua, vì vũng độc dồn dưới chân. Trấn Thành Thạch Khôi phải phá trụ nên trận dài hơn, né hết mất chừng 1–2 phút. Hư Không Thú cho đánh nhiều hơn vì hụt là choáng, né hết mất chừng một phút.
 
 Phép đo này chỉ dùng đòn thường, đánh từng con (riêng loài có `flock` thì gặp cả đàn), trên đất bằng. Nó không biết bước ra khỏi vệt đỏ, không tính kỹ năng, pháp bảo, đan dược, con đầu đàn, đường đi hay lần đột phá hỏng. Muốn biết những thứ đó thì chơi thật (skill `playtest`).
 

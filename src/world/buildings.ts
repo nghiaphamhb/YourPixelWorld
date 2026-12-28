@@ -64,6 +64,7 @@ const ARENAS: Record<string, Rect[]> = {
   'van-doc-trach': [{ x: -190, y: 440, w: 540, h: 580 }, { x: -270, y: 520, w: 700, h: 430 }],
   'ma-uyen': [{ x: -560, y: -280, w: 440, h: 280 }, { x: -500, y: -330, w: 320, h: 380 }, { x: -600, y: -230, w: 510, h: 180 }],
   'co-thanh-lau-sa': [{ x: -280, y: 230, w: 440, h: 400 }, { x: -330, y: 280, w: 540, h: 290 }, { x: -220, y: 190, w: 320, h: 480 }],
+  'co-tran-truyen-tong': [{ x: -370, y: 250, w: 460, h: 390 }, { x: -420, y: 300, w: 560, h: 280 }, { x: -310, y: 200, w: 340, h: 480 }],
 };
 
 /** Bãi bùn khô giữa đầm lầy, đất của Bách Độc Thiềm Vương; chỗ nằm của nó ở giữa. */
