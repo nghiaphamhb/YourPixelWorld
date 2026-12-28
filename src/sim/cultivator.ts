@@ -17,6 +17,7 @@ import { BLINK_LENGTH, ESCAPE_SECONDS, ESCAPE_SPEED, HAVEN_QI, LEAST_YEARS, REBI
 import type { SpiritSense } from './spiritSense.ts';
 import type { Technique } from './techniques.ts';
 import { CORE_WINGS, FORGE, Forging, isTreasure, NATAL_TOP, natalLevel, TAKEOFF_MANA, treasureById, type Natal, type Strike, type Treasure, type Wings } from './treasures.ts';
+import { noTraits, spentOn, TRAIT_MOST, traitFactor, type TraitId, type Traits } from './traits.ts';
 
 export const DAYS_PER_YEAR = 365;
 /** Bình thường một phút thật là một ngày; ngồi thiền thì mỗi giây là 8 ngày. */
@@ -148,12 +149,16 @@ export class Cultivator {
   possessed = false;
   /** Boss đã hạ; lần đầu thì được thưởng vĩnh viễn. */
   readonly trophies: Trophies = {};
+  /** Điểm thuộc tính đã cộng. */
+  readonly traits: Traits = noTraits();
   /** Pháp bảo bản mệnh; luyện thành rồi thì chỉ dung luyện được vào món bậc cao hơn. */
   natal: Natal | undefined;
 
   private current: Stage;
   /** Bậc cao nhất từng đạt; đột phá hỏng bị lùi tầng thì bình cảnh phía dưới bậc này không chắn lại nữa. */
   private highest: number;
+  /** Như highest nhưng không bao giờ lùi, kể cả khi dựng lại thân xác ở bậc thấp: mỗi tầng chỉ cho điểm thuộc tính một lần. */
+  private furthest: number;
   private art: Technique | undefined;
   /** Thọ nguyên còn lại ở lần cập nhật trước, để báo đúng lúc vừa xuống dưới mốc. */
   private yearsLeft: number | undefined;
@@ -201,7 +206,7 @@ export class Cultivator {
     this.sense = sense;
     this.groundAt = groundAt;
     this.current = stage;
-    this.highest = STAGES.indexOf(stage);
+    this.highest = this.furthest = STAGES.indexOf(stage);
     sense.setStage(stage);
     this.health = this.maxHealth;
     this.mana = this.maxMana;
@@ -239,6 +244,35 @@ export class Cultivator {
     return STAGES[this.highest];
   }
 
+  /** Bậc cao nhất trong cả đời, để tính điểm thuộc tính và để lưu. */
+  get summit(): Stage {
+    return STAGES[this.furthest];
+  }
+
+  /** Số điểm thuộc tính chưa cộng. */
+  get traitsLeft(): number {
+    return this.furthest - spentOn(this.traits);
+  }
+
+  /** Cộng một điểm; khí huyết và linh lực giữ nguyên phần đang có. Trả về false nếu hết điểm hoặc thuộc tính đã đầy. */
+  train(id: TraitId): boolean {
+    if (this.dead || this.traitsLeft <= 0 || this.traits[id] >= TRAIT_MOST) return false;
+    const health = this.health / this.maxHealth;
+    const mana = this.maxMana && this.mana / this.maxMana;
+    this.traits[id]++;
+    this.health = this.maxHealth * health;
+    this.mana = this.maxMana * mana;
+    this.applyPosture();
+    return true;
+  }
+
+  /** Lấy lại điểm đã cộng và bậc cao nhất cả đời từ bản lưu. */
+  recallTraits(traits: Traits, summit: Stage): void {
+    Object.assign(this.traits, traits);
+    this.furthest = Math.max(this.furthest, STAGES.indexOf(summit));
+    this.applyPosture();
+  }
+
   /** Đặt thẳng bậc tu vi như một thân xác mới: bắt đầu lại từ đầu bậc đó, không còn nhờn thuốc. peak là bậc cao nhất từng đạt, nếu cao hơn. */
   setStage(stage: Stage, peak = stage): void {
     this.enter(stage);
@@ -265,6 +299,7 @@ export class Cultivator {
     this.escape = undefined;
     if (this.soul) this.setSoul(undefined);
     this.current = stage;
+    this.furthest = Math.max(this.furthest, STAGES.indexOf(stage));
     this.progress = 0;
     this.sense.setStage(stage);
     this.health = this.maxHealth;
@@ -274,17 +309,17 @@ export class Cultivator {
   }
 
   get maxHealth(): number {
-    return Math.round((60 + this.stats.bone * 4 + this.current.level * 12) * (this.art?.health ?? 1) * this.root.health * (1 + trophyBonus(this.trophies, 'vigor')));
+    return Math.round((60 + this.stats.bone * 4 + this.current.level * 12) * (this.art?.health ?? 1) * this.root.health * (1 + trophyBonus(this.trophies, 'vigor')) * traitFactor(this.traits, 'health'));
   }
 
   /** Phàm nhân chưa có linh lực. */
   get maxMana(): number {
-    return this.current.level ? Math.round((40 + this.current.level * 10) * this.root.mana) : 0;
+    return this.current.level ? Math.round((40 + this.current.level * 10) * this.root.mana * traitFactor(this.traits, 'mana')) : 0;
   }
 
   /** Sát thương một đòn đánh thường. */
   get attackPower(): number {
-    return (6 + this.current.level * 2) * (this.art?.attack ?? 1) * this.root.attack * (1 + trophyBonus(this.trophies, 'might')) * (1 + this.boostOf('rage-pill'));
+    return (6 + this.current.level * 2) * (this.art?.attack ?? 1) * this.root.attack * (1 + trophyBonus(this.trophies, 'might')) * traitFactor(this.traits, 'attack') * (1 + this.boostOf('rage-pill'));
   }
 
   /** Sức đánh khi đòn do pháp bảo tung ra. */
@@ -1229,9 +1264,9 @@ export class Cultivator {
   }
 
   private applyPosture(): void {
-    this.sense.multiplier = (this.stats.soul / 10) * (1 + trophyBonus(this.trophies, 'insight')) * (1 + this.boostOf('sense-pill'));
+    this.sense.multiplier = (this.stats.soul / 10) * (1 + trophyBonus(this.trophies, 'insight')) * traitFactor(this.traits, 'sense') * (1 + this.boostOf('sense-pill'));
     this.sense.scale = this.sitting ? MEDITATION_SENSE : this.veiled ? (this.art?.hidingSense ?? HIDING_SENSE) : 1;
-    this.body.pace = (this.stats.agility / 10) * (1 + trophyBonus(this.trophies, 'pace')) * (this.veiled ? HIDING_PACE : 1);
+    this.body.pace = (this.stats.agility / 10) * (1 + trophyBonus(this.trophies, 'pace')) * traitFactor(this.traits, 'pace') * (this.veiled ? HIDING_PACE : 1);
     this.body.sitting = this.sitting || this.batch !== undefined || this.forging !== undefined || this.attempt !== undefined || (this.soul !== undefined && !this.escape);
     this.body.veiled = this.veiled;
     this.body.guarding = this.shielded;

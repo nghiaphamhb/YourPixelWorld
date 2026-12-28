@@ -160,6 +160,8 @@ button.panel:hover { background: linear-gradient(#4f3726, #35241b) padding-box; 
 #self .line { display: flex; justify-content: space-between; gap: 8px; }
 #self .line b { font-family: var(--title); font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #self [data-field='stage'] { color: var(--gold); font-size: 13px; }
+#self .line .spare { padding: 0 5px; font-size: 12px; color: #2a1a0c; background: var(--gold); border-radius: 2px; }
+#self .spare:empty { display: none; }
 #self .around { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 5px; border-top: 1px solid var(--line); font-size: 13px; }
 #self .around > span, #self .pips { display: flex; align-items: center; gap: 5px; }
 #self .qi b { color: var(--jade); }
@@ -192,6 +194,16 @@ button.panel:hover { background: linear-gradient(#4f3726, #35241b) padding-box; 
 #sheet dt { color: var(--soft); }
 #sheet dd { margin: 0; }
 #sheet dd .meter { margin: 2px 0; }
+#sheet h3 b { float: right; font-weight: 400; color: var(--gold); }
+#traits { display: grid; gap: 3px; }
+#traits div { display: flex; gap: 8px; align-items: center; }
+#traits p { flex: 1; margin: 0; line-height: 1.25; }
+#traits i { margin-left: 8px; font-size: 12px; font-style: normal; color: var(--soft); }
+/* Không được xuống dòng: hàng cao lên là nút bên dưới xê dịch, dễ cộng nhầm mà không rút lại được. */
+#traits p { white-space: nowrap; }
+#traits small { display: block; font-size: 12px; color: var(--dim); }
+#traits output { font: 700 14px/1 var(--title); color: var(--gold); }
+#traits button { width: 28px; height: 28px; padding: 0; font-size: 17px; line-height: 1; touch-action: manipulation; }
 #sheet .stats { grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
 #sheet .stats div { padding: 3px 2px 4px; background: var(--well); border: 1px solid var(--line); }
 #sheet .stats dt { font-size: 12px; }

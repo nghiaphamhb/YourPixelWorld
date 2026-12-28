@@ -7,6 +7,7 @@ import { itemById } from '../sim/items.ts';
 import { HUNTED_FROM, MOST_SIN } from '../sim/rovers.ts';
 import { CORE_LEVEL, SOUL_LEVEL } from '../sim/skills.ts';
 import { MAX_ENERGY } from '../sim/spiritSense.ts';
+import { TRAIT_MOST, TRAITS, type Trait } from '../sim/traits.ts';
 import { NURTURE_MARKS, natalLevel } from '../sim/treasures.ts';
 import { element } from './hud.ts';
 import { stoneIcon } from './itemIcon.ts';
@@ -34,6 +35,8 @@ export const describeQi = (qi: number): string => QI_WORDS[qiGrade(qi)];
 
 export interface PanelEvents {
   onRename(): void;
+  /** Vừa cộng một điểm thuộc tính. */
+  onTrain(): void;
   /** Bỏ nhân vật này, tạo người mới. */
   onRestart(): void;
 }
@@ -46,6 +49,7 @@ export class CharacterPanel {
   /** Mọi chỗ hiện cùng một thông tin, gom theo data-field. */
   private readonly fields = new Map<string, HTMLElement[]>();
   private readonly shown = new Map<string, string | number>();
+  private readonly traitButtons: { trait: Trait; button: HTMLButtonElement }[] = [];
 
   constructor(me: Cultivator, events: PanelEvents) {
     for (const el of document.querySelectorAll<HTMLElement>('[data-field]')) {
@@ -62,6 +66,7 @@ export class CharacterPanel {
       this.nameInput.value = me.name;
       events.onRename();
     });
+    this.buildTraits(me, events.onTrain);
     this.attachRestart(events.onRestart);
     this.nameInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === 'Escape') this.nameInput.blur();
@@ -72,6 +77,44 @@ export class CharacterPanel {
     const sprite = heroSprite(me.look, me.robe);
     const colors = Object.fromEntries(Object.entries(sprite.colors).map(([k, v]) => [k, `#${v}`]));
     for (const el of document.querySelectorAll('#self .portrait, #sheet .portrait')) el.replaceChildren(pixelCanvas(portraitRows(sprite, 18), colors));
+  }
+
+  private buildTraits(me: Cultivator, onTrain: () => void): void {
+    for (const trait of TRAITS) {
+      const { id, name, gains } = trait;
+      const row = document.createElement('div');
+      const label = document.createElement('p');
+      const note = document.createElement('small');
+      const count = document.createElement('output');
+      const each = gains.map((g) => `${g.name} +${number(g.percent, 2)}%`).join(', ');
+      const button = Object.assign(document.createElement('button'), { type: 'button', textContent: '+', title: `Mỗi điểm: ${each}` });
+      button.setAttribute('aria-label', `Cộng 1 điểm ${name}: ${each}`);
+      button.addEventListener('click', (e) => {
+        if (!me.train(id)) return;
+        // Bấm bằng chuột thì trả bàn phím lại cho game.
+        if (e.detail) button.blur();
+        this.update(me);
+        onTrain();
+      });
+      const rate = Object.assign(document.createElement('i'), { textContent: `mỗi điểm ${gains.map((g) => `+${number(g.percent, 2)}%`).join(' và ')}` });
+      label.append(Object.assign(document.createElement('b'), { textContent: name }), rate, note);
+      row.append(label, count, button);
+      element('#traits').append(row);
+      this.fields.set(`trait-${id}`, [count]);
+      this.fields.set(`gain-${id}`, [note]);
+      this.traitButtons.push({ trait, button });
+    }
+  }
+
+  private updateTraits(me: Cultivator): void {
+    const left = me.traitsLeft;
+    this.text('traits-left', left ? `còn ${left} điểm` : me.summit.tier ? 'đã cộng hết' : 'mỗi tầng tu vi được 1 điểm');
+    for (const { trait: { id, gains }, button } of this.traitButtons) {
+      const points = me.traits[id];
+      this.text(`trait-${id}`, `${points}/${TRAIT_MOST}`);
+      this.text(`gain-${id}`, gains.map((g) => `${g.name} +${number(g.percent * points, 2)}%`).join(', '));
+      button.disabled = me.dead || !left || points >= TRAIT_MOST;
+    }
   }
 
   /** Phải bấm hai lần, vì xoá là không lấy lại được. */
@@ -115,8 +158,10 @@ export class CharacterPanel {
     const grade = qiGrade(me.qi);
     if (this.shown.get('qi') !== describeQi(me.qi)) this.pips.forEach((pip, i) => pip.classList.toggle('on', i < grade));
     this.text('qi', describeQi(me.qi));
+    this.text('spare', me.traitsLeft && !me.dead ? `+${me.traitsLeft}` : '');
     if (this.sheet.hidden) return;
 
+    this.updateTraits(me);
     this.text('lifespan', `${Math.floor(me.age)} / ${me.lifespan} tuổi`);
     this.text('origin', me.origin);
     this.text('fate', me.possessed ? 'Chết hẳn, vì đã đoạt xá' : me.stage.level >= SOUL_LEVEL ? 'Nguyên anh thoát xác được' : 'Chết hẳn');

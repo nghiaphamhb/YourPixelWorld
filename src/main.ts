@@ -545,6 +545,11 @@ async function start(): Promise<void> {
 
   const panel = new CharacterPanel(me, {
     onRename: () => save(),
+    onTrain() {
+      save();
+      explore();
+      refresh();
+    },
     async onRestart() {
       slot.clear();
       await cloud.clear();
@@ -950,13 +955,15 @@ async function start(): Promise<void> {
   );
   /** Chiếu hiệu ứng lên cảnh giới mới, xong mới hiện bảng chúc mừng để không che mất. */
   const ascend = (kind: GreatGate, text: string, title?: string) => ascent.celebrate(kind, () => hud.showAscension(text, title));
+  /** Nhắc còn điểm chưa cộng, nối vào sau câu báo lên tầng. */
+  const spare = () => (me.traitsLeft ? `. Còn ${me.traitsLeft} điểm thuộc tính, ấn C để cộng` : '');
   const report: Record<CultivatorEvent, () => void> = {
-    advanced: () => hud.showNotice(me.stage.level === 1 ? 'Dẫn khí thành công! Đã vào Luyện Khí, mở Thiền định, Liễm tức, Quét thần thức (E) và kỹ năng công pháp' : `Tu vi tăng tiến: ${me.stage.name}`),
+    advanced: () => hud.showNotice(me.stage.level === 1 ? 'Dẫn khí thành công! Đã vào Luyện Khí, mở Thiền định, Liễm tức, Quét thần thức (E) và kỹ năng công pháp' : `Tu vi tăng tiến: ${me.stage.name}${spare()}`),
     peaked: () => hud.showNotice('Nguyên Anh đại viên mãn! Con đường sau Nguyên Anh chưa có trong bản này'),
     bottleneck: () => hud.showNotice(me.gate === 'major' ? 'Luyện Khí đại viên mãn, đã sẵn sàng đột phá Trúc Cơ. Ấn Z để xem cơ hội' : me.gate === 'core' ? 'Trúc Cơ viên mãn, đã sẵn sàng kết Kim Đan. Ấn Z để xem cơ hội' : me.gate === 'soul' ? (me.breakBlock === 'natal' ? 'Kim Đan viên mãn, nhưng muốn kết anh thì pháp bảo bản mệnh phải đạt cấp 3' : 'Kim Đan viên mãn, đã sẵn sàng kết Nguyên Anh. Ấn Z để xem cơ hội') : 'Chạm bình cảnh! Ngồi thêm cũng vô ích, ấn Z để đột phá'),
     'broke-through'() {
       combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
-      hud.showNotice(`Đột phá thành công: ${me.stage.name}${me.stage.tier === TIERS ? '. Tích đầy tầng này là tới tận cùng cảnh giới' : ''}`);
+      hud.showNotice(`Đột phá thành công: ${me.stage.name}${me.stage.tier === TIERS ? '. Tích đầy tầng này là tới tận cùng cảnh giới' : ''}${spare()}`);
       save(true);
     },
     founded() {

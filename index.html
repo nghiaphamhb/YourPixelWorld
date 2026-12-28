@@ -15,7 +15,7 @@
         <span class="portrait"></span>
         <span class="summary">
           <span class="line"><b data-field="name"></b><span data-field="age"></span></span>
-          <span data-field="stage"></span>
+          <span class="line"><span data-field="stage"></span><b class="spare" data-field="spare" title="Điểm thuộc tính chưa cộng"></b></span>
           <span class="meter health" data-field="health" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Khí huyết"><span data-field="health-text"></span></span>
           <span class="meter mana" data-field="mana" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Linh lực"><span data-field="mana-text"></span></span>
           <span class="meter energy" data-field="energy" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Thần thức"></span>
@@ -62,6 +62,8 @@
         <dt>Sát nghiệp</dt><dd data-field="sin"></dd>
         <dt>Khi bị giết</dt><dd data-field="fate"></dd>
       </dl>
+      <h3>Điểm thuộc tính <b data-field="traits-left"></b></h3>
+      <div id="traits"></div>
       <h3>Tu luyện</h3>
       <dl>
         <dt>Tu vi</dt><dd><span class="meter progress" data-field="progress" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Tu vi"><span data-field="progress-text"></span></span></dd>
@@ -78,7 +80,7 @@
         <dt>Linh lực</dt><dd><span class="meter mana" data-field="mana" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Linh lực"><span data-field="mana-text"></span></span></dd>
         <dt>Thần thức</dt><dd><span class="meter energy" data-field="energy" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Thần thức"><span data-field="energy-text"></span></span></dd>
       </dl>
-      <h3>Chỉ số</h3>
+      <h3>Chỉ số trời sinh</h3>
       <dl class="stats">
         <div><dt>Căn cốt</dt><dd><b data-field="bone"></b> khí huyết</dd></div>
         <div><dt>Ngộ tính</dt><dd><b data-field="wit"></b> tốc độ tu luyện</dd></div>

@@ -84,7 +84,7 @@ export const BOSSES: BossDesign[] = [
   },
   {
     id: 'ape-king', name: 'Ma Uyên Cự Viên', site: 'ma-uyen', dx: -340, dy: -140,
-    health: 3000, damage: 44, speed: 56, sight: 140, arena: 440, girth: 26, height: 62,
+    health: 3200, damage: 47, speed: 56, sight: 140, arena: 440, girth: 26, height: 62,
     loot: [{ item: 'core-top', count: 3 }, { item: 'core-high', count: 3 }, { item: 'pelt', count: 4 }],
     relics: ['mountain-seal'],
     trophy: { name: 'Cự Viên Cốt', text: 'khí huyết tối đa thêm 5%', vigor: 0.05 },
@@ -96,7 +96,7 @@ export const BOSSES: BossDesign[] = [
   },
   {
     id: 'stone-king', name: 'Trấn Thành Thạch Khôi', site: 'co-thanh-lau-sa', dx: -60, dy: 420,
-    health: 2200, damage: 52, speed: 46, sight: 140, arena: 440, girth: 26, height: 76,
+    health: 2400, damage: 57, speed: 46, sight: 140, arena: 440, girth: 26, height: 76,
     loot: [{ item: 'core-top', count: 4 }, { item: 'core-high', count: 4 }],
     relics: ['bronze-bell'],
     trophy: { name: 'Trấn Thành Thạch Tâm', text: 'mọi đòn đánh trúng đều nhẹ đi 5%', armor: 0.05 },
@@ -108,7 +108,7 @@ export const BOSSES: BossDesign[] = [
   },
   {
     id: 'void-beast', name: 'Hư Không Thú', site: 'co-tran-truyen-tong', dx: -140, dy: 430,
-    health: 3800, damage: 70, speed: 54, sight: 140, arena: 440, girth: 24, height: 76,
+    health: 4150, damage: 77, speed: 54, sight: 140, arena: 440, girth: 24, height: 76,
     loot: [{ item: 'core-top', count: 5 }, { item: 'core-high', count: 4 }],
     relics: ['thunder-flags'],
     trophy: { name: 'Hư Không Nhãn', text: 'thần thức xa thêm 8%', insight: 0.08 },
@@ -120,7 +120,7 @@ export const BOSSES: BossDesign[] = [
   },
   {
     id: 'beast-emperor', name: 'Vạn Thú Yêu Hoàng', site: 'dao-van-thu', dx: -110, dy: 285,
-    health: 6600, damage: 95, speed: 60, sight: 150, arena: 440, girth: 30, height: 78,
+    health: 7400, damage: 108, speed: 60, sight: 150, arena: 440, girth: 30, height: 78,
     loot: [{ item: 'core-top', count: 8 }, { item: 'core-high', count: 6 }, { item: 'ice-lotus', count: 2 }],
     relics: ['sword-casket', 'river-scroll', 'moon-mirror'],
     trophy: { name: 'Vạn Thú Lệnh', text: 'sức đánh thêm 8%', might: 0.08 },

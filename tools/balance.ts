@@ -19,8 +19,17 @@ import { SpiritSense } from '../src/sim/spiritSense.ts';
 import { REACH } from '../src/sim/targetLock.ts';
 import { GRADE_LEVELS } from '../src/sim/skills.ts';
 import { TECHNIQUES, type Technique } from '../src/sim/techniques.ts';
+import type { TraitId } from '../src/sim/traits.ts';
 import { natalLevel, NURTURE_MARKS, TREASURES, type Treasure } from '../src/sim/treasures.ts';
 import { hash2 } from '../src/world/noise.ts';
+
+/** Điểm thuộc tính rải đều cho bốn thứ như một người chơi bình thường; thêm `-- khong-diem` thì đo như chưa cộng điểm nào, `-- don-diem` thì dồn vào sức đánh rồi tới khí huyết. */
+const SPREAD: TraitId[] = process.argv.includes('khong-diem') ? [] : process.argv.includes('don-diem') ? ['might', 'bone'] : ['might', 'bone', 'soul', 'agility'];
+
+function spend(me: Cultivator): void {
+  if (process.argv.includes('don-diem')) for (const id of SPREAD) while (me.train(id));
+  else for (let i = 0; SPREAD.length && me.traitsLeft; i++) me.train(SPREAD[i % SPREAD.length]);
+}
 
 /** Chỉ số lúc mở đầu, giống trong main.ts. */
 const STATS = { bone: 8, wit: 11, soul: 12, agility: 10 };
@@ -34,6 +43,7 @@ function hero(stage: Stage, technique: Technique, qi = 1, root = POOR_ROOT): Cul
   const body = new Character({ x: 1000, y: 1000 }, flat, () => 1);
   const me = new Cultivator({ name: '', origin: '', age: START_AGE, root, stats: STATS }, stage, body, new SpiritSense(stage), () => ({ key: 'grassland', qi }));
   me.learn(technique);
+  spend(me);
   me.health = me.maxHealth;
   me.mana = me.maxMana;
   return me;

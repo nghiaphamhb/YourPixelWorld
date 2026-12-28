@@ -1,5 +1,16 @@
 [
   {
+    "id": "diem-thuoc-tinh",
+    "date": "2026-12-29",
+    "title": "Lên tầng được cộng điểm thuộc tính",
+    "lines": [
+      "Mỗi tầng tu vi lần đầu đạt tới được 1 điểm. Mở bảng nhân vật (C) để cộng vào Căn cốt, Lực đạo, Thần hồn hoặc Thân pháp.",
+      "Mỗi thứ tối đa 20 điểm, cả đời có 40 điểm. Cộng rồi không rút lại được, nên nghĩ kỹ rồi hãy bấm.",
+      "Nhân vật đang chơi được bù đủ điểm cho những tầng đã qua.",
+      "Tu sĩ qua đường và bốn boss từ Ma Uyên Cự Viên trở lên mạnh hơn một chút: nhớ cộng điểm trước khi đi đánh."
+    ]
+  },
+  {
     "id": "thien-khung-bang",
     "date": "2026-12-29",
     "title": "Thiên Khung Bảng: khắc tên mình lên trời",

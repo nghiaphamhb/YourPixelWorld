@@ -9,13 +9,14 @@ import { BOOSTS, itemById, TOLERANCES, type Bag, type BoostId, type DulledId, ty
 import type { Trade } from './market.ts';
 import { rootById } from './origins.ts';
 import { MOST_SIN } from './rovers.ts';
+import { noTraits, spentOn, TRAIT_MOST, TRAITS, type Traits } from './traits.ts';
 import { isTreasure, type Natal } from './treasures.ts';
 import type { Slain } from './wilds.ts';
 import { MAX_ENERGY } from './spiritSense.ts';
 import { techniqueById } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 18;
+const VERSION = 19;
 
 export interface SaveGame {
   version: number;
@@ -32,6 +33,9 @@ export interface SaveGame {
   stage: string;
   /** Bậc cao nhất từng đạt; cao hơn stage là vừa đột phá hỏng. */
   peak: string;
+  /** Bậc cao nhất trong cả đời, cao hơn peak nếu từng dựng lại thân xác; và điểm thuộc tính đã cộng. */
+  summit: string;
+  traits: Traits;
   /** Đang đột phá dở; mở lại thì tính là thất bại. */
   breaking: boolean;
   /** Mã công pháp; null là chưa học. */
@@ -114,6 +118,8 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     stats: me.stats,
     stage: me.stage.id,
     peak: me.peak.id,
+    summit: me.summit.id,
+    traits: me.traits,
     breaking: me.trial !== undefined,
     technique: me.technique?.id ?? null,
     progress: me.progress,
@@ -302,12 +308,21 @@ export function readSave(text: string): SaveGame {
     save.version = 18;
     save.hero = OLD_HERO;
   }
+  // Bản 18 chưa có điểm thuộc tính: được bù đủ điểm theo bậc cao nhất còn ghi lại, tự cộng.
+  if (save?.version === 18) {
+    save.version = 19;
+    save.summit = save.peak;
+    save.traits = noTraits();
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
   const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.lifePills, save.battles, save.failures, save.sin, save.stones, save.trade?.year, save.auction?.year];
   const { bone, wit, soul, agility } = save.stats ?? {};
   if (![...numbers, bone, wit, soul, agility].every(Number.isFinite)) throw new Error('Bản lưu có số bị hỏng');
   if (typeof save.hero !== 'string' || typeof save.name !== 'string' || typeof save.origin !== 'string' || typeof save.look !== 'string' || typeof save.robe !== 'string' || typeof save.possessed !== 'boolean') throw new Error('Bản lưu thiếu thân phận');
   if (STAGES.indexOf(stageById(save.peak)) < STAGES.indexOf(stageById(save.stage)) || typeof save.breaking !== 'boolean') throw new Error('Bậc tu vi bị hỏng');
+  const summit = STAGES.indexOf(stageById(save.summit));
+  if (summit < STAGES.indexOf(stageById(save.peak))) throw new Error('Bậc cao nhất cả đời bị hỏng');
+  if (!save.traits || !TRAITS.every(({ id }) => Number.isInteger(save.traits[id]) && save.traits[id] >= 0 && save.traits[id] <= TRAIT_MOST) || spentOn(save.traits) > summit) throw new Error('Điểm thuộc tính bị hỏng');
   rootById(save.root);
   if (save.technique !== null) techniqueById(save.technique);
   for (const [id, count] of Object.entries(save.bag)) {
@@ -341,6 +356,7 @@ export function applySave(save: SaveGame, me: Cultivator, exploration: Explorati
   me.sin = between(save.sin, MOST_SIN);
   me.possessed = save.possessed;
   me.setStage(stageById(save.stage), stageById(save.peak));
+  me.recallTraits(save.traits, stageById(save.summit));
   Object.assign(me.boosts, save.boosts);
   Object.assign(me.doses, save.doses);
   me.progress = between(save.progress, me.stage.need);

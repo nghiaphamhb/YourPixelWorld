@@ -1,6 +1,7 @@
 /** Các hạng tu sĩ gặp ngoài đường: tên, dáng vẻ, sức mạnh, lời nói, đồ mang theo. Cách cư xử ở `rover.ts`. */
 import { STAGES } from './cultivation.ts';
 import type { ItemId } from './items.ts';
+import { traitFactor } from './traits.ts';
 
 /** Tán tu đi ngang, kiếp tu chặn đường cướp, cao nhân chẳng để ý tới ai, thương nhân đi cùng hộ vệ, người truy sát tìm kẻ mang sát nghiệp. */
 export type RoverKind = 'drifter' | 'robber' | 'elder' | 'merchant' | 'guard' | 'hunter';
@@ -91,9 +92,15 @@ export function meetRover(kind: RoverKind, myRank: number, random: () => number,
 /** Cảnh giới của một người trong mắt người ở bậc mine; phàm nhân thì không nhìn ra ai. */
 export const realmOf = ({ rank }: RoverDesign, mine: number): string => (!mine || rank - mine >= VEILED_GAP ? 'không nhìn thấu' : STAGES[rank].name);
 
+/** Họ cũng lên tầng, cũng có điểm thuộc tính như người chơi: coi như chia đều cho bốn thứ. Sức đánh của người chơi thêm bao nhiêu thì họ dai thêm bấy nhiêu, và ngược lại. */
+const grown = (rank: number, what: 'attack' | 'health') => {
+  const each = Math.min(rank, STAGES.length - 1) / 4;
+  return traitFactor({ bone: each, might: each, soul: each, agility: each }, what);
+};
+
 /** Đánh chừng 11 nhát thường của người cùng bậc thì gục; cao nhân thì dai hơn nhiều. */
-export const roverHealth = ({ kind, level }: RoverDesign) => Math.round((70 + 22 * level) * (kind === 'elder' ? 6 : 1));
-export const roverDamage = ({ level }: RoverDesign) => 14 + 2.2 * level;
+export const roverHealth = ({ kind, level, rank }: RoverDesign) => Math.round((70 + 22 * level) * grown(rank, 'attack') * (kind === 'elder' ? 6 : 1));
+export const roverDamage = ({ level, rank }: RoverDesign) => (14 + 2.2 * level) * grown(rank, 'health');
 
 /** Kiếp tu đòi chừng này linh thạch: ba phần mười túi tiền, ít nhất là theo cảnh giới của nó. Nghèo hơn thế thì vét sạch, dưới LEAST_TOLL thì coi như không có. */
 const LEAST_TOLL = 5;

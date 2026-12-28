@@ -18,12 +18,15 @@ Không đoán: đo trước khi sửa, sửa xong đo lại, rồi đưa ngườ
 - **Tu sĩ qua đường** (`npm run balance -- tu-si`): đấu kiếp tu hơn 1 và 3 bậc, đấu hai hộ vệ cùng lúc, và linh thạch rơi ra. Mốc: một kiếp tu thì biết đỡ là thắng, còn chừng 45% máu trở lên; hai hộ vệ thì lao vào là chết, biết đỡ thì sát nút. Sức đánh và máu ở `rovers.ts`.
 - **Đòn pháp bảo** (`npm run balance -- phap-bao`): mỗi đòn bằng mấy nhát thường lên một và ba mục tiêu, và đấu ba boss Kim Đan cùng Vạn Thú Yêu Hoàng có dùng phím 4; thêm mã pháp bảo hay mã boss thì chỉ đo thứ đó, đo cả thì lâu nên chạy vài lệnh song song. Mốc: món Kim Đan lên một mục tiêu không hơn Kiếm Vũ cùng cấp bản mệnh quá ba phần mười mỗi phút; chuông thì đánh yếu nhưng còn nhiều máu hơn. Kiểu "né hai phần ba" dao động mạnh vì trận nào cũng khác nhịp, đừng chỉnh số theo một ô.
 
+Người chơi trong phép đo chia đều điểm thuộc tính cho bốn thứ. Thêm `khong-diem` thì đo người chưa cộng điểm nào, `don-diem` thì dồn hết vào Lực đạo rồi Căn cốt, ví dụ `npm run balance -- boss don-diem`.
+
 Phép đo này chỉ dùng đòn thường, đánh từng con (riêng loài có `flock` thì gặp cả đàn), trên đất bằng. Nó không biết bước ra khỏi vệt đỏ, không tính kỹ năng, pháp bảo, đan dược, con đầu đàn, đường đi hay lần đột phá hỏng. Muốn biết những thứ đó thì chơi thật (skill `playtest`).
 
 ## Số nằm ở đâu
 
 | Muốn đổi | Chỗ sửa |
 |---|---|
+| Điểm thuộc tính mỗi điểm được bao nhiêu | `PERCENT` trong `src/sim/traits.ts` |
 | Tu vi cần mỗi tầng, thọ nguyên, tầm thần thức | `src/sim/cultivation.ts` |
 | Ngồi thiền một giây là mấy ngày | `MEDITATION_DAYS_PER_SECOND` trong `src/sim/cultivator.ts` |
 | Linh khí từng loại đất | `data/biomes.json`, rồi `npm run build-map` |
