@@ -1,5 +1,16 @@
 [
   {
+    "id": "thu-hon",
+    "date": "2026-12-29",
+    "title": "Thú hồn và ngũ hành tương khắc",
+    "lines": [
+      "Yêu thú nay có hệ, và thỉnh thoảng rơi thú hồn hệ đó. Con đầu đàn và boss thì chắc chắn rơi.",
+      "Ấn L để ghép ba viên thành một viên cấp cao hơn. Từ Trúc Cơ, mở Túi đồ (B), chọn pháp bảo để khảm. Tháo ra không mất.",
+      "Kim khắc Mộc, Mộc khắc Thổ, Thổ khắc Thuỷ, Thuỷ khắc Hoả, Hoả khắc Kim: đánh trúng hệ mình khắc thì sát thương +15%.",
+      "Thiên linh căn khảm một viên đúng hệ, sức gấp đôi. Tạp linh căn khảm được nhiều hệ, tới Nguyên Anh đủ năm viên thì thành Ngũ Hành Luân Chuyển và không còn thua Thiên linh căn."
+    ]
+  },
+  {
     "id": "diem-thuoc-tinh",
     "date": "2026-12-29",
     "title": "Lên tầng được cộng điểm thuộc tính",

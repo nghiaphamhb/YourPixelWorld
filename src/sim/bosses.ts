@@ -1,4 +1,5 @@
 /** Các boss: ở đâu, mạnh tới đâu, rơi gì và thưởng gì. Cách đánh của từng con ở file riêng, như `wolfKing.ts`. Khoảng cách tính bằng pixel thế giới. */
+import type { ElementId } from './beastSouls.ts';
 import type { Bag, ItemId, TreasureId } from './items.ts';
 
 export type BossId = 'wolf-king' | 'toad-king' | 'ape-king' | 'stone-king' | 'void-beast' | 'beast-emperor';
@@ -31,6 +32,8 @@ export interface BossDesign {
   arena: number;
   girth: number;
   height: number;
+  /** Hệ ngũ hành; khắc được nó thì đánh mạnh hơn. */
+  element: ElementId;
   /** Rơi mỗi lần bị hạ. */
   loot: { item: ItemId; count: number }[];
   /** Những pháp bảo có thể rơi kèm, mỗi lần nhiều nhất một món mà người chơi chưa có. Chỉ là đường tắt, chợ cũng bán. */
@@ -63,7 +66,8 @@ export const BOSSES: BossDesign[] = [
   {
     id: 'wolf-king', name: 'Huyết Nguyệt Lang Vương', site: 'cam-dia-huyet-nguyet', dx: 0, dy: 200,
     health: 1000, damage: 30, speed: 72, sight: 130, arena: 440, girth: 22, height: 58,
-    loot: [{ item: 'core-top', count: 1 }, { item: 'core-high', count: 2 }, { item: 'pelt', count: 3 }],
+    loot: [{ item: 'core-top', count: 1 }, { item: 'core-high', count: 2 }, { item: 'pelt', count: 3 }, { item: 'beast-soul-thuy-2', count: 1 }],
+    element: 'thuy',
     trophy: { name: 'Huyết Nguyệt Nha', text: 'đi nhanh hơn 5%', pace: 0.05 },
     aura: ['#e0405a', '#ff9a8a'], gloom: [0.7, 0.46, 0.54],
     warning: 'Rừng đỏ bỗng im phăng phắc. Có thứ gì rất lớn đang nằm phía trước…',
@@ -74,7 +78,8 @@ export const BOSSES: BossDesign[] = [
   {
     id: 'toad-king', name: 'Bách Độc Thiềm Vương', site: 'van-doc-trach', dx: 80, dy: 700,
     health: 1600, damage: 28, speed: 40, sight: 130, arena: 440, girth: 30, height: 48,
-    loot: [{ item: 'core-top', count: 2 }, { item: 'core-high', count: 3 }, { item: 'ice-lotus', count: 1 }],
+    loot: [{ item: 'core-top', count: 2 }, { item: 'core-high', count: 3 }, { item: 'ice-lotus', count: 1 }, { item: 'beast-soul-moc-2', count: 2 }],
+    element: 'moc',
     trophy: { name: 'Bách Độc Châu', text: 'trúng độc chỉ còn nửa thời gian', antidote: 0.5 },
     aura: ['#7fd03a', '#e0ff8a'], gloom: [0.56, 0.68, 0.48],
     warning: 'Bãi đầm im tiếng côn trùng, mùi tanh xộc lên. Có thứ gì rất lớn đang nằm phía trước…',
@@ -85,7 +90,8 @@ export const BOSSES: BossDesign[] = [
   {
     id: 'ape-king', name: 'Ma Uyên Cự Viên', site: 'ma-uyen', dx: -340, dy: -140,
     health: 3200, damage: 47, speed: 56, sight: 140, arena: 440, girth: 26, height: 62,
-    loot: [{ item: 'core-top', count: 3 }, { item: 'core-high', count: 3 }, { item: 'pelt', count: 4 }],
+    loot: [{ item: 'core-top', count: 3 }, { item: 'core-high', count: 3 }, { item: 'pelt', count: 4 }, { item: 'beast-soul-hoa-3', count: 1 }],
+    element: 'hoa',
     relics: ['mountain-seal'],
     trophy: { name: 'Cự Viên Cốt', text: 'khí huyết tối đa thêm 5%', vigor: 0.05 },
     aura: ['#f0702a', '#ffd25e'], gloom: [0.74, 0.5, 0.44],
@@ -97,7 +103,8 @@ export const BOSSES: BossDesign[] = [
   {
     id: 'stone-king', name: 'Trấn Thành Thạch Khôi', site: 'co-thanh-lau-sa', dx: -60, dy: 420,
     health: 2400, damage: 57, speed: 46, sight: 140, arena: 440, girth: 26, height: 76,
-    loot: [{ item: 'core-top', count: 4 }, { item: 'core-high', count: 4 }],
+    loot: [{ item: 'core-top', count: 4 }, { item: 'core-high', count: 4 }, { item: 'beast-soul-tho-3', count: 1 }],
+    element: 'tho',
     relics: ['bronze-bell'],
     trophy: { name: 'Trấn Thành Thạch Tâm', text: 'mọi đòn đánh trúng đều nhẹ đi 5%', armor: 0.05 },
     aura: ['#2ab0b0', '#c8fff4'], gloom: [0.62, 0.66, 0.6],
@@ -109,7 +116,8 @@ export const BOSSES: BossDesign[] = [
   {
     id: 'void-beast', name: 'Hư Không Thú', site: 'co-tran-truyen-tong', dx: -140, dy: 430,
     health: 4150, damage: 77, speed: 54, sight: 140, arena: 440, girth: 24, height: 76,
-    loot: [{ item: 'core-top', count: 5 }, { item: 'core-high', count: 4 }],
+    loot: [{ item: 'core-top', count: 5 }, { item: 'core-high', count: 4 }, { item: 'beast-soul-kim-3', count: 1 }],
+    element: 'kim',
     relics: ['thunder-flags'],
     trophy: { name: 'Hư Không Nhãn', text: 'thần thức xa thêm 8%', insight: 0.08 },
     aura: ['#a04be0', '#e6b8ff'], gloom: [0.6, 0.5, 0.78],
@@ -121,14 +129,15 @@ export const BOSSES: BossDesign[] = [
   {
     id: 'beast-emperor', name: 'Vạn Thú Yêu Hoàng', site: 'dao-van-thu', dx: -110, dy: 285,
     health: 7400, damage: 108, speed: 60, sight: 150, arena: 440, girth: 30, height: 78,
-    loot: [{ item: 'core-top', count: 8 }, { item: 'core-high', count: 6 }, { item: 'ice-lotus', count: 2 }],
+    loot: [{ item: 'core-top', count: 8 }, { item: 'core-high', count: 6 }, { item: 'ice-lotus', count: 2 }, { item: 'beast-soul-moc-3', count: 1 }, { item: 'beast-soul-hoa-3', count: 1 }, { item: 'beast-soul-tho-3', count: 1 }],
+    element: 'moc',
     relics: ['sword-casket', 'river-scroll', 'moon-mirror'],
     trophy: { name: 'Vạn Thú Lệnh', text: 'sức đánh thêm 8%', might: 0.08 },
     aura: ['#4fe0c0', '#ffd25e'], gloom: [0.6, 0.66, 0.6], turns: [2 / 3, 1 / 3], flame: 'jade',
     warning: 'Cả hòn đảo im lặng, không một tiếng chim thú. Chúa tể của muôn loài đang nằm phía trước…',
-    tip: 'Hồn thú chạy ngang sân luôn chừa một hàng trống ngay cạnh bạn: bước sang đó. Bốn đuôi quất hụt cả thì nó mắc đuôi, hãy chém lúc đó.',
+    tip: 'Bóng thú chạy ngang sân luôn chừa một hàng trống ngay cạnh bạn: bước sang đó. Bốn đuôi quất hụt cả thì nó mắc đuôi, hãy chém lúc đó.',
     home: 'trảng cỏ ven biển phía nam Đảo Vạn Thú', level: 'Nguyên Anh tầng 8', stage: 'nguyen-anh-8',
-    guide: 'Trận khó nhất, có ba giai đoạn. Lúc đầu nó vồ trước mặt, quất bốn đuôi lần lượt, và gọi hồn thú chạy ngang sân thành hàng, chỉ chừa một hàng trống. Còn hai phần ba máu thì nó dậm đất cho vòng ngọc hoả lan ra, phải nhảy qua hoặc đỡ, và nhả yêu đan ra sân: đập vỡ kịp thì nó choáng, không kịp thì nó nuốt lại mà hồi máu. Còn một phần ba máu thì ngọc hoả rơi xuống chỗ bạn, và uy áp dồn hai nhịp: ra xa, rồi chạy ngay vào sát nó.',
+    guide: 'Trận khó nhất, có ba giai đoạn. Lúc đầu nó vồ trước mặt, quất bốn đuôi lần lượt, và gọi bóng thú chạy ngang sân thành hàng, chỉ chừa một hàng trống. Còn hai phần ba máu thì nó dậm đất cho vòng ngọc hoả lan ra, phải nhảy qua hoặc đỡ, và nhả yêu đan ra sân: đập vỡ kịp thì nó choáng, không kịp thì nó nuốt lại mà hồi máu. Còn một phần ba máu thì ngọc hoả rơi xuống chỗ bạn, và uy áp dồn hai nhịp: ra xa, rồi chạy ngay vào sát nó.',
   },
 ];
 

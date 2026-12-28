@@ -77,6 +77,7 @@
       <dl>
         <dt>Khí huyết</dt><dd><span class="meter health" data-field="health" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Khí huyết"><span data-field="health-text"></span></span></dd>
         <dt>Sức đánh</dt><dd data-field="attack"></dd>
+        <dt>Hệ của đòn</dt><dd data-field="element"></dd>
         <dt>Linh lực</dt><dd><span class="meter mana" data-field="mana" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Linh lực"><span data-field="mana-text"></span></span></dd>
         <dt>Thần thức</dt><dd><span class="meter energy" data-field="energy" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Thần thức"><span data-field="energy-text"></span></span></dd>
       </dl>
@@ -107,6 +108,12 @@
           <h3></h3>
           <p id="bag-text"></p>
           <p id="bag-price"></p>
+        </div>
+        <div id="bag-souls" hidden>
+          <p id="bag-souls-head"></p>
+          <div id="bag-sockets"></div>
+          <p id="bag-souls-note"></p>
+          <div id="bag-souls-actions"></div>
         </div>
         <button id="bag-use"></button>
       </div>
@@ -155,6 +162,10 @@
       <div id="furnace-cold"><span>Lò còn nguội. Chọn một đan phương để nhóm lửa; bấm ra ngoài bảng để cất lò.</span></div>
       <div id="natal" class="goods" hidden>
         <p></p>
+      </div>
+      <div id="merge" hidden>
+        <p>Ghép thú hồn: ba viên cùng hệ cùng cấp thành một viên cấp cao hơn, lần nào cũng thành.</p>
+        <div id="merges"></div>
       </div>
       <div id="recipes" class="goods"></div>
       <div id="furnace" hidden>

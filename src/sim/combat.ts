@@ -4,6 +4,7 @@
  * Riêng Kiếm Vũ thì bóng kiếm tự tìm yêu thú.
  * Không biết gì về hình ảnh; phần vẽ đọc `effects` sau mỗi lần cập nhật.
  */
+import { OVERCOME, overcomes, type ElementId } from './beastSouls.ts';
 import { STAGES } from './cultivation.ts';
 import type { Cultivator } from './cultivator.ts';
 import type { Point } from './navigator.ts';
@@ -44,7 +45,7 @@ export type Landing = 'hit' | 'guarded' | 'dodged';
 /** Chỗ đòn sắp giáng xuống: một đường thẳng, một vòng tròn, hoặc một vòng lửa đang lan, chỉ có viền dày width tính từ mép ngoài vào. band là cả một dải rộng như thế giáng cùng lúc, đứng trong lòng nó thì yên. */
 export type Omen = { kind: 'lane'; x: number; y: number; dx: number; dy: number; width: number } | { kind: 'ring'; x: number; y: number; radius: number } | { kind: 'wave'; x: number; y: number; radius: number; width: number } | { kind: 'band'; x: number; y: number; radius: number; width: number };
 
-/** Một vùng sắp trúng đòn: còn bao nhiêu phần thời gian, từ 1 về 0, riêng vòng lửa là còn lan được bao xa; falls là thứ rơi từ trên xuống, riêng herd là bầy hồn thú chạy dọc theo đường. */
+/** Một vùng sắp trúng đòn: còn bao nhiêu phần thời gian, từ 1 về 0, riêng vòng lửa là còn lan được bao xa; falls là thứ rơi từ trên xuống, riêng herd là bầy bóng thú chạy dọc theo đường. */
 export interface Zone {
   omen: Omen;
   left: number;
@@ -89,6 +90,8 @@ export interface Target extends Point {
   readonly phantom?: boolean;
   /** Hiện thay cho khí huyết khi khoá một người không gây sự. */
   readonly title?: string;
+  /** Hệ ngũ hành; đòn mang hệ khắc nó thì mạnh hơn. */
+  readonly element?: ElementId;
   /** Mạnh ngang bậc tu vi thứ mấy trong STAGES; không có thì thần thức không đánh dấu. */
   readonly rank?: number;
   /** Đang choáng, số giây còn lại. */
@@ -119,7 +122,7 @@ export interface Target extends Point {
 
 export type Effect =
   | { kind: 'slash' | 'maul'; x: number; y: number; left: boolean }
-  | { kind: 'hit' | 'hurt' | 'blocked' | 'heal'; x: number; y: number; amount: number; dulled?: boolean }
+  | { kind: 'hit' | 'hurt' | 'blocked' | 'heal'; x: number; y: number; amount: number; dulled?: boolean; keen?: boolean }
   | { kind: 'web'; x: number; y: number; dx: number; dy: number }
   | { kind: 'breath'; x: number; y: number; dx: number; dy: number; frost?: boolean }
   | { kind: 'gust'; x: number; y: number; dx: number; dy: number }
@@ -890,9 +893,12 @@ export class Combat {
       .sort((a, b) => Number(b === this.lock.target) - Number(a === this.lock.target) || apart(a, body) - apart(b, body))[0];
   }
 
+  /** Mọi sát thương người chơi gây ra đều qua đây, nên tương khắc ngũ hành chỉ tính ở một chỗ này. */
   private strike(target: Target, damage: number): void {
-    const amount = target.hurt(damage);
-    if (amount) this.effects.push({ kind: 'hit', x: target.x, y: target.y, amount, dulled: amount < damage });
+    const keen = overcomes(this.me.strikeElement, target.element);
+    const full = damage * (keen ? 1 + OVERCOME : 1);
+    const amount = target.hurt(full);
+    if (amount) this.effects.push({ kind: 'hit', x: target.x, y: target.y, amount, dulled: amount < full, keen });
   }
 
   /** Phi kiếm bay ra hết tầm rồi quay về tay; mỗi lượt trúng mỗi mục tiêu một lần. */

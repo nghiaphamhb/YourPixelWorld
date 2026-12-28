@@ -30,15 +30,15 @@ export interface SpiritRoot {
 const PLAIN = { heavenly: true, speed: 0.75, favours: { biomes: [], qi: 1 }, health: 1, healing: 1, mana: 1, attack: 1, treasure: 1, odds: 0 };
 const FAVOURED_QI = 1.25;
 
-export const POOR_ROOT: SpiritRoot = { ...PLAIN, id: 'tap', name: 'Tạp linh căn ngũ hành (kém)', element: 'Ngũ hành', heavenly: false, speed: 0.5, odds: 5, gains: ['Mọi lần đột phá +5% cơ hội'] };
+export const POOR_ROOT: SpiritRoot = { ...PLAIN, id: 'tap', name: 'Tạp linh căn ngũ hành (kém)', element: 'Ngũ hành', heavenly: false, speed: 0.5, odds: 5, gains: ['Mọi lần đột phá +5% cơ hội', 'Khảm được thú hồn nhiều hệ, về sau đuổi kịp Thiên linh căn'] };
 
 export const ROOTS: SpiritRoot[] = [
   POOR_ROOT,
-  { ...PLAIN, id: 'kim', name: 'Thiên linh căn hệ Kim', element: 'Kim', treasure: 1.25, gains: ['Đòn pháp bảo mạnh hơn 25% (từ Trúc Cơ)'] },
-  { ...PLAIN, id: 'moc', name: 'Thiên linh căn hệ Mộc', element: 'Mộc', favours: { biomes: ['forest', 'jungle'], qi: FAVOURED_QI }, healing: 1.5, gains: ['Linh khí trong rừng +25%', 'Khí huyết hồi nhanh hơn 50%'] },
-  { ...PLAIN, id: 'thuy', name: 'Thiên linh căn hệ Thuỷ', element: 'Thuỷ', favours: { biomes: ['swamp', 'ice', 'sea-ice', 'snow-peak'], qi: FAVOURED_QI }, mana: 1.25, gains: ['Linh khí ở đầm lầy, băng tuyết +25%', 'Linh lực tối đa +25%'] },
-  { ...PLAIN, id: 'hoa', name: 'Thiên linh căn hệ Hoả', element: 'Hoả', favours: { biomes: ['desert', 'volcanic-rock'], qi: FAVOURED_QI }, attack: 1.1, gains: ['Linh khí ở sa mạc, đá núi lửa +25%', 'Sức đánh +10%'] },
-  { ...PLAIN, id: 'tho', name: 'Thiên linh căn hệ Thổ', element: 'Thổ', favours: { biomes: ['hill', 'mountain', 'high-mountain'], qi: FAVOURED_QI }, health: 1.15, gains: ['Linh khí ở đồi núi +25%', 'Khí huyết tối đa +15%'] },
+  { ...PLAIN, id: 'kim', name: 'Thiên linh căn hệ Kim', element: 'Kim', treasure: 1.25, gains: ['Đòn pháp bảo mạnh hơn 25% (từ Trúc Cơ)', 'Đòn đánh hệ Kim, khắc Mộc'] },
+  { ...PLAIN, id: 'moc', name: 'Thiên linh căn hệ Mộc', element: 'Mộc', favours: { biomes: ['forest', 'jungle'], qi: FAVOURED_QI }, healing: 1.5, gains: ['Linh khí trong rừng +25%', 'Khí huyết hồi nhanh hơn 50%', 'Đòn đánh hệ Mộc, khắc Thổ'] },
+  { ...PLAIN, id: 'thuy', name: 'Thiên linh căn hệ Thuỷ', element: 'Thuỷ', favours: { biomes: ['swamp', 'ice', 'sea-ice', 'snow-peak'], qi: FAVOURED_QI }, mana: 1.25, gains: ['Linh khí ở đầm lầy, băng tuyết +25%', 'Linh lực tối đa +25%', 'Đòn đánh hệ Thuỷ, khắc Hoả'] },
+  { ...PLAIN, id: 'hoa', name: 'Thiên linh căn hệ Hoả', element: 'Hoả', favours: { biomes: ['desert', 'volcanic-rock'], qi: FAVOURED_QI }, attack: 1.1, gains: ['Linh khí ở sa mạc, đá núi lửa +25%', 'Sức đánh +10%', 'Đòn đánh hệ Hoả, khắc Kim'] },
+  { ...PLAIN, id: 'tho', name: 'Thiên linh căn hệ Thổ', element: 'Thổ', favours: { biomes: ['hill', 'mountain', 'high-mountain'], qi: FAVOURED_QI }, health: 1.15, gains: ['Linh khí ở đồi núi +25%', 'Khí huyết tối đa +15%', 'Đòn đánh hệ Thổ, khắc Thuỷ'] },
 ];
 
 export function rootById(id: string): SpiritRoot {

@@ -160,7 +160,7 @@ button.panel:hover { background: linear-gradient(#4f3726, #35241b) padding-box; 
 #self .line { display: flex; justify-content: space-between; gap: 8px; }
 #self .line b { font-family: var(--title); font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #self [data-field='stage'] { color: var(--gold); font-size: 13px; }
-#self .line .spare { padding: 0 5px; font-size: 12px; color: #2a1a0c; background: var(--gold); border-radius: 2px; }
+#self .line .spare { flex: none; align-self: start; padding: 0 5px; font-size: 12px; color: #2a1a0c; background: var(--gold); border-radius: 2px; }
 #self .spare:empty { display: none; }
 #self .around { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 5px; border-top: 1px solid var(--line); font-size: 13px; }
 #self .around > span, #self .pips { display: flex; align-items: center; gap: 5px; }
@@ -334,13 +334,35 @@ button:disabled { opacity: 0.45; cursor: default; }
 #bag-detail h3 { margin: 0 0 2px; font-size: 15px; font-weight: 700; color: var(--gold); }
 #bag-price { color: var(--dim); }
 #bag-use { grid-column: 1 / -1; padding: 7px; }
+/* Khảm thú hồn: năm ổ theo ngũ hành, ổ làm chủ viền vàng. */
+#bag-souls { grid-column: 1 / -1; display: grid; gap: 6px; padding-top: 7px; border-top: 1px solid var(--line); }
+#bag-souls-head { font-weight: 600; color: var(--paper); }
+#bag-sockets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.socket { display: grid; justify-items: center; gap: 1px; padding: 4px 0 2px; font-size: 12px; background: var(--well); border-color: var(--line); }
+.socket .pixels { width: 28px; height: 28px; object-fit: contain; }
+.socket.empty .pixels { opacity: 0.25; filter: grayscale(1); }
+/* Ổ trống mà trong túi có viên để khảm. */
+.socket.empty.ready .pixels { opacity: 0.55; filter: none; }
+.socket[aria-pressed='false'] { opacity: 1; }
+.socket[aria-pressed='true'] { background: var(--button); box-shadow: inset 0 0 0 1px var(--gold); }
+.socket.lead span::before { content: '★ '; color: var(--gold); }
+#bag-souls-actions { display: flex; gap: 6px; }
+#bag-souls-actions button { flex: 1; padding: 5px; }
+#merge { margin-bottom: 10px; font-size: 13px; color: var(--soft); }
+#merge p { margin: 0 0 6px; }
+#merges { display: flex; flex-wrap: wrap; gap: 6px; }
+#merges button { display: flex; gap: 6px; align-items: center; padding: 3px 9px; }
+#merges .pixels { width: 24px; height: 24px; }
+#merges b { color: var(--gold); }
 /* Nút của việc chính trong bảng. */
 #bag-use, #stoke, #break-push, #break-start, #struggle-push, #auction-bid { font-family: var(--title); font-weight: 700; background: linear-gradient(#a04528, #702a1a); border-color: #e08a4a; }
 #bag-use:hover, #stoke:hover, #break-push:hover, #break-start:hover, #struggle-push:hover, #auction-bid:hover { background: linear-gradient(#b85434, #853622); }
-/* Điện thoại xoay ngang: nút dùng nằm cạnh chữ để chừa chỗ cho các ô. */
+/* Điện thoại xoay ngang: các ô bên trái, chi tiết bên phải, mỗi bên tự cuộn. */
 @media (max-height: 500px) {
-  #bag-detail { grid-template-columns: 52px 1fr auto; min-height: 0; margin-top: 6px; padding-top: 6px; }
-  #bag-use { grid-column: 3; align-self: center; padding: 7px 14px; }
+  #bag { display: grid; grid-template: auto auto minmax(0, 1fr) / 1fr 1fr; column-gap: 14px; width: min(720px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); }
+  #bag h2 { grid-column: 1 / -1; }
+  #bag-top, #bag-groups, #bag #bag-empty { grid-column: 1; }
+  #bag-detail { grid-area: 2 / 2 / 4 / 3; min-height: 0; margin-top: 0; padding: 0 4px 0 12px; overflow-y: auto; border-top: 0; border-left: 1px solid var(--line); }
 }
 #book article button { margin-top: auto; padding: 7px; }
 #book-confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }

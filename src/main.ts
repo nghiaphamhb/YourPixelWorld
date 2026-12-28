@@ -39,12 +39,13 @@ import { Scan } from './sim/scan.ts';
 import { SpiritSense, VISIBLE, WAVE_COST } from './sim/spiritSense.ts';
 import { TrainingDummy } from './sim/trainingDummy.ts';
 import type { Beast } from './sim/beast.ts';
+import { elementById, readSoul } from './sim/beastSouls.ts';
 import type { Boss, Rift } from './sim/boss.ts';
 import { rollRelic } from './sim/bosses.ts';
 import type { Pillar } from './sim/pillar.ts';
 import { Dens, densOf } from './sim/dens.ts';
 import { Garden, type Herb } from './sim/herbs.ts';
-import { isTonic, itemById, type ItemId } from './sim/items.ts';
+import { isTonic, itemById, type ItemId, type TreasureId } from './sim/items.ts';
 import { Auction, AUCTION_SITE, AUCTIONEER, type AuctionEvent } from './sim/auction.ts';
 import { Market, MARKET_SITE, MERCHANTS } from './sim/market.ts';
 import { isTreasure, NATAL_TOP, natalLevel } from './sim/treasures.ts';
@@ -591,6 +592,11 @@ async function start(): Promise<void> {
     'no-effect': 'Đã uống đủ 3 viên, uống nữa không có tác dụng',
     dulled: 'Đã uống 5 viên trong cảnh giới này, lên cảnh giới mới thì mới có tác dụng lại',
   };
+  const inlay = (into: TreasureId, soul: ItemId) => {
+    const whole = me.cycling;
+    if (!me.inlay(into, soul)) return;
+    hud.showNotice(me.cycling && !whole ? 'Đủ năm hệ, Ngũ Hành Luân Chuyển đã thành! Đánh mạnh hơn, đòn trúng người cũng nhẹ đi' : `Đã khảm ${itemById(soul).name} vào ${itemById(into).name}`);
+  };
   const useItem = (id: ItemId) => {
     if (isTonic(id)) {
       const before = me.health;
@@ -599,6 +605,8 @@ async function start(): Promise<void> {
       if (me.health > before) combat.effects.push({ kind: 'heal', x: player.x, y: player.y, amount: me.health - before });
     } else if (isTreasure(id)) {
       if (me.equip(id)) hud.showNotice(`Đang dùng ${itemById(id).name}${lockReason('fly', me) ? ', chờ Trúc Cơ là bay được' : ', ấn F để phi hành'}`);
+    } else if (readSoul(id)) {
+      if (me.treasure) inlay(me.treasure.id, id);
     } else {
       const gained = me.yieldOf(id);
       const failure = me.refine(id);
@@ -607,7 +615,24 @@ async function start(): Promise<void> {
     save();
     refresh();
   };
-  const bag = new BagPanel(useItem);
+  const bag = new BagPanel({
+    onUse: useItem,
+    onInlay(into, soul) {
+      inlay(into, soul);
+      save();
+      refresh();
+    },
+    onPry(from, id) {
+      if (me.pry(from, id)) hud.showNotice(`Đã tháo thú hồn ${elementById(id).name} khỏi ${itemById(from).name}`);
+      save();
+      refresh();
+    },
+    onLead(of, id) {
+      if (me.setLead(of, id)) hud.showNotice(`Đòn đánh giờ mang hệ ${elementById(id).name}, khắc hệ ${elementById(elementById(id).beats).name}`);
+      save();
+      refresh();
+    },
+  });
   /** Bảng nhân vật và túi đồ nằm cùng một chỗ nên chỉ mở một. */
   const toggleSheet = (open?: boolean) => {
     bag.toggle(false);
@@ -640,6 +665,12 @@ async function start(): Promise<void> {
     onStart(recipe) {
       errand = undefined;
       me.startBrew(recipe, Math.random);
+      save();
+      refresh();
+    },
+    onMerge(soul) {
+      const better = me.merge(soul);
+      if (better) hud.showNotice(`Đã ghép thành ${itemById(better).name}`);
       save();
       refresh();
     },

@@ -1,6 +1,7 @@
 /** Thẻ nhân vật luôn hiện ở góc trái và bảng nhân vật đầy đủ. */
 import { portraitRows } from '../render/characterSprites.ts';
 import { heroSprite } from '../render/people.ts';
+import { CYCLE, elementById, OVERCOME } from '../sim/beastSouls.ts';
 import { BOSSES } from '../sim/bosses.ts';
 import { DAYS_PER_YEAR, type Cultivator } from '../sim/cultivator.ts';
 import { itemById } from '../sim/items.ts';
@@ -170,6 +171,7 @@ export class CharacterPanel {
     this.text('root', `${me.root.name}. ${me.root.gains.join(', ')}`);
     this.text('technique', me.technique?.name ?? 'Chưa có');
     this.text('attack', number(me.attackPower, 1));
+    this.text('element', this.describeElement(me));
     this.text('energy-text', stage.sense ? `${number(sense.energy)} / ${MAX_ENERGY}` : 'Chưa có');
     this.text('progress-text', me.peaked ? 'Đã tới đỉnh của bản này' : `${number(me.progress)} / ${number(stage.need)}`);
     this.text('pace', this.describePace(me));
@@ -180,6 +182,12 @@ export class CharacterPanel {
     this.text('agility', stats.agility);
     this.text('range', `nhìn xa ${number(sense.range / 8)} mét`);
     this.text('state', this.describeState(me));
+  }
+
+  private describeElement({ strikeElement, cycling }: Cultivator): string {
+    if (!strikeElement) return 'Không có, khảm thú hồn vào pháp bảo thì có';
+    const { name, beats } = elementById(strikeElement);
+    return `${name}, đánh hệ ${elementById(beats).name} mạnh thêm ${number(OVERCOME * 100)}%${cycling ? `. Ngũ Hành Luân Chuyển: sức đánh +${number(CYCLE.attack * 100)}%, sát thương phải chịu −${number(CYCLE.armor * 100)}%` : ''}`;
   }
 
   private describeNatal({ natal, qi, stage }: Cultivator): string {

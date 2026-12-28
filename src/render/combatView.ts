@@ -1,6 +1,7 @@
 /** Vẽ cọc gỗ tập võ và mọi dấu hiệu đánh nhau: vệt chém, số sát thương, thanh máu, báo đòn, kỹ năng công pháp. */
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { hash2 } from '../world/noise.ts';
+import { elementById } from '../sim/beastSouls.ts';
 import { CYCLONE_RANGE, GOURD_SECONDS, GUST_RANGE, SHELL_REACH, SWALLOW_SECONDS, type Combat, type Effect, type Omen, type Target } from '../sim/combat.ts';
 import type { TrainingDummy } from '../sim/trainingDummy.ts';
 import type { Camera } from './camera.ts';
@@ -16,7 +17,7 @@ const NOTE_SECONDS = 1.8;
 const SLASH_SECONDS = 0.18;
 const TONGUE_SECONDS = 0.4;
 const DART_SECONDS = 0.22;
-/** Hồn thú xuất hiện khi còn chừng này phần thời gian báo trước, tới giữa đường đúng lúc đòn giáng, rồi chạy nốt nửa sau trong chừng này giây. */
+/** Bóng thú xuất hiện khi còn chừng này phần thời gian báo trước, tới giữa đường đúng lúc đòn giáng, rồi chạy nốt nửa sau trong chừng này giây. */
 const HERD_SHOWS = 0.32;
 const HERD_SECONDS = 0.5;
 const JADE = ['#e8fff6', '#4fe0c0', '#2a90b8', '#2a4a90'];
@@ -27,6 +28,8 @@ const LABEL_COLOR: Partial<Record<Effect['kind'], string>> = { hit: '#ffffff', h
 const WORDS: Partial<Record<Effect['kind'], string>> = { dodged: 'Né', ward: 'Trận che', chime: 'Chặn', shatter: 'Chuông vỡ' };
 /** Chém vào giáp cứng: số xám, để biết là chưa đúng lúc. */
 const DULLED_COLOR = '#a9b4c2';
+/** Đánh trúng hệ mình khắc: số vàng, thêm dấu chấm than. */
+const KEEN_COLOR = '#ffd84a';
 const OMEN_COLOR = '#ff6b4a';
 /** Viền sáng quanh vùng báo, để không chìm vào nền đất đỏ. */
 const OMEN_EDGE = '#ffeccc';
@@ -100,8 +103,8 @@ export class CombatView implements ActorView {
       const entry: (typeof this.live)[number] = { effect, age: 0 };
       if ('amount' in effect || effect.kind in WORDS || effect.kind === 'note') {
         entry.label = new Text({
-          text: 'amount' in effect ? `${effect.kind === 'heal' ? '+' : ''}${Math.round(effect.amount)}` : effect.kind === 'note' ? effect.text : WORDS[effect.kind],
-          style: { fontFamily: 'system-ui, sans-serif', fontSize: 16, fontWeight: '700', fill: 'dulled' in effect && effect.dulled ? DULLED_COLOR : (LABEL_COLOR[effect.kind] ?? '#ffffff'), stroke: { color: '#16283f', width: 4, join: 'round' } },
+          text: 'amount' in effect ? `${effect.kind === 'heal' ? '+' : ''}${Math.round(effect.amount)}${effect.keen ? '!' : ''}` : effect.kind === 'note' ? effect.text : WORDS[effect.kind],
+          style: { fontFamily: 'system-ui, sans-serif', fontSize: 16, fontWeight: '700', fill: 'dulled' in effect && effect.dulled ? DULLED_COLOR : 'keen' in effect && effect.keen ? KEEN_COLOR : (LABEL_COLOR[effect.kind] ?? '#ffffff'), stroke: { color: '#16283f', width: 4, join: 'round' } },
         });
         entry.label.anchor.set(0.5);
         this.marks.addChild(entry.label);
@@ -452,7 +455,7 @@ export class CombatView implements ActorView {
       }
       this.shapes.stroke({ color, width });
     }
-    const text = t.peaceful && t.title ? t.title : `${t.name} ${Math.ceil(t.health)}/${t.maxHealth}`;
+    const text = t.peaceful && t.title ? t.title : `${t.name}${t.element ? ` (${elementById(t.element).name})` : ''} ${Math.ceil(t.health)}/${t.maxHealth}`;
     if (this.lockLabel.text !== text) this.lockLabel.text = text;
     this.lockLabel.position.set(sx, sy - 4);
   }

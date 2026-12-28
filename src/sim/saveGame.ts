@@ -1,11 +1,12 @@
 /** Đóng gói tiến trình thành chữ để lưu, và đọc lại. Không biết chữ đó được cất ở đâu. */
 import { NO_AUCTION, worthOf, type AuctionRecord } from './auction.ts';
+import { ELEMENTS, SOUL_GRADES, type Setting } from './beastSouls.ts';
 import type { Trophies } from './bosses.ts';
 import { STAGES, stageById, type Stats } from './cultivation.ts';
 import { OLD_HERO, type Boost, type Cultivator, type Dose } from './cultivator.ts';
 import type { Exploration } from './exploration.ts';
 import type { Picked } from './herbs.ts';
-import { BOOSTS, itemById, TOLERANCES, type Bag, type BoostId, type DulledId, type ItemId } from './items.ts';
+import { BOOSTS, itemById, TOLERANCES, type Bag, type BoostId, type DulledId, type ItemId, type TreasureId } from './items.ts';
 import type { Trade } from './market.ts';
 import { rootById } from './origins.ts';
 import { MOST_SIN } from './rovers.ts';
@@ -16,7 +17,7 @@ import { MAX_ENERGY } from './spiritSense.ts';
 import { techniqueById } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 19;
+const VERSION = 20;
 
 export interface SaveGame {
   version: number;
@@ -68,6 +69,8 @@ export interface SaveGame {
   treasure: string | null;
   /** Pháp bảo bản mệnh; null là chưa luyện. */
   natal: Natal | null;
+  /** Thú hồn khảm trong từng pháp bảo. */
+  settings: Partial<Record<TreasureId, Setting>>;
   /** Đang thoát xác: chỗ nguyên anh và số giây còn lại; null là không. Lưu để tải lại trang không thoát chết được. */
   escape: { x: number; y: number; left: number } | null;
   /** Đã đoạt xá, bị giết lần nữa là chết hẳn. */
@@ -143,6 +146,7 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     stones: me.stones,
     treasure: me.treasure?.id ?? null,
     natal: me.natal ?? null,
+    settings: me.settings,
     escape: me.fleeing ? { x: me.eye.x, y: me.eye.y, left: me.escapeLeft } : null,
     possessed: me.possessed,
     trade: land.trade,
@@ -314,6 +318,11 @@ export function readSave(text: string): SaveGame {
     save.summit = save.peak;
     save.traits = noTraits();
   }
+  // Bản 19 chưa có thú hồn.
+  if (save?.version === 19) {
+    save.version = 20;
+    save.settings = {};
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
   const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.lifePills, save.battles, save.failures, save.sin, save.stones, save.trade?.year, save.auction?.year];
   const { bone, wit, soul, agility } = save.stats ?? {};
@@ -333,6 +342,12 @@ export function readSave(text: string): SaveGame {
   for (const [id, dose] of Object.entries(save.doses)) if (!(id in TOLERANCES) || !(dose.count > 0) || !Number.isFinite(dose.wait)) throw new Error('Phần nhờn thuốc bị hỏng');
   if (save.treasure !== null && !isTreasure(save.treasure)) throw new Error('Pháp bảo bị hỏng');
   if (save.natal !== null && !(isTreasure(save.natal?.id) && Number.isFinite(save.natal.nurture))) throw new Error('Pháp bảo bản mệnh bị hỏng');
+  if (!save.settings) throw new Error('Thú hồn bị hỏng');
+  for (const [id, setting] of Object.entries(save.settings)) {
+    const { souls, lead } = setting ?? {};
+    const known = Object.keys(souls ?? {}).every((e) => ELEMENTS.some((x) => x.id === e));
+    if (!isTreasure(id) || !souls || !known || !Object.values(souls).every((g) => SOUL_GRADES.includes(g)) || (lead !== undefined && !souls[lead])) throw new Error('Thú hồn bị hỏng');
+  }
   if (save.escape !== null && ![save.escape?.x, save.escape?.y, save.escape?.left].every(Number.isFinite)) throw new Error('Chỗ nguyên anh bị hỏng');
   for (const record of [save.slain, save.trophies, save.picked, save.trade.bought]) {
     if (!record || !Object.values(record).every(Number.isFinite)) throw new Error('Phần yêu thú và boss đã hạ, linh thảo đã hái hoặc hàng đã mua bị hỏng');
@@ -361,12 +376,14 @@ export function applySave(save: SaveGame, me: Cultivator, exploration: Explorati
   Object.assign(me.doses, save.doses);
   me.progress = between(save.progress, me.stage.need);
   me.ageDays = save.ageDays;
-  me.health = between(save.health, me.maxHealth);
-  me.mana = between(save.mana, me.maxMana);
   for (const [id, count] of Object.entries(save.bag)) me.bag[id as ItemId] = count;
   me.stones = save.stones;
   if (save.natal !== null) me.natal = { id: save.natal.id, nurture: Math.max(0, save.natal.nurture) };
+  Object.assign(me.settings, save.settings);
   if (save.treasure !== null) me.equip(save.treasure as ItemId);
+  // Thú hồn trong món đang cầm nâng cả khí huyết và linh lực tối đa, nên đặt hai thứ này sau cùng.
+  me.health = between(save.health, me.maxHealth);
+  me.mana = between(save.mana, me.maxMana);
   // Đặt lại tầm nhìn theo đan dược còn tác dụng.
   me.stopMeditating();
   me.sense.energy = between(save.energy, MAX_ENERGY);

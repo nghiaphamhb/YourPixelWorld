@@ -2,6 +2,7 @@
  * Một con yêu thú: lảng vảng quanh tổ, thấy người thì đuổi, ra đòn có báo trước, bỏ cuộc thì về tổ.
  * Cách đánh riêng của từng loài khai báo ở `manner` trong `species.ts`, xử lý trong `hunt` và `release`.
  */
+import type { ElementId } from './beastSouls.ts';
 import type { Blow, Effect, Foe, Landing, Omen, Target } from './combat.ts';
 import { stageById, STAGES } from './cultivation.ts';
 import type { Point } from './navigator.ts';
@@ -139,6 +140,10 @@ export class Beast implements Target {
 
   get rank(): number {
     return STAGES.indexOf(stageById(this.species.stage)) + (this.chief ? CHIEF_RANKS : 0);
+  }
+
+  get element(): ElementId | undefined {
+    return this.species.soul?.element;
   }
 
   get name(): string {

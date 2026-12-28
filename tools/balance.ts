@@ -3,13 +3,14 @@
  * Chạy: npm run balance
  */
 import { Beast } from '../src/sim/beast.ts';
+import { CYCLE, ELEMENTS, OVERCOME, overcomes, soulId, type ElementId, type SoulGrade } from '../src/sim/beastSouls.ts';
 import { covers } from '../src/sim/boss.ts';
 import { BOSSES, type BossDesign, type BossId } from '../src/sim/bosses.ts';
 import { createBoss } from '../src/sim/dens.ts';
 import { Character } from '../src/sim/character.ts';
 import { Combat, type Zone } from '../src/sim/combat.ts';
 import { nextStage, stageById, STAGES, type Stage } from '../src/sim/cultivation.ts';
-import { POOR_ROOT, rootById } from '../src/sim/origins.ts';
+import { POOR_ROOT, rootById, ROOTS } from '../src/sim/origins.ts';
 import { Cultivator } from '../src/sim/cultivator.ts';
 import { Navigator, type Point } from '../src/sim/navigator.ts';
 import { Rover } from '../src/sim/rover.ts';
@@ -349,6 +350,58 @@ function measureTreasures(): void {
   }
 }
 
+/** Khảm đầy món đang cầm bằng thú hồn cấp grade: Tạp linh căn lấy lần lượt các hệ trong order, Thiên linh căn thì hệ của mình. */
+function adorn(me: Cultivator, grade: SoulGrade, order: readonly ElementId[]): void {
+  for (const id of order) {
+    me.take(soulId(id, grade));
+    me.inlay(me.treasure!.id, soulId(id, grade));
+  }
+  me.health = me.maxHealth;
+  me.mana = me.maxMana;
+}
+
+/** Phần sát thương do pháp bảo tung ra trong một trận, ước theo bảng đòn pháp bảo. */
+const RELIC_SHARE = 0.4;
+
+/**
+ * Tạp linh căn so với Thiên linh căn khi cùng bậc: sức đánh × sức chịu đòn, lấy Thiên linh căn làm 100.
+ * Không tính tốc độ tu luyện, linh lực và hồi khí huyết, nên hệ Thuỷ và Mộc trông yếu hơn thực tế; số đáng tin nhất là so với hệ mạnh nhất.
+ */
+function measureSouls(): void {
+  const technique = TECHNIQUES[0];
+  const all = ELEMENTS.map((e) => e.id);
+  /** Hoả, Thổ, Kim trước, vì đánh mạnh và trâu là thứ ai cũng thiếu. */
+  const order: ElementId[] = ['hoa', 'tho', 'kim', 'thuy', 'moc'];
+  const worth = (me: Cultivator, foe?: ElementId) => {
+    const hit = me.attackPower * (1 - RELIC_SHARE) + me.treasurePower * RELIC_SHARE;
+    return hit * (overcomes(me.strikeElement, foe) ? 1 + OVERCOME : 1) * (me.maxHealth / (1 - (me.cycling ? CYCLE.armor : 0)));
+  };
+  console.log('\nTHÚ HỒN: sức đánh × sức chịu đòn của Tạp linh căn, Thiên linh căn cùng bậc là 100 (hệ mạnh nhất / trung bình năm hệ)');
+  for (const [stage, treasure, grade] of [['truc-co-1', 'flying-sword', 1], ['truc-co-8', 'flying-sword', 2], ['kim-dan-5', 'mountain-seal', 2], ['kim-dan-8', 'mountain-seal', 3], ['nguyen-anh-1', 'sword-casket', 3], ['nguyen-anh-8', 'sword-casket', 3]] as const) {
+    const make = (id: string, souls: boolean) => {
+      const me = hero(stageById(stage), technique, 1, rootById(id));
+      wield(me, TREASURES.find((t) => t.id === treasure)!);
+      if (souls) adorn(me, grade, order);
+      return me;
+    };
+    const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+    const heavenly = ROOTS.filter((r) => r.heavenly);
+    /** foes: gặp đều cả năm hệ. */
+    const against = (souls: boolean) => {
+      const each = heavenly.map((r) => mean(all.map((foe) => worth(make(r.id, souls), foe))));
+      return [Math.max(...each), mean(each)];
+    };
+    const poor = make('tap', true);
+    const best = mean(all.map((foe) => Math.max(...poor.elements.map((lead) => (poor.setLead(treasure, lead), worth(poor, foe))))));
+    const share = (v: number, of: number[]) => ` ${of.map((o) => Math.round((v / o) * 100)).join(' / ')}`.padEnd(12);
+    console.log(`  ${STAGES.find((s) => s.id === stage)!.name.padEnd(20)} chưa khảm${share(worth(make('tap', false)), against(false))}   khảm cấp ${grade}, không chọn hệ khắc${share(worth(poor), against(true))}   chọn đúng hệ${share(best, against(true))}`);
+  }
+}
+
+if (process.argv.includes('thu-hon')) {
+  measureSouls();
+  process.exit();
+}
 if (process.argv.includes('phap-bao')) {
   measureTreasures();
   process.exit();
