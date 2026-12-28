@@ -20,6 +20,7 @@ import { WorldMap } from '../src/world/map.ts';
 const navigator = new Navigator(4000, 3200, () => 1);
 const king = BOSSES.find((b) => b.id === 'wolf-king')!;
 const toad = BOSSES.find((b) => b.id === 'toad-king')!;
+const ape = BOSSES.find((b) => b.id === 'ape-king')!;
 
 /** Người ở (2000, 1600), boss nằm cách một quãng về bên phải. */
 function meet(distance: number, stage = 'luyen-khi-10', design = king) {
@@ -41,12 +42,14 @@ function meet(distance: number, stage = 'luyen-khi-10', design = king) {
   return { me, body, boss, combat, run };
 }
 
-test.each(BOSSES)('$name chỉ đánh trúng người đứng trong vùng đã báo, hoặc trong vũng độc', (design) => {
+test.each(BOSSES)('$name chỉ đánh trúng người đứng trong vùng đã báo, trong vòng lửa, hoặc trong vũng độc', (design) => {
   const { me, body, boss, combat, run } = meet(120, 'nguyen-anh-10', design);
   let hits = 0;
   let red = false;
   let step = 0;
   let before = me.health;
+  // Bước tối đa một pixel mỗi khung, nên nới vùng ra một chút.
+  const inRed = () => [...boss.zones.map((z) => z.omen), ...boss.pools.map((pool) => ({ kind: 'ring' as const, ...pool }))].some((omen) => [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].some(([dx, dy]) => covers(omen, { x: body.x + dx, y: body.y + dy })));
   boss.health = boss.maxHealth * 0.6;
   run(150, () => {
     // Đi vòng vòng, lúc đứng lúc bước, để vừa trúng vừa trượt.
@@ -55,11 +58,11 @@ test.each(BOSSES)('$name chỉ đánh trúng người đứng trong vùng đã b
     for (const e of combat.effects) {
       if (e.kind !== 'hurt' || combat.lastFoe !== design.name) continue;
       hits++;
-      expect(red).toBe(true);
+      // Vòng lửa vừa lan tới thì khung trước chưa có, khung này mới có.
+      expect(red || inRed()).toBe(true);
     }
     combat.effects = [];
-    // Bước tối đa một pixel mỗi khung, nên nới vùng ra một chút.
-    red = [...boss.zones.map((z) => z.omen), ...boss.pools.map((pool) => ({ kind: 'ring' as const, ...pool }))].some((omen) => [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]].some(([dx, dy]) => covers(omen, { x: body.x + dx, y: body.y + dy })));
+    red = inRed();
     before = me.health = me.maxHealth;
   });
   expect(before).toBeGreaterThan(0);
@@ -115,7 +118,7 @@ test('Luyện Khí tầng 10 chạy thẳng ra khỏi vòng đấu thì sống s
   expect(boss.hostile).toBe(false);
 });
 
-/** Chạy tới khi cóc vừa bắt đầu lấy đà cho đòn cần xem; máu luôn đầy, đất luôn sạch độc. */
+/** Chạy tới khi boss vừa bắt đầu lấy đà cho đòn cần xem; máu luôn đầy, đất luôn sạch độc. */
 function awaitMove(fight: ReturnType<typeof meet>, move: string): void {
   const { me, boss, run } = fight;
   for (let t = 0; t < 3600; t++) {
@@ -202,6 +205,117 @@ test('Trúc Cơ tầng 5 chạy thẳng ra khỏi vòng đấu của Thiềm Vư
   let frame = 0;
   run(12, () => frame++ % 60 || me.walkTo({ x: 1100, y: 1600 }));
   expect([me.dead, boss.hostile]).toEqual([false, false]);
+});
+
+/** Đợi Cự Viên dậm cú cuối của chuỗi, rồi đặt người đứng yên cách nó một quãng. Trả về lúc vòng lửa vừa lan ra. */
+function awaitLastWave(fight: ReturnType<typeof meet>, distance: number): void {
+  const { me, body, boss, run } = fight;
+  const inner = boss as unknown as { combo: number; scathed: boolean };
+  awaitMove(fight, 'stomp');
+  body.stop();
+  // Trong lúc chuỗi dậm chưa hết thì đứng ngoài tầm, để không dính vòng nào.
+  for (let t = 0; t < 600 && (inner.combo || boss.threat || !boss.zones.length); t++) {
+    body.x = boss.x - 330;
+    body.y = boss.y;
+    me.health = me.maxHealth;
+    run(1 / 60);
+  }
+  expect([inner.combo, inner.scathed, boss.zones.at(-1)!.omen.kind]).toEqual([0, false, 'wave']);
+  body.x = boss.x - distance;
+}
+
+/** Mép vòng lửa mới nhất còn cách người bao xa. */
+function gapOf({ body, boss }: ReturnType<typeof meet>): number {
+  const { omen } = boss.zones.at(-1)!;
+  return omen.kind === 'wave' ? Math.hypot(body.x - omen.x, (body.y - omen.y) / 0.8) - omen.radius : Infinity;
+}
+
+test('vòng lửa: đứng yên thì cháy một lần, nhảy đúng lúc thì qua và Cự Viên hụt hơi, đỡ thì nhẹ đi', () => {
+  const lost = { stand: 0, jump: 0, early: 0, guard: 0 };
+  for (const way of ['stand', 'jump', 'early', 'guard'] as const) {
+    const fight = meet(120, 'kim-dan-2', ape);
+    const { me, boss, run } = fight;
+    awaitLastWave(fight, 120);
+    me.health = me.maxHealth;
+    if (way === 'guard') me.setGuard(true);
+    if (way === 'early') me.jump();
+    let jumped = false;
+    let winded = 0;
+    run(1.2, () => {
+      if (way === 'jump' && !jumped && gapOf(fight) < 20) jumped = me.jump();
+      winded = Math.max(winded, boss.dazed);
+    });
+    lost[way] = me.maxHealth - me.health;
+    expect(winded > 1, way).toBe(way === 'jump');
+  }
+  expect(lost.jump).toBe(0);
+  // Khí huyết tự hồi một chút trong lúc chờ.
+  const burn = ape.damage * 0.8;
+  for (const [amount, full] of [[lost.stand, burn], [lost.early, burn], [lost.guard, burn * 0.3]]) {
+    expect(amount).toBeLessThanOrEqual(full);
+    expect(amount).toBeGreaterThan(full - 2);
+  }
+});
+
+test('vòng lửa đuổi kịp người đi bộ, lan hết tầm thì tắt, và các vòng cách nhau đủ để nhảy tiếp', () => {
+  const fight = meet(120, 'nguyen-anh-10', ape);
+  const { me, body, boss, run } = fight;
+  boss.health = boss.maxHealth * 0.4;
+  run(6, () => (me.health = me.maxHealth));
+  expect(boss.enraged).toBe(true);
+  awaitMove(fight, 'stomp');
+  const born: number[] = [];
+  const seen = new Set<string>();
+  let time = 0;
+  let widest = 0;
+  body.stop();
+  run(5.5, () => {
+    time += 1 / 60;
+    me.health = me.maxHealth;
+    for (const { omen } of boss.zones) {
+      if (omen.kind !== 'wave') continue;
+      widest = Math.max(widest, omen.radius);
+      if (omen.radius < 18 && !seen.has(`${Math.round(time)}`)) {
+        seen.add(`${Math.round(time)}`);
+        born.push(time);
+      }
+    }
+  });
+  expect(born.length).toBeGreaterThanOrEqual(3);
+  for (let i = 1; i < 3; i++) expect(born[i] - born[i - 1]).toBeGreaterThan(1);
+  expect(widest).toBeGreaterThan(260);
+  expect(widest).toBeLessThanOrEqual(282);
+});
+
+test('bước ngang ra khỏi đường nứt thì thoát', () => {
+  const fight = meet(120, 'kim-dan-2', ape);
+  const { me, body, boss, run } = fight;
+  awaitMove(fight, 'fissure');
+  run(0.4);
+  expect(boss.zones[0].omen.kind).toBe('lane');
+  me.health = me.maxHealth;
+  me.walkTo({ x: body.x, y: body.y + 60 });
+  run(0.9);
+  expect(me.health).toBe(me.maxHealth);
+});
+
+test('Kim Đan tầng 2 chạy thẳng ra khỏi vòng đấu của Cự Viên thì sống sót, lửa tắt hết', () => {
+  const { me, boss, run } = meet(100, 'kim-dan-2', ape);
+  run(3);
+  expect(boss.hostile).toBe(true);
+  me.walkTo({ x: 1100, y: 1600 });
+  run(10);
+  expect([me.dead, boss.hostile, boss.zones.length]).toEqual([false, false, 0]);
+});
+
+test('Cự Viên Cốt thêm 5% khí huyết tối đa, chỉ một lần', () => {
+  const { me } = meet(1000, 'kim-dan-2');
+  const before = me.maxHealth;
+  expect(me.triumph(ape.id)).toBe(true);
+  expect(me.maxHealth / before).toBeCloseTo(1.05, 2);
+  const after = me.maxHealth;
+  expect(me.triumph(ape.id)).toBe(false);
+  expect(me.maxHealth).toBe(after);
 });
 
 test('boss không bị hất, không bị hút, không bị thu vào hồ lô', () => {

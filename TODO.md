@@ -20,24 +20,19 @@ Tu sĩ đi theo đường lớn giữa các địa danh, thỉnh thoảng dừng
 - Gần làng và phường thị không ai ra tay.
 - Đợt 2 thêm sát nghiệp: giết người vô tội thì tăng, kéo kiếp tu và người truy sát tới. Giết kiếp tu thì không tăng.
 
-## 2. Bốn boss còn lại
+## 2. Ba boss còn lại
 
 Luật chung: đòn nào cũng báo vùng trên đất, đổi cách đánh ở nửa máu, chạy được nhưng nó hồi đầy máu, hạ lần đầu có thưởng vĩnh viễn nhỏ, không bắt buộc để đột phá. Cách thêm boss ở `CLAUDE.md`.
 
 | Boss | Ở đâu | Cảnh giới | Điểm riêng |
 |---|---|---|---|
-| Ma Uyên Cự Viên | Ma Uyên | Kim Đan sơ kỳ | Dậm đất tạo vòng lửa, phải nhảy qua |
 | Trấn Thành Thạch Khôi | Cổ thành Lâu Sa | Kim Đan trung kỳ | Phải phá các trụ trận mới gây được sát thương |
 | Hư Không Thú | Cổ trận truyền tống | Kim Đan hậu kỳ | Dịch chuyển, mở khe nứt trên sân |
 | Vạn Thú Yêu Hoàng | Đảo Vạn Thú | Nguyên Anh | Ba giai đoạn, trận khó nhất bản này |
 
 Hình mẫu đã duyệt nằm ở `.preview/yeu-thu/boss.ts` (ảnh `canh-*.png` cùng thư mục). Thư mục này không đưa vào git, chỉ có trên máy đã vẽ.
 
-Đã xem trước cho Ma Uyên Cự Viên, chưa viết code:
-
-- Ma thổ phía tây cổng Ma Uyên đi nhanh như đất bằng và rộng, không cần lót đất. Chỗ nằm lệch (-340, -140) so với tâm địa danh thì chỉ mất một tổ Ma Viêm Thú.
-- Vòng lửa: vòng rỗng lan ra từ chỗ dậm, nhanh hơn người đi bộ, nhảy đúng lúc thì qua. `Omen` hiện chưa có vòng rỗng. Nhảy kéo dài 0,5 giây rồi phải nghỉ 0,4 giây, nên các vòng phải cách nhau đủ xa.
-- Người ở Kim Đan bay được; bay thì boss thôi đuổi và hồi máu, giống hai boss đang có.
+Người từ Trúc Cơ trở lên bay được; bay thì boss thôi đuổi và hồi máu, giống ba boss đang có.
 
 ## 3. Cảnh vật cho bản đồ bớt trống (chưa duyệt chi tiết)
 
@@ -52,7 +47,7 @@ Phần còn thiếu của MVP. Chưa có thiết kế, cần đề xuất trư�
 
 ## 5. Cần người chơi thử
 
-- Độ khó của Huyết Nguyệt Lang Vương và Bách Độc Thiềm Vương mới chỉ đo bằng máy (`npm run balance -- boss`).
+- Độ khó của Huyết Nguyệt Lang Vương, Bách Độc Thiềm Vương và Ma Uyên Cự Viên mới chỉ đo bằng máy (`npm run balance -- boss`).
 
 ## Để sau MVP
 

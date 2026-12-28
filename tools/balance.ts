@@ -7,7 +7,7 @@ import { covers } from '../src/sim/boss.ts';
 import { BOSSES, type BossDesign, type BossId } from '../src/sim/bosses.ts';
 import { createBoss } from '../src/sim/dens.ts';
 import { Character } from '../src/sim/character.ts';
-import { Combat } from '../src/sim/combat.ts';
+import { Combat, type Zone } from '../src/sim/combat.ts';
 import { nextStage, stageById, STAGES, type Stage } from '../src/sim/cultivation.ts';
 import { POOR_ROOT, rootById } from '../src/sim/origins.ts';
 import { Cultivator } from '../src/sim/cultivator.ts';
@@ -107,7 +107,7 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
   const combat = new Combat(me, () => [boss, ...boss.pack]);
   const dodges = style === 'né được hai phần ba' || style === 'né mọi vùng đỏ';
   /** Chỗ sẽ dính đòn hoặc dính độc. */
-  const unsafe = (p: Point, margin = 0) => boss.zones.some((z) => covers(z.omen, p)) || boss.pools.some((pool) => covers({ kind: 'ring', ...pool, radius: pool.radius + margin }, p));
+  const unsafe = (p: Point, margin = 0) => boss.zones.some((z) => z.omen.kind !== 'wave' && covers(z.omen, p)) || boss.pools.some((pool) => covers({ kind: 'ring', ...pool, radius: pool.radius + margin }, p));
   /** Chỗ an toàn gần nhất quanh người, ưu tiên phía ít phải đổi ý và không ra khỏi vòng đấu. Đã chọn thì đi tới nơi. */
   let haven: Point | undefined;
   const refuge = (): Point | undefined => {
@@ -122,17 +122,28 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
   /** Đã gặp mấy vùng đỏ; chừng một phần ba số đó là không kịp né. */
   let seen = 0;
   let warned = false;
+  /** Vòng lửa nào thì nhảy kịp: xét một lần lúc nó sắp tới chân. */
+  const leapt = new Map<number, boolean>();
+  /** Mép vòng lửa còn cách người chừng này; đã qua rồi thì là số âm. */
+  const gapTo = (z: Zone) => (z.omen.kind === 'wave' ? Math.hypot(body.x - z.omen.x, (body.y - z.omen.y) / 0.8) - z.omen.radius : -1);
   let time = 0;
   for (; time < 300 && !me.dead && !boss.down; time += STEP) {
     const wolves = boss.pack.filter((w) => !w.down);
     const bitten = wolves.some((w) => w.threat > 0 && w.threat * w.species.windup < 0.25);
-    const inside = boss.zones.filter((z) => covers(z.omen, body));
+    const inside = boss.zones.filter((z) => z.omen.kind !== 'wave' && covers(z.omen, body));
+    const waves = boss.zones.map(gapTo).filter((gap) => gap >= 0);
     if (inside.length > 0 && !warned) seen++;
     warned = inside.length > 0;
-    const soon = inside.some((z) => z.left < 0.3) || boss.lunging;
+    const soon = inside.some((z) => z.left < 0.3) || waves.some((gap) => gap < 20) || boss.lunging;
     const guard = style !== 'lao vào chém' && (bitten || (style === 'chỉ biết đỡ' && soon));
     if (guard !== me.guarding) me.setGuard(guard);
     const danger = dodges && inside.length > 0 && (style === 'né mọi vùng đỏ' || hash2(seen, 5, 0) > 1 / 3);
+    if (dodges && !me.guarding && body.lift === 0 && waves.some((gap) => gap < 12)) {
+      // Mỗi vòng cách nhau hơn một giây, nên cứ mỗi giây tính là một vòng.
+      const wave = Math.round(time);
+      if (!leapt.has(wave)) leapt.set(wave, style === 'né mọi vùng đỏ' || hash2(wave, 9, 0) > 1 / 3);
+      if (leapt.get(wave)) me.jump();
+    }
     const poisoned = dodges && boss.pools.some((pool) => covers({ kind: 'ring', ...pool }, body));
     if (!danger && !poisoned) haven = undefined;
     if (boss.pools.length && (danger || (poisoned && !inside.length))) {
@@ -179,7 +190,7 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
 }
 
 /** Đo ở những bậc quanh sức của từng boss. */
-const BOSS_STAGES: Record<BossId, number[]> = { 'wolf-king': [7, 9, 10, 11, 14], 'toad-king': [11, 13, 15, 17, 20] };
+const BOSS_STAGES: Record<BossId, number[]> = { 'wolf-king': [7, 9, 10, 11, 14], 'toad-king': [11, 13, 15, 17, 20], 'ape-king': [17, 20, 22, 24, 27] };
 
 /** Đo riêng boss: npm run balance -- boss, thêm mã boss thì chỉ đo con đó. */
 function measureBosses(): void {

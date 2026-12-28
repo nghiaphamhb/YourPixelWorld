@@ -162,7 +162,7 @@ export class ToadKing extends Boss<Move> {
       case 'burst':
         this.enraged = true;
         this.turn = 0;
-        this.signs.push({ kind: 'quake', x: this.x, y: this.y, reach: BURST_RADIUS, toxic: true });
+        this.signs.push({ kind: 'quake', x: this.x, y: this.y, reach: BURST_RADIUS, matter: 'venom' });
         for (let i = 0; i < BURST_POOLS; i++) {
           const angle = (i / BURST_POOLS) * Math.PI * 2 + 0.4;
           this.glob({ x: this.x + Math.cos(angle) * BURST_RING, y: this.y + Math.sin(angle) * BURST_RING * 0.8 });
@@ -189,7 +189,7 @@ export class ToadKing extends Boss<Move> {
     this.flight = undefined;
     this.lift = 0;
     this.mood = 'fight';
-    this.signs.push({ kind: 'quake', x: this.x, y: this.y, reach: LEAP_RADIUS, toxic: true });
+    this.signs.push({ kind: 'quake', x: this.x, y: this.y, reach: LEAP_RADIUS, matter: 'venom' });
     this.spill(this, LEAP_POOL, POOL_SECONDS[this.phase], POOL_MOST[this.phase]);
     if (this.combo) {
       this.combo--;

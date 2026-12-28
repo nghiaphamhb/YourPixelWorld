@@ -39,14 +39,14 @@ export interface Pool extends Point {
 /** Đòn giáng xuống người chơi rồi ra sao. */
 export type Landing = 'hit' | 'guarded' | 'dodged';
 
-/** Chỗ đòn sắp giáng xuống: một đường thẳng, hoặc một vòng tròn. */
-export type Omen = { kind: 'lane'; x: number; y: number; dx: number; dy: number; width: number } | { kind: 'ring'; x: number; y: number; radius: number };
+/** Chỗ đòn sắp giáng xuống: một đường thẳng, một vòng tròn, hoặc một vòng lửa đang lan, chỉ có viền dày width tính từ mép ngoài vào. */
+export type Omen = { kind: 'lane'; x: number; y: number; dx: number; dy: number; width: number } | { kind: 'ring'; x: number; y: number; radius: number } | { kind: 'wave'; x: number; y: number; radius: number; width: number };
 
-/** Một vùng sắp trúng đòn: còn bao nhiêu phần thời gian, từ 1 về 0; falls là thứ rơi từ trên xuống. */
+/** Một vùng sắp trúng đòn: còn bao nhiêu phần thời gian, từ 1 về 0, riêng vòng lửa là còn lan được bao xa; falls là thứ rơi từ trên xuống. */
 export interface Zone {
   omen: Omen;
   left: number;
-  falls?: 'moon' | 'venom';
+  falls?: 'moon' | 'venom' | 'rock';
 }
 
 /** Người chơi trong mắt kẻ địch. */
@@ -109,8 +109,8 @@ export type Effect =
   | { kind: 'gust'; x: number; y: number; dx: number; dy: number }
   | { kind: 'note'; x: number; y: number; text: string }
   | { kind: 'burst' | 'blast' | 'ascend' | 'vines' | 'dust' | 'dodged' | 'blink' | 'howl' | 'nova' | 'shard' | 'splash'; x: number; y: number }
-  | { kind: 'tongue'; x: number; y: number; dx: number; dy: number }
-  | { kind: 'quake'; x: number; y: number; reach: number; toxic?: boolean };
+  | { kind: 'tongue' | 'fissure'; x: number; y: number; dx: number; dy: number }
+  | { kind: 'quake'; x: number; y: number; reach: number; matter?: 'venom' | 'fire' };
 
 export interface Bolt extends Point {
   /** Hướng bay, dài 1. */

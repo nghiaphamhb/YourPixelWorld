@@ -1,12 +1,13 @@
 /** Các boss: ở đâu, mạnh tới đâu, rơi gì và thưởng gì. Cách đánh của từng con ở file riêng, như `wolfKing.ts`. Khoảng cách tính bằng pixel thế giới. */
 import type { ItemId } from './items.ts';
 
-export type BossId = 'wolf-king' | 'toad-king';
+export type BossId = 'wolf-king' | 'toad-king' | 'ape-king';
 
-/** pace là phần tốc độ đi được cộng thêm, antidote là phần thời gian trúng độc được bớt. */
+/** pace là phần tốc độ đi được cộng thêm, antidote là phần thời gian trúng độc được bớt, vigor là phần khí huyết tối đa được cộng thêm. */
 export interface TrophyBonus {
   pace?: number;
   antidote?: number;
+  vigor?: number;
 }
 
 export interface BossDesign {
@@ -70,6 +71,17 @@ export const BOSSES: BossDesign[] = [
     tip: 'Vũng độc đọng lại rất lâu, đừng để nó dồn bạn vào giữa. Nó nhảy đè hụt thì choáng, hãy chém lúc đó.',
     home: 'bãi bùn khô giữa đầm lầy, phía nam Vạn Độc Trạch', level: 'Trúc Cơ tầng 5',
     guide: 'Phóng lưỡi kéo bạn lại rồi dậm đất, nhảy lên đè xuống chỗ bạn đứng, phun độc thành vũng đọng trên đất nên chỗ đứng hẹp dần. Còn nửa máu thì độc bắn ra cả một vòng, nó nhảy ba cú liền và vũng độc lâu khô hơn.',
+  },
+  {
+    id: 'ape-king', name: 'Ma Uyên Cự Viên', site: 'ma-uyen', dx: -340, dy: -140,
+    health: 3000, damage: 44, speed: 56, sight: 140, arena: 440, girth: 26, height: 62,
+    loot: [{ item: 'core-top', count: 3 }, { item: 'core-high', count: 3 }, { item: 'pelt', count: 4 }],
+    trophy: { name: 'Cự Viên Cốt', text: 'khí huyết tối đa thêm 5%', vigor: 0.05 },
+    aura: ['#f0702a', '#ffd25e'], gloom: [0.74, 0.5, 0.44],
+    warning: 'Mặt đất rung lên từng nhịp, hơi nóng phả vào mặt. Có thứ gì rất lớn đang nằm phía trước…',
+    tip: 'Nó dậm đất thì vòng lửa lan ra, chạy không kịp: nhảy (Space) đúng lúc lửa tới chân. Qua được vòng cuối thì nó hụt hơi, hãy chém lúc đó.',
+    home: 'ma thổ phía tây cổng Ma Uyên', level: 'Kim Đan tầng 2',
+    guide: 'Đấm trước mặt, nứt đất phun lửa theo đường thẳng, ném đá, và dậm đất cho vòng lửa lan ra khắp bãi: phải nhảy qua, hoặc đỡ. Không dính cả chuỗi dậm thì nó hụt hơi, đứng yên cho bạn chém. Còn nửa máu thì đất nổ tung quanh nó, nó dậm ba cú liền, đấm và nứt đất hai lần liền.',
   },
 ];
 
