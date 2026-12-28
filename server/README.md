@@ -30,12 +30,12 @@ Thử hai máy: chạy `npm run dev -- --host 127.0.0.1 --port 5174` rồi mở 
 
 Các lần sau chỉ cần `npm run server:deploy`; lệnh này tự chạy file mới trong `migrations/`. Đừng sửa file migration đã đăng, hãy thêm file mới.
 
-## Bảng xếp hạng
+## Thiên Khung Bảng
 
 Máy chủ dùng bảng tu vi trong `src/sim/cultivation.ts` để loại số liệu không thể có, nên **đổi `STAGES` thì phải đăng lại máy chủ**, nếu không người ở bậc mới không lên bảng được. Số liệu vẫn do trình duyệt gửi, người cố tình sửa bản lưu thì không chặn được. Gỡ một cái tên không phù hợp:
 
 ```
-npx wrangler d1 execute DB --remote -c server/wrangler.jsonc --command "UPDATE users SET listed = 0 WHERE id IN (SELECT user_id FROM ranks WHERE name = 'TÊN'); DELETE FROM ranks WHERE name = 'TÊN'"
+npx wrangler d1 execute DB --remote -c server/wrangler.jsonc --command "DELETE FROM steles WHERE name = 'TÊN'"
 ```
 
 ## Đường gọi
@@ -46,7 +46,7 @@ npx wrangler d1 execute DB --remote -c server/wrangler.jsonc --command "UPDATE u
 | `GET /save` | Đọc bản lưu và số thứ tự |
 | `PUT /save?base=N` | Ghi; 409 nếu máy khác đã ghi sau bản N |
 | `DELETE /save?base=N` | Nhân vật chết hoặc bị bỏ |
-| `GET /ranks` | Mười người đứng đầu, ai cũng xem được; có chìa khoá thì thêm chỗ của mình |
-| `PUT /rank` | Cập nhật tên, tu vi, tuổi; `join: true` là bật hiện tên |
-| `DELETE /rank` | Tắt hiện tên |
+| `GET /stele` | Năm mươi người đứng đầu kể cả NPC, ai cũng xem được; có chìa khoá thì thêm các dòng của mình |
+| `PUT /stele` | Ghi tu vi, tuổi của dòng đã khắc; có `name` là khắc tên hoặc sửa tên, 422 nếu tên không nhận được |
+| `DELETE /stele?hero=MÃ` | Xoá một dòng của mình |
 | `POST /logout` | Huỷ phiên này |

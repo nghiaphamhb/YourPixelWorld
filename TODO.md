@@ -23,6 +23,7 @@ Pháp bảo đã có ba lựa chọn cho mỗi cảnh giới Trúc Cơ, Kim Đan
 - Đoạt xá: 14 giây có đủ để đuổi kịp một người không, bậc lợi nhất (hơn 3 bậc) có quá hời không.
 - Đấu giá: giá thắng thường quanh 1,1 lần giá trị, thử xem có quá đắt hay quá dễ không.
 - Thuấn di 60 mét có làm Vạn Thú Yêu Hoàng quá dễ né không.
+- Thiên Khung Bảng: NPC lên tầng có quá nhanh so với người chơi không (`server/src/npcs.ts`).
 - Sóng thần thức: ở Kim Đan làm choáng cả đàn 1 giây có quá mạnh không, dấu có rối mắt lúc zoom xa không.
 - Cuồng Huyết Đan, Kim Cương Đan có làm boss quá dễ không. Chưa đo bằng máy.
 - Tu sĩ qua đường: kiếp tu, hộ vệ, người truy sát có quá mạnh không, sát nghiệp tan có quá nhanh hay quá chậm không. Sức đấu mới chỉ đo bằng máy (`npm run balance -- tu-si`).

@@ -1,5 +1,17 @@
 [
   {
+    "id": "thien-khung-bang",
+    "date": "2026-12-29",
+    "title": "Thiên Khung Bảng: khắc tên mình lên trời",
+    "lines": [
+      "Nút Xếp hạng nay mở Thiên Khung Bảng, cuộn xuống được tới năm mươi người đứng đầu.",
+      "Đăng nhập rồi thì tự khắc được tên nhân vật lên bảng. Tên do bạn chọn, tu vi tự ghi theo.",
+      "Nhân vật chết hay bạn tạo người mới thì tên cũ vẫn còn đó. Muốn bỏ thì bấm × ở dòng của mình.",
+      "Có bốn mươi NPC trên bảng, mạnh dần theo ngày. Không ai trong số họ vượt được Nguyên Anh tầng 8, hạng nhất chờ bạn.",
+      "Bảng xếp hạng cũ đã đóng: ai từng bật hiện tên thì khắc lại."
+    ]
+  },
+  {
     "id": "liem-tuc-mat-dau",
     "date": "2026-12-29",
     "title": "Liễm tức cắt được đuôi người truy sát",

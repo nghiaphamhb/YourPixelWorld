@@ -2,7 +2,7 @@
 import { NO_AUCTION, worthOf, type AuctionRecord } from './auction.ts';
 import type { Trophies } from './bosses.ts';
 import { STAGES, stageById, type Stats } from './cultivation.ts';
-import type { Boost, Cultivator, Dose } from './cultivator.ts';
+import { OLD_HERO, type Boost, type Cultivator, type Dose } from './cultivator.ts';
 import type { Exploration } from './exploration.ts';
 import type { Picked } from './herbs.ts';
 import { BOOSTS, itemById, TOLERANCES, type Bag, type BoostId, type DulledId, type ItemId } from './items.ts';
@@ -15,10 +15,12 @@ import { MAX_ENERGY } from './spiritSense.ts';
 import { techniqueById } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 17;
+const VERSION = 18;
 
 export interface SaveGame {
   version: number;
+  /** Mã riêng của nhân vật. */
+  hero: string;
   name: string;
   origin: string;
   /** Mã linh căn. */
@@ -103,6 +105,7 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
   const { x, y } = me.flying ? me.body.ground : me.body;
   const save: SaveGame = {
     version: VERSION,
+    hero: me.hero,
     name: me.name,
     origin: me.origin,
     root: me.root.id,
@@ -294,11 +297,16 @@ export function readSave(text: string): SaveGame {
     save.version = 17;
     save.auction = NO_AUCTION;
   }
+  // Bản 17 chưa có mã riêng của nhân vật. Mã chung thì mở ở máy nào cũng ra cùng một người.
+  if (save?.version === 17) {
+    save.version = 18;
+    save.hero = OLD_HERO;
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
   const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.lifePills, save.battles, save.failures, save.sin, save.stones, save.trade?.year, save.auction?.year];
   const { bone, wit, soul, agility } = save.stats ?? {};
   if (![...numbers, bone, wit, soul, agility].every(Number.isFinite)) throw new Error('Bản lưu có số bị hỏng');
-  if (typeof save.name !== 'string' || typeof save.origin !== 'string' || typeof save.look !== 'string' || typeof save.robe !== 'string' || typeof save.possessed !== 'boolean') throw new Error('Bản lưu thiếu thân phận');
+  if (typeof save.hero !== 'string' || typeof save.name !== 'string' || typeof save.origin !== 'string' || typeof save.look !== 'string' || typeof save.robe !== 'string' || typeof save.possessed !== 'boolean') throw new Error('Bản lưu thiếu thân phận');
   if (STAGES.indexOf(stageById(save.peak)) < STAGES.indexOf(stageById(save.stage)) || typeof save.breaking !== 'boolean') throw new Error('Bậc tu vi bị hỏng');
   rootById(save.root);
   if (save.technique !== null) techniqueById(save.technique);

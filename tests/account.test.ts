@@ -3,7 +3,12 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { verifyGoogle } from '../server/src/google.ts';
 import worker, { type Database, type Env } from '../server/src/index.ts';
-import { CloudSave } from '../src/storage/cloud.ts';
+import { readName } from '../server/src/names.ts';
+import { NPC_NAMES, npcsAt } from '../server/src/npcs.ts';
+import { PEOPLE } from '../src/render/people.ts';
+import { stageById } from '../src/sim/cultivation.ts';
+import { FOLK } from '../src/sim/folk.ts';
+import { CloudSave, type Stele } from '../src/storage/cloud.ts';
 import { openSave } from '../src/storage/openSave.ts';
 import { SaveSlot } from '../src/storage/saveSlot.ts';
 
@@ -226,79 +231,136 @@ test('bản hỏng trên máy thì lấy bản trong tài khoản; bản lạ tr
   expect(await read(token)).toMatchObject({ text: 'hỏng vì bản game mới hơn' });
 });
 
-const HERO = { name: 'Vô Danh', stage: 'truc-co-5', progress: 0, age: 40 };
-type Ranks = { top: { place: number; name: string; title: string; percent: number; age: number; mine: boolean }[]; me?: { place: number } };
-const ranks = async (token = '') => (await (await call('GET', '/ranks', token)).json()) as Ranks;
-const report = (token: string, entry: object) => call('PUT', '/rank', token, JSON.stringify({ ...HERO, ...entry }));
-/** Một người đã có bản lưu và đã bật hiện tên. */
-const listed = async (name: string, entry: object = {}) => {
+const HERO = { hero: 'cu', stage: 'truc-co-5', progress: 0, age: 40 };
+const stele = async (token = '') => (await (await call('GET', '/stele', token)).json()) as Stele;
+const report = (token: string, feat: object) => call('PUT', '/stele', token, JSON.stringify({ ...HERO, ...feat }));
+/** Dòng của người chơi, không kể NPC. */
+const people = async (token = '') => (await stele(token)).top.filter((line) => !line.npc);
+/** Một người đã có bản lưu và đã khắc tên. */
+const carved = async (name: string, feat: object = {}) => {
   const token = await login(name);
   await call('PUT', '/save?base=0', token, 'sống');
-  expect((await report(token, { name, join: true, ...entry })).status).toBe(200);
+  expect((await report(token, { name, ...feat })).status).toBe(200);
   return token;
 };
 
-test('bảng xếp hạng chỉ có người tự bật; tắt đi hay chết thì rời bảng', async () => {
+test('chỉ ai tự khắc mới có tên; tu vi tự lên theo, chỉ tăng chứ không giảm', async () => {
   const token = await login('a');
   await call('PUT', '/save?base=0', token, 'sống');
   await report(token, {});
-  expect(await ranks()).toEqual({ top: [], listed: false });
-  expect(await read(token)).toMatchObject({ listed: false });
-  await report(token, { join: true });
-  expect(await ranks()).toEqual({ top: [{ place: 1, name: 'Vô Danh', title: 'Trúc Cơ tầng 5', percent: 0, age: 40, mine: false }], listed: false });
-  expect((await ranks(token)).top[0].mine).toBe(true);
-  expect(await read(token)).toMatchObject({ listed: true });
+  expect(await people()).toEqual([]);
+  expect(await read(token)).toMatchObject({ carved: [] });
+  await report(token, { name: 'Vô Danh' });
+  expect(await people()).toEqual([{ place: expect.any(Number), name: 'Vô Danh', stage: 'truc-co-5' }]);
+  expect(await people(token)).toMatchObject([{ hero: 'cu' }]);
+  expect(await read(token)).toMatchObject({ carved: ['cu'] });
+  await report(token, { stage: 'truc-co-7', progress: 10 });
+  await report(token, { stage: 'truc-co-6', progress: 500 });
+  expect(await people()).toMatchObject([{ name: 'Vô Danh', stage: 'truc-co-7' }]);
+  // Sửa tên thì vẫn một dòng, và không kéo tu vi xuống.
+  await report(token, { name: 'Hữu Danh', stage: 'truc-co-1' });
+  expect(await people()).toMatchObject([{ name: 'Hữu Danh', stage: 'truc-co-7' }]);
+});
+
+test('nhân vật chết hay bị bỏ thì tên vẫn còn; nhân vật sau là dòng khác; tự xoá được từng dòng của mình', async () => {
+  const token = await carved('Người Cũ');
   await call('DELETE', '/save?base=1', token);
-  await report(token, {});
-  expect((await ranks()).top).toEqual([]);
-  // Nhân vật mới của người đã bật thì tự có tên.
+  expect((await report(token, { name: 'Đổi Tên' })).status).toBe(409);
+  expect((await people()).map((l) => l.name)).toEqual(['Người Cũ']);
   await call('PUT', '/save?base=2', token, 'người mới');
-  await report(token, { name: 'Người Mới' });
-  expect((await ranks()).top.map((r) => r.name)).toEqual(['Người Mới']);
-  await call('DELETE', '/rank', token);
-  await report(token, {});
-  expect((await ranks()).top).toEqual([]);
+  await report(token, { hero: 'moi1', stage: 'luyen-khi-9' });
+  expect(await people()).toHaveLength(1);
+  await report(token, { hero: 'moi1', stage: 'luyen-khi-9', name: 'Người Mới' });
+  expect((await people()).map((l) => l.name)).toEqual(['Người Cũ', 'Người Mới']);
+  const other = await login('b');
+  await call('DELETE', '/stele?hero=cu', other);
+  expect(await people()).toHaveLength(2);
+  expect((await call('DELETE', '/stele?hero=cu')).status).toBe(401);
+  await call('DELETE', '/stele?hero=cu', token);
+  expect((await people()).map((l) => l.name)).toEqual(['Người Mới']);
 });
 
-test('xếp theo tầng, tu vi, rồi tuổi trẻ hơn; chỉ mười người, ở ngoài vẫn thấy hạng của mình', async () => {
-  for (let i = 0; i < 9; i++) await listed(`n${i}`, { stage: 'kim-dan-1' });
-  const last = await listed('chót', { stage: 'truc-co-10' });
-  await listed('già', { progress: 100, age: 90 });
-  await listed('trẻ', { progress: 100, age: 30 });
-  await listed('đầu', { stage: 'nguyen-anh-1' });
-  const { top, me } = await ranks(last);
-  expect(top.map((r) => r.place)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  expect(top[0].name).toBe('đầu');
-  expect(me).toMatchObject({ place: 11, mine: true, name: 'chót' });
-  expect((await ranks(await login('trẻ'))).me).toMatchObject({ place: 12 });
-  expect((await ranks(await login('già'))).me).toMatchObject({ place: 13 });
+test('xếp theo tầng, tu vi, rồi tuổi trẻ hơn; năm mươi hàng, ở ngoài vẫn thấy hạng của mình', async () => {
+  for (let i = 0; i < 49; i++) await carved(`n${i}`, { stage: 'nguyen-anh-9' });
+  const last = await carved('chót', { stage: 'luyen-khi-1' });
+  await carved('già', { stage: 'nguyen-anh-9', progress: 100, age: 90 });
+  await carved('trẻ', { stage: 'nguyen-anh-9', progress: 100, age: 30 });
+  const { top, mine } = await stele(last);
+  expect(top.map((l) => l.place)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
+  expect(top.slice(0, 2).map((l) => l.name)).toEqual(['trẻ', 'già']);
+  expect(mine).toMatchObject([{ name: 'chót', hero: 'cu' }]);
+  // Dưới năm mươi mốt người chơi và mọi NPC mạnh hơn.
+  expect(mine[0].place).toBe(52 + npcsAt(Date.now()).filter((n) => n.level > 1 || n.progress > 0).length);
+  expect((await stele()).mine).toEqual([]);
 });
 
-test('từ chối số liệu không thể có, và máy không giữ quyền ghi', async () => {
-  const token = await listed('a');
-  for (const bad of [{ stage: 'tien-nhan' }, { progress: 1e9 }, { progress: -1 }, { age: 9999 }, { age: '40' }, { name: '' }, { name: '\u200b\u202e' }, { name: 'x'.repeat(21) }, { name: 5 }]) expect((await report(token, bad)).status).toBe(400);
-  expect((await call('PUT', '/rank', token, 'null')).status).toBe(400);
-  expect((await call('PUT', '/rank', '', '{}')).status).toBe(401);
+test('bảng còn vắng thì NPC lấp chỗ: mạnh dần theo ngày nhưng luôn nhường hạng nhất, tên không trùng ai trong game', async () => {
+  const opened = Date.UTC(2026, 11, 29);
+  const strength = (days: number) => npcsAt(opened + days * 86_400_000).map((n) => n.level);
+  const best = stageById('nguyen-anh-8').level;
+  let before = strength(0);
+  expect(before.filter((l) => l < stageById('kim-dan-1').level).length).toBeGreaterThan(15);
+  for (const days of [10, 60, 400, 5000]) {
+    const now = strength(days);
+    now.forEach((l, i) => expect(l).toBeGreaterThanOrEqual(before[i]));
+    expect(Math.max(...now)).toBeLessThanOrEqual(best);
+    before = now;
+  }
+  expect(npcsAt(0)).toHaveLength(40);
+  expect(new Set(NPC_NAMES).size).toBe(40);
+  const known = new Set([...Object.keys(PEOPLE), ...FOLK.map((f) => f.name)]);
+  expect(NPC_NAMES.filter((n) => known.has(n) || 'why' in readName(n))).toEqual([]);
+  const { top } = await stele();
+  expect(top).toHaveLength(40);
+  expect(top.every((l) => l.npc)).toBe(true);
+  await carved('nhất', { stage: 'nguyen-anh-9' });
+  expect((await stele()).top[0].name).toBe('nhất');
+});
+
+test('từ chối số liệu không thể có, tên tục hay có đường link, và máy không giữ quyền ghi', async () => {
+  const token = await carved('a');
+  for (const bad of [{ stage: 'tien-nhan' }, { progress: 1e9 }, { progress: -1 }, { age: 9999 }, { age: '40' }, { name: 5 }, { hero: 'A B' }, { hero: undefined }]) expect((await report(token, bad)).status).toBe(400);
+  for (const name of ['', '\u200b\u202e', 'x'.repeat(21), 'abc.com', 'http://x', 'a@b', '---', 'Địt Mẹ', 'đ\u200bĩ', 'f u c k', '<b>', 'a\u0336\u0336']) {
+    const response = await report(token, { name });
+    expect([name, response.status, typeof ((await response.json()) as { why: string }).why]).toEqual([name, 422, 'string']);
+  }
+  for (const name of ['Lâm Lớn', 'Các Lão', 'Đĩnh Đạc', 'Lý 2-Ngưu', 'Đi Buổi Sớm', '木 Mộc']) expect(readName(name)).toEqual({ name });
+  expect((await call('PUT', '/stele', token, 'null')).status).toBe(400);
+  expect((await call('PUT', '/stele', '', '{}')).status).toBe(401);
   await report(token, { name: ' A\u202e  B ' });
-  await report(await login('a'), { name: 'máy khác' });
-  expect((await ranks()).top.map((r) => r.name)).toEqual(['A B']);
+  expect((await report(await login('a'), { name: 'máy khác' })).status).toBe(409);
+  expect((await people()).map((l) => l.name)).toEqual(['A B']);
+  // Một tài khoản không phủ kín bảng được, nhưng vẫn sửa được dòng đã có.
+  for (let i = 1; i < 10; i++) expect((await report(token, { hero: `h${i}`, name: 'A' })).status).toBe(200);
+  expect((await report(token, { hero: 'h10', name: 'A' })).status).toBe(422);
+  expect((await report(token, { hero: 'h9', name: 'Z' })).status).toBe(200);
 });
 
-test('bật trong game thì tên theo mỗi lần lưu; mất mạng thì báo và giữ nguyên', async () => {
+test('khắc trong game thì tu vi theo mỗi lần lưu, chết vẫn ghi mức cuối; mất mạng thì báo và giữ nguyên', async () => {
   const pc = new Map<string, string>();
   await enter(pc);
   const game = await boot(pc);
-  let entry = HERO;
-  game.cloud.entry = () => entry;
+  let feat = HERO;
+  game.cloud.feat = () => feat;
   game.cloud.offer('một', true);
-  expect(await game.cloud.setListed(true)).toBeUndefined();
-  expect((await game.cloud.ranks())!.top).toMatchObject([{ name: 'Vô Danh', mine: true }]);
-  entry = { ...HERO, stage: 'truc-co-6' };
+  expect(game.cloud.isCarved).toBe(false);
+  expect(await game.cloud.carve('đĩ')).toContain('không khắc');
+  expect(await game.cloud.carve('Vô Danh')).toBeUndefined();
+  expect(game.cloud.isCarved).toBe(true);
+  feat = { ...HERO, stage: 'truc-co-6' };
   await game.play('hai');
-  expect((await ranks()).top[0].title).toContain('tầng 6');
-  expect((await boot(pc)).cloud.listed).toBe(true);
+  expect(await people()).toMatchObject([{ name: 'Vô Danh', stage: 'truc-co-6' }]);
   online = false;
-  expect(await game.cloud.setListed(false)).toBeDefined();
-  expect(game.cloud.listed).toBe(true);
-  expect(await game.cloud.ranks()).toBeUndefined();
+  expect(await game.cloud.carve('Khác')).toBeDefined();
+  expect(await game.cloud.erase('cu')).toBeDefined();
+  expect(await game.cloud.stele()).toBeUndefined();
+  online = true;
+  const again = await boot(pc);
+  again.cloud.feat = () => feat;
+  expect(again.cloud.isCarved).toBe(true);
+  feat = { ...HERO, stage: 'truc-co-8' };
+  await again.cloud.clear();
+  expect(await people()).toMatchObject([{ name: 'Vô Danh', stage: 'truc-co-8' }]);
+  expect(await again.cloud.erase('cu')).toBeUndefined();
+  expect([again.cloud.isCarved, await people()]).toEqual([false, []]);
 });

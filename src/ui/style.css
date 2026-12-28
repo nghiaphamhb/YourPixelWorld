@@ -73,21 +73,81 @@ button.panel:hover { background: linear-gradient(#4f3726, #35241b) padding-box; 
 #guide-close { position: absolute; top: 8px; right: 8px; }
 #ranks-open { top: 10px; right: 265px; padding: 3px 11px; }
 #ranks-open::before { content: 'Xếp hạng'; }
-#ranks { top: 56px; right: 10px; width: min(400px, calc(100vw - 20px)); max-height: calc(100dvh - 240px); overflow-y: auto; padding: 9px 12px 11px; }
-#ranks-close { position: absolute; top: 8px; right: 8px; }
-#ranks p { margin: 6px 0; color: var(--soft); }
-#ranks p:empty { display: none; }
-#ranks #ranks-note { margin-bottom: 0; font-size: 13px; color: var(--dim); }
-#ranks label { display: block; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); cursor: pointer; }
-#ranks table { width: 100%; border-collapse: collapse; }
-#ranks th { padding: 2px 6px; font-size: 13px; font-weight: 400; text-align: left; color: var(--dim); }
-#ranks td { padding: 4px 6px; border-top: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
-#ranks td:nth-child(2) { font-weight: 600; }
-#ranks td:nth-child(3) { white-space: nowrap; }
-#ranks small { margin-left: 6px; color: var(--dim); }
-#ranks :is(th, td):last-child { text-align: right; }
-#ranks .mine td { color: var(--gold); background: var(--well); }
-#ranks .apart td { border-top: 3px double var(--rim); }
+/* Thiên Khung Bảng: --p là một pixel của hình, steleArt.ts vẽ nền, chữ đặt lên theo cùng thước. */
+#stele { --p: 2px; --ink: #3a1605; position: fixed; inset: 0; z-index: 2; overflow: hidden; background: #0b1030; font: 15px/1.3 var(--title); color: var(--ink); }
+#stele canvas { position: absolute; top: 0; left: 0; image-rendering: pixelated; transform-origin: 0 0; transform: scale(var(--k)); pointer-events: none; }
+#stele-board, #stele-podium li, #stele-list, #stele-foot, #stele #stele-close { position: absolute; }
+#stele-cloth { position: absolute; inset: 0; animation: unroll 1s steps(22) both; }
+@keyframes unroll { from { clip-path: inset(0 50%); } to { clip-path: inset(0 var(--edge)); } }
+#stele-left, #stele-right { animation: roll-left 1s steps(22) both; }
+#stele #stele-right { animation-name: roll-right; }
+@keyframes roll-left { from { translate: var(--roll) 0; } }
+@keyframes roll-right { from { translate: calc(var(--roll) * -1) 0; } }
+#stele-crown { animation: crown 0.5s 0.8s steps(5) both; }
+@keyframes crown { from { opacity: 0; translate: 0 calc(var(--p) * -6); } }
+#stele ol { list-style: none; margin: 0; padding: 0; }
+#stele-podium li { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: calc(var(--p) * 4) calc(var(--p) * 3) 0; font-size: max(12px, calc(var(--p) * 4.7)); line-height: 1.25; text-align: center; color: #ffd98a; }
+#stele-podium .name { font-size: max(15px, calc(var(--p) * 6.6)); line-height: 1.2; color: #ffeaa4; text-shadow: 0 var(--p) 0 #3d0405; overflow-wrap: anywhere; }
+#stele-podium li:first-child .name { font-size: max(17px, calc(var(--p) * 8.4)); }
+#stele-podium .place { display: none; }
+#stele-podium .what { display: block; }
+#stele-podium .me .name { color: #fff; }
+#stele small { padding: 0 3px; font: 700 11px/1.2 system-ui, sans-serif; color: #fbe3a0; background: #9a5e18; }
+#stele-podium small { position: absolute; top: calc(var(--p) * 4); right: calc(var(--p) * 8); }
+#stele-list { overflow: hidden auto; scrollbar-color: #8d1a0d #d49a35; }
+#stele-list li { display: grid; grid-template-columns: calc(var(--p) * 13) minmax(0, 1fr) auto; gap: calc(var(--p) * 2); align-items: center; height: calc(var(--p) * 13); padding-right: calc(var(--p) * 2); border-bottom: var(--p) solid #cf9330; }
+#stele-list .mine { grid-template-columns: calc(var(--p) * 13) minmax(0, 1fr) auto auto; background: #f7d98c; }
+#stele-list .place { font-size: max(15px, calc(var(--p) * 5.8)); font-style: normal; font-weight: 700; text-align: center; color: #8d1a0d; }
+#stele-list .who { display: flex; align-items: center; gap: 7px; min-width: 0; }
+#stele-list .name { font-size: max(16px, calc(var(--p) * 6.4)); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#stele-list small { flex: none; }
+#stele-list .me { background: #a3190f; border-color: #650b06; }
+#stele-list .me :is(.name, .place, .tier) { color: #ffe9a8; }
+#stele-list .me .name { font-weight: 700; }
+#stele-list .me.apart { position: sticky; bottom: 0; }
+#stele .fresh { animation: carved 1s steps(6); }
+@keyframes carved { 0% { background: #fff; } 50% { background: #ffd34a; } }
+#stele .what { display: flex; align-items: center; gap: calc(var(--p) * 2); font-size: max(13px, calc(var(--p) * 4.8)); white-space: nowrap; }
+#stele .seal { margin: 0 var(--p); padding: 0 calc(var(--p) * 2); font-weight: 700; color: #fff0c0; background: var(--seal); border: solid var(--seal-edge); border-width: var(--p) 0; box-shadow: calc(var(--p) * -1) 0 0 var(--seal-edge), var(--p) 0 0 var(--seal-edge); }
+#stele-podium .seal { margin: 0; padding: 0; font-weight: 400; color: inherit; background: none; border: 0; box-shadow: none; }
+#stele-podium .tier { margin-left: 0.3em; }
+#stele-list .tier { min-width: 3.4em; }
+#stele .realm-0 { --seal: #5d7030; --seal-edge: #303c14; }
+#stele .realm-1 { --seal: #11857a; --seal-edge: #06433f; }
+#stele .realm-2 { --seal: #b8670f; --seal-edge: #6b3307; }
+#stele .realm-3 { --seal: #b5251a; --seal-edge: #650b06; }
+#stele button { margin: var(--p); padding: 0 calc(var(--p) * 6); height: calc(var(--p) * 12); font: 700 max(15px, calc(var(--p) * 6)) var(--title); white-space: nowrap; color: #ffeaa4; text-shadow: 0 var(--p) 0 #4d0503; background: linear-gradient(#d8402c 0 22%, #b5251a 22% 72%, #8a130d 72%); border: 0; border-radius: 0; box-shadow: 0 0 0 var(--p) #eab23c, 0 0 0 calc(var(--p) * 2) #5a2a08; cursor: pointer; }
+#stele button:hover { filter: brightness(1.18); }
+#stele button:active { translate: 0 var(--p); }
+#stele button:disabled { filter: grayscale(0.6); cursor: default; }
+#stele :is(button, input):focus-visible { outline: var(--p) solid #7fe0d0; outline-offset: var(--p); }
+#stele .erase { margin: 0; padding: 0 calc(var(--p) * 2); height: calc(var(--p) * 8); font-size: max(13px, calc(var(--p) * 5)); line-height: 1; background: #6d0c09; box-shadow: none; }
+#stele-podium .erase { position: absolute; right: calc(var(--p) * 5); bottom: calc(var(--p) * 5); }
+#stele #stele-close { margin: 0; padding: 0; }
+#stele-foot { display: flex; justify-content: center; align-items: center; }
+#stele-foot form { display: flex; align-items: center; gap: calc(var(--p) * 2); width: 100%; }
+#stele-foot form button { padding: 0 calc(var(--p) * 4); }
+#stele-foot p { margin: 0; font-size: max(13px, calc(var(--p) * 5)); text-align: center; }
+#stele-foot p[role='status'] { position: absolute; bottom: calc(100% + var(--p) * 3); left: 50%; translate: -50% 0; width: max-content; max-width: 100%; padding: var(--p) calc(var(--p) * 4); color: #ffeaa4; background: #6d0c09; }
+#stele-foot p:empty { display: none; }
+#stele-name { flex: 1; min-width: 0; height: calc(var(--p) * 12); padding: 0 calc(var(--p) * 2); font: max(16px, calc(var(--p) * 6)) var(--title); color: var(--ink); background: #ffe9ab; border: var(--p) solid #7a3d0c; border-radius: 0; }
+/* Điện thoại để ngang: ô của ba người đứng đầu chỉ cao chừng 46 pixel. */
+#stele.low #stele-podium li { font-size: 10px; }
+#stele.low #stele-podium .what { font-size: 10px; }
+#stele.low #stele-podium .name { font-size: 12px; white-space: nowrap; }
+#stele.low #stele-podium small { top: calc(var(--p) * 3); right: calc(var(--p) * 4); font-size: 8px; }
+#stele.low #stele-podium .erase { right: calc(var(--p) * 3); bottom: calc(var(--p) * 4); padding: 0 3px; font-size: 10px; }
+#stele.narrow :is(#stele-list .word, form .what) { display: none; }
+#stele.narrow #stele-podium li + li { padding-right: 4px; padding-left: 4px; font-size: 11px; }
+#stele.narrow #stele-podium li + li .name { font-size: 14px; }
+#stele.narrow #stele-list .name { font-size: 15px; }
+#stele.narrow #stele-list .erase { height: 22px; padding: 0 7px; }
+#stele.narrow .what { gap: 2px; font-size: 12px; }
+#stele.narrow #stele-list .tier { min-width: 1.3em; text-align: right; }
+@media (prefers-reduced-motion: reduce) {
+  #stele, #stele * { animation: none; }
+  #stele-cloth { clip-path: inset(0 var(--edge)); }
+}
 #follow { right: 10px; bottom: 157px; padding: 2px 10px; }
 #site { bottom: 10px; left: 10px; width: min(290px, calc(100vw - 20px)); padding: 9px 12px; }
 #site p { margin: 0; }
@@ -359,7 +419,7 @@ button[aria-pressed='false'] { opacity: 0.6; }
   #bag-open::before { content: 'Túi'; }
   #ranks-open { top: 130px; }
   #ranks-open::before { content: 'Hạng'; }
-  #news, #ranks { top: 170px; max-height: calc(100dvh - 180px); z-index: 1; }
+  #news { top: 170px; max-height: calc(100dvh - 180px); z-index: 1; }
   #bag { right: 10px; width: auto; max-height: calc(100dvh - 20px); }
   #guide { top: 170px; max-height: calc(100dvh - 323px); }
   #follow { bottom: 98px; }

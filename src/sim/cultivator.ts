@@ -59,6 +59,8 @@ export const CORE_BACKLASH = 0.15;
 const REFINE_HEALTH = 0.3;
 
 export interface Identity {
+  /** Mã riêng của nhân vật. */
+  hero?: string;
   name: string;
   origin: string;
   age: number;
@@ -106,7 +108,12 @@ export type MeditationBlock = 'dead' | 'no-technique' | 'peak' | 'bottleneck' | 
 
 export type CultivatorEvent = 'advanced' | 'bottleneck' | 'peaked' | 'broke-through' | 'founded' | 'core-formed' | 'soul-formed' | 'soul-startled' | 'soul-drained' | 'soul-escaped' | 'soul-resisted' | 'soul-slipped' | 'possessed' | 'reborn' | 'break-failed' | 'mana-drained' | 'flight-drained' | 'tonic-ended' | 'brew-spoiled' | 'forge-spoiled' | 'natal-grown' | 'aging' | 'died';
 
+/** Mã của nhân vật tạo từ trước khi mỗi người có mã riêng. */
+export const OLD_HERO = 'cu';
+
 export class Cultivator {
+  /** Mã riêng, để Thiên Khung Bảng biết nhân vật này với nhân vật sau là hai người. */
+  readonly hero: string;
   name: string;
   readonly origin: string;
   readonly root: SpiritRoot;
@@ -182,6 +189,7 @@ export class Cultivator {
   private readonly groundAt: (x: number, y: number) => Ground | undefined;
 
   constructor(identity: Identity, stage: Stage, body: Character, sense: SpiritSense, groundAt: (x: number, y: number) => Ground | undefined) {
+    this.hero = identity.hero ?? OLD_HERO;
     this.name = identity.name;
     this.origin = identity.origin;
     this.root = identity.root;
