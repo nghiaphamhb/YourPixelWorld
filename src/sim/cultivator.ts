@@ -726,7 +726,7 @@ export class Cultivator {
 
   /** Trúng đòn: thiền thì bị ngắt, đang đỡ thì chịu ít hơn. Trả về sát thương thật. */
   takeHit(damage: number): number {
-    const amount = Math.min(this.health, damage * (this.shielded ? GUARDED_DAMAGE : 1));
+    const amount = Math.min(this.health, damage * (this.shielded ? GUARDED_DAMAGE : 1) * (1 - trophyBonus(this.trophies, 'armor')));
     this.health -= amount;
     if (this.soul && this.health > 0) this.pending.push('soul-startled');
     this.stopMeditating();

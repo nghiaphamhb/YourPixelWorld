@@ -35,6 +35,7 @@ import { SpiritSense, VISIBLE } from './sim/spiritSense.ts';
 import { TrainingDummy } from './sim/trainingDummy.ts';
 import type { Beast } from './sim/beast.ts';
 import type { Boss } from './sim/boss.ts';
+import type { Pillar } from './sim/pillar.ts';
 import { Dens, densOf } from './sim/dens.ts';
 import { Garden, type Herb } from './sim/herbs.ts';
 import { isTonic, itemById, type ItemId } from './sim/items.ts';
@@ -229,7 +230,7 @@ async function start(): Promise<void> {
   const dens = new Dens(homes, land.canStand, me.trophies);
   const combat = new Combat(me, () => [dummy, ...wilds.beasts, ...dens.targets]);
   const puddles = new ActorPool(mapView, (pool: Pool) => new PoolView(pool));
-  const herd = new ActorPool(mapView, (beast: Beast | Boss) => new BeastView(beast, isCovered));
+  const herd = new ActorPool(mapView, (beast: Beast | Boss | Pillar) => new BeastView(beast, isCovered));
   const plants = new ActorPool(mapView, (herb: Herb) => new HerbView(herb, isCovered));
   const hero = heroSprite(me.look, me.robe);
   const combatView = new CombatView(combat, dummy, player, hero, canSee);

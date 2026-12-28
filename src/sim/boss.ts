@@ -1,12 +1,13 @@
 /**
  * Khung chung của mọi boss: nằm một chỗ cố định, đánh theo bài, đòn nào cũng báo vùng trúng trên mặt đất.
  * Còn nửa máu thì sang giai đoạn hai. Người ra khỏi vòng đấu thì nó về chỗ và hồi đầy máu.
- * Mỗi con một lớp riêng viết bài đánh của nó (`wolfKing.ts`, `toadKing.ts`, `apeKing.ts`).
+ * Mỗi con một lớp riêng viết bài đánh của nó (`wolfKing.ts`, `toadKing.ts`, `apeKing.ts`, `stoneKing.ts`).
  */
 import type { Beast } from './beast.ts';
 import type { BossDesign } from './bosses.ts';
 import type { Blow, Effect, Foe, Landing, Omen, Pool, Target, Zone } from './combat.ts';
 import type { Point } from './navigator.ts';
+import type { Pillar } from './pillar.ts';
 
 /** act là đang làm dở đòn: lao, bay lên. */
 type Mood = 'sleep' | 'fight' | 'windup' | 'act' | 'return';
@@ -43,10 +44,12 @@ export function covers(omen: Omen, p: Point): boolean {
   return along >= 0 && along <= length && Math.abs((p.y - omen.y) * ux - (p.x - omen.x) * uy) <= omen.width;
 }
 
-/** Thứ đang rơi xuống, và nó đánh mạnh tới đâu so với một đòn thường. */
+/** Thứ sắp giáng xuống một chỗ, và nó đánh mạnh tới đâu so với một đòn thường. */
 interface Falling extends Zone {
   span: number;
   power: number;
+  /** Trụ bắn ra nó; trụ vỡ trước thì thôi. */
+  from?: Pillar;
 }
 
 /** Vòng lửa đang lan ra trên mặt đất; mỗi vòng chỉ chạm người một lần, đúng lúc mép ngoài quét tới. */
@@ -84,6 +87,8 @@ export abstract class Boss<Move extends string = string> implements Target {
   signs: Effect[] = [];
   /** Lũ gọi tới; không rơi đồ, tan đi khi boss gục hay bỏ cuộc. */
   pack: Beast[] = [];
+  /** Trụ trận dựng quanh bãi; vỡ rồi thì còn nằm lại một lúc. */
+  pillars: Pillar[] = [];
   /** Vũng độc còn đọng trên đất. */
   pools: Pool[] = [];
   /** Chân cách đất bao nhiêu pixel, và cao nhất tới đâu. */
@@ -144,6 +149,11 @@ export abstract class Boss<Move extends string = string> implements Target {
     return [...(omen ? [{ omen, left: this.wait }] : []), ...this.falling, ...this.waves];
   }
 
+  /** Những trụ còn đứng che cho nó; có thì không đánh nó được. */
+  get ward(): readonly Point[] | undefined {
+    return undefined;
+  }
+
   /** Màu tàn lửa bốc quanh người khi đã nổi giận. */
   get aura(): readonly [string, string] | undefined {
     return this.enraged && !this.down ? this.design.aura : undefined;
@@ -176,8 +186,8 @@ export abstract class Boss<Move extends string = string> implements Target {
   protected follow(_prey: Point): void {}
   /** Việc chạy theo nhịp riêng, kể cả khi nó đang choáng hay ra đòn khác. */
   protected tick(_seconds: number, _prey: Point): void {}
-  /** Một thứ vừa rơi chạm đất. */
-  protected touchDown(_at: Point): void {}
+  /** Một thứ vừa giáng xuống vùng đã báo. */
+  protected touchDown(_omen: Omen): void {}
   /** Một vòng lửa vừa quét tới chỗ người; nhảy qua được hay không thì `onLanding` mới biết. */
   protected sweepOver(): void {}
 
@@ -208,6 +218,7 @@ export abstract class Boss<Move extends string = string> implements Target {
     this.bound = Math.max(0, this.bound - seconds);
     this.striking = Math.max(0, this.striking - seconds);
     this.pack = this.pack.filter((b) => b.fallen < 2);
+    this.pillars = this.pillars.filter((p) => p.fallen < 2);
 
     const seen = foe.lure ? 1 : foe.aloft ? 0 : foe.stealth;
     const prey: Point = foe.lure ?? foe;
@@ -266,8 +277,14 @@ export abstract class Boss<Move extends string = string> implements Target {
     this.falling.push({ omen: { kind: 'ring', x, y, radius }, left: 1, falls: what, span, power });
   }
 
+  /** Báo trước một vùng, span giây sau mới giáng đòn; không có gì rơi xuống để thấy. */
+  protected plant(omen: Omen, span: number, power: number, from?: Pillar): void {
+    this.falling.push({ omen, left: 1, span, power, from });
+  }
+
   private fall(seconds: number, foe: Foe): number {
     let damage = 0;
+    this.falling = this.falling.filter((zone) => !zone.from?.down);
     for (const zone of this.falling) {
       zone.left -= seconds / zone.span;
       if (zone.left > 0) continue;
@@ -323,10 +340,12 @@ export abstract class Boss<Move extends string = string> implements Target {
     this.rouse();
   }
 
-  /** Dừng mọi việc đang làm; lũ gọi tới tan đi, vòng lửa tắt, vũng độc khô hết. */
+  /** Dừng mọi việc đang làm; lũ gọi tới tan đi, trụ sụp, vòng lửa tắt, vũng độc khô hết. */
   protected halt(): void {
     for (const b of this.pack) if (!b.down) this.signs.push({ kind: 'dust', x: b.x, y: b.y });
+    for (const p of this.pillars) if (!p.down) this.signs.push({ kind: 'dust', x: p.x, y: p.y });
     this.pack = [];
+    this.pillars = [];
     this.falling = [];
     this.waves = [];
     this.pools = [];

@@ -1,10 +1,11 @@
-/** Vẽ yêu thú và boss. Ngoài thần thức thì sương mù đã che kín, ở đây không cần xét. */
+/** Vẽ yêu thú, boss và trụ trận. Ngoài thần thức thì sương mù đã che kín, ở đây không cần xét. */
 import { Container, Sprite, Texture } from 'pixi.js';
 import type { Beast } from '../sim/beast.ts';
 import type { Boss } from '../sim/boss.ts';
+import { Pillar } from '../sim/pillar.ts';
 import type { PooledView } from './actorPool.ts';
 import { POSES, type Pose } from './beasts/brush.ts';
-import { beastSprite, bossSprite, moundSprite, type BeastSprite } from './beastSprites.ts';
+import { beastSprite, bossSprite, moundSprite, pillarSprite, type BeastSprite } from './beastSprites.ts';
 import type { Camera } from './camera.ts';
 import type { CoverTest } from './characterView.ts';
 import type { Shape } from './outline.ts';
@@ -46,12 +47,13 @@ export class BeastView implements PooledView {
   /** Dáng của boss tốn công vẽ: vẽ dần lúc còn ở ngoài màn hình, để khỏi khựng giữa trận. */
   private readonly unready: Pose[];
 
-  constructor(beast: Beast | Boss, isCovered: CoverTest) {
+  constructor(beast: Beast | Boss | Pillar, isCovered: CoverTest) {
     this.beast = beast;
     this.isCovered = isCovered;
     const isBoss = 'design' in beast;
-    this.sprite = isBoss ? bossSprite(beast.design.id) : beastSprite(beast.species.id, beast.chief);
-    this.winged = !isBoss && WINGED.has(beast.species.id);
+    const isPillar = beast instanceof Pillar;
+    this.sprite = isBoss ? bossSprite(beast.design.id) : isPillar ? pillarSprite() : beastSprite(beast.species.id, beast.chief);
+    this.winged = !isBoss && !isPillar && WINGED.has(beast.species.id);
     this.unready = isBoss ? [...POSES] : [];
     const rows = this.sprite.rows('stand');
     this.canvas.width = rows[0].length;

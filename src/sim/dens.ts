@@ -4,12 +4,14 @@ import type { Beast } from './beast.ts';
 import type { Boss } from './boss.ts';
 import { BOSS_RESPAWN_DAYS, BOSSES, type BossDesign, type BossId, type Trophies } from './bosses.ts';
 import type { Point } from './navigator.ts';
+import type { Pillar } from './pillar.ts';
+import { StoneKing } from './stoneKing.ts';
 import { ToadKing } from './toadKing.ts';
 import { WolfKing } from './wolfKing.ts';
 
 type Stand = (x: number, y: number) => boolean;
 
-const KINDS: Record<BossId, new (design: BossDesign, lair: Point, canStand: Stand) => Boss> = { 'wolf-king': WolfKing, 'toad-king': ToadKing, 'ape-king': ApeKing };
+const KINDS: Record<BossId, new (design: BossDesign, lair: Point, canStand: Stand) => Boss> = { 'wolf-king': WolfKing, 'toad-king': ToadKing, 'ape-king': ApeKing, 'stone-king': StoneKing };
 
 export const createBoss = (design: BossDesign, lair: Point, canStand: Stand): Boss => new KINDS[design.id](design, lair, canStand);
 
@@ -36,9 +38,9 @@ export class Dens {
     this.won = won;
   }
 
-  /** Mọi thứ đánh được: boss và lũ nó gọi tới. */
-  get targets(): (Boss | Beast)[] {
-    return this.bosses.flatMap((b) => [b, ...b.pack]);
+  /** Mọi thứ đánh được: boss, lũ nó gọi tới và trụ nó dựng lên. */
+  get targets(): (Boss | Beast | Pillar)[] {
+    return this.bosses.flatMap((b) => [b, ...b.pack, ...b.pillars]);
   }
 
   /** Con đang giao đấu, để hiện thanh máu. */
