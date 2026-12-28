@@ -17,6 +17,9 @@ const GLOWS: Partial<Record<Building['kind'], [radius: number, lift: number, str
   cave: [52, 14, 0.45],
   crystal: [56, 22, 0.5, COLD],
   sword: [80, 60, 0.3, COLD],
+  campfire: [70, 10, 0.5],
+  shrine: [36, 14, 0.4],
+  resthouse: [56, 34, 0.4],
 };
 /** Quầng cũng có pixel: vẽ nhỏ rồi phóng to. */
 const PIXELS = 32;

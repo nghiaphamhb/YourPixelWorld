@@ -4,9 +4,10 @@ Ghi ngày 2026-12-28. Làm xong mục nào thì xoá mục đó, và sửa phầ
 
 ## 1. Cảnh vật cho bản đồ bớt trống (chưa duyệt chi tiết)
 
-- Ven đường: cột chỉ đường, miếu nhỏ, đình nghỉ chân, cầu gỗ, xe hàng hỏng, lửa trại.
-- Ngoài hoang dã: phế tích, bia đá cổ, mộ tu sĩ, hang động, cây cổ thụ. Bước đầu chỉ để nhìn.
+Ven đường và ngoài hoang dã đã có, xem `src/world/scenery.ts`. Còn lại:
+
 - Làng và phường thị: thêm ruộng, hàng rào, sào phơi, sạp hàng, dân làng đi lại.
+- Ý tưởng chưa duyệt: đứng gần cột chỉ đường thì thấy tên hai nơi nó chỉ (chỉ nơi đã khám phá); hang, bia, mộ mới chỉ để nhìn.
 - Giữ nguyên địa hình và tổ yêu thú, để bản lưu cũ không bị lệch.
 
 ## 2. NPC tự tu luyện

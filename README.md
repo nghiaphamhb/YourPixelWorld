@@ -54,7 +54,7 @@ Nước chảy, cây lay trong gió, đốm linh khí bay lên ở linh địa. 
 
 ![Đêm ở Vân Ẩn Tông](docs/tong-mon.jpg)
 
-Cả thế giới là một bản đồ cố định rộng 32.000 × 20.000 pixel, có băng nguyên, sa mạc, rừng máu và những cấm địa không nên tới sớm. Nơi chưa đặt chân tới thì chìm trong sương.
+Cả thế giới là một bản đồ cố định rộng 32.000 × 20.000 pixel, có băng nguyên, sa mạc, rừng máu và những cấm địa không nên tới sớm. Nơi chưa đặt chân tới thì chìm trong sương. Dọc đường có đình nghỉ chân, miếu nhỏ, lửa trại ai đó bỏ lại; đi sâu vào hoang dã thì gặp phế tích, bia cổ, mộ tu sĩ và những cây cổ thụ buộc lụa đỏ.
 
 ## Chơi thử
 

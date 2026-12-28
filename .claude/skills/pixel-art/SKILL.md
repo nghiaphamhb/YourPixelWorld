@@ -7,7 +7,7 @@ description: Vẽ hoặc sửa hình pixel của game, gồm cây, nhà, địa 
 
 Hình được viết bằng code, không có file ảnh rời. Có hai bộ:
 
-- **Xem gần** (thứ người chơi nhìn nhiều nhất): cây ở `src/render/detail/plants.ts`, nhà ở `src/render/detail/buildingStamps.ts`, cỏ hoa sỏi và mặt đất ở `src/render/detail/painter.ts`, người ở `src/render/figure.ts` (khung) và `src/render/people.ts` (ai trông thế nào).
+- **Xem gần** (thứ người chơi nhìn nhiều nhất): cây ở `src/render/detail/plants.ts`, nhà ở `src/render/detail/buildingStamps.ts`, cảnh ven đường ở `roadsideStamps.ts`, phế tích, bia, mộ, hang và cây cổ thụ ở `wildStamps.ts` (màu và mái ngói dùng chung ở `buildingParts.ts`), cỏ hoa sỏi và mặt đất ở `src/render/detail/painter.ts`, người ở `src/render/figure.ts` (khung) và `src/render/people.ts` (ai trông thế nào).
 - **Toàn cảnh** (ảnh thu nhỏ khi zoom xa): `tools/build-map/sprites.ts`. Mỗi pixel ở đây bằng 16×16 pixel xem gần, nên chỉ cần gợi hình.
 
 Thêm một loại cây hay nhà mới thì thêm vào cả hai bộ, cùng tông màu.
@@ -46,6 +46,7 @@ Màu có nghĩa: xanh ngọc là tông môn, tím là nguy hiểm và cấm đ�
 
 - **Cây**: viết một hàm trong `plants.ts` trả về `Stamp` theo màu và seed (mỗi loại có 4 biến thể), thêm vào `SHAPES`, rồi khai báo tỉ lệ và mật độ theo vùng đất trong `FLORA`. Mật độ trên 0.5 thì che gần kín đất.
 - **Nhà, đồ vật**: thêm loại vào `BuildingKind`, đặt vị trí trong `siteLayout` (`src/world/buildings.ts`), vẽ trong `buildingStamps.ts`. Chân nhà `w` × `d` là phần chặn đường; chừa khe ít nhất 32 pixel để người đi lọt. Giữa địa danh phải trống.
+- **Cảnh vật ngoài địa danh**: cũng là một loại trong `BuildingKind`, nhưng đặt bằng `LAYOUTS` và `SPOTS` trong `src/world/scenery.ts`; chạy `tests/scenery.test.ts` để biết chỗ đặt có đè lên tổ hay linh thảo không.
 - **Cỏ, hoa, sỏi**: thêm mảng chuỗi vào `DECALS`, mỗi ký tự một màu, `.` là trong suốt.
 - **Pháp bảo**: `src/render/treasureSprites.ts`, nằm ngang, rộng 20–22; `deck` là hàng bàn chân chạm vào.
 - **Linh thảo**: `src/render/herbSprites.ts`, 7–9 × 8, game tự thêm viền sáng nhạt.

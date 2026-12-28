@@ -3,15 +3,25 @@ import { inflateSync } from 'node:zlib';
 import { expect, test } from 'vitest';
 import { CHUNK, chunkOrigin, chunksFor } from '../src/render/chunkPlan.ts';
 import { DetailPainter } from '../src/render/detail/painter.ts';
-import { WorldMap } from '../src/world/map.ts';
+import { DETAIL, WorldMap } from '../src/world/map.ts';
+import { SPOTS } from '../src/world/scenery.ts';
 
 const file = (name: string) => readFileSync(new URL(`../public/map/${name}`, import.meta.url));
 const map = new WorldMap(JSON.parse(file('map.json').toString()), inflateSync(file('biomes.bin')));
 const painter = new DetailPainter(map);
 
-test.each(['lang-thanh-thach', 'van-an-tong', 'phuong-thi-ben-da', 'cang-vong-hai', 'thien-tru-son', 'thien-do', 'thai-hu-kiem-phai', 'han-nguyet-cung', 'ma-uyen'])('%s: các ô vẽ riêng ghép lại khít như vẽ một lần', (id) => {
-  const s = map.sites.find((o) => o.id === id)!;
-  const [left, top, size] = [s.x - 243, s.y - 237, 240];
+/** Những vùng được vẽ một lần rồi so với bốn ô vẽ riêng. */
+const places: [string, number, number][] = [
+  ...['lang-thanh-thach', 'van-an-tong', 'phuong-thi-ben-da', 'cang-vong-hai', 'thien-tru-son', 'thien-do', 'thai-hu-kiem-phai', 'han-nguyet-cung', 'ma-uyen'].map((id): [string, number, number] => {
+    const s = map.sites.find((o) => o.id === id)!;
+    return [id, s.x, s.y];
+  }),
+  // Cảnh vật, mỗi loại một chỗ; đường ghép chạy qua giữa hình.
+  ...Object.entries(SPOTS).map(([kind, [[x, y]]]): [string, number, number] => [kind, x * DETAIL, y * DETAIL]),
+];
+
+test.each(places)('%s: các ô vẽ riêng ghép lại khít như vẽ một lần', (id, x, y) => {
+  const [left, top, size] = [x - 243, y - 237, 240];
   const whole = painter.paint(left, top, size * 2, size * 2);
   for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
     const part = painter.paint(left + i * size, top + j * size, size, size);

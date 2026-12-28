@@ -8,6 +8,7 @@
  */
 import { hasOwnLayout, siteLayout, solidParts, type Building, type GroundPatch, type Rect } from './buildings.ts';
 import { createNoise } from './noise.ts';
+import { railings, scenery } from './scenery.ts';
 
 export const DETAIL = 16;
 
@@ -137,6 +138,10 @@ export class WorldMap {
       const far = (p: Rect) => Math.hypot(Math.max(-p.x, p.x + p.w), Math.max(-p.y, p.y + p.h));
       if (s.type !== 'ruin') this.havens.push({ x: s.x, y: s.y, reach: hasOwnLayout(s.id) ? Math.max(...layout.patches.map(far)) : 0 });
     }
+    const scenes = scenery(DETAIL);
+    this.buildings.push(...scenes.buildings, ...railings(this.roads, (x, y) => this.biomeAt(x, y)?.key === 'river'));
+    this.patches.push(...scenes.patches);
+    this.clearings.push(...scenes.clearings);
     this.solids = new RectIndex(this.buildings.flatMap(solidParts));
     this.floors = new RectIndex(this.patches.filter((p) => p.kind === 'paving' || p.kind === 'stairs' || p.kind === 'mire'));
     this.piers = new RectIndex(this.patches.filter((p) => p.kind === 'pier'));

@@ -147,7 +147,7 @@ export function siteLayout(type: SiteType, size: number, id = ''): SiteLayout {
 /** Những phần của công trình chặn người đi. Cổng chỉ chặn ở hai cột. */
 export function solidParts({ kind, x, y, w, d }: Building): Rect[] {
   const base: Rect = { x: x - w / 2, y: y - d + 1, w, h: d };
-  if (kind === 'ship') return [];
+  if (kind === 'ship' || kind === 'railing' || kind === 'ashes' || kind === 'log') return [];
   if (kind === 'gate') return [{ ...base, w: 10 }, { ...base, x: base.x + w - 10, w: 10 }];
   // Cổng thành đi qua vòm rộng 64 ở giữa.
   if (kind === 'gatehouse') return [{ ...base, w: w / 2 - 32 }, { ...base, x: x + 32, w: w / 2 - 32 }];
@@ -155,5 +155,7 @@ export function solidParts({ kind, x, y, w, d }: Building): Rect[] {
   if (kind === 'pavilion') {
     return [base.x, base.x + w - 6].flatMap((px) => [base.y, base.y + d - 6].map((py) => ({ x: px, y: py, w: 6, h: 6 })));
   }
+  // Đình nghỉ chân: ghế và bàn choán phần trong, dưới mái phía trước chỉ có hai cột.
+  if (kind === 'resthouse') return [{ ...base, h: d - 12 }, { x: base.x, y: y - 5, w: 6, h: 6 }, { x: base.x + w - 6, y: y - 5, w: 6, h: 6 }];
   return [base];
 }

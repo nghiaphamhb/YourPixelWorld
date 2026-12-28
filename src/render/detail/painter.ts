@@ -66,9 +66,12 @@ interface Item {
 }
 
 /** Màu đá lát của từng nơi. */
-const PAVING = { plain: 'c9c2b0', ice: 'cddde9', dark: '9ea3a8', royal: 'd9c9a0' };
+const PAVING = { plain: 'c9c2b0', ice: 'cddde9', dark: '9ea3a8', royal: 'd9c9a0', sand: 'd8b67c' };
 
-const roofless = new Set<Building['kind']>(['ship', 'pond', 'ledge']);
+/** Không có bóng đổ. */
+const SHADELESS = new Set<Building['kind']>(['ship', 'pond', 'ledge', 'railing', 'campfire', 'ashes', 'cavern']);
+/** Chân không phẳng như tường nhà nên bóng tròn. */
+const ROUND = new Set<Building['kind']>(['log', 'cart', 'tomb', 'grave', 'ancient-tree']);
 
 export class DetailPainter {
   private readonly map: WorldMap;
@@ -367,6 +370,14 @@ export class DetailPainter {
         } else if (r.kind === 'pier') {
           color = tint(hex('9a6a42'), v % 5 === 4 ? -36 : Math.floor(hash2(0, Math.floor(v / 5), 35) * 18) - 9);
           if (u === 0 || u === r.w - 1) color = v % 14 < 3 ? hex('3a2618') : hex('5a3b26');
+        } else if (r.kind === 'flagstones') {
+          // Sân đá cổ: càng ra mép càng mất nhiều tấm, cỏ mọc lấn vào khe.
+          const row = Math.floor(v / 12);
+          const slip = u + (row & 1) * 9;
+          const column = Math.floor(slip / 18);
+          const inner = Math.min(u / r.w, 1 - u / r.w, v / r.h, 1 - v / r.h) * 3.2;
+          if (hash2(column + r.x, row + r.y, 90) > inner + 0.32 || v % 12 === 11 || slip % 18 === 17 || hash2(wx >> 1, wy >> 1, 91) > 0.95) continue;
+          color = tint(hex(r.tone === 'sand' ? 'c9a46a' : 'a09b90'), Math.floor(hash2(column + r.x, row + r.y, 93) * 18) - 9 + (v % 12 === 0 ? 10 : 0));
         } else {
           // Sân đá tròn nứt nẻ, vòng phù văn tím.
           const d = Math.hypot((u - r.w / 2) / (r.w / 2), (v - r.h / 2) / (r.h / 2));
@@ -419,7 +430,7 @@ export class DetailPainter {
         ({ b, stamp }) =>
           b.x + stamp.width > left && b.x - stamp.width < left + width && b.y + 12 > top && b.y - stamp.height < top + height,
       )
-      .map(({ b, stamp }) => ({ x: Math.floor(b.x), y: b.y, stamp, shadow: roofless.has(b.kind) ? 0 : b.w / 2, flat: b.w > 9, plant: false }));
+      .map(({ b, stamp }) => ({ x: Math.floor(b.x), y: b.y, stamp, shadow: SHADELESS.has(b.kind) ? 0 : b.w / 2, flat: b.w > 9 && !ROUND.has(b.kind), plant: false }));
   }
 
   /** Bóng ngả sang phải. Vật có chân phẳng thì bóng là dải, cây thì bóng tròn. */

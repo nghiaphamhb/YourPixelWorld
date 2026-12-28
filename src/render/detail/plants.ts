@@ -19,7 +19,7 @@ type Draw = (light: number, dark: number, seed: number) => Stamp;
 const pick = (seed: number, salt: number, n: number) => Math.floor(hash2(seed, salt, 5) * n);
 
 /** Tán lá trong khung elip: nhiều cụm lá chồng nhau, cụm thấp nằm trước. */
-function canopy(s: Stamp, cx: number, cy: number, rx: number, ry: number, clumps: number, light: number, dark: number, seed: number): void {
+export function canopy(s: Stamp, cx: number, cy: number, rx: number, ry: number, clumps: number, light: number, dark: number, seed: number): void {
   const middle = tint(light, -14);
   const tones = [tint(light, 26), light, middle, dark, tint(dark, -20)];
   const size = Math.min(rx, ry) * (clumps > 8 ? 0.42 : 0.62);

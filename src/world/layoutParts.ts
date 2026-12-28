@@ -12,11 +12,14 @@ export type BuildingKind =
   | 'house' | 'pagoda' | 'wall' | 'gate' | 'stall' | 'well' | 'lantern'
   | 'haystack' | 'pillar' | 'portal' | 'crate' | 'ship'
   | 'hall' | 'pavilion' | 'cauldron' | 'ledge' | 'screen' | 'lion' | 'stele' | 'rack' | 'target' | 'pond' | 'banner' | 'planter'
-  | 'gatehouse' | 'sword' | 'blade' | 'spire' | 'cave' | 'crystal';
+  | 'gatehouse' | 'sword' | 'blade' | 'spire' | 'cave' | 'crystal'
+  // Cảnh vật ngoài địa danh, xem scenery.ts
+  | 'railing' | 'signpost' | 'shrine' | 'resthouse' | 'cart' | 'campfire' | 'ashes' | 'log'
+  | 'ruinwall' | 'ruingate' | 'column' | 'turtle' | 'tomb' | 'grave' | 'cavern' | 'ancient-tree';
 
 export interface Building {
   kind: BuildingKind;
-  /** Giữa chân tường phía trước. */
+  /** Giữa chân tường phía trước. Riêng lan can là chân cọc gần hơn, w và d là độ lệch tới cọc kia. */
   x: number;
   y: number;
   /** Phần chạm đất: rộng w, sâu d về phía sau. */
@@ -24,12 +27,16 @@ export interface Building {
   d: number;
   /** Màu mái; cột và tường đổi theo. */
   roof?: 'brown' | 'red' | 'slate' | 'teal' | 'ice' | 'gold' | 'indigo';
+  /** Hình lật ngược trái phải. */
+  flip?: boolean;
+  /** Màu đá của phế tích và bia cổ; mặc định là xám. */
+  stone?: 'grey' | 'sand';
 }
 
 export interface GroundPatch extends Rect {
-  kind: 'dirt' | 'paving' | 'field' | 'ruins' | 'pier' | 'stairs' | 'emblem' | 'herbs' | 'frozen' | 'moon' | 'swords' | 'array' | 'mire';
-  /** Màu đá, cho sân lát và bậc thềm. */
-  tone?: 'plain' | 'ice' | 'dark' | 'royal';
+  kind: 'dirt' | 'paving' | 'field' | 'ruins' | 'pier' | 'stairs' | 'emblem' | 'herbs' | 'frozen' | 'moon' | 'swords' | 'array' | 'mire' | 'flagstones';
+  /** Màu đá, cho sân lát, bậc thềm và sân phế tích. */
+  tone?: 'plain' | 'ice' | 'dark' | 'royal' | 'sand';
 }
 
 export interface SiteLayout {
