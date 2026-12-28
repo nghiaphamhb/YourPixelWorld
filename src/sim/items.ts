@@ -18,27 +18,57 @@ export interface Item {
 
 export type Bag = Partial<Record<ItemId, number>>;
 
-/** Hồi Huyết Đan hồi chừng này phần khí huyết tối đa. */
-export const MEND_SHARE = 0.5;
-/** Tụ Khí Đan: tu luyện nhanh hơn, tính theo số ngày ngồi thiền. */
-export const QI_BOOST = 1.5;
-export const QI_BOOST_DAYS = 365;
-/** Dưỡng Thần Đan: thần thức xa hơn trong chừng này giây. */
-export const SENSE_BOOST = 1.25;
-export const SENSE_BOOST_SECONDS = 180;
+/** Đan có tác dụng kéo dài: Tụ Khí Đan tính theo ngày ngồi thiền, còn lại tính theo giây. */
+export type BoostId = 'qi-pill' | 'sense-pill';
+export const BOOSTS: Record<BoostId, { lasts: number }> = {
+  'qi-pill': { lasts: 365 },
+  'sense-pill': { lasts: 180 },
+};
+
+/**
+ * Nhờn thuốc: uống liền mấy viên cùng loại thì viên sau yếu hơn viên trước. Yêu đan cũng tính là một loại.
+ * Lúc viên trước còn tác dụng thì chưa bớt nhờn.
+ */
+export interface Tolerance {
+  /** Sức của viên thứ nhất, thứ hai...; viên sau nữa thì bằng viên cuối. */
+  powers: number[];
+  /** Cứ chừng này giây thì bớt một nấc; hoặc hết hẳn khi lên cảnh giới mới, lên tầng mới. */
+  clears: number | 'realm' | 'stage';
+  /** Uống quá số viên này thì không còn tác dụng. */
+  most?: number;
+}
+
+const CORE_TOLERANCE: Tolerance = { powers: [1, 0.75, 0.5, 0.25], clears: 'stage' };
+
+export const TOLERANCES = {
+  /** Phần khí huyết tối đa hồi được. */
+  'mend-pill': { powers: [0.5, 0.4, 0.3, 0.2, 0.1], clears: 60 },
+  /** Phần tốc độ tu luyện cộng thêm. */
+  'qi-pill': { powers: [0.5, 0.4, 0.3, 0.2, 0.1], clears: 'realm', most: 5 },
+  /** Phần tầm thần thức cộng thêm. */
+  'sense-pill': { powers: [0.25, 0.2, 0.15, 0.1], clears: 180 },
+  /** Phần tu vi nhận được. */
+  'core-low': CORE_TOLERANCE,
+  'core-high': CORE_TOLERANCE,
+  'core-top': CORE_TOLERANCE,
+  'core-prime': CORE_TOLERANCE,
+} satisfies Partial<Record<ItemId, Tolerance>>;
+export type DulledId = keyof typeof TOLERANCES;
+export const toleranceOf = (id: ItemId): Tolerance | undefined => (TOLERANCES as Partial<Record<ItemId, Tolerance>>)[id];
+
 /** Diên Thọ Đan: số năm mỗi viên, và số viên còn tác dụng. */
 export const LIFE_YEARS = 5;
 export const LIFE_PILLS = 3;
 
 export const ITEMS: Item[] = [
-  { id: 'mend-pill', name: 'Hồi Huyết Đan', description: 'Uống vào hồi ngay 50% khí huyết và giải độc. Phím R uống nhanh.' },
-  { id: 'qi-pill', name: 'Tụ Khí Đan', description: 'Tu luyện nhanh hơn 50% trong 1 năm ngồi thiền.' },
-  { id: 'sense-pill', name: 'Dưỡng Thần Đan', description: 'Thần thức xa hơn 25% trong 3 phút.' },
+  { id: 'mend-pill', name: 'Hồi Huyết Đan', description: 'Hồi ngay 50% khí huyết và giải độc, uống liền nhiều viên thì yếu dần. Phím R uống nhanh.' },
+  { id: 'qi-pill', name: 'Tụ Khí Đan', description: 'Tu luyện nhanh hơn 50% trong 1 năm ngồi thiền, viên sau yếu hơn viên trước. Mỗi cảnh giới chỉ 5 viên đầu có tác dụng.' },
+  { id: 'sense-pill', name: 'Dưỡng Thần Đan', description: 'Thần thức xa hơn 25% trong 3 phút, uống liền nhiều viên thì yếu dần.' },
   { id: 'life-pill', name: 'Diên Thọ Đan', description: 'Thọ nguyên +5 năm. Cả đời chỉ 3 viên đầu có tác dụng.' },
-  { id: 'gate-pill', name: 'Phá Chướng Đan', description: 'Dùng khi phá bình cảnh ở tầng 3, 6, 9 của mọi cảnh giới: cơ hội +25%.' },
-  { id: 'foundation-pill', name: 'Trúc Cơ Đan', description: 'Dùng khi đột phá Trúc Cơ: cơ hội +45%.' },
-  { id: 'core-pill', name: 'Ngưng Đan Hoàn', description: 'Dùng khi kết Kim Đan: cơ hội +40%.' },
-  { id: 'soul-pill', name: 'Kết Anh Đan', description: 'Dùng khi kết Nguyên Anh: cơ hội +40%.' },
+  { id: 'gate-pill', name: 'Phá Chướng Đan', description: 'Dùng khi phá bình cảnh ở tầng 3, 6, 9: cơ hội +25% ở Luyện Khí, lên Trúc Cơ còn 18%, Kim Đan 12%, Nguyên Anh 8%.' },
+  { id: 'foundation-pill', name: 'Trúc Cơ Đan', description: 'Dùng khi đột phá Trúc Cơ: cơ hội +40%.' },
+  { id: 'core-pill', name: 'Ngưng Đan Hoàn', description: 'Dùng khi kết Kim Đan: cơ hội +35%.' },
+  { id: 'soul-pill', name: 'Kết Anh Đan', description: 'Dùng khi kết Nguyên Anh: cơ hội +30%.' },
   { id: 'core-low', name: 'Yêu đan hạ phẩm', description: 'Luyện hoá được 150 tu vi, hoặc để luyện đan.', cultivation: 150 },
   { id: 'core-high', name: 'Yêu đan trung phẩm', description: 'Luyện hoá được 700 tu vi, hoặc để luyện đan.', cultivation: 700 },
   { id: 'core-top', name: 'Yêu đan thượng phẩm', description: 'Luyện hoá được 2000 tu vi, hoặc để luyện Ngưng Đan Hoàn và pháp bảo bản mệnh.', cultivation: 2000 },

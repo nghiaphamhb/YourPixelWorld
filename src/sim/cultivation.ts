@@ -21,7 +21,7 @@ export interface Stage {
 /** Cảnh giới nào cũng mười tầng. */
 export const TIERS = 10;
 /** Tu vi để lên Luyện Khí tầng 2; tới tầng 6 thì mỗi tầng cần gấp rưỡi tầng trước. */
-const FIRST_NEED = 300;
+const FIRST_NEED = 270;
 const NEED_GROWTH = 1.5;
 /** Từ tầng này trở đi cần bằng nhau, để không phải ngồi chờ quá lâu. */
 const LEVEL_NEED = 6;
@@ -61,14 +61,18 @@ export const STAGES: Stage[] = [
   { id: 'pham-nhan', name: 'Phàm nhân', tier: 0, level: 0, sense: 0, need: 200, lifespan: 80 },
   // Tầng 10 phải nhìn gần hơn Trúc Cơ, để đột phá xong thì nhìn xa hơn.
   ...tiersOf({ id: 'luyen-khi', name: 'Luyện Khí', level: [1, 1], sense: [180, 15], need: needOf, gate: 'major', lifespan: 100 }),
+  // Tu vi cần không được tụt khi lên cảnh giới mới, kẻo Trúc Cơ lại nhanh hơn Luyện Khí.
   // Sau Luyện Khí, mỗi tầng tăng ít hơn; bước lớn nằm ở lúc lên cảnh giới mới. Khí huyết, linh lực, sức đánh tính theo level.
-  ...tiersOf({ id: 'truc-co', name: 'Trúc Cơ', level: [11, 0.5], sense: [375, 8], need: (t) => 870 + 60 * t, gate: 'core', lifespan: 200 }),
-  ...tiersOf({ id: 'kim-dan', name: 'Kim Đan', level: [20, 0.7], sense: [560, 9], need: (t) => 1120 + 80 * t, gate: 'soul', lifespan: 400 }),
-  ...tiersOf({ id: 'nguyen-anh', name: 'Nguyên Anh', level: [34, 1], sense: [800, 10], need: (t) => 1400 + 100 * t, lifespan: 800 }),
+  ...tiersOf({ id: 'truc-co', name: 'Trúc Cơ', level: [11, 0.5], sense: [375, 8], need: (t) => 2100 + 40 * t, gate: 'core', lifespan: 200 }),
+  ...tiersOf({ id: 'kim-dan', name: 'Kim Đan', level: [20, 0.7], sense: [560, 9], need: (t) => 2600 + 70 * t, gate: 'soul', lifespan: 400 }),
+  ...tiersOf({ id: 'nguyen-anh', name: 'Nguyên Anh', level: [34, 1], sense: [800, 10], need: (t) => 3230 + 80 * t, lifespan: 800 }),
 ];
 
 /** Bậc ngay sau; undefined nếu đã là bậc cuối. */
 export const nextStage = (stage: Stage): Stage | undefined => STAGES[STAGES.indexOf(stage) + 1];
+
+/** Thứ tự cảnh giới: 0 là Luyện Khí, 3 là Nguyên Anh; phàm nhân là -1. */
+export const realmOf = (stage: Stage): number => Math.floor((STAGES.indexOf(stage) - 1) / TIERS);
 
 export function stageById(id: string): Stage {
   const stage = STAGES.find((s) => s.id === id);

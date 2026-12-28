@@ -86,10 +86,10 @@ test('tác dụng từng loại đan', () => {
   expect(me.gainPerDay).toBeCloseTo(pace * 1.5);
   expect(drink('qi-pill')).toBe('active');
   me.update(1);
-  expect(me.qiBoost).toBe(365);
+  expect(me.boosts['qi-pill']).toEqual({ left: 365, power: 0.5 });
   me.meditate();
-  for (let i = 0; i < 74 * 10; i++) me.update(0.1);
-  expect([me.qiBoost, me.gainPerDay]).toEqual([0, pace]);
+  for (let i = 0; i < 46 * 10; i++) me.update(0.1);
+  expect([me.boosts['qi-pill'], me.gainPerDay]).toEqual([undefined, pace]);
   me.stopMeditating();
   for (let i = 0; i < 100; i++) me.update(0.1);
 
@@ -105,6 +105,55 @@ test('tác dụng từng loại đan', () => {
   expect(drink('life-pill')).toBe('no-effect');
   expect(me.lifespan).toBe(lifespan + 15);
   expect(hero('pham-nhan').swallow('qi-pill')).toBe('none');
+});
+
+test('uống liền nhiều viên thì nhờn, để lâu hoặc lên bậc mới thì hết', () => {
+  const me = hero();
+  for (let i = 0; i < 20; i++) for (const id of ['mend-pill', 'qi-pill', 'sense-pill', 'core-low'] as const) me.take(id);
+  const wait = (seconds: number) => { for (let t = 0; t < seconds; t++) me.update(1); };
+
+  const healed = [1, 2, 3, 4, 5, 6].map(() => {
+    me.health = 1;
+    me.swallow('mend-pill');
+    return Math.round(((me.health - 1) / me.maxHealth) * 100);
+  });
+  expect(healed).toEqual([50, 40, 30, 20, 10, 10]);
+  wait(59);
+  expect(me.potency('mend-pill')).toBe(0.1);
+  wait(2);
+  expect(me.potency('mend-pill')).toBe(0.2);
+  wait(300);
+  expect([me.potency('mend-pill'), me.doses['mend-pill']]).toEqual([0.5, undefined]);
+
+  // Viên trước còn tác dụng thì chưa bớt nhờn, nên uống nối tiếp vẫn yếu dần.
+  const senses = [1, 2, 3, 4, 5].map(() => {
+    me.swallow('sense-pill');
+    const power = me.boostOf('sense-pill');
+    wait(180);
+    return power;
+  });
+  expect(senses).toEqual([0.25, 0.2, 0.15, 0.1, 0.1]);
+
+  const speeds = [1, 2, 3, 4, 5].map(() => {
+    expect(me.swallow('qi-pill')).toBeUndefined();
+    const power = me.boostOf('qi-pill');
+    delete me.boosts['qi-pill'];
+    return power;
+  });
+  expect([speeds, me.swallow('qi-pill'), me.bag['qi-pill']]).toEqual([[0.5, 0.4, 0.3, 0.2, 0.1], 'dulled', 15]);
+
+  const gains = [1, 2, 3, 4, 5].map(() => {
+    me.health = me.maxHealth;
+    const { progress } = me;
+    me.refine('core-low');
+    return me.progress - progress;
+  });
+  expect(gains).toEqual([150, 113, 75, 38, 38]);
+  // Lên tầng mới thì yêu đan lại đủ sức, còn Tụ Khí Đan phải chờ cảnh giới mới.
+  me.progress = me.stage.need - 1;
+  me.meditate();
+  me.update(1);
+  expect([me.stage.id, me.potency('core-low'), me.potency('qi-pill')]).toEqual(['luyen-khi-6', 1, 0]);
 });
 
 test('linh thảo cố định theo bản đồ, không mọc giữa sân làng, hái rồi thì tới hạn mới mọc lại', () => {

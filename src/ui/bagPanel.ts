@@ -1,6 +1,6 @@
 /** Túi đồ: ô có hình chia theo nhóm, chọn một ô thì hiện chi tiết và nút dùng ở dưới. */
 import type { Cultivator } from '../sim/cultivator.ts';
-import { ITEMS, isTonic, itemById, type Item, type ItemId } from '../sim/items.ts';
+import { ITEMS, isTonic, itemById, toleranceOf, type DulledId, type Item, type ItemId } from '../sim/items.ts';
 import { PAYS } from '../sim/market.ts';
 import { GRADE_REALMS } from '../sim/skills.ts';
 import { isTreasure, natalLevel, treasureById } from '../sim/treasures.ts';
@@ -14,6 +14,18 @@ const GROUPS: { name: string; holds(item: Item): boolean }[] = [
   { name: 'Yêu đan', holds: ({ cultivation }) => cultivation !== undefined },
   { name: 'Nguyên liệu', holds: () => true },
 ];
+
+/** Đang nhờn loại này thì viên tiếp theo còn được bao nhiêu, và khi nào hết nhờn; không nhờn thì để trống. */
+function describeDose(me: Cultivator, id: ItemId): string {
+  const tolerance = toleranceOf(id);
+  if (!tolerance || !me.doses[id as DulledId]) return '';
+  const { clears } = tolerance;
+  const until = clears === 'stage' ? 'lên tầng mới thì hết nhờn' : clears === 'realm' ? 'lên cảnh giới mới thì hết nhờn' : `cứ ${clears === 60 ? 'một phút' : `${clears / 60} phút`} không uống thì bớt một nấc`;
+  const power = me.potency(id as DulledId);
+  const share = `${Math.round(power * 100)}%`;
+  const next = !power ? 'uống nữa không có tác dụng' : id === 'mend-pill' ? `viên tới chỉ hồi ${share}` : itemById(id).cultivation ? `viên tới chỉ được ${me.yieldOf(id)} tu vi` : `viên tới chỉ thêm ${share}`;
+  return ` Đang nhờn thuốc: ${next}, ${until}.`;
+}
 
 interface Slot {
   item: Item;
@@ -68,7 +80,7 @@ export class BagPanel {
 
   update(me: Cultivator): void {
     if (!this.open) return;
-    const key = JSON.stringify([this.chosen, me.bag, me.stones, me.treasure?.id, me.flying, me.stage.id, me.natal && [me.natal.id, natalLevel(me.natal)]]);
+    const key = JSON.stringify([this.chosen, me.bag, me.stage.id, Object.entries(me.doses).map(([id, dose]) => [id, dose.count]), me.stones, me.treasure?.id, me.flying, me.stage.id, me.natal && [me.natal.id, natalLevel(me.natal)]]);
     if (key === this.shown) return;
     this.shown = key;
     this.purse.textContent = `${me.stones.toLocaleString('vi')} linh thạch`;
@@ -95,7 +107,7 @@ export class BagPanel {
     const natal = me.natal?.id === id ? me.natal : undefined;
     this.title.textContent = natal ? `${name}, bản mệnh cấp ${natalLevel(natal)}` : isTreasure(id) ? name : `${name} × ${me.bag[id]!.toLocaleString('vi')}`;
     const strike = natal && isTreasure(id) ? treasureById(id).natalStrike : undefined;
-    this.text.textContent = strike ? `Đòn bản mệnh ${strike.name}: ${strike.description}` : description;
+    this.text.textContent = strike ? `Đòn bản mệnh ${strike.name}: ${strike.description}` : `${description}${describeDose(me, id)}`;
     const pay = PAYS[id];
     this.price.textContent = pay ? `Phường thị trả ${pay} linh thạch mỗi món.` : '';
     const using = me.treasure?.id === id;

@@ -1,10 +1,10 @@
 /** Đóng gói tiến trình thành chữ để lưu, và đọc lại. Không biết chữ đó được cất ở đâu. */
 import type { Trophies } from './bosses.ts';
 import { STAGES, stageById, type Stats } from './cultivation.ts';
-import type { Cultivator } from './cultivator.ts';
+import type { Boost, Cultivator, Dose } from './cultivator.ts';
 import type { Exploration } from './exploration.ts';
 import type { Picked } from './herbs.ts';
-import { itemById, type Bag, type ItemId } from './items.ts';
+import { BOOSTS, itemById, TOLERANCES, type Bag, type BoostId, type DulledId, type ItemId } from './items.ts';
 import type { Trade } from './market.ts';
 import { rootById } from './origins.ts';
 import { MOST_SIN } from './rovers.ts';
@@ -14,7 +14,7 @@ import { MAX_ENERGY } from './spiritSense.ts';
 import { techniqueById } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 14;
+const VERSION = 15;
 
 export interface SaveGame {
   version: number;
@@ -27,6 +27,10 @@ export interface SaveGame {
   robe: string;
   stats: Stats;
   stage: string;
+  /** Bậc cao nhất từng đạt; cao hơn stage là vừa đột phá hỏng. */
+  peak: string;
+  /** Đang đột phá dở; mở lại thì tính là thất bại. */
+  breaking: boolean;
   /** Mã công pháp; null là chưa học. */
   technique: string | null;
   progress: number;
@@ -44,9 +48,9 @@ export interface SaveGame {
   trophies: Trophies;
   /** Linh thảo đã hái chưa mọc lại. */
   picked: Picked;
-  /** Tác dụng đan dược: ngày, giây còn lại, và số Diên Thọ Đan đã uống. */
-  qiBoost: number;
-  senseBoost: number;
+  /** Đan dược đang có tác dụng, những loại đang nhờn, và số Diên Thọ Đan đã uống. */
+  boosts: Partial<Record<BoostId, Boost>>;
+  doses: Partial<Record<DulledId, Dose>>;
   lifePills: number;
   /** Yêu thú đã hạ và số lần đột phá hỏng, tính cho lần đột phá sắp tới. */
   battles: number;
@@ -101,6 +105,8 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     robe: me.robe,
     stats: me.stats,
     stage: me.stage.id,
+    peak: me.peak.id,
+    breaking: me.trial !== undefined,
     technique: me.technique?.id ?? null,
     progress: me.progress,
     ageDays: me.ageDays,
@@ -114,8 +120,8 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     slain: land.slain,
     trophies: me.trophies,
     picked: land.picked,
-    qiBoost: me.qiBoost,
-    senseBoost: me.senseBoost,
+    boosts: me.boosts,
+    doses: me.doses,
     lifePills: me.lifePills,
     battles: me.battles,
     failures: me.failures,
@@ -130,6 +136,16 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
   return JSON.stringify(save);
 }
 
+/** Tu vi cần của từng bậc cho tới bản 14. */
+function oldNeed(id: string): number {
+  const { tier } = stageById(id);
+  if (id.startsWith('luyen-khi')) return Math.round((300 * 1.5 ** (Math.min(tier, 6) - 1)) / 10) * 10;
+  if (id.startsWith('truc-co')) return 870 + 60 * tier;
+  if (id.startsWith('kim-dan')) return 1120 + 80 * tier;
+  if (id.startsWith('nguyen-anh')) return 1400 + 100 * tier;
+  return 200;
+}
+
 /** Tu vi cần của các bậc cũ ở bản 9, để biết người chơi đã đi được bao nhiêu phần. */
 const OLD_LATE_QI: Record<string, number> = { 'luyen-khi-7': 2620, 'luyen-khi-8': 3010, 'luyen-khi-9': 3460 };
 const OLD_REALMS = [
@@ -139,8 +155,8 @@ const OLD_REALMS = [
 
 /** Ba kỳ cũ thành mười tầng: giữ nguyên phần đường đã đi trong cảnh giới, bình cảnh nằm phía sau thì coi như đã qua. */
 function splitTiers(save: SaveGame): void {
-  if (save.stage === 'luyen-khi-10') save.progress = stageById(save.stage).need;
-  else if (save.stage in OLD_LATE_QI) save.progress = Math.min(1, save.progress / OLD_LATE_QI[save.stage]) * stageById(save.stage).need;
+  if (save.stage === 'luyen-khi-10') save.progress = oldNeed(save.stage);
+  else if (save.stage in OLD_LATE_QI) save.progress = Math.min(1, save.progress / OLD_LATE_QI[save.stage]) * oldNeed(save.stage);
   else if (save.stage === 'nguyen-anh') {
     save.stage = 'nguyen-anh-1';
     save.progress = 0;
@@ -150,7 +166,7 @@ function splitTiers(save: SaveGame): void {
     if (at < 0) continue;
     const sum = (needs: number[]) => needs.reduce((a, b) => a + b, 0);
     const walked = sum(periods.slice(0, at).map(([, need]) => need)) + Math.min(save.progress, periods[at][1]);
-    const tiers = STAGES.filter((s) => s.id.startsWith(`${realm}-`));
+    const tiers = STAGES.filter((s) => s.id.startsWith(`${realm}-`)).map(({ id }) => ({ id, need: oldNeed(id) }));
     let rest = (walked / sum(periods.map(([, need]) => need))) * sum(tiers.map((s) => s.need));
     let tier = 0;
     while (tier < tiers.length - 1 && rest >= tiers[tier].need) rest -= tiers[tier++].need;
@@ -193,7 +209,7 @@ export function readSave(text: string): SaveGame {
   if (save?.version === 3) {
     save.version = 4;
     save.picked = {};
-    save.qiBoost = save.senseBoost = save.lifePills = 0;
+    save.lifePills = 0;
   }
   // Bản 4 chưa có đột phá.
   if (save?.version === 4) {
@@ -248,18 +264,33 @@ export function readSave(text: string): SaveGame {
     save.version = 14;
     save.sin = 0;
   }
+  // Bản 14 có tu vi cần khác, chưa có nhờn thuốc, và đột phá hỏng không lùi tầng. Giữ nguyên phần đường đã đi trong tầng.
+  if (save?.version === 14) {
+    save.version = 15;
+    save.progress = Math.min(1, save.progress / oldNeed(save.stage)) * stageById(save.stage).need;
+    save.peak = save.stage;
+    save.breaking = false;
+    const { qiBoost, senseBoost } = save as unknown as { qiBoost: number; senseBoost: number };
+    save.boosts = {
+      ...(qiBoost > 0 && { 'qi-pill': { left: qiBoost, power: 0.5 } }),
+      ...(senseBoost > 0 && { 'sense-pill': { left: senseBoost, power: 0.25 } }),
+    };
+    save.doses = {};
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
-  const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.qiBoost, save.senseBoost, save.lifePills, save.battles, save.failures, save.sin, save.stones, save.trade?.year];
+  const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.lifePills, save.battles, save.failures, save.sin, save.stones, save.trade?.year];
   const { bone, wit, soul, agility } = save.stats ?? {};
   if (![...numbers, bone, wit, soul, agility].every(Number.isFinite)) throw new Error('Bản lưu có số bị hỏng');
   if (typeof save.name !== 'string' || typeof save.origin !== 'string' || typeof save.look !== 'string' || typeof save.robe !== 'string') throw new Error('Bản lưu thiếu thân phận');
-  stageById(save.stage);
+  if (STAGES.indexOf(stageById(save.peak)) < STAGES.indexOf(stageById(save.stage)) || typeof save.breaking !== 'boolean') throw new Error('Bậc tu vi bị hỏng');
   rootById(save.root);
   if (save.technique !== null) techniqueById(save.technique);
   for (const [id, count] of Object.entries(save.bag)) {
     itemById(id);
     if (!Number.isInteger(count) || count < 0) throw new Error('Túi đồ bị hỏng');
   }
+  for (const [id, boost] of Object.entries(save.boosts)) if (!(id in BOOSTS) || !(boost.left > 0) || !(boost.power > 0)) throw new Error('Tác dụng đan dược bị hỏng');
+  for (const [id, dose] of Object.entries(save.doses)) if (!(id in TOLERANCES) || !(dose.count > 0) || !Number.isFinite(dose.wait)) throw new Error('Phần nhờn thuốc bị hỏng');
   if (save.treasure !== null && !isTreasure(save.treasure)) throw new Error('Pháp bảo bị hỏng');
   if (save.natal !== null && !(isTreasure(save.natal?.id) && Number.isFinite(save.natal.nurture))) throw new Error('Pháp bảo bản mệnh bị hỏng');
   if (save.escape !== null && ![save.escape?.x, save.escape?.y, save.escape?.left].every(Number.isFinite)) throw new Error('Chỗ nguyên anh bị hỏng');
@@ -275,13 +306,13 @@ export function applySave(save: SaveGame, me: Cultivator, exploration: Explorati
   const between = (v: number, max: number) => Math.max(0, Math.min(max, v));
   Object.assign(me.trophies, save.trophies);
   if (save.technique !== null) me.learn(techniqueById(save.technique));
-  me.qiBoost = save.qiBoost;
-  me.senseBoost = save.senseBoost;
   me.lifePills = save.lifePills;
   me.battles = save.battles;
   me.failures = save.failures;
   me.sin = between(save.sin, MOST_SIN);
-  me.setStage(stageById(save.stage));
+  me.setStage(stageById(save.stage), stageById(save.peak));
+  Object.assign(me.boosts, save.boosts);
+  Object.assign(me.doses, save.doses);
   me.progress = between(save.progress, me.stage.need);
   me.ageDays = save.ageDays;
   me.health = between(save.health, me.maxHealth);
@@ -300,6 +331,7 @@ export function applySave(save: SaveGame, me: Cultivator, exploration: Explorati
     me.body.facingLeft = save.facingLeft;
   }
   if (save.escape !== null) me.breakAway(save.escape);
+  else if (save.breaking) me.breakOff();
   const { cols, rows, cells } = save.explored;
   if (cols === exploration.cols && rows === exploration.rows) exploration.restore(unpack(cells, cols * rows));
 }

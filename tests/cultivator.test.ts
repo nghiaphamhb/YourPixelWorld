@@ -45,13 +45,13 @@ test('thiền định tăng tu vi và tuổi, linh địa nhanh hơn, đủ thì
   const plain = hero();
   expect(plain.meditate()).toBe(true);
   run(plain, 10);
-  expect(plain.progress).toBeCloseTo(25);
-  expect(plain.ageDays).toBeCloseTo(16 * 365 + 50);
+  expect(plain.progress).toBeCloseTo(40);
+  expect(plain.ageDays).toBeCloseTo(16 * 365 + 80);
 
   qi = 4;
   const rich = hero();
   rich.meditate();
-  const events = run(rich, 31);
+  const events = run(rich, 18);
   expect(events).toEqual(['advanced']);
   expect(rich.stage.id).toBe('luyen-khi-2');
   expect(rich.progress).toBeGreaterThan(0);
@@ -88,7 +88,8 @@ test('linh căn kém vẫn tới đại viên mãn lúc còn trẻ ở linh đ�
   expect(poor.age).toBeGreaterThan(75);
 });
 
-test('Luyện Khí từ tầng 6 thì mỗi tầng cần như nhau; các cảnh giới sau thì tăng dần', () => {
+test('Luyện Khí từ tầng 6 thì mỗi tầng cần như nhau; các cảnh giới sau thì tăng dần, và không bao giờ cần ít hơn cảnh giới trước', () => {
+  for (let i = 2; i < STAGES.length; i++) expect(STAGES[i].need, STAGES[i].id).toBeGreaterThanOrEqual(STAGES[i - 1].need);
   expect(new Set(STAGES.slice(6, 11).map((s) => s.need)).size).toBe(1);
   for (const first of [11, 21, 31]) {
     const needs = STAGES.slice(first, first + 10).map((s) => s.need);

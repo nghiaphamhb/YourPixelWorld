@@ -22,8 +22,8 @@ test('vắng mặt mà đang thiền thì tu vi và tuổi vẫn tăng đúng nh
   const c = hero();
   c.meditate();
   expect(leave(c, 10)).toBeCloseTo(10);
-  expect(c.progress).toBeCloseTo(25);
-  expect(c.ageDays).toBeCloseTo(16 * 365 + 50);
+  expect(c.progress).toBeCloseTo(40);
+  expect(c.ageDays).toBeCloseTo(16 * 365 + 80);
 });
 
 test('vắng mặt mà không thiền thì thời gian đứng yên', () => {

@@ -25,12 +25,14 @@ Phép đo này chỉ dùng đòn thường, đánh từng con (riêng loài có 
 | Muốn đổi | Chỗ sửa |
 |---|---|
 | Tu vi cần mỗi tầng, thọ nguyên, tầm thần thức | `src/sim/cultivation.ts` |
+| Ngồi thiền một giây là mấy ngày | `MEDITATION_DAYS_PER_SECOND` trong `src/sim/cultivator.ts` |
 | Linh khí từng loại đất | `data/biomes.json`, rồi `npm run build-map` |
 | Máu, sát thương, tầm nhìn, đồ rơi của yêu thú | `SPECIES` trong `src/sim/species.ts` |
 | Hệ số công pháp, giá và hồi chiêu kỹ năng | `src/sim/techniques.ts` |
 | Xuất khiếu, thoát xác, thuấn di | `src/sim/soul.ts` |
 | Đòn pháp bảo, tốc độ bay | `src/sim/treasures.ts`; sức đòn ở đầu `src/sim/combat.ts` |
-| Cơ hội và cái giá đột phá | `GATES` trong `src/sim/breakthrough.ts` |
+| Cơ hội và cái giá đột phá | `GATES`, `MINOR_REALMS` trong `src/sim/breakthrough.ts` |
+| Sức từng viên đan, nhờn thuốc | `TOLERANCES` trong `src/sim/items.ts` |
 | Giá mua, giá bán | `src/sim/market.ts` |
 
 ## Điều phải giữ
@@ -39,7 +41,8 @@ Phép đo này chỉ dùng đòn thường, đánh từng con (riêng loài có 
 - Mua nguyên liệu về luyện rồi bán lại không được có lời.
 - Người biết đỡ phải thắng dễ hơn hẳn người lao vào chém.
 - Phàm nhân lao vào gấu núi là chết. Yêu thú mới nên thua ở bậc nó nhắm tới, không phải ở mọi bậc.
-- Đột phá hỏng thì đau nhưng không chết.
+- Đột phá hỏng thì đau (lùi một tầng, tu vi về 0) nhưng không chết. Chuẩn bị đủ và dùng đan thì bình cảnh nhỏ chừng 90% ở Luyện Khí, giảm dần tới 66% ở Nguyên Anh; không đan thì chừng 60%.
+- Tu vi cần không giảm khi lên cảnh giới mới.
 
 ## Đã biết
 

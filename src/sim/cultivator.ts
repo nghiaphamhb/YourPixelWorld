@@ -6,9 +6,9 @@ import { Brew, type Recipe } from './alchemy.ts';
 import { BREAK_HEALTH, breakFactors, GATES, totalOdds, Trial, type GateKind } from './breakthrough.ts';
 import { trophyBonus, type BossId, type Trophies } from './bosses.ts';
 import type { Character } from './character.ts';
-import { nextStage, stageById, type Stage, type Stats } from './cultivation.ts';
+import { nextStage, realmOf, stageById, STAGES, type Stage, type Stats } from './cultivation.ts';
 import type { SpiritRoot } from './origins.ts';
-import { itemById, LIFE_PILLS, LIFE_YEARS, MEND_SHARE, QI_BOOST, QI_BOOST_DAYS, SENSE_BOOST, SENSE_BOOST_SECONDS, type Bag, type ItemId, type TonicId, type TreasureId } from './items.ts';
+import { BOOSTS, itemById, LIFE_PILLS, LIFE_YEARS, toleranceOf, TOLERANCES, type Bag, type BoostId, type DulledId, type ItemId, type Tolerance, type TonicId, type TreasureId } from './items.ts';
 import type { Point } from './navigator.ts';
 import { MOST_SIN, SIN, SIN_FADE, type RoverKind } from './rovers.ts';
 import { CORE_LEVEL, GRADE_LEVELS, lockReason, SOUL_LEVEL } from './skills.ts';
@@ -18,9 +18,9 @@ import type { Technique } from './techniques.ts';
 import { CORE_WINGS, FORGE, Forging, isTreasure, NATAL_TOP, natalLevel, TAKEOFF_MANA, treasureById, type Natal, type Strike, type Treasure, type Wings } from './treasures.ts';
 
 export const DAYS_PER_YEAR = 365;
-/** Bình thường một phút thật là một ngày; ngồi thiền thì mỗi giây là 5 ngày. */
+/** Bình thường một phút thật là một ngày; ngồi thiền thì mỗi giây là 8 ngày. */
 const DAYS_PER_SECOND = 1 / 60;
-export const MEDITATION_DAYS_PER_SECOND = 5;
+export const MEDITATION_DAYS_PER_SECOND = 8;
 
 /** Dẫn khí nhập thể: phàm nhân ngồi theo sách chừng này giây thì vào Luyện Khí, ở đâu cũng được. */
 const AWAKENING_SECONDS = 20;
@@ -76,7 +76,19 @@ export interface Ground {
 
 export type RefineFailure = 'none' | 'no-technique' | 'mortal' | 'peak' | 'weak';
 
-export type PillFailure = 'none' | 'mortal' | 'peak' | 'full-health' | 'active' | 'no-effect';
+export type PillFailure = 'none' | 'mortal' | 'peak' | 'full-health' | 'active' | 'no-effect' | 'dulled';
+
+/** Một viên đan đang có tác dụng: còn bao lâu (ngày hay giây, xem BOOSTS) và mạnh bao nhiêu. */
+export interface Boost {
+  left: number;
+  power: number;
+}
+
+/** Nhờn một loại đan: mấy nấc, và bao nhiêu giây nữa thì bớt một nấc. */
+export interface Dose {
+  count: number;
+  wait: number;
+}
 
 export type BrewFailure = 'mortal' | 'ingredients' | 'mana' | 'flying';
 
@@ -111,10 +123,10 @@ export class Cultivator {
   stones = 0;
   /** Số giây còn trúng độc. */
   venom = 0;
-  /** Tụ Khí Đan còn tác dụng bao nhiêu ngày ngồi thiền. */
-  qiBoost = 0;
-  /** Dưỡng Thần Đan còn tác dụng bao nhiêu giây. */
-  senseBoost = 0;
+  /** Đan dược đang có tác dụng. */
+  readonly boosts: Partial<Record<BoostId, Boost>> = {};
+  /** Những loại đan đang bị nhờn. */
+  readonly doses: Partial<Record<DulledId, Dose>> = {};
   /** Số Diên Thọ Đan đã uống. */
   lifePills = 0;
   /** Số yêu thú, kiếp tu đã hạ và số lần đột phá hỏng kể từ lần đột phá thành công gần nhất. */
@@ -128,6 +140,8 @@ export class Cultivator {
   natal: Natal | undefined;
 
   private current: Stage;
+  /** Bậc cao nhất từng đạt; đột phá hỏng bị lùi tầng thì bình cảnh phía dưới bậc này không chắn lại nữa. */
+  private highest: number;
   private art: Technique | undefined;
   /** Thọ nguyên còn lại ở lần cập nhật trước, để báo đúng lúc vừa xuống dưới mốc. */
   private yearsLeft: number | undefined;
@@ -170,6 +184,7 @@ export class Cultivator {
     this.sense = sense;
     this.groundAt = groundAt;
     this.current = stage;
+    this.highest = STAGES.indexOf(stage);
     sense.setStage(stage);
     this.health = this.maxHealth;
     this.mana = this.maxMana;
@@ -202,8 +217,33 @@ export class Cultivator {
     return first;
   }
 
-  /** Đặt thẳng bậc tu vi, bắt đầu lại từ đầu bậc đó. */
-  setStage(stage: Stage): void {
+  /** Bậc cao nhất từng đạt, để lưu. */
+  get peak(): Stage {
+    return STAGES[this.highest];
+  }
+
+  /** Đặt thẳng bậc tu vi như một thân xác mới: bắt đầu lại từ đầu bậc đó, không còn nhờn thuốc. peak là bậc cao nhất từng đạt, nếu cao hơn. */
+  setStage(stage: Stage, peak = stage): void {
+    this.enter(stage);
+    this.highest = Math.max(STAGES.indexOf(stage), STAGES.indexOf(peak));
+    for (const id of Object.keys(this.doses) as DulledId[]) delete this.doses[id];
+  }
+
+  /** Lên bậc sau; lần đầu tới đó thì bớt nhờn thuốc. */
+  private advance(stage: Stage): void {
+    const at = STAGES.indexOf(stage);
+    if (at > this.highest) {
+      const newRealm = realmOf(stage) > realmOf(this.peak);
+      this.highest = at;
+      for (const id of Object.keys(this.doses) as DulledId[]) {
+        const { clears } = TOLERANCES[id];
+        if (clears === 'stage' || (clears === 'realm' && newRealm)) delete this.doses[id];
+      }
+    }
+    this.enter(stage);
+  }
+
+  private enter(stage: Stage): void {
     this.attempt = undefined;
     this.escape = undefined;
     if (this.soul) this.setSoul(undefined);
@@ -381,8 +421,62 @@ export class Cultivator {
 
   /** Cửa ải đang chắn trước mặt: đã tích đủ tu vi mà còn phải đột phá. */
   get gate(): GateKind | undefined {
-    const { gate, need } = this.current;
-    return this.progress >= need ? gate : undefined;
+    return this.progress >= this.current.need ? this.barrier : undefined;
+  }
+
+  /** Cửa ải ở cuối bậc này, nếu chưa từng qua. */
+  private get barrier(): GateKind | undefined {
+    return STAGES.indexOf(this.current) < this.highest ? undefined : this.current.gate;
+  }
+
+  /** Viên tiếp theo của loại này mạnh bao nhiêu; 0 là không còn tác dụng. */
+  potency(id: DulledId): number {
+    const { powers, most = Infinity } = TOLERANCES[id] as Tolerance;
+    const count = this.doses[id]?.count ?? 0;
+    return count >= most ? 0 : powers[Math.min(count, powers.length - 1)];
+  }
+
+  /** Phần được cộng thêm từ loại đan đang có tác dụng; 0 là không có. */
+  boostOf(id: BoostId): number {
+    return this.boosts[id]?.power ?? 0;
+  }
+
+  /** Tu vi nhận được nếu luyện hoá yêu đan này ngay bây giờ. */
+  yieldOf(id: ItemId): number {
+    return Math.round((itemById(id).cultivation ?? 0) * (toleranceOf(id) ? this.potency(id as DulledId) : 1));
+  }
+
+  /** Uống vào thì nhờn thêm một nấc; trả về sức của viên này. */
+  private absorb(id: DulledId): number {
+    const power = this.potency(id);
+    const { clears, powers, most = powers.length - 1 } = TOLERANCES[id] as Tolerance;
+    const { count, wait } = this.doses[id] ?? { count: 0, wait: typeof clears === 'number' ? clears : 0 };
+    this.doses[id] = { count: Math.min(count + 1, most), wait };
+    return power;
+  }
+
+  /** Bớt nhờn dần; viên trước còn tác dụng thì chưa bớt. */
+  private recover(seconds: number): void {
+    for (const id of Object.keys(this.doses) as DulledId[]) {
+      const { clears } = TOLERANCES[id];
+      const dose = this.doses[id]!;
+      if (typeof clears !== 'number' || this.boosts[id as BoostId]) continue;
+      dose.wait -= seconds;
+      if (dose.wait > 0) continue;
+      dose.wait += clears;
+      if (--dose.count <= 0) delete this.doses[id];
+    }
+  }
+
+  /** Trả về true nếu viên đan vừa hết tác dụng. */
+  private wear(id: BoostId, amount: number): boolean {
+    const boost = this.boosts[id];
+    if (!boost) return false;
+    boost.left -= amount;
+    if (boost.left > 0) return false;
+    delete this.boosts[id];
+    this.applyPosture();
+    return true;
   }
 
   /** Đầy tu vi ở bậc cuối cùng, không còn đường tu tiếp. */
@@ -422,7 +516,7 @@ export class Cultivator {
   get gainPerDay(): number {
     if (!this.art) return 0;
     if (!this.current.level) return this.current.need / (AWAKENING_SECONDS * MEDITATION_DAYS_PER_SECOND);
-    return (this.qi * this.root.speed * this.stats.wit * this.art.speed * (this.qiBoost > 0 ? QI_BOOST : 1)) / 10;
+    return (this.qi * this.root.speed * this.stats.wit * this.art.speed * (1 + this.boostOf('qi-pill'))) / 10;
   }
 
   /** Vì sao không ngồi thiền được lúc này; undefined nếu được. */
@@ -458,7 +552,7 @@ export class Cultivator {
     if (this.soul && !this.escape) this.setSoul(undefined);
     this.sitting = false;
     this.feign = 0;
-    if (this.attempt) this.failBreak(this.attempt);
+    if (this.attempt) this.failBreak(this.attempt.kind);
     if (this.forging) {
       this.forging = undefined;
       if (!this.dead) this.pending.push('forge-spoiled');
@@ -567,7 +661,7 @@ export class Cultivator {
 
   /** Luyện hoá một yêu đan trong túi thành tu vi; trả về lý do nếu không được. */
   refine(id: ItemId): RefineFailure | undefined {
-    const { cultivation } = itemById(id);
+    const cultivation = this.yieldOf(id);
     const count = this.bag[id] ?? 0;
     if (!cultivation || !count || this.dead) return 'none';
     if (!this.art) return 'no-technique';
@@ -576,6 +670,7 @@ export class Cultivator {
     if (this.health < this.maxHealth * REFINE_HEALTH) return 'weak';
     this.bag[id] = count - 1;
     this.health -= this.maxHealth * CORE_BACKLASH;
+    if (toleranceOf(id)) this.absorb(id as DulledId);
     this.gain(cultivation, this.pending);
     return undefined;
   }
@@ -589,16 +684,17 @@ export class Cultivator {
       case 'mend-pill':
         if (this.health >= this.maxHealth && !this.venom) return 'full-health';
         this.venom = 0;
-        this.heal(this.maxHealth * MEND_SHARE);
+        this.heal(this.maxHealth * this.absorb(id));
         break;
       case 'qi-pill':
         if (this.full) return 'peak';
-        if (this.qiBoost > 0) return 'active';
-        this.qiBoost = QI_BOOST_DAYS;
+        if (this.boosts[id]) return 'active';
+        if (!this.potency(id)) return 'dulled';
+        this.boosts[id] = { left: BOOSTS[id].lasts, power: this.absorb(id) };
         break;
       case 'sense-pill':
-        if (this.senseBoost > 0) return 'active';
-        this.senseBoost = SENSE_BOOST_SECONDS;
+        if (this.boosts[id]) return 'active';
+        this.boosts[id] = { left: BOOSTS[id].lasts, power: this.absorb(id) };
         this.applyPosture();
         break;
       case 'life-pill':
@@ -728,24 +824,35 @@ export class Cultivator {
     attempt?.press();
     if (!attempt?.done) return;
     if (random() * 100 >= attempt.odds) {
-      this.failBreak(attempt);
+      this.failBreak(attempt.kind);
       this.applyPosture();
       return;
     }
-    this.setStage(nextStage(this.current)!);
+    this.advance(nextStage(this.current)!);
     this.battles = 0;
     this.failures = 0;
     this.applyPosture();
     this.pending.push(({ minor: 'broke-through', major: 'founded', core: 'core-formed', soul: 'soul-formed' } as const)[attempt.kind]);
   }
 
-  /** Khí tức chạy loạn: bị thương nhưng không chết ngay, và rút ra được chút cảm ngộ. */
-  private failBreak(attempt: Trial): void {
+  /** Mở lại bản lưu ghi giữa lúc đột phá: tính là bị ngắt, để tải lại trang không né được thất bại. */
+  breakOff(): void {
+    const kind = this.gate;
+    if (kind) this.failBreak(kind);
+    this.applyPosture();
+  }
+
+  /** Khí tức chạy loạn: lùi một tầng, bị thương nhưng không chết ngay, và rút ra được chút cảm ngộ. */
+  private failBreak(kind: GateKind): void {
     this.attempt = undefined;
     if (this.dead) return;
-    const { wound, progressLoss, years } = GATES[attempt.kind];
-    this.health = Math.max(Math.min(this.health, this.maxHealth * 0.1), this.health - this.maxHealth * wound);
-    this.progress -= this.current.need * progressLoss;
+    const { wound, years } = GATES[kind];
+    const share = this.health / this.maxHealth;
+    const { mana } = this;
+    // Cửa ải nào cũng nằm sau ít nhất hai tầng nên lùi một tầng vẫn còn trong cảnh giới đó.
+    this.enter(STAGES[STAGES.indexOf(this.current) - 1]);
+    this.health = this.maxHealth * Math.max(Math.min(share, 0.1), share - wound);
+    this.mana = Math.min(mana, this.maxMana);
     this.grow(years);
     this.failures++;
     this.pending.push('break-failed');
@@ -869,13 +976,8 @@ export class Cultivator {
     this.forging?.update(seconds);
     this.attempt?.update(seconds);
     this.exposure = Math.max(0, this.exposure - seconds);
-    if (this.senseBoost > 0) {
-      this.senseBoost = Math.max(0, this.senseBoost - seconds);
-      if (!this.senseBoost) {
-        this.applyPosture();
-        events.push('tonic-ended');
-      }
-    }
+    this.recover(seconds);
+    if (this.wear('sense-pill', seconds)) events.push('tonic-ended');
     if (this.feign) {
       this.feign = Math.max(0, this.feign - seconds);
       if (!this.feign) this.applyPosture();
@@ -902,10 +1004,7 @@ export class Cultivator {
       const { full } = this;
       if (!full) this.gain(this.gainPerDay * days, events);
       // Đan dược không phí vào lúc chỉ ngồi dưỡng thương.
-      if (!full && this.qiBoost > 0) {
-        this.qiBoost = Math.max(0, this.qiBoost - days);
-        if (!this.qiBoost) events.push('tonic-ended');
-      }
+      if (!full && this.wear('qi-pill', days)) events.push('tonic-ended');
       if (this.natal && this.nurturing) {
         const before = natalLevel(this.natal);
         this.natal.nurture += this.qi * days;
@@ -1024,21 +1123,21 @@ export class Cultivator {
     this.progress += amount;
     while (this.progress >= this.current.need) {
       const next = nextStage(this.current);
-      if (this.current.gate || !next) {
+      if (this.barrier || !next) {
         this.progress = this.current.need;
         if (!next) events.push('peaked');
         else if (!this.sitting) events.push('bottleneck');
         return;
       }
       const rest = this.progress - this.current.need;
-      this.setStage(next);
+      this.advance(next);
       events.push('advanced');
       this.progress = rest;
     }
   }
 
   private applyPosture(): void {
-    this.sense.multiplier = (this.stats.soul / 10) * (1 + trophyBonus(this.trophies, 'insight')) * (this.senseBoost > 0 ? SENSE_BOOST : 1);
+    this.sense.multiplier = (this.stats.soul / 10) * (1 + trophyBonus(this.trophies, 'insight')) * (1 + this.boostOf('sense-pill'));
     this.sense.scale = this.sitting ? MEDITATION_SENSE : this.veiled ? (this.art?.hidingSense ?? HIDING_SENSE) : 1;
     this.body.pace = (this.stats.agility / 10) * (1 + trophyBonus(this.trophies, 'pace')) * (this.veiled ? HIDING_PACE : 1);
     this.body.sitting = this.sitting || this.batch !== undefined || this.forging !== undefined || this.attempt !== undefined || (this.soul !== undefined && !this.escape);
