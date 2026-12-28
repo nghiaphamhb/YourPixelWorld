@@ -214,7 +214,7 @@ export class Cultivator {
   }
 
   get maxHealth(): number {
-    return Math.round((60 + this.stats.bone * 4 + this.current.level * 12) * (this.art?.health ?? 1) * this.root.health);
+    return Math.round((60 + this.stats.bone * 4 + this.current.level * 12) * (this.art?.health ?? 1) * this.root.health * (1 + trophyBonus(this.trophies, 'vigor')));
   }
 
   /** Phàm nhân chưa có linh lực. */

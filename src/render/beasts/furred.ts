@@ -95,7 +95,7 @@ const demon = ramp('8f2f45', 'ffb090'), ash = ramp('4a2038'), bone = ramp('ead9b
 const flame = ['fff3c4', 'ffc04a', 'f0702a', 'a83ad0', '5a2496'].map(hex);
 
 /** Lưỡi lửa: phần gốc sáng, ngọn tím. */
-function fire(a: Art, x: number, y: number, w: number, tall: number, lean = -1, tone = flame) {
+export function fire(a: Art, x: number, y: number, w: number, tall: number, lean = -1, tone = flame) {
   for (let j = 0; j <= tall; j++) {
     const t = j / tall, half = w * 1.3 * (1 - t * t) ** 0.9 * (0.85 + 0.25 * Math.sin(j * 1.3 + x));
     const cx = x + lean * t * t * tall * 0.55 + Math.sin(j * 0.9 + x) * 0.5;

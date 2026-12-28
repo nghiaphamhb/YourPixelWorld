@@ -127,7 +127,9 @@ export class CombatView implements ActorView {
       for (const zone of t.down ? [] : (t.zones ?? [])) {
         this.drawOmen(camera, zone.omen, zone.left);
         if (zone.falls === 'moon') this.drawShard(dot, zone.omen, zone.left);
+        else if (zone.falls === 'rock') this.drawRock(dot, zone.omen, zone.left);
         else if (zone.falls) this.drawGlob(dot, zone.omen, zone.left);
+        else if (zone.omen.kind === 'wave') this.drawFlames(dot, zone.omen, zone.left);
       }
       if (t.down || !this.canSee(t)) continue;
       const [sx, sy] = camera.toScreen(t.x, t.y - t.height - 4);
@@ -287,9 +289,9 @@ export class CombatView implements ActorView {
         }
       }
       if (effect.kind === 'quake') {
-        // Đất đá, hay bùn độc, dội ra sát mặt đất.
+        // Đất đá, bùn độc hay dung nham dội ra sát mặt đất.
         const t = age / EFFECT_SECONDS;
-        const colors = effect.toxic ? ['#a6e83a', '#6b5a3c', '#f2ffc4'] : ['#b09a72', '#6b5a3c', '#e4d6b0'];
+        const colors = { venom: ['#a6e83a', '#6b5a3c', '#f2ffc4'], fire: ['#ff7a26', '#5a3a3c', '#ffd25e'], earth: ['#b09a72', '#6b5a3c', '#e4d6b0'] }[effect.matter ?? 'earth'];
         const count = Math.round(effect.reach * 0.9);
         for (let i = 0; i < count; i++) {
           const angle = (i / count) * Math.PI * 2;
@@ -297,6 +299,7 @@ export class CombatView implements ActorView {
           dot(x + Math.cos(angle) * reach, y - Math.sin(Math.min(1, t * 1.8) * Math.PI) * (3 + (i % 5) * 3) + Math.sin(angle) * reach * 0.8, colors[i % 3], 1 - t, 2 + (i % 2));
         }
       }
+      if (effect.kind === 'fissure') this.drawFissure(dot, effect, age);
       if (effect.kind === 'tongue') this.drawTongue(dot, effect, age);
       if (effect.kind === 'burst' || effect.kind === 'heal' || effect.kind === 'dust') {
         const colors = { burst: ['#ff7a26', '#ffe9b0'], heal: ['#74d3b0', '#d8ffe0'], dust: ['#c3cedb', '#8d93a3'] }[effect.kind];
@@ -399,6 +402,11 @@ export class CombatView implements ActorView {
     const { zoom } = camera;
     const [x, y] = camera.toScreen(omen.x, omen.y);
     const near = 1 - threat;
+    if (omen.kind === 'wave') {
+      const middle = (omen.radius - omen.width / 2) * zoom;
+      shapes.ellipse(x, y, middle, middle * 0.8).stroke({ color: OMEN_COLOR, width: omen.width * zoom, alpha: 0.42 * Math.min(1, threat * 5) });
+      return;
+    }
     if (omen.kind === 'ring') {
       const reach = omen.radius * zoom;
       shapes.ellipse(x, y, reach, reach * 0.8).fill({ color: OMEN_COLOR, alpha: 0.12 + near * 0.16 }).stroke({ color: OMEN_COLOR, width: 3, alpha: 0.5 + near * 0.5 });
@@ -425,6 +433,50 @@ export class CombatView implements ActorView {
       for (let j = -half; j <= half; j++) dot(omen.x + j + i * 0.3, omen.y - 8 - drop + i, j < 0 ? '#ffd8c8' : j ? '#a82048' : '#ff6a6a');
     }
     for (let i = 0; i < 9; i++) dot(omen.x + 2 + (i % 3) - 1 + i * 0.5, omen.y - 16 - drop - i * 3, '#ff9a8a', 0.7 - i * 0.07);
+  }
+
+  /** Tảng đá cháy rơi xuống giữa vùng báo. */
+  private drawRock(dot: Dot, omen: Omen, left: number): void {
+    const drop = left * 140;
+    for (let i = -7; i <= 7; i++) {
+      for (let j = -7; j <= 7; j++) {
+        const d = Math.hypot(i, j) + ((i * 5 + j * 3) & 1) * 0.6;
+        if (d <= 7) dot(omen.x + j, omen.y - 7 - drop + i, d > 6 ? '#2a1c2a' : (i * 2 + j * 3 + 40) % 7 === 0 ? '#ffb14a' : i + j < -4 ? '#9a7a7c' : i + j > 4 ? '#3a2c3e' : '#5e4a5c');
+      }
+    }
+    for (let i = 0; i < 12; i++) dot(omen.x + ((i * 5) % 11) - 5, omen.y - 16 - drop - i * 2, i % 3 ? '#ff7a26' : '#ffd25e', 0.9 - i * 0.07, 1 + (i % 2));
+  }
+
+  /** Vòng lửa: những ngọn lửa mọc dọc theo viền đang lan, sắp hết tầm thì lụi. */
+  private drawFlames(dot: Dot, { x, y, radius, width }: Extract<Omen, { kind: 'wave' }>, left: number): void {
+    const now = this.still.matches ? 0 : performance.now() / 90;
+    const count = Math.round(radius * 1.2);
+    const strong = Math.min(1, left * 5);
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2;
+      const reach = radius - 2 - ((i * 7) % 5) * (width / 6);
+      const [fx, fy] = [x + Math.cos(angle) * reach, y + Math.sin(angle) * reach * 0.8];
+      const tall = (3 + Math.abs(Math.sin(now * 0.7 + i * 1.9)) * 3) * strong;
+      for (let j = 0; j < tall; j++) dot(fx + Math.sin(now + i + j) * 0.8, fy - j * 2, j < 1 ? '#fff3c4' : j < tall * 0.45 ? '#ffc04a' : j < tall * 0.8 ? '#ff7a26' : '#a83ad0', strong, 2);
+    }
+  }
+
+  /** Đất nứt dọc theo đường báo, lửa phụt lên từ gần tới xa. */
+  private drawFissure(dot: Dot, { x, y, dx, dy }: { x: number; y: number; dx: number; dy: number }, age: number): void {
+    const t = age / EFFECT_SECONDS;
+    const length = Math.hypot(dx, dy) || 1;
+    const [ux, uy] = [dx / length, dy / length];
+    const count = Math.round(length / 4);
+    for (let i = 4; i < count; i++) {
+      const along = i / count;
+      const life = (t - along * 0.3) / 0.7;
+      if (life < 0 || life > 1) continue;
+      const side = Math.sin(i * 1.7) * 4;
+      const [px, py] = [x + dx * along - uy * side, y + dy * along + ux * side];
+      dot(px, py, '#2a1c2a', 1 - life * 0.5, 3);
+      const tall = Math.sin(life * Math.PI) * (6 + ((i * 5) % 7));
+      for (let j = 0; j < tall; j++) dot(px + Math.sin(j + i) * 1.2, py - j * 2, j < tall * 0.3 ? '#fff3c4' : j < tall * 0.6 ? '#ffb14a' : j < tall * 0.85 ? '#ff7a26' : '#a83ad0', 1 - life * 0.6, 2);
+    }
   }
 
   /** Bãi độc bay vòng lên rồi rớt xuống giữa vùng báo. */

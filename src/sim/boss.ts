@@ -1,7 +1,7 @@
 /**
  * Khung chung của mọi boss: nằm một chỗ cố định, đánh theo bài, đòn nào cũng báo vùng trúng trên mặt đất.
  * Còn nửa máu thì sang giai đoạn hai. Người ra khỏi vòng đấu thì nó về chỗ và hồi đầy máu.
- * Mỗi con một lớp riêng viết bài đánh của nó (`wolfKing.ts`, `toadKing.ts`).
+ * Mỗi con một lớp riêng viết bài đánh của nó (`wolfKing.ts`, `toadKing.ts`, `apeKing.ts`).
  */
 import type { Beast } from './beast.ts';
 import type { BossDesign } from './bosses.ts';
@@ -26,12 +26,17 @@ export const FOLLOW_THROUGH = 0.35;
 const POOL_BEAT = 0.5;
 const POOL_POWER = 0.15;
 const POOL_VENOM = 2;
+/** Viền của vòng lửa dày chừng này. */
+const WAVE_WIDTH = 14;
 
 export const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Một chỗ có nằm trong vùng trúng đòn không. */
 export function covers(omen: Omen, p: Point): boolean {
-  if (omen.kind === 'ring') return Math.hypot(p.x - omen.x, (p.y - omen.y) / 0.8) <= omen.radius;
+  if (omen.kind !== 'lane') {
+    const away = Math.hypot(p.x - omen.x, (p.y - omen.y) / 0.8);
+    return away <= omen.radius && (omen.kind === 'ring' || away >= omen.radius - omen.width);
+  }
   const length = Math.hypot(omen.dx, omen.dy) || 1;
   const [ux, uy] = [omen.dx / length, omen.dy / length];
   const along = (p.x - omen.x) * ux + (p.y - omen.y) * uy;
@@ -42,6 +47,15 @@ export function covers(omen: Omen, p: Point): boolean {
 interface Falling extends Zone {
   span: number;
   power: number;
+}
+
+/** Vòng lửa đang lan ra trên mặt đất; mỗi vòng chỉ chạm người một lần, đúng lúc mép ngoài quét tới. */
+interface Wave extends Zone {
+  omen: Extract<Omen, { kind: 'wave' }>;
+  reach: number;
+  speed: number;
+  power: number;
+  passed: boolean;
 }
 
 export abstract class Boss<Move extends string = string> implements Target {
@@ -86,6 +100,7 @@ export abstract class Boss<Move extends string = string> implements Target {
   protected turn = 0;
   private lost = 0;
   private falling: Falling[] = [];
+  private waves: Wave[] = [];
   private soak = 0;
   protected readonly canStand: (x: number, y: number) => boolean;
 
@@ -126,7 +141,7 @@ export abstract class Boss<Move extends string = string> implements Target {
   /** Mọi vùng sắp trúng đòn. */
   get zones(): readonly Zone[] {
     const omen = this.mood === 'windup' || this.mood === 'act' ? this.aim : undefined;
-    return omen ? [{ omen, left: this.wait }, ...this.falling] : this.falling;
+    return [...(omen ? [{ omen, left: this.wait }] : []), ...this.falling, ...this.waves];
   }
 
   /** Màu tàn lửa bốc quanh người khi đã nổi giận. */
@@ -163,6 +178,8 @@ export abstract class Boss<Move extends string = string> implements Target {
   protected tick(_seconds: number, _prey: Point): void {}
   /** Một thứ vừa rơi chạm đất. */
   protected touchDown(_at: Point): void {}
+  /** Một vòng lửa vừa quét tới chỗ người; nhảy qua được hay không thì `onLanding` mới biết. */
+  protected sweepOver(): void {}
 
   hurt(amount: number): number {
     if (this.down) return 0;
@@ -210,7 +227,7 @@ export abstract class Boss<Move extends string = string> implements Target {
     }
 
     this.tick(seconds, prey);
-    const falls = this.fall(seconds, foe);
+    const falls = this.fall(seconds, foe) + this.spread(seconds, foe);
     const soaked = this.steep(seconds, foe);
     let struck: number | Blow = 0;
     if (this.dazed > 0) this.dazed = Math.max(0, this.dazed - seconds);
@@ -261,6 +278,29 @@ export abstract class Boss<Move extends string = string> implements Target {
     return damage;
   }
 
+  /** Cho một vòng lửa lan ra từ dưới chân tới hết tầm reach. passed là người đã chịu cú nện rồi, vòng này không tính với họ nữa. */
+  protected send(reach: number, speed: number, power: number, passed: boolean): void {
+    const { x, y } = this;
+    this.waves.push({ omen: { kind: 'wave', x, y, radius: WAVE_WIDTH, width: WAVE_WIDTH }, left: 1, reach, speed, power, passed });
+  }
+
+  private spread(seconds: number, foe: Foe): number {
+    let damage = 0;
+    for (const wave of this.waves) {
+      const step = wave.speed * seconds;
+      const omen = { ...wave.omen, radius: wave.omen.radius + step };
+      wave.omen = omen;
+      wave.left = Math.max(0, 1 - omen.radius / wave.reach);
+      // Khung hình chậm thì xét cả quãng vừa lan qua.
+      if (wave.passed || !this.catches({ ...omen, width: omen.width + step }, foe)) continue;
+      wave.passed = true;
+      this.sweepOver();
+      damage += this.design.damage * wave.power;
+    }
+    this.waves = this.waves.filter((wave) => wave.left > 0);
+    return damage;
+  }
+
   /** Để lại một vũng độc; nhiều quá most thì vũng cũ nhất khô đi. */
   protected spill({ x, y }: Point, radius: number, seconds: number, most: number): void {
     this.pools.push({ x, y, radius, left: seconds });
@@ -283,11 +323,12 @@ export abstract class Boss<Move extends string = string> implements Target {
     this.rouse();
   }
 
-  /** Dừng mọi việc đang làm; lũ gọi tới tan đi, vũng độc khô hết. */
+  /** Dừng mọi việc đang làm; lũ gọi tới tan đi, vòng lửa tắt, vũng độc khô hết. */
   protected halt(): void {
     for (const b of this.pack) if (!b.down) this.signs.push({ kind: 'dust', x: b.x, y: b.y });
     this.pack = [];
     this.falling = [];
+    this.waves = [];
     this.pools = [];
     this.lost = this.rest = this.dazed = this.striking = this.lift = 0;
   }

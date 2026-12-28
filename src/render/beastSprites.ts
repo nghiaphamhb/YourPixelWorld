@@ -2,6 +2,7 @@
 import { CHIEF, type SpeciesId } from '../sim/species.ts';
 import { hex, mix, NONE, type Drawing, type Pose } from './beasts/brush.ts';
 import type { BossId } from '../sim/bosses.ts';
+import { apeKing } from './beasts/ape.ts';
 import { wolfKing } from './beasts/bosses.ts';
 import { bat, crab, eagle, mound, scorpion, snake, spider, wyrm } from './beasts/crawlers.ts';
 import { toadKing } from './beasts/toad.ts';
@@ -18,7 +19,7 @@ export interface BeastSprite {
 
 const DRAWINGS: Record<SpeciesId, Drawing> = { wolf, snake, bear, fiend, wyrm, boar, spider, crab, bat, scorpion, eagle, fox, leopard };
 
-const BOSS_DRAWINGS: Record<BossId, Drawing> = { 'wolf-king': wolfKing, 'toad-king': toadKing };
+const BOSS_DRAWINGS: Record<BossId, Drawing> = { 'wolf-king': wolfKing, 'toad-king': toadKing, 'ape-king': apeKing };
 
 /** Con đầu đàn ngả sang màu riêng: màu, độ đậm. */
 const CHIEF_TINTS: Record<SpeciesId, [string, number]> = {
