@@ -134,7 +134,7 @@ export class CombatView implements ActorView {
         else if (zone.falls) this.drawGlob(dot, zone.omen, zone.left);
         else if (zone.omen.kind === 'wave') this.drawFlames(dot, zone.omen, zone.left);
       }
-      if (t.down || !this.canSee(t)) continue;
+      if (t.down || !this.canSee(t) || (t.mighty && t.hidden)) continue;
       const [sx, sy] = camera.toScreen(t.x, t.y - t.height - 4);
       if (t === locked) this.drawLock(camera, t, sx, sy);
       // Boss có thanh máu lớn ở đầu màn hình rồi.
@@ -304,7 +304,9 @@ export class CombatView implements ActorView {
         }
       }
       if (effect.kind === 'fissure') this.drawFissure(dot, effect, age);
-      if (effect.kind === 'beam') this.drawBeam(dot, effect, age);
+      if (effect.kind === 'beam' || effect.kind === 'gaze') this.drawBeam(dot, effect, age, effect.kind === 'gaze' ? ['#d890ff', '#7a30c8'] : ['#8cf2e0', '#2ab0b0']);
+      if (effect.kind === 'rend') this.drawRend(dot, effect, age);
+      if (effect.kind === 'collapse') this.drawCollapse(dot, effect, age);
       if (effect.kind === 'spire') this.drawSpire(dot, effect, age);
       if (effect.kind === 'tongue') this.drawTongue(dot, effect, age);
       if (effect.kind === 'dart' && age < DART_SECONDS) {
@@ -426,6 +428,15 @@ export class CombatView implements ActorView {
       shapes.ellipse(x, y, reach * near, reach * 0.8 * near).fill({ color: OMEN_COLOR, alpha: 0.28 });
       return;
     }
+    if (omen.kind === 'band') {
+      const [outer, inner] = [omen.radius * zoom, (omen.radius - omen.width) * zoom];
+      const hoop = (hole: number, alpha: number) => shapes.ellipse(x, y, outer, outer * 0.8).fill({ color: OMEN_COLOR, alpha }).ellipse(x, y, hole, hole * 0.8).cut();
+      hoop(inner, 0.14 + near * 0.16);
+      for (const reach of [outer, inner]) shapes.ellipse(x, y, reach, reach * 0.8).stroke({ color: OMEN_COLOR, width: 3, alpha: 0.5 + near * 0.5 }).ellipse(x, y, reach, reach * 0.8).stroke({ color: OMEN_EDGE, width: 1.5, alpha: 0.55 + near * 0.4 });
+      // Khép dần từ mép ngoài vào tới lòng.
+      if (near > 0.02) hoop(outer - (outer - inner) * near, 0.24);
+      return;
+    }
     const length = Math.hypot(omen.dx, omen.dy) || 1;
     const [ux, uy] = [omen.dx / length, omen.dy / length];
     const half = omen.width * zoom;
@@ -491,21 +502,49 @@ export class CombatView implements ActorView {
     }
   }
 
-  /** Tia trận phụt sát mặt đất từ trụ ra hết đường báo, rồi mảnh dần. */
-  private drawBeam(dot: Dot, { x, y, dx, dy }: { x: number; y: number; dx: number; dy: number }, age: number): void {
+  /** Tia phụt sát mặt đất từ trụ trận hay từ mắt Hư Không Thú ra hết đường báo, rồi mảnh dần. */
+  private drawBeam(dot: Dot, { x, y, dx, dy }: { x: number; y: number; dx: number; dy: number }, age: number, [light, rim]: readonly [string, string]): void {
     const t = age / EFFECT_SECONDS;
     const length = Math.hypot(dx, dy) || 1;
     const [ux, uy] = [dx / length, dy / length];
     const half = Math.round(6 * (1 - t));
     const out = length * Math.min(1, t * 6);
     for (let s = 0; s < out; s += 2) {
-      for (let w = -half; w <= half; w += 2) dot(x + ux * s - uy * w, y - 4 + uy * s + ux * w, Math.abs(w) < half * 0.4 ? '#ffffff' : Math.abs(w) < half * 0.8 ? '#8cf2e0' : '#2ab0b0', 1 - t * 0.7, 3);
+      for (let w = -half; w <= half; w += 2) dot(x + ux * s - uy * w, y - 4 + uy * s + ux * w, Math.abs(w) < half * 0.4 ? '#ffffff' : Math.abs(w) < half * 0.8 ? light : rim, 1 - t * 0.7, 3);
     }
     for (let i = 0; i < 24; i++) {
       const along = ((i * 11) % 24) / 24;
       if (along * length > out) continue;
       const side = (((i * 7) % 9) - 4) * (1 + t * 2);
-      dot(x + dx * along - uy * side, y + dy * along + ux * side - t * 16, i % 2 ? '#8cf2e0' : '#ffffff', 1 - t, 2);
+      dot(x + dx * along - uy * side, y + dy * along + ux * side - t * 16, i % 2 ? light : '#ffffff', 1 - t, 2);
+    }
+  }
+
+  /** Hư không rách ra rồi khép lại: một vệt sáng dựng đứng, mảnh vụn văng quanh chân. */
+  private drawRend(dot: Dot, { x, y }: { x: number; y: number }, age: number): void {
+    const t = age / EFFECT_SECONDS;
+    const open = Math.sin(Math.min(1, t * 2.2) * Math.PI) * 7;
+    // Bắt đầu cao hơn đầu người để không che mất người đứng ngay đó.
+    for (let j = 27; j < 60 && open > 0.5; j += 3) {
+      const half = Math.sin(((j - 24) / 36) * Math.PI) * open;
+      for (let i = -half; i <= half; i += 3) dot(x + i, y - j, Math.abs(i) > half - 3 ? '#e6b8ff' : '#2a1450', 0.95, 3);
+    }
+    for (let i = 0; i < 34; i++) {
+      const angle = (i / 34) * Math.PI * 2;
+      const reach = Math.min(1, t * 2.6) * (26 + (i % 4) * 6);
+      dot(x + Math.cos(angle) * reach, y - Math.sin(Math.min(1, t * 1.7) * Math.PI) * (4 + (i % 5) * 3) + Math.sin(angle) * reach * 0.8, ['#a04be0', '#e6b8ff', '#4a2a90'][i % 3], 1 - t, 2 + (i % 2));
+    }
+  }
+
+  /** Hư không sụp: mảnh sáng bị hút từ mép ngoài về, dừng ở mép vùng yên. */
+  private drawCollapse(dot: Dot, { x, y, reach, hollow }: { x: number; y: number; reach: number; hollow: number }, age: number): void {
+    const t = age / EFFECT_SECONDS;
+    const count = Math.round(reach * 1.1);
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2 + t * 0.7;
+      const share = (((i * 7) % 11) + 1) / 11;
+      const far = hollow + (reach - hollow) * share * (1 - Math.min(1, t * 1.6) * 0.75);
+      for (const tail of [0, 5]) dot(x + Math.cos(angle) * (far + tail), y + Math.sin(angle) * (far + tail) * 0.8 - Math.sin(t * Math.PI) * (i % 4) * 4, ['#a04be0', '#e6b8ff', '#4a2a90'][i % 3], (1 - t) * (tail ? 0.5 : 1), 3);
     }
   }
 

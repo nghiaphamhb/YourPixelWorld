@@ -1,14 +1,15 @@
 /** Các boss: ở đâu, mạnh tới đâu, rơi gì và thưởng gì. Cách đánh của từng con ở file riêng, như `wolfKing.ts`. Khoảng cách tính bằng pixel thế giới. */
 import type { ItemId } from './items.ts';
 
-export type BossId = 'wolf-king' | 'toad-king' | 'ape-king' | 'stone-king';
+export type BossId = 'wolf-king' | 'toad-king' | 'ape-king' | 'stone-king' | 'void-beast';
 
-/** pace là phần tốc độ đi được cộng thêm, antidote là phần thời gian trúng độc được bớt, vigor là phần khí huyết tối đa được cộng thêm, armor là phần sát thương được bớt. */
+/** pace là phần tốc độ đi được cộng thêm, antidote là phần thời gian trúng độc được bớt, vigor là phần khí huyết tối đa được cộng thêm, armor là phần sát thương được bớt, insight là phần thần thức xa thêm. */
 export interface TrophyBonus {
   pace?: number;
   antidote?: number;
   vigor?: number;
   armor?: number;
+  insight?: number;
 }
 
 export interface BossDesign {
@@ -94,6 +95,17 @@ export const BOSSES: BossDesign[] = [
     tip: 'Còn trụ trận nào đứng thì nó không hề hấn gì: phá hết trụ trước, nó sẽ khựng lại cho bạn chém. Dụ nó nện trúng trụ thì trụ cũng nứt.',
     home: 'bãi cát phía nam Cổ thành Lâu Sa', level: 'Kim Đan tầng 5',
     guide: 'Dựng ba trụ trận quanh bãi: còn trụ nào đứng thì đánh nó không ăn thua, mà trụ còn bắn tia vào bạn. Phá hết trụ thì nó khựng lại, rồi đánh tay không một lúc trước khi dựng trận mới. Nó đấm trước mặt, dậm đất, gọi cột đá trồi lên thành hàng. Còn nửa máu thì có bốn trụ, hai trụ bắn cùng lúc, cột đá xoè ra ba hàng.',
+  },
+  {
+    id: 'void-beast', name: 'Hư Không Thú', site: 'co-tran-truyen-tong', dx: -140, dy: 430,
+    health: 3800, damage: 70, speed: 54, sight: 140, arena: 440, girth: 24, height: 76,
+    loot: [{ item: 'core-top', count: 5 }, { item: 'core-high', count: 4 }],
+    trophy: { name: 'Hư Không Nhãn', text: 'thần thức xa thêm 8%', insight: 0.08 },
+    aura: ['#a04be0', '#e6b8ff'], gloom: [0.6, 0.5, 0.78],
+    warning: 'Không khí gợn lên như mặt nước, tiếng chim im bặt. Có thứ gì rất lớn đang nằm phía trước…',
+    tip: 'Nó biến mất thì sẽ hiện ra đúng chỗ bạn vừa đứng: bước đi ngay, hụt cả lượt là nó choáng. Vòng đỏ rộng mà rỗng giữa thì chạy vào sát nó.',
+    home: 'khoảng rừng trống phía nam Cổ trận truyền tống', level: 'Kim Đan tầng 8',
+    guide: 'Quật xúc tu trước mặt, phóng tia từ mắt, chui vào hư không rồi hiện ra đúng chỗ bạn vừa đứng. Nó làm hư không sụp cả một vòng rộng, chỉ đứng sát nó mới yên. Nó còn xé từng cặp khe nứt: bước vào khe này thì ra ở khe kia, dùng để thoát thân được, nhưng khe khép lại thì nổ. Còn nửa máu thì nó biến mất ba lần liền, phóng ba tia, mở hai cặp khe.',
   },
 ];
 

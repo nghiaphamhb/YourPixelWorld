@@ -108,10 +108,10 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
   const boss = createBoss(design, { x: 1100, y: 1000 }, () => true);
   const combat = new Combat(me, () => [boss, ...boss.pack, ...boss.pillars]);
   /** Nhiều vùng đỏ cùng lúc thì phải tìm chỗ trống, chứ không chỉ bước ra khỏi một vùng. */
-  const crowded = () => boss.pools.length > 0 || design.id === 'stone-king';
+  const crowded = () => boss.pools.length > 0 || design.id === 'stone-king' || design.id === 'void-beast';
   const dodges = style === 'né được hai phần ba' || style === 'né mọi vùng đỏ';
-  /** Chỗ sẽ dính đòn hoặc dính độc. */
-  const unsafe = (p: Point, margin = 0) => boss.zones.some((z) => z.omen.kind !== 'wave' && covers(z.omen, p)) || boss.pools.some((pool) => covers({ kind: 'ring', ...pool, radius: pool.radius + margin }, p));
+  /** Chỗ sẽ dính đòn, dính độc hoặc lọt vào khe nứt. */
+  const unsafe = (p: Point, margin = 0) => boss.zones.some((z) => z.omen.kind !== 'wave' && covers(z.omen, p)) || boss.pools.some((pool) => covers({ kind: 'ring', ...pool, radius: pool.radius + margin }, p)) || boss.rifts.some((r) => Math.hypot(r.x - p.x, r.y - p.y) < 18);
   /** Chỗ an toàn gần nhất quanh người, ưu tiên phía ít phải đổi ý và không ra khỏi vòng đấu. Đã chọn thì đi tới nơi. */
   let haven: Point | undefined;
   const refuge = (): Point | undefined => {
@@ -197,7 +197,7 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
 }
 
 /** Đo ở những bậc quanh sức của từng boss. */
-const BOSS_STAGES: Record<BossId, number[]> = { 'wolf-king': [7, 9, 10, 11, 14], 'toad-king': [11, 13, 15, 17, 20], 'ape-king': [17, 20, 22, 24, 27], 'stone-king': [21, 23, 25, 27, 30] };
+const BOSS_STAGES: Record<BossId, number[]> = { 'wolf-king': [7, 9, 10, 11, 14], 'toad-king': [11, 13, 15, 17, 20], 'ape-king': [17, 20, 22, 24, 27], 'stone-king': [21, 23, 25, 27, 30], 'void-beast': [23, 25, 28, 30, 31] };
 
 /** Đo riêng boss: npm run balance -- boss, thêm mã boss thì chỉ đo con đó. */
 function measureBosses(): void {

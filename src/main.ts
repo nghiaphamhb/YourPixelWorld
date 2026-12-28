@@ -13,6 +13,7 @@ import { SoulView } from './render/soulView.ts';
 import { BeastView } from './render/beastView.ts';
 import { RoverView } from './render/roverView.ts';
 import { PoolView } from './render/poolView.ts';
+import { RiftView } from './render/riftView.ts';
 import { HerbView } from './render/herbView.ts';
 import { CombatView } from './render/combatView.ts';
 import { ChunkLayer } from './render/chunkLayer.ts';
@@ -35,7 +36,7 @@ import { ESCAPE_SECONDS, REBIRTH_YEARS } from './sim/soul.ts';
 import { SpiritSense, VISIBLE } from './sim/spiritSense.ts';
 import { TrainingDummy } from './sim/trainingDummy.ts';
 import type { Beast } from './sim/beast.ts';
-import type { Boss } from './sim/boss.ts';
+import type { Boss, Rift } from './sim/boss.ts';
 import type { Pillar } from './sim/pillar.ts';
 import { Dens, densOf } from './sim/dens.ts';
 import { Garden, type Herb } from './sim/herbs.ts';
@@ -239,6 +240,7 @@ async function start(): Promise<void> {
   const roads = new Roads({ navigator, costAt: (x, y) => map.moveCostAt(x, y), biomeAt: land.biomeAt, routes: map.routes, havens: map.havens, dens: land.dens }, Math.random);
   const combat = new Combat(me, () => [dummy, ...wilds.beasts, ...dens.targets, ...roads.rovers]);
   const puddles = new ActorPool(mapView, (pool: Pool) => new PoolView(pool));
+  const rifts = new ActorPool(mapView, (rift: Rift) => new RiftView(rift));
   const herd = new ActorPool(mapView, (beast: Beast | Boss | Pillar) => new BeastView(beast, isCovered));
   const travellers = new ActorPool(mapView, (rover: Rover) => new RoverView(rover, isCovered, canSee));
   const plants = new ActorPool(mapView, (herb: Herb) => new HerbView(herb, isCovered));
@@ -700,6 +702,7 @@ async function start(): Promise<void> {
     meetBosses();
     herd.sync([...wilds.beasts, ...dens.targets]);
     puddles.sync(dens.bosses.flatMap((b) => b.pools));
+    rifts.sync(dens.bosses.flatMap((b) => b.rifts));
     for (const { alarm, species, name, chief } of wilds.beasts) {
       if (!alarm || met.has(name)) continue;
       met.add(name);

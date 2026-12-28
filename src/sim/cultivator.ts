@@ -504,6 +504,14 @@ export class Cultivator {
     return true;
   }
 
+  /** Lọt qua khe nứt hư không, hiện ra ở to. */
+  warp(to: Point): boolean {
+    if (this.dead || this.flying || !this.body.blink(to, Infinity)) return false;
+    this.expose();
+    this.eyeMoved = true;
+    return true;
+  }
+
   /** Bật hoặc tắt liễm tức; trả về false nếu không đủ linh lực để bật. */
   setHiding(on: boolean): boolean {
     if (on && (this.dead || this.flying || lockReason('hide', this) || this.mana < HIDING_MANA)) return false;
@@ -1007,7 +1015,7 @@ export class Cultivator {
   }
 
   private applyPosture(): void {
-    this.sense.multiplier = (this.stats.soul / 10) * (this.senseBoost > 0 ? SENSE_BOOST : 1);
+    this.sense.multiplier = (this.stats.soul / 10) * (1 + trophyBonus(this.trophies, 'insight')) * (this.senseBoost > 0 ? SENSE_BOOST : 1);
     this.sense.scale = this.sitting ? MEDITATION_SENSE : this.veiled ? (this.art?.hidingSense ?? HIDING_SENSE) : 1;
     this.body.pace = (this.stats.agility / 10) * (1 + trophyBonus(this.trophies, 'pace')) * (this.veiled ? HIDING_PACE : 1);
     this.body.sitting = this.sitting || this.batch !== undefined || this.forging !== undefined || this.attempt !== undefined || (this.soul !== undefined && !this.escape);
