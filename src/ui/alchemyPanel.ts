@@ -18,6 +18,7 @@ const BLOCKS: Record<BrewFailure, string> = {
 
 const FORGE_BLOCKS: Record<ForgeFailure, string> = {
   level: 'Phải kết Kim Đan mới luyện được',
+  rank: 'Cảnh giới chưa đủ để cầm món này',
   owned: 'Bản mệnh chỉ dung luyện được vào món bậc cao hơn',
   base: 'Chưa có món này để làm phôi',
   ingredients: 'Thiếu nguyên liệu',
@@ -126,8 +127,8 @@ export class AlchemyPanel {
       if (this.brewing) this.stokeButton.focus({ preventScroll: true });
       else if (document.activeElement === this.stokeButton) this.stokeButton.blur();
     }
-    // Chỉ hiện khi đã kết đan mà chưa có bản mệnh, hoặc còn món bậc cao hơn để dung luyện vào.
-    const offered = !batch && me.stage.level >= CORE_LEVEL && this.natalRows.some(({ base }) => me.canFuse(base));
+    // Chỉ hiện khi đã kết đan mà chưa có bản mệnh, hoặc còn món bậc cao hơn mà cảnh giới này cầm nổi để dung luyện vào.
+    const offered = !batch && me.stage.level >= CORE_LEVEL && this.natalRows.some(({ base }) => me.canForge(base));
     if (this.natal.hidden === offered) this.natal.hidden = !offered;
     if (brew) return this.showBatch(itemById(brew.recipe.pill).name, brew);
     if (forge) return this.showBatch(`${itemById(forge.base).name} bản mệnh`, forge);
@@ -136,7 +137,7 @@ export class AlchemyPanel {
       if (this.natalIntro.textContent !== intro) this.natalIntro.textContent = intro;
     }
     for (const { base, row } of offered ? this.natalRows : []) {
-      const fits = me.canFuse(base);
+      const fits = me.canForge(base);
       if (row.row.hidden === fits) row.row.hidden = !fits;
       const label = me.natal ? 'Dung luyện' : 'Luyện';
       if (row.button.textContent !== label) row.button.textContent = label;

@@ -2,6 +2,8 @@
 import type { Cultivator } from '../sim/cultivator.ts';
 import { itemById, type ItemId } from '../sim/items.ts';
 import { PAYS, type BuyFailure, type Market, type Merchant, type Offer } from '../sim/market.ts';
+import { GRADE_REALMS } from '../sim/skills.ts';
+import { isTreasure, treasureById } from '../sim/treasures.ts';
 import { element } from './hud.ts';
 import { itemIcon } from './itemIcon.ts';
 
@@ -9,7 +11,7 @@ const BLOCKS: Record<BuyFailure, string> = {
   stones: 'Không đủ linh thạch',
   'sold-out': 'Hết hàng, chờ chuyến sau',
   owned: 'Bạn đã có món này',
-  level: 'Phải kết Kim Đan thì chủ quầy mới bán',
+  level: 'Chưa đủ cảnh giới thì chủ quầy chưa bán',
 };
 
 export interface MarketEvents {
@@ -74,7 +76,7 @@ export class MarketPanel {
     this.write(this.restock, `Chuyến hàng mới sau ${Math.ceil(market.daysToRestock(me.ageDays))} ngày.`);
     for (const { offer, view } of this.offers) {
       const block = market.buyBlock(me, offer);
-      this.write(view.facts, `${offer.price} linh thạch, ${block === 'owned' ? 'đã có' : block === 'level' ? 'cần Kim Đan' : `còn ${market.left(offer, me.ageDays)}`}`);
+      this.write(view.facts, `${offer.price} linh thạch, ${block === 'owned' ? 'đã có' : block === 'level' && isTreasure(offer.item) ? `cần ${GRADE_REALMS[treasureById(offer.item).grade]}` : `còn ${market.left(offer, me.ageDays)}`}`);
       const [button] = view.buttons;
       if (button.disabled !== (block !== undefined)) button.disabled = block !== undefined;
       const why = block ? BLOCKS[block] : '';

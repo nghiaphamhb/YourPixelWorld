@@ -2,7 +2,7 @@
 import type { Cultivator } from './cultivator.ts';
 import type { Art } from './techniques.ts';
 import { BLINK, type BlinkMove } from './soul.ts';
-import { ALOFT_COST, type Grade, type Strike } from './treasures.ts';
+import { ALOFT_COST, TREASURES, type Grade, type Strike } from './treasures.ts';
 
 export type SkillId = 'attack' | 'guard' | 'jump' | 'meditate' | 'hide' | 'art1' | 'art2' | 'art3' | 'focus' | 'fly' | 'strike' | 'blink' | 'soul';
 
@@ -38,7 +38,9 @@ export const FOUNDATION_LEVEL = 11;
 export const CORE_LEVEL = 20;
 export const SOUL_LEVEL = 34;
 /** Mức cần có để dùng pháp bảo từng bậc. */
-export const GRADE_LEVELS: Record<Grade, number> = { 1: FOUNDATION_LEVEL, 2: CORE_LEVEL };
+export const GRADE_LEVELS: Record<Grade, number> = { 1: FOUNDATION_LEVEL, 2: CORE_LEVEL, 3: SOUL_LEVEL };
+/** Tên cảnh giới cần có, để ghi lên các bảng. */
+export const GRADE_REALMS: Record<Grade, string> = { 1: 'Trúc Cơ', 2: 'Kim Đan', 3: 'Nguyên Anh' };
 
 /** Kỹ năng công pháp nằm ở ô này; undefined nếu ô không phải của công pháp hoặc chưa học công pháp. */
 export function artOf(id: SkillId, me: Cultivator): Art | undefined {
@@ -69,8 +71,8 @@ export function lockReason(id: SkillId, me: Cultivator): string | undefined {
     case 'strike':
       if (id === 'fly' && level >= CORE_LEVEL) return undefined;
       if (level < FOUNDATION_LEVEL) return 'Mở khi đạt Trúc Cơ và có pháp bảo';
-      if (!me.treasure) return 'Chưa có pháp bảo, hãy tìm mua ở Phường thị Bến Đá';
-      return level >= GRADE_LEVELS[me.treasure.grade] ? undefined : 'Món này phải kết Kim Đan mới ngự nổi';
+      if (!me.treasure) return TREASURES.some(({ id: held }) => me.bag[held]) ? 'Chưa cầm pháp bảo nào, mở Túi đồ mà chọn' : 'Chưa có pháp bảo, hãy tìm mua ở Phường thị Bến Đá';
+      return level >= GRADE_LEVELS[me.treasure.grade] ? undefined : `Món này phải kết ${GRADE_REALMS[me.treasure.grade]} mới ngự nổi`;
     case 'attack':
     case 'guard':
     case 'jump':

@@ -2,6 +2,7 @@
 import type { Cultivator } from '../sim/cultivator.ts';
 import { ITEMS, isTonic, itemById, type Item, type ItemId } from '../sim/items.ts';
 import { PAYS } from '../sim/market.ts';
+import { GRADE_REALMS } from '../sim/skills.ts';
 import { isTreasure, natalLevel, treasureById } from '../sim/treasures.ts';
 import { element } from './hud.ts';
 import { coldFurnace } from './furnace.ts';
@@ -100,7 +101,7 @@ export class BagPanel {
     const using = me.treasure?.id === id;
     const usable = cultivation !== undefined || isTonic(id) || isTreasure(id);
     this.useButton.hidden = !usable;
-    this.useButton.textContent = cultivation ? 'Luyện hoá' : isTonic(id) ? 'Uống' : using ? 'Đang dùng' : me.flying ? 'Đáp xuống mới đổi được' : isTreasure(id) && me.outranked(id) ? 'Cần Kim Đan' : 'Dùng';
+    this.useButton.textContent = cultivation ? 'Luyện hoá' : isTonic(id) ? 'Uống' : using ? 'Đang dùng' : me.flying ? 'Đáp xuống mới đổi được' : isTreasure(id) && me.outranked(id) ? `Cần ${GRADE_REALMS[treasureById(id).grade]}` : 'Dùng';
     this.useButton.disabled = isTreasure(id) && (using || me.flying || me.outranked(id));
   }
 

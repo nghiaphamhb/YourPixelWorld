@@ -1,7 +1,7 @@
 /** Phường thị Bến Đá: hai quầy hàng, giá cả, và hàng còn lại trong năm. */
 import { DAYS_PER_YEAR, type Cultivator } from './cultivator.ts';
 import type { ItemId } from './items.ts';
-import { CORE_LEVEL } from './skills.ts';
+import { CORE_LEVEL, SOUL_LEVEL } from './skills.ts';
 import { isTreasure } from './treasures.ts';
 
 export const MARKET_SITE = 'phuong-thi-ben-da';
@@ -46,7 +46,7 @@ export const MERCHANTS: Merchant[] = [
   },
   {
     id: 'smith', name: 'Thạch Tam', shop: 'Khí phường', dx: 112, dy: 40,
-    greeting: 'Da thú, yêu đan, có bao nhiêu ta mua bấy nhiêu. Ba món pháp bảo rẻ thì Trúc Cơ là ngự nổi, mua trước để dành cũng được; ba món đắt thì kết đan rồi ta mới bán.',
+    greeting: 'Da thú, yêu đan, có bao nhiêu ta mua bấy nhiêu. Ba món pháp bảo rẻ thì Trúc Cơ là ngự nổi, mua trước để dành cũng được; ba món đắt thì kết đan rồi ta mới bán. Còn ba món cất dưới đáy rương, đợi ngươi có nguyên anh hẵng hỏi.',
     sells: [
       { item: 'core-low', price: 30, stock: 3 },
       { item: 'core-high', price: 130, stock: 1 },
@@ -56,6 +56,9 @@ export const MERCHANTS: Merchant[] = [
       { item: 'mountain-seal', price: 900, stock: 1, level: CORE_LEVEL },
       { item: 'thunder-flags', price: 900, stock: 1, level: CORE_LEVEL },
       { item: 'bronze-bell', price: 900, stock: 1, level: CORE_LEVEL },
+      { item: 'sword-casket', price: 2700, stock: 1, level: SOUL_LEVEL },
+      { item: 'river-scroll', price: 2700, stock: 1, level: SOUL_LEVEL },
+      { item: 'moon-mirror', price: 2700, stock: 1, level: SOUL_LEVEL },
     ],
     buys: ['pelt', 'core-low', 'core-high', 'core-top', 'core-prime', 'demon-horn'],
   },

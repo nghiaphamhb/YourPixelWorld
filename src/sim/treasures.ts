@@ -1,14 +1,14 @@
 /**
  * Pháp bảo: từ Trúc Cơ mới ngự được. Món nào cũng bay được, khác nhau ở tốc độ, linh lực và đòn đánh riêng.
- * Kim Đan thì tự bay được, luyện được một món thành pháp bảo bản mệnh, và dùng được món bậc hai; món bậc hai đổi cách ngự không.
+ * Kim Đan thì tự bay được, luyện được một món thành pháp bảo bản mệnh, và dùng được món bậc hai; từ bậc hai trở lên thì đổi cách ngự không. Nguyên Anh dùng được món bậc ba.
  */
 import { Gauge } from './gauge.ts';
 import type { ItemId, TreasureId } from './items.ts';
 
-export type StrikeId = 'sword-flight' | 'gale' | 'devour' | 'sword-rain' | 'cyclone' | 'swallow' | 'crush' | 'landslide' | 'thunder-array' | 'thunder-storm' | 'bronze-guard' | 'great-bell';
+export type StrikeId = 'sword-flight' | 'gale' | 'devour' | 'sword-rain' | 'cyclone' | 'swallow' | 'crush' | 'landslide' | 'thunder-array' | 'thunder-storm' | 'bronze-guard' | 'great-bell' | 'seven-stars' | 'nine-stars' | 'unfold' | 'endless-land' | 'moonlight' | 'moon-glory';
 
-/** Bậc pháp bảo: 1 cần Trúc Cơ, 2 cần Kim Đan. Bản mệnh chỉ dung luyện được lên bậc cao hơn. */
-export type Grade = 1 | 2;
+/** Bậc pháp bảo: 1 cần Trúc Cơ, 2 cần Kim Đan, 3 cần Nguyên Anh. Bản mệnh chỉ dung luyện được lên bậc cao hơn. */
+export type Grade = 1 | 2 | 3;
 
 /** Đòn đánh riêng của pháp bảo; sức mạnh và tầm nằm ở combat.ts. */
 export interface Strike {
@@ -23,7 +23,7 @@ export interface Strike {
 export interface Treasure {
   id: TreasureId;
   grade: Grade;
-  /** Pixel thế giới mỗi giây; đi bộ là 60. Món bậc hai thì là tốc độ ngự không khi cầm nó. */
+  /** Pixel thế giới mỗi giây; đi bộ là 60. Từ bậc hai thì là tốc độ ngự không khi cầm nó. */
   speed: number;
   /** Linh lực mỗi giây khi ở trên không. */
   drain: number;
@@ -70,9 +70,24 @@ export const TREASURES: Treasure[] = [
     strike: { id: 'bronze-guard', name: 'Hộ Thân', description: 'Chuông úp quanh người 4 giây, đỡ trọn ba đòn, vẫn đi và chém được. Đỡ đủ hay hết giờ thì chuông vỡ, đẩy lùi xung quanh. Không cản được vũng độc.', mana: 45, cooldown: 20 },
     natalStrike: { id: 'great-bell', name: 'Hồng Chung', description: 'Chuông úp 6 giây, đỡ trọn năm đòn, mỗi giây ngân một vòng sóng gây sát thương quanh người.', mana: 70, cooldown: 20 },
   },
+  {
+    id: 'sword-casket', grade: 3, speed: 420, drain: 1.2, seated: false,
+    strike: { id: 'seven-stars', name: 'Thất Tinh', description: 'Bảy thanh kiếm bay lên trời thành chòm sao rồi xuống xoay quanh người trong 12 giây. Mỗi nhát chém phóng một thanh vào kẻ địch gần đó; phóng đủ bảy thì tất cả hợp thành một thanh kiếm sao giáng xuống. Đang ngự không thì kiếm tự phóng.', mana: 90, cooldown: 18 },
+    natalStrike: { id: 'nine-stars', name: 'Cửu Tinh', description: 'Thêm hai thanh kiếm vàng thành chín. Đòn kết là ba thanh kiếm vàng cùng giáng xuống một vùng rộng hơn.', mana: 120, cooldown: 20 },
+  },
+  {
+    id: 'river-scroll', grade: 3, speed: 330, drain: 0.45, seated: false,
+    strike: { id: 'unfold', name: 'Khai Đồ', description: 'Trải tranh ra đất 6 giây. Kẻ đứng trong tranh thì chậm hẳn và bị rồng mực cắn, boss chỉ chậm nhẹ. Ấn đánh thì bạn thuấn di tới cạnh kẻ trong tranh mà chém. Hết giờ, triện son đóng xuống cả bức tranh.', mana: 100, cooldown: 20 },
+    natalStrike: { id: 'endless-land', name: 'Vạn Lý Giang Sơn', description: 'Tranh rộng hơn và trải 8 giây, thêm một con rồng vàng, triện son nặng hơn.', mana: 130, cooldown: 22 },
+  },
+  {
+    id: 'moon-mirror', grade: 3, speed: 360, drain: 0.9, seated: false, aloft: 1,
+    strike: { id: 'moonlight', name: 'Chiếu Nguyệt', description: 'Đứng yên một chỗ, gương treo trên đầu chiếu trăng 5 giây. Con trỏ ở đâu, chùm sáng rọi tới đó: trúng mọi thứ trên đường và làm tan ảo ảnh. Bước đi, đỡ, nhảy hay chém là gương tắt; tắt sớm thì hồi nhanh hơn.', mana: 90, cooldown: 16 },
+    natalStrike: { id: 'moon-glory', name: 'Nguyệt Hoa', description: 'Chiếu 7 giây, xa hơn, chùm sáng to hơn và có hai tia quấn quanh.', mana: 120, cooldown: 18 },
+  },
 ];
 
-/** Kim Đan ngự không: không cần pháp bảo, tay rảnh nên vẫn ra đòn pháp bảo được. Cầm món bậc hai thì theo số của món đó. */
+/** Kim Đan ngự không: không cần pháp bảo, tay rảnh nên vẫn ra đòn pháp bảo được. Cầm món từ bậc hai thì theo số của món đó. */
 export const CORE_WINGS: Wings = { speed: 300, drain: 0.9, seated: false };
 /** Ra đòn từ trên không tốn linh lực gấp chừng này. */
 export const ALOFT_COST = 1.5;

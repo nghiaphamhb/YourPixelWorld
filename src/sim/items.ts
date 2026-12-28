@@ -5,7 +5,7 @@ export type TonicId = 'mend-pill' | 'qi-pill' | 'sense-pill' | 'life-pill';
 export type BreakPillId = 'gate-pill' | 'foundation-pill' | 'core-pill' | 'soul-pill';
 export type PillId = TonicId | BreakPillId;
 /** Pháp bảo để phi hành; số liệu nằm ở treasures.ts. */
-export type TreasureId = 'flying-sword' | 'wind-fan' | 'cloud-gourd' | 'mountain-seal' | 'thunder-flags' | 'bronze-bell';
+export type TreasureId = 'flying-sword' | 'wind-fan' | 'cloud-gourd' | 'mountain-seal' | 'thunder-flags' | 'bronze-bell' | 'sword-casket' | 'river-scroll' | 'moon-mirror';
 export type ItemId = 'core-low' | 'core-high' | 'core-top' | 'core-prime' | 'pelt' | 'demon-horn' | HerbId | PillId | TreasureId;
 
 export interface Item {
@@ -55,6 +55,9 @@ export const ITEMS: Item[] = [
   { id: 'mountain-seal', name: 'Trấn Sơn Ấn', description: 'Ấn đá núm hình núi, rơi xuống đè kẻ địch. Cầm nó thì ngự không chậm hơn 10%, nhưng ra đòn từ trên cao không tốn thêm linh lực. Đòn riêng: Trấn Áp. Cần Kim Đan.' },
   { id: 'thunder-flags', name: 'Lôi Trận Kỳ', description: 'Bộ cờ tím thêu tia sét, cắm xuống thành trận. Cầm nó thì ngự không nhanh hơn 15%, nhưng tốn linh lực hơn một phần ba. Đòn riêng: Lôi Trận. Cần Kim Đan.' },
   { id: 'bronze-bell', name: 'Thanh Đồng Chung', description: 'Chuông đồng xanh, úp quanh người mà đỡ đòn. Cầm nó thì ngự không tốn ít linh lực hơn một phần ba. Đòn riêng: Hộ Thân. Cần Kim Đan.' },
+  { id: 'sword-casket', name: 'Thất Tinh Kiếm Hạp', description: 'Hộp gỗ đen nạm bảy sao, chứa bảy thanh kiếm. Cầm nó thì ngự không nhanh hơn 40%, nhưng tốn linh lực hơn một phần ba. Đòn riêng: Thất Tinh. Cần Nguyên Anh.' },
+  { id: 'river-scroll', name: 'Giang Sơn Đồ', description: 'Cuộn tranh thuỷ mặc, trong có núi có sông. Cầm nó thì ngự không nhanh hơn 10%, linh lực chỉ tốn một nửa. Đòn riêng: Khai Đồ. Cần Nguyên Anh.' },
+  { id: 'moon-mirror', name: 'Minh Nguyệt Kính', description: 'Gương bạc nạm vàng, quanh gương là tám tuần trăng. Cầm nó thì ngự không nhanh hơn 20%, và ra đòn từ trên cao không tốn thêm linh lực. Đòn riêng: Chiếu Nguyệt. Cần Nguyên Anh.' },
 ];
 
 const TONICS: ItemId[] = ['mend-pill', 'qi-pill', 'sense-pill', 'life-pill'] satisfies TonicId[];

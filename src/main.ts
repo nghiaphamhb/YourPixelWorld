@@ -17,6 +17,8 @@ import { RiftView } from './render/riftView.ts';
 import { HerbView } from './render/herbView.ts';
 import { CombatView } from './render/combatView.ts';
 import { relicViews } from './render/relicView.ts';
+import { SoulRelicScene } from './render/soulRelicScene.ts';
+import { SoulRelicView } from './render/soulRelicView.ts';
 import { ChunkLayer } from './render/chunkLayer.ts';
 import { comfortableZoom, FocusView } from './render/focusView.ts';
 import { Fog } from './render/fog.ts';
@@ -243,7 +245,7 @@ async function start(): Promise<void> {
   const combat = new Combat(me, () => [dummy, ...wilds.beasts, ...dens.targets, ...roads.rovers]);
   const puddles = new ActorPool(mapView, (pool: Pool) => new PoolView(pool));
   const rifts = new ActorPool(mapView, (rift: Rift) => new RiftView(rift));
-  const herd = new ActorPool(mapView, (beast: Beast | Boss | Pillar) => new BeastView(beast, isCovered));
+  const herd = new ActorPool(mapView, (beast: Beast | Boss | Pillar) => new BeastView(beast, isCovered, () => combat.isInked(beast)));
   const travellers = new ActorPool(mapView, (rover: Rover) => new RoverView(rover, isCovered, canSee));
   const plants = new ActorPool(mapView, (herb: Herb) => new HerbView(herb, isCovered));
   const hero = heroSprite(me.look, me.robe);
@@ -254,6 +256,8 @@ async function start(): Promise<void> {
   mapView.addActor(self);
   for (const layer of ['back', 'front'] as const) mapView.addActor(new AscentView(ascent, layer, player));
   for (const view of relicViews(combat, player)) mapView.addActor(view);
+  const relics = new SoulRelicScene(combat, player);
+  for (const layer of ['ground', 'front'] as const) mapView.addActor(new SoulRelicView(relics, layer));
   mapView.addActor(new MountView(me));
   mapView.addActor(new SoulView(me));
   const residents = locals.filter((l) => !townsfolk.all.some((f) => f.who === l.who));
@@ -311,6 +315,8 @@ async function start(): Promise<void> {
   let errand: Character | Herb | undefined;
   /** Chỗ con trỏ đang chỉ trên màn hình. */
   let pointer: [number, number] | undefined;
+  /** Con trỏ đã nhúc nhích từ lúc gương trăng chiếu chưa; bấm nút trên màn hình thì chưa, chùm sáng tự theo kẻ đang khoá. */
+  let steered = false;
   const isNear = (thing: { x: number; y: number }, x: number, y: number, grab = GRAB_SCREEN) =>
     canSee(thing) && Math.hypot(thing.x - x, thing.y - 8 - y) < Math.max(GRAB_WORLD, grab / camera.zoom);
   const herbAt = (x: number, y: number) =>
@@ -396,6 +402,8 @@ async function start(): Promise<void> {
       if (me.dead && !me.fleeing) return;
       if (me.brew || me.forge) return hud.showNotice('Đang giữ lửa, rời lò là hỏng. Muốn bỏ thì bấm × trên bảng');
       if (alchemy.open) return alchemy.toggle(false);
+      // Gương trăng đang chiếu thì chạm là chỉ chỗ rọi, không phải bước đi.
+      if (touch && combat.shining) return;
       const [wx, wy] = camera.toWorld(x, y);
       if (me.spirit) {
         // Nguyên anh không nói chuyện, không hái được gì, chỉ bay.
@@ -442,9 +450,11 @@ async function start(): Promise<void> {
         hud.hideNotice();
       }
     },
+    isSteering: () => combat.shining,
     onHover(x, y) {
       const [wx, wy] = camera.toWorld(x, y);
       pointer = [x, y];
+      steered = true;
       const local = localAt(wx, wy);
       const target = local ? undefined : targetAt(wx, wy);
       const herb = local || target ? undefined : herbAt(wx, wy);
@@ -776,6 +786,7 @@ async function start(): Promise<void> {
       if (!me.setHiding(!me.hiding)) hud.showNotice('Không đủ linh lực');
     } else {
       const [x, y] = byKey && pointer ? camera.toWorld(...pointer) : [];
+      steered = byKey;
       const failure = combat.useArt(id as ArtSlot, x === undefined || y === undefined ? undefined : { x, y });
       if (failure) hud.showNotice(artFailures[failure]);
     }
@@ -928,9 +939,12 @@ async function start(): Promise<void> {
     townsfolk.update(seconds, eye, speaker ?? (errand instanceof Character ? errand : undefined), sense.reach);
     crowd.sync(townsfolk.near);
     crowdNames.sync(townsfolk.near);
+    const [aimX, aimY] = combat.shining && steered && pointer ? camera.toWorld(...pointer) : [];
+    combat.aim = aimX === undefined || aimY === undefined ? undefined : { x: aimX, y: aimY };
     combat.update(seconds);
-    const animating = townsfolk.near.some((f) => f.moving && canSee(f.who)) || ascent.busy || me.trial !== undefined || combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || wrath > 0 || wilds.beasts.some(canSee) || dens.targets.some(canSee) || roads.rovers.some((r) => r.moving && canSee(r)) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
+    const animating = townsfolk.near.some((f) => f.moving && canSee(f.who)) || ascent.busy || me.trial !== undefined || combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || relics.busy || wrath > 0 || wilds.beasts.some(canSee) || dens.targets.some(canSee) || roads.rovers.some((r) => r.moving && canSee(r)) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
     combatView.tick(seconds);
+    relics.tick(seconds);
     runErrand();
     for (const event of events) report[event]();
     if (me.dead) ascent.cancel();
@@ -983,8 +997,8 @@ async function start(): Promise<void> {
     const furious = dens.fighting?.enraged ? dens.fighting : undefined;
     if (furious) wrathTint = furious.gloom;
     wrath = Math.max(0, Math.min(1, wrath + (furious ? seconds : -seconds) / 1.5));
-    mapView.gloom.amount = stillness.matches ? 0 : Math.max(ascent.gloom, wrath);
-    mapView.gloom.tint = ascent.gloom ? ascent.shadow : wrathTint;
+    mapView.gloom.amount = stillness.matches ? 0 : Math.max(ascent.gloom, wrath, relics.gloom);
+    mapView.gloom.tint = ascent.gloom ? ascent.shadow : relics.gloom > wrath ? relics.shadow : wrathTint;
     mapView.breathe(seconds, me.meditating);
     catchUp();
     ranAt = performance.now();
@@ -1013,6 +1027,7 @@ async function start(): Promise<void> {
     if (following && !leading) camera.centerOn(eye.x, eye.y + raised / camera.zoom);
     dirty = false;
     if (ascent.busy) ascent.draw(stillness.matches);
+    if (relics.busy) relics.draw(stillness.matches);
     mapView.update();
     minimap.update();
   });
