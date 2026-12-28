@@ -12,7 +12,8 @@ import { BOOSTS, itemById, LIFE_PILLS, LIFE_YEARS, RIVALS, toleranceOf, TOLERANC
 import type { Point } from './navigator.ts';
 import { MOST_SIN, SIN, SIN_FADE, type RoverKind } from './rovers.ts';
 import { CORE_LEVEL, GRADE_LEVELS, lockReason, SOUL_LEVEL } from './skills.ts';
-import { BLINK_LENGTH, ESCAPE_SECONDS, ESCAPE_SPEED, HAVEN_QI, LEAST_YEARS, REBIRTH_HEALTH, REBIRTH_STAGE, REBIRTH_YEARS, SOUL_DRAIN, SOUL_ENERGY, SOUL_RANGE, SOUL_SPEED } from './soul.ts';
+import { Gauge } from './gauge.ts';
+import { BLINK_LENGTH, ESCAPE_SECONDS, ESCAPE_SPEED, HAVEN_QI, LEAST_YEARS, REBIRTH_HEALTH, REBIRTH_STAGE, REBIRTH_YEARS, SEIZE_HEALTH, SEIZE_REACH, SEIZE_SIN, SEIZE_SLIP, SOUL_DRAIN, SOUL_ENERGY, SOUL_RANGE, SOUL_SPEED, type Host } from './soul.ts';
 import type { SpiritSense } from './spiritSense.ts';
 import type { Technique } from './techniques.ts';
 import { CORE_WINGS, FORGE, Forging, isTreasure, NATAL_TOP, natalLevel, TAKEOFF_MANA, treasureById, type Natal, type Strike, type Treasure, type Wings } from './treasures.ts';
@@ -99,18 +100,20 @@ export type FlightFailure = 'locked' | 'mana';
 export type BreakFailure = 'no-gate' | 'weak' | 'natal' | 'busy';
 
 export type SoulFailure = 'locked' | 'flying' | 'busy' | 'energy';
+export type SeizeFailure = 'not-fleeing' | 'too-strong';
 
 export type MeditationBlock = 'dead' | 'no-technique' | 'peak' | 'bottleneck' | 'no-qi';
 
-export type CultivatorEvent = 'advanced' | 'bottleneck' | 'peaked' | 'broke-through' | 'founded' | 'core-formed' | 'soul-formed' | 'soul-startled' | 'soul-drained' | 'soul-escaped' | 'reborn' | 'break-failed' | 'mana-drained' | 'flight-drained' | 'tonic-ended' | 'brew-spoiled' | 'forge-spoiled' | 'natal-grown' | 'aging' | 'died';
+export type CultivatorEvent = 'advanced' | 'bottleneck' | 'peaked' | 'broke-through' | 'founded' | 'core-formed' | 'soul-formed' | 'soul-startled' | 'soul-drained' | 'soul-escaped' | 'soul-resisted' | 'soul-slipped' | 'possessed' | 'reborn' | 'break-failed' | 'mana-drained' | 'flight-drained' | 'tonic-ended' | 'brew-spoiled' | 'forge-spoiled' | 'natal-grown' | 'aging' | 'died';
 
 export class Cultivator {
   name: string;
   readonly origin: string;
   readonly root: SpiritRoot;
   readonly stats: Stats;
-  readonly look: string;
-  readonly robe: string;
+  /** Kiểu người và màu áo; đoạt xá thì mang dáng của kẻ bị chiếm. */
+  look: string;
+  robe: string;
   readonly body: Character;
   readonly sense: SpiritSense;
   ageDays: number;
@@ -134,6 +137,8 @@ export class Cultivator {
   failures = 0;
   /** Sát nghiệp, từ 0 tới MOST_SIN: giết người vô tội thì tăng, năm tháng trôi thì tan dần. */
   sin = 0;
+  /** Đã đoạt xá: từ nay bị giết là chết hẳn. */
+  possessed = false;
   /** Boss đã hạ; lần đầu thì được thưởng vĩnh viễn. */
   readonly trophies: Trophies = {};
   /** Pháp bảo bản mệnh; luyện thành rồi thì chỉ dung luyện được vào món bậc cao hơn. */
@@ -166,6 +171,10 @@ export class Cultivator {
   private soul: Character | undefined;
   /** Đang thoát xác: còn bao nhiêu giây, và linh địa gần nhất. */
   private escape: { left: number; haven: Point | undefined } | undefined;
+  /** Kẻ mà nguyên anh đang bay tới để đoạt xá, và thanh canh lúc nếu kẻ đó chống cự. */
+  private host: Host | undefined;
+  private struggle: Gauge | undefined;
+  private newStruggle: (() => Gauge) | undefined;
   /** Chỗ nhìn vừa nhảy từ thân xác sang nguyên anh hay ngược lại. */
   private eyeMoved = false;
   /** Việc xảy ra giữa hai lần cập nhật, báo ở lần sau. */
@@ -327,6 +336,16 @@ export class Cultivator {
   /** Linh địa gần nhất khi thoát xác. */
   get haven(): Point | undefined {
     return this.escape?.haven;
+  }
+
+  /** Kẻ đang bị nhắm để đoạt xá. */
+  get prey(): Host | undefined {
+    return this.host;
+  }
+
+  /** Thanh canh lúc khi kẻ mạnh hơn đang chống cự. */
+  get resistance(): Gauge | undefined {
+    return this.struggle;
   }
 
   /** Pháp bảo đang dùng. */
@@ -581,6 +600,7 @@ export class Cultivator {
 
   private setSoul(soul: Character | undefined): void {
     this.soul = soul;
+    this.host = this.struggle = undefined;
     this.sense.drain = soul && !this.escape ? SOUL_DRAIN : 0;
     this.eyeMoved = true;
   }
@@ -936,7 +956,10 @@ export class Cultivator {
 
   /** Bước đi là mất tập trung và thôi thiền; nguyên anh đang ở ngoài thì nó đi thay. Trả về nơi sẽ dừng. */
   walkTo(target: Point): Point {
-    if (this.soul) return this.steer(this.soul, target);
+    if (this.soul) {
+      this.host = this.struggle = undefined;
+      return this.steer(this.soul, target);
+    }
     if (this.dead) return this.body;
     // Cạn linh lực thì không đổi hướng được nữa, phải đáp đã.
     if (this.descending && this.mana <= 0) return this.body.destination ?? this.body;
@@ -1034,7 +1057,7 @@ export class Cultivator {
       this.touchDown();
       this.stopMeditating();
       this.setHiding(false);
-      if (this.current.level >= SOUL_LEVEL && this.age < this.lifespan) {
+      if (this.current.level >= SOUL_LEVEL && this.age < this.lifespan && !this.possessed) {
         this.breakAway({ x: this.body.x, y: this.body.y, left: ESCAPE_SECONDS });
         events.push('soul-escaped');
       } else {
@@ -1057,25 +1080,95 @@ export class Cultivator {
     this.applyPosture();
   }
 
-  /** Bay tới linh địa thì dựng lại thân xác, hết giờ thì tan. */
+  /** Nguyên anh bay tới một người để đoạt xá; người đó đi đâu nó theo đó. */
+  pursue(host: Host, random: () => number): SeizeFailure | undefined {
+    if (!this.escape) return 'not-fleeing';
+    if (!Number.isFinite(host.rank)) return 'too-strong';
+    if (this.host !== host) this.struggle = undefined;
+    this.host = host;
+    this.newStruggle = () => new Gauge(this.stats.wit, random);
+    return undefined;
+  }
+
+  /** Bấm lúc kẻ kia đang chống cự: trúng thì chiếm được, trượt thì mất thời gian. */
+  wrest(): void {
+    const { struggle, host, escape } = this;
+    if (!struggle || !host || !escape) return;
+    struggle.press();
+    if (struggle.hits) {
+      this.possess(host);
+      this.pending.push('possessed');
+      return;
+    }
+    escape.left -= SEIZE_SLIP;
+    this.struggle = this.newStruggle!();
+    this.pending.push('soul-slipped');
+  }
+
+  /** Bám theo kẻ đang nhắm; chạm được thì kẻ yếu mất xác ngay, kẻ mạnh hơn thì chống cự. */
+  private haunt(host: Host, soul: Character, seconds: number, events: CultivatorEvent[]): void {
+    if (host.down) {
+      this.host = this.struggle = undefined;
+      return;
+    }
+    if (Math.hypot(host.x - soul.x, host.y - soul.y) > SEIZE_REACH) {
+      this.struggle = undefined;
+      soul.walkTo(host);
+      return;
+    }
+    soul.stop();
+    if (host.rank <= STAGES.indexOf(this.current)) {
+      this.possess(host);
+      events.push('possessed');
+      return;
+    }
+    host.seize(0.3);
+    if (!this.struggle) {
+      this.struggle = this.newStruggle!();
+      events.push('soul-resisted');
+    }
+    this.struggle.update(seconds);
+  }
+
+  /** Thân xác kẻ kia thành của mình: mang dáng vẻ, tu vi và thương tích của nó. */
+  private possess(host: Host): void {
+    const { x, y, vigor, look, robe } = host;
+    host.vacate();
+    Object.assign(this.body, { x, y, altitude: 0 });
+    Object.assign(this, { look, robe });
+    this.possessed = true;
+    this.sin = Math.min(MOST_SIN, this.sin + (host.sin && host.sin + SEIZE_SIN));
+    this.settleInto(STAGES[host.rank], Math.max(SEIZE_HEALTH, vigor), 0);
+  }
+
+  /** Nguyên anh vào một thân xác mới ở bậc stage, già thêm years năm. */
+  private settleInto(stage: Stage, vigor: number, years: number): void {
+    this.setStage(stage);
+    // Thân xác mới có thể không cầm nổi món đang dùng nữa; nó vẫn nằm trong túi.
+    if (this.chosen && this.outranked(this.chosen.id)) this.chosen = undefined;
+    this.health = this.maxHealth * vigor;
+    this.mana = 0;
+    this.battles = 0;
+    this.failures = 0;
+    // Cảnh giới thấp hơn thì sống ngắn hơn, nên luôn chừa lại ít năm để còn gỡ.
+    this.ageDays = Math.min(this.age + years, this.lifespan - LEAST_YEARS) * DAYS_PER_YEAR;
+    this.yearsLeft = undefined;
+  }
+
+  /** Bay tới linh địa thì dựng lại thân xác, hết giờ thì tan. Đang nhắm một người thì bay ngang linh địa không dừng. */
   private flee(escape: { left: number }, seconds: number, events: CultivatorEvent[]): void {
     const soul = this.soul!;
     escape.left -= seconds;
+    if (this.host && escape.left > 0 && this.age < this.lifespan) {
+      this.haunt(this.host, soul, seconds, events);
+      return;
+    }
     if ((this.groundAt(soul.x, soul.y)?.qi ?? 0) >= HAVEN_QI) {
       this.escape = undefined;
       this.setSoul(undefined);
       Object.assign(this.body, soul.ground);
       this.body.altitude = 0;
-      this.setStage(stageById(REBIRTH_STAGE));
-      // Thân xác mới không cầm nổi món Nguyên Anh nữa; nó vẫn nằm trong túi.
-      if (this.chosen && this.outranked(this.chosen.id)) this.chosen = undefined;
-      this.health = this.maxHealth * REBIRTH_HEALTH;
-      this.mana = 0;
-      this.battles = 0;
-      this.failures = 0;
-      // Kim Đan sống ngắn hơn, nên thân xác mới luôn chừa lại ít năm để còn gỡ.
-      this.ageDays = Math.min(this.age + REBIRTH_YEARS, this.lifespan - LEAST_YEARS) * DAYS_PER_YEAR;
-      this.yearsLeft = undefined;
+      this.settleInto(stageById(REBIRTH_STAGE), REBIRTH_HEALTH, REBIRTH_YEARS);
       events.push('reborn');
     } else if (escape.left <= 0 || this.age >= this.lifespan) {
       this.escape = undefined;

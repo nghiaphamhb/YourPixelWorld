@@ -34,7 +34,7 @@ import { endow, rootById, statsFrom } from './sim/origins.ts';
 import { applySave, readSave, writeSave } from './sim/saveGame.ts';
 import { TIERS } from './sim/cultivation.ts';
 import { CORE_LEVEL, FOUNDATION_LEVEL, SKILLS, SOUL_LEVEL, canBreak, isAway, isGrounded, lockReason, type SkillId } from './sim/skills.ts';
-import { ESCAPE_SECONDS, REBIRTH_YEARS } from './sim/soul.ts';
+import { ESCAPE_SECONDS, REBIRTH_YEARS, SEIZE_SLIP } from './sim/soul.ts';
 import { Scan } from './sim/scan.ts';
 import { SpiritSense, VISIBLE, WAVE_COST } from './sim/spiritSense.ts';
 import { TrainingDummy } from './sim/trainingDummy.ts';
@@ -76,6 +76,7 @@ import { element, Hud } from './ui/hud.ts';
 import { Minimap } from './ui/minimap.ts';
 import { SkillBar } from './ui/skillBar.ts';
 import { TechniqueBook } from './ui/techniqueBook.ts';
+import { StrugglePanel } from './ui/strugglePanel.ts';
 import { TollPanel } from './ui/tollPanel.ts';
 import { loadMapFiles, WorldMap, type Site } from './world/map.ts';
 
@@ -254,10 +255,9 @@ async function start(): Promise<void> {
   const herd = new ActorPool(mapView, (beast: Beast | Boss | Pillar) => new BeastView(beast, isCovered, () => combat.isInked(beast)));
   const travellers = new ActorPool(mapView, (rover: Rover) => new RoverView(rover, isCovered, canSee));
   const plants = new ActorPool(mapView, (herb: Herb) => new HerbView(herb, isCovered));
-  const hero = heroSprite(me.look, me.robe);
-  const combatView = new CombatView(combat, dummy, player, hero, canSee);
+  const combatView = new CombatView(combat, dummy, player, heroSprite(me.look, me.robe), canSee);
   const ascent = new AscentScene();
-  const self = new CharacterView(player, isCovered, hero, () => (me.fleeing ? undefined : 'player'));
+  const self = new CharacterView(player, isCovered, heroSprite(me.look, me.robe), () => (me.fleeing ? undefined : 'player'));
   self.isRapt = () => ascent.triumphant && !me.dead;
   mapView.addActor(self);
   for (const layer of ['back', 'front'] as const) mapView.addActor(new AscentView(ascent, layer, player));
@@ -265,7 +265,7 @@ async function start(): Promise<void> {
   const relics = new SoulRelicScene(combat, player);
   for (const layer of ['ground', 'front'] as const) mapView.addActor(new SoulRelicView(relics, layer));
   mapView.addActor(new MountView(me));
-  mapView.addActor(new SoulView(me));
+  mapView.addActor(new SoulView(me, () => hosts()));
   const residents = locals.filter((l) => !townsfolk.all.some((f) => f.who === l.who));
   const crowd = new ActorPool(mapView, ({ who, design }: Folk) => new CharacterView(who, isCovered, spriteOf(design.name), () => undefined));
   const crowdNames = new ActorPool(mapView, ({ who, design }: Folk) => new NamePlate(who, () => canSee(who), design.name));
@@ -334,6 +334,10 @@ async function start(): Promise<void> {
   let lockedAt = 0;
   /** Người qua đường mà người chơi đang tìm tới để bắt chuyện. */
   let hailed: Rover | undefined;
+  /** Lúc thoát xác: người mà nguyên anh nhìn thấy và còn thân xác để chiếm. */
+  const hosts = () => (me.fleeing ? roads.rovers.filter((r) => !r.down && canSee(r)) : []);
+  const hostAt = (x: number, y: number, grab?: number) =>
+    hosts().filter((r) => isNear(r, x, y, grab)).sort((a, b) => Math.hypot(a.x - x, a.y - 8 - y) - Math.hypot(b.x - x, b.y - 8 - y))[0];
   const callOut = (rover: Rover) => {
     hailed = rover;
     if (Math.hypot(rover.x - player.x, rover.y - player.y) < HALT_REACH) rover.await(HALT_SECONDS);
@@ -415,6 +419,11 @@ async function start(): Promise<void> {
       if (me.spirit) {
         // Nguyên anh không nói chuyện, không hái được gì, chỉ bay.
         errand = undefined;
+        const host = hostAt(wx, wy, touch ? GRAB_TOUCH : undefined);
+        if (host) {
+          if (me.pursue(host, Math.random)) hud.showNotice('Hồn phách cao nhân vững như núi, không nhập vào được. Tìm người khác mau');
+          return refresh();
+        }
         const end = me.walkTo({ x: wx, y: wy });
         if (!me.fleeing && Math.hypot(end.x - wx, end.y - wy) > NEAR_ENOUGH) hud.showNotice('Nguyên anh chỉ rời thân xác được tới đó');
         return refresh();
@@ -462,6 +471,11 @@ async function start(): Promise<void> {
       const [wx, wy] = camera.toWorld(x, y);
       pointer = [x, y];
       steered = true;
+      if (me.fleeing) {
+        const host = hostAt(wx, wy);
+        view.style.cursor = host ? 'pointer' : '';
+        return hud.showBiome(host ? `${host.title} (nhấp để đoạt xá)` : 'Nhấp để đưa nguyên anh tới');
+      }
       const local = localAt(wx, wy);
       const target = local ? undefined : targetAt(wx, wy);
       const herb = local || target ? undefined : herbAt(wx, wy);
@@ -692,6 +706,11 @@ async function start(): Promise<void> {
     refresh();
   };
   const toll = new TollPanel(payToll);
+  const wrest = () => {
+    me.wrest();
+    refresh();
+  };
+  const struggle = new StrugglePanel(wrest);
   const meetRovers = (seconds: number) => {
     for (const rover of roads.update(seconds, [player, eye], STAGES.indexOf(me.stage), sense.span, me.sin)) {
       const { stones, items } = rollSpoils(rover.design, Math.random);
@@ -825,7 +844,7 @@ async function start(): Promise<void> {
   attachHotkeys({
     // Phím của từng kỹ năng khai báo trong SKILLS; Space còn việc khác nên ghi đè ở dưới, phím giữ thì có attachHold lo.
     ...Object.fromEntries(SKILLS.filter((s) => !s.hold).map((s) => [s.code, () => useSkill(s.id, true)])),
-    Space: () => (me.brew || me.forge ? stoke() : me.trial ? push() : useSkill('jump')),
+    Space: () => (me.brew || me.forge ? stoke() : me.trial ? push() : me.resistance ? wrest() : useSkill('jump')),
     KeyL: openAlchemy,
     KeyG: payToll,
     KeyR: () => useItem('mend-pill'),
@@ -878,7 +897,7 @@ async function start(): Promise<void> {
       save(true);
     },
     'soul-formed'() {
-      ascend('soul', `${me.name} kết Nguyên Anh năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Ấn V cho nguyên anh xuất khiếu đi do thám, ấn T để thuấn di. Từ nay thân xác bị huỷ chưa phải là hết: nguyên anh bay kịp tới linh địa thì dựng lại được. Nguyên Anh vẫn còn mười tầng để tu tiếp.`, 'Kết anh thành công');
+      ascend('soul', `${me.name} kết Nguyên Anh năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Ấn V cho nguyên anh xuất khiếu đi do thám, ấn T để thuấn di. ${me.possessed ? 'Nhưng đã đoạt xá một lần nên thân xác bị huỷ vẫn là chết hẳn.' : 'Từ nay thân xác bị huỷ chưa phải là hết: nguyên anh bay kịp tới linh địa thì dựng lại được, hoặc đoạt xá một tu sĩ qua đường.'} Nguyên Anh vẫn còn mười tầng để tu tiếp.`, 'Kết anh thành công');
       save(true);
     },
     'soul-startled': () => hud.showNotice('Thân xác bị đánh! Nguyên anh đã quay về'),
@@ -888,7 +907,21 @@ async function start(): Promise<void> {
       errand = undefined;
       combat.effects.push({ kind: 'blast', x: player.x, y: player.y });
       for (const close of [alchemy, breaking, panel, bag, guide, ranks, news]) close.toggle(false);
-      hud.showNotice(me.haven ? `Thân xác đã bị huỷ! Nhấp theo mũi tên, đưa nguyên anh tới linh địa trong ${ESCAPE_SECONDS} giây` : 'Thân xác đã bị huỷ, mà quanh đây không có linh địa nào');
+      hud.showNotice(`Thân xác đã bị huỷ, còn ${ESCAPE_SECONDS} giây! ${me.haven ? 'Nhấp theo mũi tên để tới linh địa, hoặc nhấp vào một tu sĩ qua đường để đoạt xá' : 'Quanh đây không có linh địa, chỉ còn cách nhấp vào một tu sĩ qua đường để đoạt xá'}`);
+      save(true);
+    },
+    'soul-resisted': () => hud.showNotice(`${me.prey?.name} mạnh hơn bạn và đang chống cự! Bấm đúng lúc vạch vào vùng vàng`),
+    'soul-slipped': () => hud.showNotice(`Trượt, mất ${SEIZE_SLIP} giây`),
+    possessed() {
+      following = true;
+      hud.hideNotice();
+      const sprite = heroSprite(me.look, me.robe);
+      self.wear(sprite);
+      combatView.hero = sprite;
+      panel.drawPortrait(me);
+      combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
+      explore();
+      hud.showAscension(`Hồn phách kẻ kia đã tan, thân xác này nay là của ${me.name}. Tu vi giờ là ${me.stage.name}${me.stage.level < SOUL_LEVEL ? `, còn sống được ${Math.floor(me.lifespan - me.age)} năm nữa nếu không kết anh lại` : ''}. Đời này chỉ đoạt xá được một lần: từ nay thân xác bị huỷ là chết hẳn, nguyên anh không thoát ra được nữa.${me.sin >= HUNTED_FROM ? ' Sát nghiệp đã nặng, sẽ có người truy sát.' : ''}`, 'Đoạt xá thành công');
       save(true);
     },
     reborn() {
@@ -918,7 +951,8 @@ async function start(): Promise<void> {
       void cloud.clear();
       const end = `${me.name} dừng bước ở ${me.stage.name}, hưởng thọ ${Math.floor(me.age)} tuổi.`;
       if (me.age >= me.lifespan) hud.showDeath('Toạ hoá', end);
-      else if (me.stage.level >= SOUL_LEVEL) hud.showDeath('Hồn phi phách tán', `${combat.lastFoe ?? 'Yêu thú'} đã huỷ thân xác, nguyên anh không kịp về tới linh địa. ${end}`);
+      else if (me.possessed && me.stage.level >= SOUL_LEVEL) hud.showDeath('Hồn phi phách tán', `${combat.lastFoe ?? 'Yêu thú'} đã hạ gục bạn. Đã đoạt xá một lần, nguyên anh gắn chặt với thân xác này nên không thoát ra được nữa. ${end}`);
+      else if (me.stage.level >= SOUL_LEVEL) hud.showDeath('Hồn phi phách tán', `${combat.lastFoe ?? 'Yêu thú'} đã huỷ thân xác, nguyên anh không kịp tìm được chỗ nương thân. ${end}`);
       else hud.showDeath('Bỏ mạng', `${combat.lastFoe ?? 'Yêu thú'} đã hạ gục bạn. ${end}`);
     },
   };
@@ -1031,6 +1065,7 @@ async function start(): Promise<void> {
     autosave(seconds);
     skills.update(me, combat);
     toll.update(me, mugger());
+    struggle.update(me);
     hud.showBoss(me.dead ? undefined : dens.fighting);
     hud.offerFollow(!following);
     raise(seconds);

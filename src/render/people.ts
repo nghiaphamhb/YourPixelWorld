@@ -33,8 +33,9 @@ export const ROBES: Robe[] = [
   { id: 'black', name: 'Đen', color: '4d4f5e' },
 ];
 
-/** Người chơi theo mã kiểu và mã màu áo; mã lạ thì lấy kiểu đầu tiên. */
+/** Người chơi theo mã kiểu và mã màu áo; đã đoạt xá thì là dáng của tu sĩ bị chiếm; mã lạ thì lấy kiểu đầu tiên. */
 export function heroSprite(lookId: string, robeId: string): CharacterSprite {
+  if (lookId in ROVERS) return roverSprite(lookId, Number(robeId) in ROVER_TONES ? Number(robeId) : 0);
   const { spec } = LOOKS.find((l) => l.id === lookId) ?? LOOKS[0];
   const robe = ROBES.find((r) => r.id === robeId) ?? ROBES[0];
   // Áo trắng thì viền lam nhạt cho khỏi chìm.

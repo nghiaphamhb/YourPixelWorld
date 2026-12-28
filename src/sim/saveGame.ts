@@ -14,7 +14,7 @@ import { MAX_ENERGY } from './spiritSense.ts';
 import { techniqueById } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 15;
+const VERSION = 16;
 
 export interface SaveGame {
   version: number;
@@ -22,7 +22,7 @@ export interface SaveGame {
   origin: string;
   /** Mã linh căn. */
   root: string;
-  /** Mã kiểu người và mã màu áo. */
+  /** Mã kiểu người và mã màu áo; đã đoạt xá thì là của tu sĩ bị chiếm. */
   look: string;
   robe: string;
   stats: Stats;
@@ -63,6 +63,8 @@ export interface SaveGame {
   natal: Natal | null;
   /** Đang thoát xác: chỗ nguyên anh và số giây còn lại; null là không. Lưu để tải lại trang không thoát chết được. */
   escape: { x: number; y: number; left: number } | null;
+  /** Đã đoạt xá, bị giết lần nữa là chết hẳn. */
+  possessed: boolean;
   /** Hàng đã mua trong năm nay ở phường thị. */
   trade: Trade;
   explored: { cols: number; rows: number; cells: string };
@@ -130,6 +132,7 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     treasure: me.treasure?.id ?? null,
     natal: me.natal ?? null,
     escape: me.fleeing ? { x: me.eye.x, y: me.eye.y, left: me.escapeLeft } : null,
+    possessed: me.possessed,
     trade: land.trade,
     explored: { cols: exploration.cols, rows: exploration.rows, cells: pack(exploration.clarity) },
   };
@@ -277,11 +280,16 @@ export function readSave(text: string): SaveGame {
     };
     save.doses = {};
   }
+  // Bản 15 chưa có đoạt xá.
+  if (save?.version === 15) {
+    save.version = 16;
+    save.possessed = false;
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
   const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.lifePills, save.battles, save.failures, save.sin, save.stones, save.trade?.year];
   const { bone, wit, soul, agility } = save.stats ?? {};
   if (![...numbers, bone, wit, soul, agility].every(Number.isFinite)) throw new Error('Bản lưu có số bị hỏng');
-  if (typeof save.name !== 'string' || typeof save.origin !== 'string' || typeof save.look !== 'string' || typeof save.robe !== 'string') throw new Error('Bản lưu thiếu thân phận');
+  if (typeof save.name !== 'string' || typeof save.origin !== 'string' || typeof save.look !== 'string' || typeof save.robe !== 'string' || typeof save.possessed !== 'boolean') throw new Error('Bản lưu thiếu thân phận');
   if (STAGES.indexOf(stageById(save.peak)) < STAGES.indexOf(stageById(save.stage)) || typeof save.breaking !== 'boolean') throw new Error('Bậc tu vi bị hỏng');
   rootById(save.root);
   if (save.technique !== null) techniqueById(save.technique);
@@ -310,6 +318,7 @@ export function applySave(save: SaveGame, me: Cultivator, exploration: Explorati
   me.battles = save.battles;
   me.failures = save.failures;
   me.sin = between(save.sin, MOST_SIN);
+  me.possessed = save.possessed;
   me.setStage(stageById(save.stage), stageById(save.peak));
   Object.assign(me.boosts, save.boosts);
   Object.assign(me.doses, save.doses);

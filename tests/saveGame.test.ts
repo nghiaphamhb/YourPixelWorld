@@ -152,6 +152,7 @@ test('linh thảo đã hái và tác dụng đan dược được lưu; bản l�
   expect([after.me.battles, after.me.failures, after.me.sin]).toEqual([4, 1, 35]);
   const { sin: _sin, ...before } = JSON.parse(text);
   expect(readSave(JSON.stringify({ ...before, version: 13 })).sin).toBe(0);
+  expect(readSave(JSON.stringify({ ...before, sin: 0, version: 15, possessed: undefined })).possessed).toBe(false);
   expect([after.me.stones, after.me.treasure?.id]).toEqual([70, 'wind-fan']);
   expect(after.me.natal).toEqual({ id: 'wind-fan', nurture: 4100 });
   expect(after.me.sense.multiplier).toBeCloseTo(1.5);
@@ -191,7 +192,7 @@ test('bản lưu của thế giới cũ: chỗ đứng và phần đã khám ph�
   old.reveal(3000, 7200, me.sense);
   const text = writeSave(me, old, { slain: { '3,4,0': 10 }, picked: { '1,2': 10 }, trade: { year: 0, bought: {} } });
   const save = readSave(JSON.stringify({ ...JSON.parse(text), version: 10, x: 3000, y: 7200, escape: { x: 3100, y: 7300, left: 5 } }));
-  expect([save.version, save.x, save.y, save.escape]).toEqual([15, 6000, 14400, { x: 6200, y: 14600, left: 5 }]);
+  expect([save.version, save.x, save.y, save.escape]).toEqual([16, 6000, 14400, { x: 6200, y: 14600, left: 5 }]);
   expect([save.slain, save.picked]).toEqual([{}, {}]);
   const after = world();
   applySave({ ...save, escape: null }, after.me, after.exploration, () => true);

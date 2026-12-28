@@ -2,13 +2,15 @@ import { expect, test } from 'vitest';
 import { Beast } from '../src/sim/beast.ts';
 import { Character } from '../src/sim/character.ts';
 import { Combat } from '../src/sim/combat.ts';
-import { stageById } from '../src/sim/cultivation.ts';
+import { STAGES, stageById } from '../src/sim/cultivation.ts';
 import { POOR_ROOT } from '../src/sim/origins.ts';
 import { Cultivator, type CultivatorEvent } from '../src/sim/cultivator.ts';
 import { Exploration } from '../src/sim/exploration.ts';
 import { Navigator } from '../src/sim/navigator.ts';
+import { Rover } from '../src/sim/rover.ts';
+import { HUNTED_FROM, SIN, type RoverKind } from '../src/sim/rovers.ts';
 import { applySave, readSave, writeSave } from '../src/sim/saveGame.ts';
-import { BLINK, BLINK_LENGTH, ESCAPE_SECONDS, LEAST_YEARS, REBIRTH_YEARS, SOUL_RANGE, SOUL_SPEED } from '../src/sim/soul.ts';
+import { BLINK, BLINK_LENGTH, ESCAPE_SECONDS, LEAST_YEARS, REBIRTH_YEARS, SEIZE_SIN, SEIZE_SLIP, SOUL_RANGE, SOUL_SPEED } from '../src/sim/soul.ts';
 import { SPECIES } from '../src/sim/species.ts';
 import { SpiritSense } from '../src/sim/spiritSense.ts';
 import { techniqueById } from '../src/sim/techniques.ts';
@@ -145,6 +147,98 @@ test('tải lại trang giữa lúc thoát xác thì đồng hồ chạy tiếp,
   expect(again.me.eye.x).toBeCloseTo(me.eye.x);
   expect(again.me.escapeLeft).toBeCloseTo(me.escapeLeft);
   expect(again.run(ESCAPE_SECONDS)).toEqual(['died']);
+});
+
+/** Một tu sĩ đứng cách người chơi chừng này. */
+function passerby(kind: RoverKind, stage: string, away = 600) {
+  const rank = kind === 'elder' ? Infinity : STAGES.indexOf(stageById(stage));
+  const at = { x: 1000 + away, y: 5000 };
+  return new Rover({ kind, name: 'Người lạ', look: 'trader', robe: 2, rank, level: 40 }, [at], 0, 1, { navigator: navigatorFor([0, 0]), costAt: () => 1, isCalm: () => false }, () => 0.5);
+}
+function slain(options: Parameters<typeof meet>[0] = {}) {
+  const it = meet(options);
+  it.me.takeHit(Infinity);
+  it.run(1 / 60);
+  return it;
+}
+/** Chờ tới lúc vạch nằm trong hay ngoài vùng vàng rồi bấm. */
+function pressWhen(me: Cultivator, inside: boolean) {
+  for (let i = 0; i < 300; i++) {
+    const { heat, zone, width } = me.resistance!;
+    if ((heat > zone && heat < zone + width) === inside) break;
+    me.update(1 / 60);
+  }
+  me.wrest();
+}
+
+test('đoạt xá kẻ yếu hơn: chạm vào là chiếm được, mang tu vi, dáng vẻ và thương tích của nó, không già thêm', () => {
+  const { me, body, run } = slain({ age: 200 });
+  const host = passerby('merchant', 'kim-dan-9');
+  host.health = host.maxHealth * 0.6;
+  me.bag['mend-pill'] = 3;
+  expect(me.pursue(host, () => 0.5)).toBeUndefined();
+  expect(run(2)).toEqual(['possessed']);
+  expect([me.dead, me.fleeing, me.stage.id, me.look, me.robe, me.possessed]).toEqual([false, false, 'kim-dan-9', 'trader', '2', true]);
+  expect([body.x, body.lying, host.down, me.bag['mend-pill']]).toEqual([1600, false, true, 3]);
+  expect(me.age).toBeCloseTo(200, 0);
+  expect(me.health / me.maxHealth).toBeCloseTo(0.6, 1);
+  expect(me.sin).toBeCloseTo(SIN.merchant + SEIZE_SIN, 0);
+});
+
+test('chiếm xác một tán tu là đủ bị truy sát', () => {
+  const { me, run } = slain();
+  me.pursue(passerby('drifter', 'nguyen-anh-1'), () => 0.5);
+  run(3);
+  expect(me.possessed).toBe(true);
+  expect(me.sin).toBeGreaterThan(HUNTED_FROM);
+});
+
+test('đoạt xá kẻ mạnh hơn thì phải giằng co: trượt mất thời gian, trúng thì hơn bậc cũ', () => {
+  const { me, run } = slain();
+  const host = passerby('robber', 'nguyen-anh-4');
+  me.pursue(host, () => 0.5);
+  expect(run(2)).toEqual(['soul-resisted']);
+  expect([me.fleeing, me.resistance !== undefined, host.dazed > 0]).toEqual([true, true, true]);
+  pressWhen(me, false);
+  const { escapeLeft } = me;
+  expect(run(1 / 60)).toEqual(['soul-slipped']);
+  expect(escapeLeft).toBeLessThan(ESCAPE_SECONDS - 1 - SEIZE_SLIP);
+  pressWhen(me, true);
+  expect(run(1 / 60)).toEqual(['possessed']);
+  expect([me.stage.id, me.dead, me.sin]).toEqual(['nguyen-anh-4', false, 0]);
+});
+
+test('đoạt xá rồi thì bị giết là chết hẳn, tải lại trang cũng vậy', () => {
+  const { me, run } = slain();
+  me.pursue(passerby('drifter', 'nguyen-anh-1'), () => 0.5);
+  run(2);
+  const again = meet();
+  applySave(readSave(writeSave(me, new Exploration(32000, 20000), { slain: {}, picked: {}, trade: { year: 0, bought: {} } })), again.me, new Exploration(32000, 20000), () => true);
+  expect(again.me.possessed).toBe(true);
+  for (const one of [{ me, run }, again]) {
+    one.me.takeHit(Infinity);
+    expect(one.run(0.1)).toEqual(['died']);
+  }
+});
+
+test('không đoạt xá được khi còn sống, cũng không nhập được vào cao nhân; bay đi chỗ khác thì thôi nhắm', () => {
+  const { me } = meet();
+  me.project();
+  expect(me.pursue(passerby('drifter', 'kim-dan-9'), () => 0.5)).toBe('not-fleeing');
+  const gone = slain();
+  expect(gone.me.pursue(passerby('elder', ''), () => 0.5)).toBe('too-strong');
+  gone.me.pursue(passerby('drifter', 'kim-dan-9', 3000), () => 0.5);
+  gone.me.walkTo({ x: 1000, y: 6000 });
+  expect(gone.me.prey).toBeUndefined();
+  expect(gone.run(ESCAPE_SECONDS + 1)).toEqual(['died']);
+});
+
+test('đang đuổi theo một người thì bay ngang linh địa không dừng; hết giờ ở linh địa thì vẫn dựng lại được thân xác', () => {
+  const passing = slain({ haven: 1200 });
+  passing.me.pursue(passerby('drifter', 'nguyen-anh-2', 900), () => 0.5);
+  expect(passing.run(3)).toEqual(['soul-resisted']);
+  expect(passing.run(ESCAPE_SECONDS)).toEqual(['reborn']);
+  expect(passing.me.possessed).toBe(false);
 });
 
 test('thuấn di xuyên vật cản, tốn linh lực và phải chờ hồi; không hiện ra trong tường', () => {

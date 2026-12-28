@@ -48,9 +48,9 @@ Kim Đan có thêm ba pháp bảo riêng, mua ở Thạch Tam hoặc nhặt từ
 
 Nguyên Anh có thêm ba pháp bảo riêng, Thạch Tam bán hoặc Vạn Thú Yêu Hoàng rơi: Thất Tinh Kiếm Hạp (Thất Tinh: bảy thanh kiếm xoay quanh người, mỗi nhát chém phóng một thanh, đủ bảy thì hợp thành kiếm sao giáng xuống), Giang Sơn Đồ (Khai Đồ: tranh trải ra đất, kẻ bên trong bị chậm và bị rồng mực cắn, người chơi thuấn di trong tranh mà chém, cuối cùng triện son đóng xuống), Minh Nguyệt Kính (Chiếu Nguyệt: đứng yên một chỗ, chùm trăng rọi theo con trỏ, động đậy là tắt). Bản mệnh Kim Đan dung luyện tiếp vào chúng được; đòn thành Cửu Tinh, Vạn Lý Giang Sơn, Nguyệt Hoa. Ra đòn thì trời quanh đó tối lại.
 
-Nguyên Anh có ba thứ mới. Xuất khiếu (phím V): nguyên anh rời xác bay đi do thám, tốn thần thức, thân xác ngồi lại vẫn bị đánh được. Thuấn di (phím T): hiện ra cách đó 40 mét. Thoát xác: bị giết thì có 14 giây đưa nguyên anh tới linh địa, kịp thì dựng lại thân xác ở Kim Đan tầng 8 và già đi 60 năm, không kịp là chết hẳn; chết già thì không cứu được. Kết Anh Đan cần yêu đan cực phẩm của Băng Giao ở vùng băng phía bắc.
+Nguyên Anh có ba thứ mới. Xuất khiếu (phím V): nguyên anh rời xác bay đi do thám, tốn thần thức, thân xác ngồi lại vẫn bị đánh được. Thuấn di (phím T): hiện ra cách đó 40 mét. Thoát xác: bị giết thì có 14 giây đưa nguyên anh tới linh địa, kịp thì dựng lại thân xác ở Kim Đan tầng 8 và già đi 60 năm, không kịp là chết hẳn; chết già thì không cứu được. Đoạt xá: đang thoát xác mà nhấp vào một tu sĩ qua đường thì chiếm thân xác người đó, mang tu vi và dáng vẻ của họ; kẻ mạnh hơn thì phải giằng co; cả đời một lần, dùng rồi thì bị giết là chết hẳn. Kết Anh Đan cần yêu đan cực phẩm của Băng Giao ở vùng băng phía bắc.
 
-Chưa có: đường tu luyện sau Nguyên Anh, đoạt xá, NPC tự tu luyện, tông môn. Việc còn lại và ý tưởng đã duyệt ghi ở `TODO.md`.
+Chưa có: đường tu luyện sau Nguyên Anh, NPC tự tu luyện, tông môn. Việc còn lại và ý tưởng đã duyệt ghi ở `TODO.md`.
 
 Dự định cho MVP: từ Luyện Khí tới Nguyên Anh, thọ nguyên có hạn, NPC tự tu luyện.
 
@@ -146,6 +146,7 @@ Gộp vào `main` là GitHub tự kiểm tra rồi đăng game ở https://nghia
 - **Chỗ nhìn là `Cultivator.eye`**: thân xác, hoặc nguyên anh khi nó ở ngoài. Sương mù, thần thức, khung nhìn, bản đồ nhỏ, linh thảo hỏi `eye`; đánh nhau, yêu thú đuổi, linh khí nơi ngồi hỏi `body`. Trong `main.ts` hai thứ đó là `eye` và `player`.
 - Nguyên anh đang ở ngoài là khi `Cultivator.spirit` có giá trị; ô nào bị chặn thì hỏi `isAway` trong `skills.ts`. Về xác cũng đi qua `rise()`.
 - Đang thoát xác thì `dead` và `fleeing` cùng đúng: thân xác chết rồi nên mọi việc của thân xác tự bị chặn, chỉ `walkTo` và việc lưu game là còn chạy. Đồng hồ thoát xác có trong bản lưu.
+- Đoạt xá là `Cultivator.pursue` (bay theo một `Host`), `wrest` (bấm lúc giằng co, `resistance` là thanh canh lúc) và `possess`; số ở `soul.ts`, `Rover` cài `Host`. Đang nhắm một người thì bay ngang linh địa không dừng. `possessed` là đã dùng, `breakAway` không chạy nữa. `look`, `robe` lúc đó là mã của `ROVERS`, nên hỏi hình người chơi thì luôn qua `heroSprite`.
 - Loài mạnh thì xem có tổ nào gần Làng Thanh Thạch không (cạnh làng có một đỉnh tuyết), gần quá thì đặt `remote`.
 - Người đứng yên để nói chuyện hay mua bán thì thêm vào `locals` trong `main.ts`; người chỉ để trò chuyện thì khai báo trong `FOLK` (`folk.ts`), hình ở `PEOPLE` (`people.ts`). Họ đi dạo theo đường thẳng, không tìm đường, nên `tests/folk.test.ts` kiểm tra đường không vướng tường; đổi bố cục địa danh thì chạy lại test này. Lời thoại phải đúng luật chơi, sửa luật thì sửa cả lời; tên người và tên tiệm do `NamePlate` vẽ.
 - Công pháp chỉ đổi số qua các trường trong `techniques.ts`. Chữ mô tả `gains`, `costs` viết tay, sửa số thì sửa cả chữ.

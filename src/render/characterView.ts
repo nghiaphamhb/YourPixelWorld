@@ -26,6 +26,8 @@ const MOTES = 10;
 /** Dấu trên đầu: mũi tên cho người chơi, dấu chấm than cho người có chuyện muốn nói. */
 export type HeadMark = 'player' | 'talk' | undefined;
 
+const tallOf = ({ idle }: CharacterSprite) => idle.length - idle.findIndex((row) => /[^.]/.test(row));
+
 export class CharacterView implements ActorView {
   /** Đặt trong lớp bản đồ, trên ảnh vật thể. */
   readonly body: Sprite;
@@ -37,12 +39,12 @@ export class CharacterView implements ActorView {
 
   private readonly character: Character;
   private readonly isCovered: CoverTest;
-  private readonly sprite: CharacterSprite;
+  private sprite: CharacterSprite;
   private readonly headMark: () => HeadMark;
   private readonly width: number;
   private readonly height: number;
   /** Từ đỉnh đầu tới chân, không kể khoảng trống phía trên hình. */
-  private readonly tall: number;
+  private tall: number;
   private readonly canvas = document.createElement('canvas');
   private readonly texture: Texture;
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -54,7 +56,7 @@ export class CharacterView implements ActorView {
     this.isCovered = isCovered;
     this.sprite = sprite;
     this.height = sprite.idle.length;
-    this.tall = this.height - sprite.idle.findIndex((row) => /[^.]/.test(row));
+    this.tall = tallOf(sprite);
     this.width = sprite.idle[0].length;
     this.canvas.width = this.width;
     // Chừa chỗ phía trên cho lúc nhảy; bóng đổ vẫn nằm ở hàng cuối.
@@ -62,6 +64,13 @@ export class CharacterView implements ActorView {
     this.texture = Texture.from(this.canvas);
     this.texture.source.scaleMode = 'nearest';
     this.body = new Sprite(this.texture);
+  }
+
+  /** Đổi dáng vẻ; mọi hình người cùng một khung nên không phải làm lại mặt vẽ. */
+  wear(sprite: CharacterSprite): void {
+    this.sprite = sprite;
+    this.tall = tallOf(sprite);
+    this.drawn = '';
   }
 
   update(camera: Camera): void {
