@@ -21,6 +21,7 @@ Pháp bảo đã có ba lựa chọn cho mỗi cảnh giới Trúc Cơ, Kim Đan
 - Ba pháp bảo Nguyên Anh: sức đòn, giá 2700 linh thạch, lái chùm sáng bằng chuột và bằng ngón tay, mức chậm trong tranh.
 - Đột phá hỏng lùi một tầng, và mức nhờn thuốc: có quá đau không. Cơ hội mới chỉ tính theo công thức.
 - Đoạt xá: 14 giây có đủ để đuổi kịp một người không, bậc lợi nhất (hơn 3 bậc) có quá hời không.
+- Đấu giá: giá thắng thường quanh 1,1 lần giá trị, thử xem có quá đắt hay quá dễ không.
 - Thuấn di 40 mét có làm Vạn Thú Yêu Hoàng quá dễ né không.
 - Sóng thần thức: ở Kim Đan làm choáng cả đàn 1 giây có quá mạnh không, dấu có rối mắt lúc zoom xa không.
 - Cuồng Huyết Đan, Kim Cương Đan có làm boss quá dễ không. Chưa đo bằng máy.

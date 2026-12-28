@@ -1,4 +1,5 @@
 /** Đóng gói tiến trình thành chữ để lưu, và đọc lại. Không biết chữ đó được cất ở đâu. */
+import { NO_AUCTION, worthOf, type AuctionRecord } from './auction.ts';
 import type { Trophies } from './bosses.ts';
 import { STAGES, stageById, type Stats } from './cultivation.ts';
 import type { Boost, Cultivator, Dose } from './cultivator.ts';
@@ -14,7 +15,7 @@ import { MAX_ENERGY } from './spiritSense.ts';
 import { techniqueById } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 16;
+const VERSION = 17;
 
 export interface SaveGame {
   version: number;
@@ -65,6 +66,8 @@ export interface SaveGame {
   escape: { x: number; y: number; left: number } | null;
   /** Đã đoạt xá, bị giết lần nữa là chết hẳn. */
   possessed: boolean;
+  /** Phiên đấu giá năm nay. */
+  auction: AuctionRecord;
   /** Hàng đã mua trong năm nay ở phường thị. */
   trade: Trade;
   explored: { cols: number; rows: number; cells: string };
@@ -95,7 +98,7 @@ function unpack(text: string, length: number): Uint8Array {
   return cells;
 }
 
-export function writeSave(me: Cultivator, exploration: Exploration, land: { slain: Slain; picked: Picked; trade: Trade }): string {
+export function writeSave(me: Cultivator, exploration: Exploration, land: { slain: Slain; picked: Picked; trade: Trade; auction?: AuctionRecord }): string {
   // Đang bay thì lưu chỗ đáp được, để mở lại không rơi giữa biển.
   const { x, y } = me.flying ? me.body.ground : me.body;
   const save: SaveGame = {
@@ -134,6 +137,7 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     escape: me.fleeing ? { x: me.eye.x, y: me.eye.y, left: me.escapeLeft } : null,
     possessed: me.possessed,
     trade: land.trade,
+    auction: land.auction ?? NO_AUCTION,
     explored: { cols: exploration.cols, rows: exploration.rows, cells: pack(exploration.clarity) },
   };
   return JSON.stringify(save);
@@ -285,8 +289,13 @@ export function readSave(text: string): SaveGame {
     save.version = 16;
     save.possessed = false;
   }
+  // Bản 16 chưa có Lạc Chuỳ Lâu.
+  if (save?.version === 16) {
+    save.version = 17;
+    save.auction = NO_AUCTION;
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
-  const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.lifePills, save.battles, save.failures, save.sin, save.stones, save.trade?.year];
+  const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.lifePills, save.battles, save.failures, save.sin, save.stones, save.trade?.year, save.auction?.year];
   const { bone, wit, soul, agility } = save.stats ?? {};
   if (![...numbers, bone, wit, soul, agility].every(Number.isFinite)) throw new Error('Bản lưu có số bị hỏng');
   if (typeof save.name !== 'string' || typeof save.origin !== 'string' || typeof save.look !== 'string' || typeof save.robe !== 'string' || typeof save.possessed !== 'boolean') throw new Error('Bản lưu thiếu thân phận');
@@ -304,6 +313,10 @@ export function readSave(text: string): SaveGame {
   if (save.escape !== null && ![save.escape?.x, save.escape?.y, save.escape?.left].every(Number.isFinite)) throw new Error('Chỗ nguyên anh bị hỏng');
   for (const record of [save.slain, save.trophies, save.picked, save.trade.bought]) {
     if (!record || !Object.values(record).every(Number.isFinite)) throw new Error('Phần yêu thú và boss đã hạ, linh thảo đã hái hoặc hàng đã mua bị hỏng');
+  }
+  for (const list of [save.auction.lots, save.auction.held, save.auction.wanted]) {
+    if (!Array.isArray(list)) throw new Error('Phiên đấu giá bị hỏng');
+    list.forEach(worthOf);
   }
   unpack(save.explored.cells, save.explored.cols * save.explored.rows);
   return save;

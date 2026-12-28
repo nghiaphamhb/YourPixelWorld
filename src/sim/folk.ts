@@ -291,7 +291,7 @@ export const FOLK: FolkDesign[] = [
     site: CAPITAL, name: 'Tô Nương', role: 'bán vải', at: [-196, 104],
     talk: () => [
       ['Lụa này dệt ở Cảng Đông Lâm. Tiên nhân thì mặc gì chẳng đẹp, nhưng áo rách vì sói cắn thì cũng nên thay đi.'],
-      ['Đan dược với pháp bảo thì ở đây không ai dám bày bán. Muốn mua, nghe nói phải về Bến Đá tận miền tây.'],
+      ['Đan dược thì ở đây không ai dám bày bán, phải về Bến Đá tận miền tây. Pháp bảo quý thì vào Lạc Chuỳ Lâu, cái lầu treo biển búa vàng ấy.'],
     ],
   },
   {
@@ -307,7 +307,7 @@ export const FOLK: FolkDesign[] = [
   },
   {
     site: CAPITAL, name: 'Uyển Nhi', role: 'tiểu thư đi dạo', at: [14, 560], stroll: [[14, -180]], pace: 0.5,
-    talk: () => [['Nghe kể có người cưỡi hồ lô bay ngang kinh thành. Ta đứng đợi cả buổi mà chẳng thấy.'], ['Bạch công tử lại đứng trước tháp khoe khoang rồi. Đi vòng thôi.']],
+    talk: () => [['Nghe kể có người cưỡi hồ lô bay ngang kinh thành. Ta đứng đợi cả buổi mà chẳng thấy.'], ['Bạch công tử lại khoe sắp thắng ở Lạc Chuỳ Lâu. Năm nào cũng thấy huynh ấy trả hớ.']],
   },
   {
     site: CAPITAL, name: 'Đinh Tam', role: 'phu khuân vác', at: [-16, 130], stroll: [[-16, 610]], pace: 0.75,

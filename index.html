@@ -162,6 +162,25 @@
       <p id="market-nothing">Trong túi bạn chưa có gì quầy này thu mua.</p>
       <div id="market-wanted" class="goods"></div>
     </section>
+    <section id="auction" class="panel" aria-labelledby="auction-title" hidden>
+      <button id="auction-close" aria-label="Đóng">×</button>
+      <h2 id="auction-title">Lạc Chuỳ Lâu</h2>
+      <p id="auction-call" aria-live="polite"></p>
+      <p id="auction-stones"></p>
+      <div id="auction-hall">
+        <h3>Phiên năm nay</h3>
+        <div id="auction-goods" class="goods"></div>
+        <p id="auction-note">Bắt đầu đấu rồi thì không dừng được: bỏ dở, đi khỏi hay đóng bảng là nhường. Pháp bảo đã trả giá mà hụt thì năm sau bày lại.</p>
+      </div>
+      <div id="auction-floor" hidden>
+        <div class="goods"><div id="auction-ware"></div></div>
+        <p id="auction-price"></p>
+        <ol id="auction-knocks" aria-hidden="true"><li></li><li></li><li></li></ol>
+        <button id="auction-bid" data-hotkey="Space"></button>
+        <ul id="auction-guests"></ul>
+        <button id="auction-leave">Nhường món này</button>
+      </div>
+    </section>
     <section id="breakthrough" class="panel" aria-labelledby="breakthrough-title" hidden>
       <button id="breakthrough-close" aria-label="Đóng">×</button>
       <h2 id="breakthrough-title"></h2>

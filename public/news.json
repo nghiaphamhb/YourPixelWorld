@@ -1,5 +1,16 @@
 [
   {
+    "id": "lac-chuy-lau",
+    "date": "2026-12-29",
+    "title": "Lạc Chuỳ Lâu mở cửa",
+    "lines": [
+      "Quảng trường Thiên Đô có lầu đấu giá, treo biển búa vàng. Mỗi năm một phiên, ba món.",
+      "Pháp bảo Kim Đan và Nguyên Anh nay chỉ đấu giá ở đây; Thạch Tam ở Bến Đá chỉ còn bán ba món Trúc Cơ. Boss vẫn rơi như trước.",
+      "Giá mở thấp hơn giá cũ, nhưng có khách khác cùng trả. Ấn Space để trả thêm, ba tiếng búa là chốt.",
+      "Trả hụt thì không mất gì, năm sau pháp bảo đó bày lại."
+    ]
+  },
+  {
     "id": "doat-xa",
     "date": "2026-12-29",
     "title": "Đoạt xá",

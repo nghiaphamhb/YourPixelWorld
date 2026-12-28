@@ -8,7 +8,8 @@ import { stageById } from '../src/sim/cultivation.ts';
 import { Cultivator, type CultivatorEvent } from '../src/sim/cultivator.ts';
 import { createBoss } from '../src/sim/dens.ts';
 import type { TreasureId } from '../src/sim/items.ts';
-import { Market, MERCHANTS } from '../src/sim/market.ts';
+import { worthOf } from '../src/sim/auction.ts';
+import { MERCHANTS } from '../src/sim/market.ts';
 import { Navigator } from '../src/sim/navigator.ts';
 import { POOR_ROOT } from '../src/sim/origins.ts';
 import { lockReason } from '../src/sim/skills.ts';
@@ -77,23 +78,20 @@ function meet(treasure: TreasureId, spots: [number, number][] = [], { stage = 'k
   return { me, combat, targets, dummies: targets as Dummy[], run };
 }
 
-test('món Kim Đan: Trúc Cơ không cầm được, chợ không bán; kết đan thì mua được', () => {
+test('món Kim Đan: Trúc Cơ không cầm được, kết đan rồi thì cầm và ra đòn được', () => {
   const { me } = meet('mountain-seal', [], { stage: 'truc-co-10' });
   expect([me.treasure, me.outranked('mountain-seal'), me.outranked('wind-fan')]).toEqual([undefined, true, false]);
-  const offer = MERCHANTS.flatMap((m) => m.sells).find((o) => o.item === 'bronze-bell')!;
-  const market = new Market();
-  me.stones = 2000;
-  expect([market.buyBlock(me, offer), market.buy(me, offer)]).toEqual(['level', false]);
+  me.take('bronze-bell');
+  expect(me.equip('bronze-bell')).toBe(false);
   me.setStage(stageById('kim-dan-1'));
-  expect(market.buy(me, offer)).toBe(true);
-  expect([me.stones, me.equip('bronze-bell'), lockReason('strike', me)]).toEqual([2000 - offer.price, true, undefined]);
-  expect(market.buyBlock(me, offer)).toBe('owned');
+  expect([me.equip('bronze-bell'), lockReason('strike', me)]).toEqual([true, undefined]);
 });
 
-test('món Kim Đan nào cũng mua được ở chợ, và có đúng một boss Kim Đan rơi nó', () => {
+test('món Kim Đan nào cũng đấu giá được, chợ không bán, và có đúng một boss Kim Đan rơi nó', () => {
   const sold = MERCHANTS.flatMap((m) => m.sells).map((o) => o.item);
   for (const { id } of TREASURES.filter((t) => t.grade === 2)) {
-    expect(sold).toContain(id);
+    expect(sold).not.toContain(id);
+    expect(worthOf(id)).toBe(900);
     expect(BOSSES.filter((b) => b.relics?.includes(id))).toHaveLength(1);
   }
   const ape = BOSSES.find((b) => b.id === 'ape-king')!;
@@ -308,21 +306,16 @@ function until(run: (seconds: number) => unknown, done: () => boolean, most = 30
 }
 const soul = { stage: 'nguyen-anh-5' };
 
-test('món Nguyên Anh: Kim Đan không cầm, không dung luyện được; chợ bán khi có nguyên anh; Yêu Hoàng rơi món còn thiếu', () => {
+test('món Nguyên Anh: Kim Đan không cầm, không dung luyện được; có nguyên anh thì được; Yêu Hoàng rơi món còn thiếu', () => {
   const ids = TREASURES.filter((t) => t.grade === 3).map((t) => t.id);
-  const sells = MERCHANTS.flatMap((m) => m.sells);
-  const market = new Market();
   const { me } = meet('mountain-seal', [], { stage: 'kim-dan-10', natal: 5000 });
-  me.stones = 1e5;
   for (const id of ids) {
     me.take(id);
     expect([me.equip(id), me.forgeBlock(id), me.canForge(id)]).toEqual([false, 'rank', false]);
-    me.bag[id] = 0;
-    expect(market.buyBlock(me, sells.find((o) => o.item === id)!)).toBe('level');
+    expect(worthOf(id)).toBe(2700);
   }
   me.setStage(stageById('nguyen-anh-1'));
   for (const id of ids) {
-    expect(market.buy(me, sells.find((o) => o.item === id)!)).toBe(true);
     expect([me.canForge(id), me.equip(id), lockReason('strike', me)]).toEqual([true, true, undefined]);
   }
   const emperor = BOSSES.find((b) => b.id === 'beast-emperor')!;

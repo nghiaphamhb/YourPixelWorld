@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { expect, test } from 'vitest';
-import { PEOPLE, spriteOf } from '../src/render/people.ts';
+import { PEOPLE, roverSprite, spriteOf } from '../src/render/people.ts';
 import { STAGES } from '../src/sim/cultivation.ts';
 import type { Cultivator } from '../src/sim/cultivator.ts';
 import { FOLK, Folk, Townsfolk } from '../src/sim/folk.ts';
+import { AUCTION_SITE, AUCTIONEER, RIVALS } from '../src/sim/auction.ts';
 import { MERCHANTS, MARKET_SITE } from '../src/sim/market.ts';
 import type { Navigator } from '../src/sim/navigator.ts';
 import { ROOTS } from '../src/sim/origins.ts';
@@ -34,6 +35,7 @@ test('chỗ đứng và đường đi dạo không vướng tường, nước', 
 test('tên không trùng, người đứng yên không chồng nhau, không che người bán', () => {
   expect(new Set(FOLK.map((f) => f.name)).size).toBe(FOLK.length);
   const still = FOLK.filter((f) => !f.stroll).map((f) => ({ site: f.site, name: f.name, at: f.at }));
+  still.push({ site: AUCTION_SITE, name: AUCTIONEER.name, at: [AUCTIONEER.dx, AUCTIONEER.dy] as [number, number] });
   still.push(...MERCHANTS.map((m) => ({ site: MARKET_SITE, name: m.name, at: [m.dx, m.dy] as [number, number] })));
   for (const [i, a] of still.entries()) {
     for (const b of still.slice(i + 1)) {
@@ -83,7 +85,7 @@ test('chỉ những người ở gần mới cử động', () => {
 });
 
 test('ai có tên cũng có hình riêng, mọi dáng cùng cỡ', () => {
-  const names = [ELDER.name, ...MERCHANTS.map((m) => m.name), ...FOLK.map((f) => f.name)];
+  const names = [ELDER.name, AUCTIONEER.name, ...MERCHANTS.map((m) => m.name), ...FOLK.map((f) => f.name)];
   expect(new Set(names).size).toBe(names.length);
   expect(Object.keys(PEOPLE).sort()).toEqual([...names].sort());
   const looks = new Set<string>();
@@ -96,4 +98,6 @@ test('ai có tên cũng có hình riêng, mọi dáng cùng cỡ', () => {
     looks.add(s.idle.map((row) => [...row].map((c) => s.colors[c] ?? '.').join()).join('/'));
   }
   expect(looks.size).toBe(names.length);
+  // Khách trong Lạc Chuỳ Lâu cũng phải có hình.
+  for (const r of RIVALS) expect(r.look ? roverSprite(r.look, r.robe!) : spriteOf(r.name)).toBeDefined();
 });

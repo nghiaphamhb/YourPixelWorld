@@ -131,6 +131,82 @@ function pagoda(w: number, color: number, skin: Skin): Stamp {
   return s;
 }
 
+/** Lạc Chuỳ Lâu: bốn tầng, sảnh dưới mở rộng cửa, cờ đỏ rủ dọc mặt tiền, biển búa vàng treo trước tầng hai. */
+function auction(w: number, color: number, skin: Skin): Stamp {
+  const s = new Stamp(w + 34, 222);
+  const cx = s.footX;
+  const amber = hex('c9963a');
+  plinth(s, cx - w / 2 - 6, w + 12, 9);
+  for (let i = 0; i < 3; i++) {
+    s.rect(cx - 22 + i * 2, s.height - 3 - i * 3, 44 - i * 4, 3, STONE_LIGHT);
+    s.rect(cx - 22 + i * 2, s.height - 1 - i * 3, 44 - i * 4, 1, STONE_DARK);
+  }
+  let bottom = s.height - 9;
+  for (let tier = 0; tier < 4; tier++) {
+    const width = w - 4 - tier * 18;
+    const left = cx - width / 2;
+    const height = tier === 0 ? 38 : 29 - tier * 2;
+    const top = bottom - height;
+    s.rect(left, top, width, height, skin.wall);
+    s.rect(left + width - 10, top, 10, height, tint(skin.wall, -22));
+    s.rect(left, top, width, 8, tint(skin.post, -62));
+    for (let x = left + 2; x < left + width - 3; x += 7) s.rect(x, top + 5, 4, 3, amber);
+    const bays = tier === 0 ? 6 : 5 - tier;
+    for (let i = 0; i <= bays; i++) {
+      const x = Math.round(left + ((width - 4) * i) / bays);
+      s.rect(x, top + 8, 4, height - 8, skin.post);
+      s.rect(x, top + 8, 1, height - 8, tint(skin.post, 24));
+      s.rect(x + 3, top + 8, 1, height - 8, tint(skin.post, -40));
+    }
+    if (tier === 0) {
+      // Sảnh mở: trong sáng đèn, hai cánh cửa dạt sang bên
+      s.rect(cx - 17, bottom - 27, 34, 27, WOOD);
+      s.rect(cx - 15, bottom - 25, 30, 25, LAMP);
+      s.rect(cx - 15, bottom - 25, 30, 6, LAMP_TOP);
+      s.rect(cx - 9, bottom - 9, 18, 3, WOOD_LIGHT);
+      s.rect(cx - 7, bottom - 6, 14, 6, hex('9c4a35'));
+      for (const x of [cx - 15, cx + 10]) {
+        s.rect(x, bottom - 25, 5, 25, WOOD_LIGHT);
+        s.rect(x + 1, bottom - 22, 3, 9, WOOD_PALE);
+      }
+      for (const x of [left + 9, left + width - 20]) lattice(s, x, bottom - 21);
+    } else {
+      for (let i = 0; i < bays; i++) lattice(s, Math.round(left + ((width - 4) * (i + 0.5)) / bays) - 3, top + 10);
+      s.rect(left - 6, bottom - 7, width + 12, 1, GOLD);
+      s.rect(left - 6, bottom - 1, width + 12, 1, amber);
+      for (let x = left - 6; x < left + width + 6; x += 4) s.rect(x, bottom - 7, 1, 7, amber);
+    }
+    bottom = top + 3;
+    roof(s, cx, bottom, width / 2 + 12, 20, color);
+    bottom -= 18;
+  }
+  // Cờ rủ hai bên tầng trệt, viền vàng
+  for (const x of [cx - 34, cx + 26]) {
+    const top = s.height - 48;
+    s.rect(x, top, 8, 33, RED);
+    s.rect(x + 7, top, 1, 33, tint(RED, -40));
+    s.rect(x, top, 8, 1, GOLD);
+    s.rect(x, top + 32, 8, 1, GOLD);
+    for (const y of [6, 14, 22]) s.rect(x + 2, top + y, 4, 4, GOLD);
+  }
+  // Biển búa vàng, đè lên mái tầng trệt
+  const sign = s.height - 72;
+  s.rect(cx - 18, sign, 37, 21, WOOD);
+  s.rect(cx - 17, sign + 1, 35, 19, GOLD);
+  s.rect(cx - 16, sign + 2, 33, 17, hex('3a1f2a'));
+  s.rect(cx - 9, sign + 4, 18, 7, GOLD);
+  s.rect(cx - 9, sign + 9, 18, 2, amber);
+  s.rect(cx - 11, sign + 5, 2, 5, amber);
+  s.rect(cx + 9, sign + 5, 2, 5, amber);
+  s.rect(cx - 1, sign + 11, 3, 7, WOOD_PALE);
+  // Chóp vàng
+  s.rect(cx - 6, bottom - 4, 13, 4, amber);
+  s.rect(cx - 3, bottom - 9, 7, 5, GOLD);
+  s.rect(cx - 1, bottom - 16, 3, 7, GOLD);
+  s.rect(cx + 1, bottom - 16, 1, 7, amber);
+  return s;
+}
+
 function wall(w: number, d: number): Stamp {
   const height = 34;
   const s = new Stamp(w, d + height);
@@ -929,6 +1005,7 @@ export function buildingStamp({ kind, w, d, flip = false, stone = 'grey', goods,
     s =
       kind === 'house' ? house(w, color, skin)
       : kind === 'pagoda' ? pagoda(w, color, skin)
+      : kind === 'auction' ? auction(w, color, skin)
       : kind === 'wall' ? wall(w, d)
       : kind === 'gate' ? gate(w, color, skin)
       : kind === 'stall' ? (goods ? stand(goods, w) : stall(w))

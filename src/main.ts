@@ -45,6 +45,7 @@ import type { Pillar } from './sim/pillar.ts';
 import { Dens, densOf } from './sim/dens.ts';
 import { Garden, type Herb } from './sim/herbs.ts';
 import { isTonic, itemById, type ItemId } from './sim/items.ts';
+import { Auction, AUCTION_SITE, AUCTIONEER, type AuctionEvent } from './sim/auction.ts';
 import { Market, MARKET_SITE, MERCHANTS } from './sim/market.ts';
 import { isTreasure, NATAL_TOP, natalLevel } from './sim/treasures.ts';
 import { rollLoot } from './sim/species.ts';
@@ -65,6 +66,7 @@ import { askWhichSave } from './ui/conflictPanel.ts';
 import { CharacterPanel, describeQi } from './ui/characterPanel.ts';
 import { AlchemyPanel } from './ui/alchemyPanel.ts';
 import { BreakPanel } from './ui/breakPanel.ts';
+import { AuctionPanel } from './ui/auctionPanel.ts';
 import { MarketPanel } from './ui/marketPanel.ts';
 import { BagPanel } from './ui/bagPanel.ts';
 import { DevPanel } from './ui/devPanel.ts';
@@ -210,6 +212,10 @@ async function start(): Promise<void> {
   const bazaar = sites.find((s) => s.id === MARKET_SITE);
   if (!bazaar) throw new Error(`Không có phường thị "${MARKET_SITE}"`);
   const market = new Market(loaded?.trade);
+  const capital = sites.find((s) => s.id === AUCTION_SITE);
+  if (!capital) throw new Error(`Không có kinh thành "${AUCTION_SITE}"`);
+  const auction = new Auction(Math.random, loaded?.auction);
+  const crier = new Character({ x: capital.x + AUCTIONEER.dx, y: capital.y + AUCTIONEER.dy }, navigator, () => 1);
   const locals: Local[] = [
     { who: elder, name: ELDER.name, label: ELDER.name, meet: () => talk() },
     ...MERCHANTS.map((merchant) => ({
@@ -225,6 +231,21 @@ async function start(): Promise<void> {
         stall.open(merchant);
       },
     })),
+    {
+      who: crier,
+      name: AUCTIONEER.name,
+      shop: AUCTIONEER.shop,
+      label: `${AUCTIONEER.name}, ${AUCTIONEER.shop} (nhấp để vào đấu giá)`,
+      meet() {
+        panel.toggle(false);
+        bag.toggle(false);
+        alchemy.toggle(false);
+        breaking.toggle(false);
+        auction.prepare(me);
+        hammer.show();
+        save();
+      },
+    },
   ];
   const townsfolk = new Townsfolk(sites, navigator);
   /** Người đang nói chuyện với người chơi, để họ đứng lại. */
@@ -412,6 +433,7 @@ async function start(): Promise<void> {
     onTap(x, y, touch) {
       if (me.dead && !me.fleeing) return;
       if (me.brew || me.forge) return hud.showNotice('Đang giữ lửa, rời lò là hỏng. Muốn bỏ thì bấm × trên bảng');
+      if (auction.lot) return hud.showNotice('Đang đấu giá, đi khỏi là nhường. Muốn bỏ thì bấm Nhường món này');
       if (alchemy.open) return alchemy.toggle(false);
       // Gương trăng đang chiếu thì chạm là chỉ chỗ rọi, không phải bước đi.
       if (touch && combat.shining) return;
@@ -434,6 +456,7 @@ async function start(): Promise<void> {
       errand = local?.who ?? herb;
       dialogue.close();
       stall.close();
+      hammer.close();
       if (target) {
         select(undefined);
         pickTarget(target);
@@ -492,7 +515,7 @@ async function start(): Promise<void> {
   /** Việc lớn thì gửi lên mạng ngay, không chờ tới lượt. */
   const save = (urgent = false) => {
     if (me.dead && !me.fleeing) return;
-    const text = writeSave(me, exploration, { slain: wilds.remembered(me.ageDays), picked: garden.remembered(me.ageDays), trade: market.remembered() });
+    const text = writeSave(me, exploration, { slain: wilds.remembered(me.ageDays), picked: garden.remembered(me.ageDays), trade: market.remembered(), auction: auction.remembered() });
     // Không để một bản lưu đọc không được đè lên bản còn tốt.
     try {
       readSave(text);
@@ -642,6 +665,42 @@ async function start(): Promise<void> {
       refresh();
     },
   });
+  const bid = () => {
+    auction.bid(me);
+    refresh();
+  };
+  const hammer = new AuctionPanel(auction, {
+    onBegin(item) {
+      // Lưu ngay, để tải lại trang không đấu lại được món này.
+      if (auction.begin(item, me)) save();
+      refresh();
+    },
+    onBid: bid,
+    onLeave() {
+      auction.leave();
+      save();
+      refresh();
+    },
+  });
+  /** Món vừa đấu và giá cuối, để báo sau khi búa chốt. */
+  const hearAuction = (seconds: number) => {
+    const { lot } = auction;
+    if (!lot) return;
+    const { name } = itemById(lot.item);
+    const said: Partial<Record<AuctionEvent, () => void>> = {
+      won() {
+        if (isTreasure(lot.item) && !me.treasure) me.equip(lot.item);
+        hud.showNotice(`Búa đã gõ! ${name} về tay bạn với giá ${lot.price.toLocaleString('vi')} linh thạch${isTreasure(lot.item) && me.treasure?.id !== lot.item ? '. Mở Túi đồ, bấm Dùng để đổi sang món này' : ''}`);
+        save(true);
+      },
+      lost() {
+        const { leader } = lot;
+        hud.showNotice(`${name} về tay ${leader && leader !== 'player' ? leader.design.name : 'người khác'} với giá ${lot.price.toLocaleString('vi')} linh thạch`);
+        save();
+      },
+    };
+    for (const event of auction.update(seconds, me)) said[event]?.();
+  };
   const push = () => {
     me.pushBreak(Math.random);
     refresh();
@@ -658,10 +717,11 @@ async function start(): Promise<void> {
   });
   const openAlchemy = () => {
     // Bấm nhầm phím giữa chừng không được làm hỏng mẻ đan hay lần đột phá; muốn bỏ thì đóng bảng.
-    if (me.dead || me.brew || me.forge || me.trial) return;
+    if (me.dead || me.brew || me.forge || me.trial || auction.lot) return;
     breaking.toggle(false);
     dialogue.close();
     stall.close();
+    hammer.close();
     panel.toggle(false);
     bag.toggle(false);
     alchemy.toggle();
@@ -761,7 +821,7 @@ async function start(): Promise<void> {
   };
   /** byKey: dùng bằng phím thì con trỏ còn ở trên bản đồ, nhắm theo nó được. */
   const useSkill = (id: SkillId, byKey = false) => {
-    if (me.dead || isLocked(id)) return;
+    if (me.dead || isLocked(id) || auction.lot) return;
     if (isAway(id, me)) return hud.showNotice(artFailures.away);
     if (id === 'meditate' && (me.brew || me.forge || me.trial)) return;
     if (id === 'fly') {
@@ -770,6 +830,7 @@ async function start(): Promise<void> {
       else if (me.takeOff()) hud.showNotice('Không đủ linh lực để bay lên');
       else {
         stall.close();
+        hammer.close();
         dialogue.close();
         alchemy.toggle(false);
         breaking.toggle(false);
@@ -784,6 +845,7 @@ async function start(): Promise<void> {
       else if (me.project()) {
         following = true;
         stall.close();
+        hammer.close();
         dialogue.close();
         alchemy.toggle(false);
         breaking.toggle(false);
@@ -808,6 +870,7 @@ async function start(): Promise<void> {
       if (canBreak(me)) {
         dialogue.close();
         stall.close();
+        hammer.close();
         alchemy.toggle(false);
         bag.toggle(false);
         breaking.toggle();
@@ -844,7 +907,7 @@ async function start(): Promise<void> {
   attachHotkeys({
     // Phím của từng kỹ năng khai báo trong SKILLS; Space còn việc khác nên ghi đè ở dưới, phím giữ thì có attachHold lo.
     ...Object.fromEntries(SKILLS.filter((s) => !s.hold).map((s) => [s.code, () => useSkill(s.id, true)])),
-    Space: () => (me.brew || me.forge ? stoke() : me.trial ? push() : me.resistance ? wrest() : useSkill('jump')),
+    Space: () => (me.brew || me.forge ? stoke() : me.trial ? push() : me.resistance ? wrest() : auction.lot ? bid() : useSkill('jump')),
     KeyL: openAlchemy,
     KeyG: payToll,
     KeyR: () => useItem('mend-pill'),
@@ -859,6 +922,7 @@ async function start(): Promise<void> {
       ranks.toggle(false);
       news.toggle(false);
       stall.close();
+      hammer.close();
       dialogue.close();
       book.close();
     },
@@ -988,6 +1052,7 @@ async function start(): Promise<void> {
     combat.aim = aimX === undefined || aimY === undefined ? undefined : { x: aimX, y: aimY };
     scan.update(seconds, me, combat.targets, garden.herbs);
     combat.update(seconds);
+    hearAuction(seconds);
     const animating = scan.marks.size > 0 || townsfolk.near.some((f) => f.moving && canSee(f.who)) || ascent.busy || me.trial !== undefined || combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || relics.busy || wrath > 0 || wilds.beasts.some(canSee) || dens.targets.some(canSee) || roads.rovers.some((r) => r.moving && canSee(r)) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
     combatView.tick(seconds);
     relics.tick(seconds);
@@ -1061,6 +1126,8 @@ async function start(): Promise<void> {
     const keeper = stall.merchant && bazaar;
     if (keeper && (me.dead || Math.hypot(keeper.x + stall.merchant!.dx - player.x, keeper.y + stall.merchant!.dy - player.y) > TRADE_REACH)) stall.close();
     stall.update(me);
+    if (hammer.open && (me.dead || Math.hypot(crier.x - player.x, crier.y - player.y) > TRADE_REACH)) hammer.close();
+    hammer.update(me);
     dev?.update();
     autosave(seconds);
     skills.update(me, combat);
@@ -1095,7 +1162,7 @@ async function start(): Promise<void> {
       camera.centerOn(player.x, player.y, comfortableZoom(sense.range));
       refresh();
     });
-    Object.assign(window, { game: { app, ascent, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, garden, market, bazaar, townsfolk } });
+    Object.assign(window, { game: { app, ascent, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, garden, market, auction, bazaar, townsfolk } });
   }
 }
 

@@ -34,6 +34,7 @@ Thêm một loại cây hay nhà mới thì thêm vào cả hai bộ, cùng tôn
 | Thông, tre | 39–41 × 80 | 6 lần |
 | Cổng, cửa cấm địa | 96–122 × 84–108 | 6–8 lần |
 | Tháp tông môn | 118 × 168 | 12 lần |
+| Lạc Chuỳ Lâu | 146 × 222 | 16 lần |
 | Yêu thú đang có | rắn 37 × 19, sói 36 × 27, gấu 47 × 29, Ma Viêm Thú 59 × 43, Băng Giao 82 × 53 | loài yếu tới ngực hay tới vai, loài mạnh thì to hơn người |
 
 ## Màu đã dùng

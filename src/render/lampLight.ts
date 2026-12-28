@@ -13,6 +13,7 @@ const GLOWS: Partial<Record<Building['kind'], Glow>> = {
   lantern: [44, 12, 0.5],
   house: [46, 8, 0.36],
   pagoda: [78, 16, 0.36],
+  auction: [110, 18, 0.45],
   stall: [34, 8, 0.35],
   hall: [110, 14, 0.36],
   cauldron: [48, 8, 0.5],
