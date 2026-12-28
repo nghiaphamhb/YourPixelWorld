@@ -87,7 +87,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     heading: 'Ra ngoài làng',
     entries: [
       { title: 'Nơi an toàn', text: 'Quanh làng, tông môn và thành thị không có yêu thú. Ngoài đó thì chỗ nào cũng có thể gặp, kể cả linh địa.' },
-      { title: 'Hỏi chuyện', text: 'Ở các tông môn, Phường thị Bến Đá và Thiên Đô có người để hỏi chuyện: nhấp vào họ, người đang đi sẽ đứng lại chờ. Mỗi người có vài chuyện, hỏi lại thì kể chuyện khác, và lời họ đổi theo cảnh giới của bạn.' },
+      { title: 'Hỏi chuyện', text: 'Ở Làng Thanh Thạch, các tông môn, Phường thị Bến Đá và Thiên Đô có người để hỏi chuyện: nhấp vào họ, người đang đi sẽ đứng lại chờ. Mỗi người có vài chuyện, hỏi lại thì kể chuyện khác, và lời họ đổi theo cảnh giới của bạn.' },
       { title: 'Bị phát hiện', text: 'Dấu "!" đỏ trên đầu yêu thú là nó đã thấy bạn. Chạy đủ xa thì nó bỏ cuộc và về tổ.' },
       { title: 'Con đầu đàn', text: 'Loài nào thỉnh thoảng cũng có một con to hơn, khác màu, tên có chữ đầu đàn. Máu hơn gấp đôi, đánh đau hơn, nhưng rơi thêm một viên yêu đan tốt. Quanh làng khởi đầu không có.' },
       { title: 'Ảo ảnh', text: 'Huyễn Hồ hiện thành ba con giống hệt nhau, chỉ một con là thật. Chém vào ảo ảnh thì nó tan; quét thần thức (E) trúng ảo ảnh thì nó tan và con thật choáng.' },

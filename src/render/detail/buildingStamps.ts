@@ -8,6 +8,7 @@ import { FLAME, GOLD, LAMP, LAMP_TOP, PLASTER, RED, ROOF, roof, STONE, STONE_DAR
 import { ancientTree, cavern, fallenColumn, grave, ruinGate, ruinWall, tomb, turtle } from './wildStamps.ts';
 import { ashes, campfire, cart, logSeat, railing, restHouse, shrine, signpost } from './roadsideStamps.ts';
 import { hex, Stamp, tint } from './stamp.ts';
+import { clothesline, fence, fenceSide, scarecrow, stand, teaTable, trellis } from './townStamps.ts';
 
 export type RoofColor = keyof typeof ROOF;
 /** Màu cột và tường đi với màu mái; không có ở đây thì cột đỏ, tường vàng nhạt. */
@@ -919,10 +920,10 @@ function crystal(w: number): Stamp {
 
 const cache = new Map<string, Stamp>();
 
-export function buildingStamp({ kind, w, d, flip = false, stone = 'grey', roof: roofColor = kind === 'house' ? 'brown' : 'teal' }: Building): Stamp {
+export function buildingStamp({ kind, w, d, flip = false, stone = 'grey', goods, roof: roofColor = kind === 'house' ? 'brown' : 'teal' }: Building): Stamp {
   const color = ROOF[roofColor];
   const skin = SKINS[roofColor] ?? PLAIN;
-  const key = `${kind}|${w}|${d}|${roofColor}|${flip}|${stone}`;
+  const key = `${kind}|${w}|${d}|${roofColor}|${flip}|${stone}|${goods}`;
   let s = cache.get(key);
   if (!s) {
     s =
@@ -930,7 +931,7 @@ export function buildingStamp({ kind, w, d, flip = false, stone = 'grey', roof: 
       : kind === 'pagoda' ? pagoda(w, color, skin)
       : kind === 'wall' ? wall(w, d)
       : kind === 'gate' ? gate(w, color, skin)
-      : kind === 'stall' ? stall(w)
+      : kind === 'stall' ? (goods ? stand(goods, w) : stall(w))
       : kind === 'well' ? well(w)
       : kind === 'lantern' ? lantern()
       : kind === 'haystack' ? haystack(w)
@@ -955,6 +956,11 @@ export function buildingStamp({ kind, w, d, flip = false, stone = 'grey', roof: 
       : kind === 'pond' ? pond(w, d)
       : kind === 'banner' ? banner(color)
       : kind === 'planter' ? planter(w)
+      : kind === 'fence' ? (d > w ? fenceSide(d) : fence(w))
+      : kind === 'scarecrow' ? scarecrow()
+      : kind === 'clothesline' ? clothesline()
+      : kind === 'trellis' ? trellis()
+      : kind === 'teatable' ? teaTable()
       : kind === 'railing' ? railing(flip ? -w : w, -d)
       : kind === 'signpost' ? signpost()
       : kind === 'shrine' ? shrine()

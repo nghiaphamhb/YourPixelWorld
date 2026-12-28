@@ -70,12 +70,13 @@ type Patch = SiteLayout['patches'][number]['kind'];
 
 const GROUND: Partial<Record<Patch, string>> = {
   stairs: 'dcd6c6', emblem: '5f9c96', frozen: '7fb6dc', moon: '4a6ea4', swords: '8f99b0', array: '5d8a8c',
-  dirt: 'cdb07c', herbs: '6fae7a', field: '7fb84a', ruins: '6d6874', mire: '84774f', pier: '8a5a38', flagstones: '8f9a78',
+  dirt: 'cdb07c', herbs: '6fae7a', paddy: '74adb2', rice: 'd9ac3e', garden: '6f8a45', ruins: '6d6874', mire: '84774f', pier: '8a5a38', flagstones: '8f9a78',
 };
 const ROUND = new Set<Patch>(['frozen', 'moon', 'swords', 'array', 'ruins', 'mire']);
 const PROPS: Partial<Record<Kind, [w: number, h: number, color: string]>> = {
   ledge: [0, 1, 'a39e90'], screen: [0, 1, ROOF.teal], pond: [0, 3, '4a93cf'], cauldron: [2, 2, '8a6a3a'], well: [1, 1, '5d6a78'],
   crystal: [1, 3, 'a5e2f2'], stall: [3, 2, 'c9513d'], haystack: [2, 1, 'd9b45a'], pillar: [1, 2, '5a5560'], planter: [1, 1, '3f8a5c'],
+  trellis: [3, 2, '5c9c3c'], teatable: [3, 1, 'dcb678'],
   ruinwall: [0, 2, '87827b'], ruingate: [3, 3, '87827b'], column: [2, 1, 'a8a39a'], turtle: [1, 3, '87827b'], tomb: [2, 1, '625e5a'], shrine: [2, 2, 'a8483a'], cart: [3, 1, '8a5a38'],
 };
 

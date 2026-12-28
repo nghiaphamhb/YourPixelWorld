@@ -14,6 +14,7 @@ import { heroSprite, LOOKS, PEOPLE, ROBES, ROVERS, roverSprite, spriteOf } from 
 import { buildingStamp } from '../src/render/detail/buildingStamps.ts';
 import { FLORA } from '../src/render/detail/plants.ts';
 import { hex, NONE, Stamp } from '../src/render/detail/stamp.ts';
+import { MARKET_SITE } from '../src/sim/market.ts';
 import { siteLayout } from '../src/world/buildings.ts';
 import { ESTATES } from '../src/world/estates.ts';
 import { DETAIL } from '../src/world/map.ts';
@@ -38,9 +39,10 @@ const flora = Object.entries(FLORA);
 const buildings = new Map(
   (['village', 'sect', 'city', 'ruin', 'port'] as const)
     .flatMap((type) => siteLayout(type, 2).buildings)
+    .concat(siteLayout('city', 2, MARKET_SITE).buildings)
     .concat(Object.values(ESTATES).flatMap((layout) => layout().buildings))
     .concat(scenery(DETAIL).buildings, { kind: 'railing', x: 0, y: 0, w: 14, d: 6 })
-    .map((b) => [`${b.kind} ${b.kind === 'wall' ? b.w > b.d : b.w} ${b.roof} ${b.stone} ${b.flip}`, buildingStamp(b)]),
+    .map((b) => [`${b.kind} ${b.kind === 'wall' ? b.w > b.d : b.w} ${b.roof} ${b.stone} ${b.flip} ${b.goods} ${b.kind === 'fence' && b.d > b.w}`, buildingStamp(b)]),
 );
 const stampOf = (rows: string[], colors: Record<string, string>) => {
   const s = new Stamp(rows[0].length, rows.length);

@@ -10,6 +10,7 @@ import { buildingStamp, LIGHTS } from './buildingStamps.ts';
 import { LAMP_LIVE, LAVA_LIVE, RIVER_LIVE, SEA_LIVE, SPIRIT_LIVE, STILL, SWAY_MAX } from './live.ts';
 import { FLORA, VARIANTS, type Flora } from './plants.ts';
 import { hex, NONE, tint, type Stamp } from './stamp.ts';
+import { sheetOf } from './townStamps.ts';
 
 export interface Picture {
   width: number;
@@ -69,9 +70,9 @@ interface Item {
 const PAVING = { plain: 'c9c2b0', ice: 'cddde9', dark: '9ea3a8', royal: 'd9c9a0', sand: 'd8b67c' };
 
 /** Không có bóng đổ. */
-const SHADELESS = new Set<Building['kind']>(['ship', 'pond', 'ledge', 'railing', 'campfire', 'ashes', 'cavern']);
+const SHADELESS = new Set<Building['kind']>(['ship', 'pond', 'ledge', 'railing', 'campfire', 'ashes', 'cavern', 'fence']);
 /** Chân không phẳng như tường nhà nên bóng tròn. */
-const ROUND = new Set<Building['kind']>(['log', 'cart', 'tomb', 'grave', 'ancient-tree']);
+const ROUND = new Set<Building['kind']>(['log', 'cart', 'tomb', 'grave', 'ancient-tree', 'scarecrow']);
 
 export class DetailPainter {
   private readonly map: WorldMap;
@@ -258,6 +259,7 @@ export class DetailPainter {
 
   private paintPatch(picture: Picture, left: number, top: number, r: GroundPatch): void {
     const { width, height } = picture;
+    const sheet = sheetOf(r);
     const x1 = Math.min(width, r.x + r.w - left);
     const y1 = Math.min(height, r.y + r.h - top);
     for (let y = Math.max(0, r.y - top); y < y1; y++) {
@@ -270,7 +272,10 @@ export class DetailPainter {
         const edge = Math.min(u, v, r.w - 1 - u, r.h - 1 - v);
         const speck = hash2(wx, wy, 31);
         let color: number;
-        if (r.kind === 'dirt') {
+        if (sheet) {
+          color = sheet.get(u, v);
+          if (color === NONE) continue;
+        } else if (r.kind === 'dirt') {
           // Mép đất nện ăn nham nhở vào cỏ.
           if (edge < this.noise.value(wx / 10, wy / 10) * 18) continue;
           color = tint(hex('cdb07c'), speck > 0.92 ? 12 : speck < 0.08 ? -14 : this.noise.value(wx / 9, wy / 9) > 0.6 ? -7 : 0);
@@ -280,13 +285,6 @@ export class DetailPainter {
           const joint = v % 9 === 8 || (u + (row & 1) * 8) % 16 === 15;
           color = tint(hex(PAVING[r.tone ?? 'plain']), joint ? -34 : Math.floor(hash2(column, row, 33) * 16) - 8);
           if (edge === 0) color = tint(hex(PAVING[r.tone ?? 'plain']), -58);
-        } else if (r.kind === 'field') {
-          const furrow = v % 6;
-          color = tint(hex('8f6a42'), furrow < 2 ? -20 : 0);
-          if (furrow >= 2 && furrow < 5 && (u + 1) % 5 < 3 && hash2(Math.floor(u / 5), Math.floor(v / 6), 34) > 0.12) {
-            color = furrow === 2 ? hex('a6d05a') : (u + 1) % 5 === 1 ? hex('5c9c3c') : hex('7fb84a');
-          }
-          if (edge === 0) color = hex('5c3e2a');
         } else if (r.kind === 'stairs') {
           const step = v % 6;
           color = tint(hex(PAVING[r.tone ?? 'plain']), step === 0 ? 22 : step === 5 ? -46 : step === 4 ? -22 : hash2(Math.floor(u / 12), Math.floor(v / 6), 37) > 0.6 ? -8 : 0);

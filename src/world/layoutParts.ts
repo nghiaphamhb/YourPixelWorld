@@ -13,9 +13,14 @@ export type BuildingKind =
   | 'haystack' | 'pillar' | 'portal' | 'crate' | 'ship'
   | 'hall' | 'pavilion' | 'cauldron' | 'ledge' | 'screen' | 'lion' | 'stele' | 'rack' | 'target' | 'pond' | 'banner' | 'planter'
   | 'gatehouse' | 'sword' | 'blade' | 'spire' | 'cave' | 'crystal'
+  // Cảnh sinh hoạt ở làng và phường thị, xem towns.ts
+  | 'fence' | 'scarecrow' | 'clothesline' | 'trellis' | 'teatable'
   // Cảnh vật ngoài địa danh, xem scenery.ts
   | 'railing' | 'signpost' | 'shrine' | 'resthouse' | 'cart' | 'campfire' | 'ashes' | 'log'
   | 'ruinwall' | 'ruingate' | 'column' | 'turtle' | 'tomb' | 'grave' | 'cavern' | 'ancient-tree';
+
+/** Hàng bày trên sạp, chỉ để nhìn. */
+export type Goods = 'cloth' | 'pots' | 'buns' | 'greens' | 'lanterns';
 
 export interface Building {
   kind: BuildingKind;
@@ -31,10 +36,12 @@ export interface Building {
   flip?: boolean;
   /** Màu đá của phế tích và bia cổ; mặc định là xám. */
   stone?: 'grey' | 'sand';
+  /** Hàng trên sạp; không có thì là quầy của người bán thật. */
+  goods?: Goods;
 }
 
 export interface GroundPatch extends Rect {
-  kind: 'dirt' | 'paving' | 'field' | 'ruins' | 'pier' | 'stairs' | 'emblem' | 'herbs' | 'frozen' | 'moon' | 'swords' | 'array' | 'mire' | 'flagstones';
+  kind: 'dirt' | 'paving' | 'paddy' | 'rice' | 'garden' | 'trays' | 'mat' | 'ruins' | 'pier' | 'stairs' | 'emblem' | 'herbs' | 'frozen' | 'moon' | 'swords' | 'array' | 'mire' | 'flagstones';
   /** Màu đá, cho sân lát, bậc thềm và sân phế tích. */
   tone?: 'plain' | 'ice' | 'dark' | 'royal' | 'sand';
 }
