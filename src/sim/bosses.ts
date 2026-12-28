@@ -1,5 +1,5 @@
 /** Các boss: ở đâu, mạnh tới đâu, rơi gì và thưởng gì. Cách đánh của từng con ở file riêng, như `wolfKing.ts`. Khoảng cách tính bằng pixel thế giới. */
-import type { ItemId } from './items.ts';
+import type { Bag, ItemId, TreasureId } from './items.ts';
 
 export type BossId = 'wolf-king' | 'toad-king' | 'ape-king' | 'stone-king' | 'void-beast' | 'beast-emperor';
 
@@ -33,6 +33,8 @@ export interface BossDesign {
   height: number;
   /** Rơi mỗi lần bị hạ. */
   loot: { item: ItemId; count: number }[];
+  /** Pháp bảo có thể rơi kèm, nếu người chơi chưa có. Chỉ là đường tắt, chợ cũng bán. */
+  relic?: TreasureId;
   /** Thưởng vĩnh viễn cho lần hạ đầu tiên. */
   trophy: { name: string; text: string } & TrophyBonus;
   /** Lúc nổi giận: hai màu tàn lửa quanh người, và màu trời tối xuống. */
@@ -82,6 +84,7 @@ export const BOSSES: BossDesign[] = [
     id: 'ape-king', name: 'Ma Uyên Cự Viên', site: 'ma-uyen', dx: -340, dy: -140,
     health: 3000, damage: 44, speed: 56, sight: 140, arena: 440, girth: 26, height: 62,
     loot: [{ item: 'core-top', count: 3 }, { item: 'core-high', count: 3 }, { item: 'pelt', count: 4 }],
+    relic: 'mountain-seal',
     trophy: { name: 'Cự Viên Cốt', text: 'khí huyết tối đa thêm 5%', vigor: 0.05 },
     aura: ['#f0702a', '#ffd25e'], gloom: [0.74, 0.5, 0.44],
     warning: 'Mặt đất rung lên từng nhịp, hơi nóng phả vào mặt. Có thứ gì rất lớn đang nằm phía trước…',
@@ -93,6 +96,7 @@ export const BOSSES: BossDesign[] = [
     id: 'stone-king', name: 'Trấn Thành Thạch Khôi', site: 'co-thanh-lau-sa', dx: -60, dy: 420,
     health: 2200, damage: 52, speed: 46, sight: 140, arena: 440, girth: 26, height: 76,
     loot: [{ item: 'core-top', count: 4 }, { item: 'core-high', count: 4 }],
+    relic: 'bronze-bell',
     trophy: { name: 'Trấn Thành Thạch Tâm', text: 'mọi đòn đánh trúng đều nhẹ đi 5%', armor: 0.05 },
     aura: ['#2ab0b0', '#c8fff4'], gloom: [0.62, 0.66, 0.6],
     warning: 'Cát dưới chân run lên, những nét trận văn cũ sáng dần. Có thứ gì rất lớn đang nằm phía trước…',
@@ -104,6 +108,7 @@ export const BOSSES: BossDesign[] = [
     id: 'void-beast', name: 'Hư Không Thú', site: 'co-tran-truyen-tong', dx: -140, dy: 430,
     health: 3800, damage: 70, speed: 54, sight: 140, arena: 440, girth: 24, height: 76,
     loot: [{ item: 'core-top', count: 5 }, { item: 'core-high', count: 4 }],
+    relic: 'thunder-flags',
     trophy: { name: 'Hư Không Nhãn', text: 'thần thức xa thêm 8%', insight: 0.08 },
     aura: ['#a04be0', '#e6b8ff'], gloom: [0.6, 0.5, 0.78],
     warning: 'Không khí gợn lên như mặt nước, tiếng chim im bặt. Có thứ gì rất lớn đang nằm phía trước…',
@@ -123,6 +128,10 @@ export const BOSSES: BossDesign[] = [
     guide: 'Trận khó nhất, có ba giai đoạn. Lúc đầu nó vồ trước mặt, quất bốn đuôi lần lượt, và gọi hồn thú chạy ngang sân thành hàng, chỉ chừa một hàng trống. Còn hai phần ba máu thì nó dậm đất cho vòng ngọc hoả lan ra, phải nhảy qua hoặc đỡ, và nhả yêu đan ra sân: đập vỡ kịp thì nó choáng, không kịp thì nó nuốt lại mà hồi máu. Còn một phần ba máu thì ngọc hoả rơi xuống chỗ bạn, và uy áp dồn hai nhịp: ra xa, rồi chạy ngay vào sát nó.',
   },
 ];
+
+/** Cơ hội rơi pháp bảo mỗi lần hạ. */
+export const RELIC_CHANCE = 1 / 3;
+export const rollRelic = ({ relic }: BossDesign, bag: Bag, random: () => number): TreasureId | undefined => (relic && !bag[relic] && random() < RELIC_CHANCE ? relic : undefined);
 
 export const bossById = (id: string): BossDesign | undefined => BOSSES.find((b) => b.id === id);
 

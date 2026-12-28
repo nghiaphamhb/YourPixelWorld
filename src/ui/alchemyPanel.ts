@@ -18,7 +18,7 @@ const BLOCKS: Record<BrewFailure, string> = {
 
 const FORGE_BLOCKS: Record<ForgeFailure, string> = {
   level: 'Phải kết Kim Đan mới luyện được',
-  owned: 'Cả đời chỉ có một món bản mệnh',
+  owned: 'Bản mệnh chỉ dung luyện được vào món bậc cao hơn',
   base: 'Chưa có món này để làm phôi',
   ingredients: 'Thiếu nguyên liệu',
   mana: 'Không đủ linh lực',
@@ -27,6 +27,7 @@ const FORGE_BLOCKS: Record<ForgeFailure, string> = {
 };
 
 interface Row {
+  row: HTMLElement;
   counts: { item: ItemId; count: number; box: HTMLElement; text: HTMLElement }[];
   button: HTMLButtonElement;
 }
@@ -50,6 +51,7 @@ export class AlchemyPanel {
   private readonly events: AlchemyEvents;
   private readonly rows: { recipe: Recipe; row: Row }[];
   private readonly natal = element('#natal');
+  private readonly natalIntro = element('#natal > p');
   private readonly natalRows: { base: TreasureId; row: Row }[];
   private readonly cold = element('#furnace-cold');
   private readonly fire = new BurningFurnace();
@@ -97,7 +99,7 @@ export class AlchemyPanel {
     button.addEventListener('click', onClick);
     row.append(itemIcon(id), text, button);
     list.append(row);
-    return { counts, button };
+    return { row, counts, button };
   }
 
   get open(): boolean {
@@ -124,12 +126,20 @@ export class AlchemyPanel {
       if (this.brewing) this.stokeButton.focus({ preventScroll: true });
       else if (document.activeElement === this.stokeButton) this.stokeButton.blur();
     }
-    // Chỉ hiện khi đã kết đan mà chưa có bản mệnh.
-    const offered = !batch && me.stage.level >= CORE_LEVEL && !me.natal;
+    // Chỉ hiện khi đã kết đan mà chưa có bản mệnh, hoặc còn món bậc cao hơn để dung luyện vào.
+    const offered = !batch && me.stage.level >= CORE_LEVEL && this.natalRows.some(({ base }) => me.canFuse(base));
     if (this.natal.hidden === offered) this.natal.hidden = !offered;
     if (brew) return this.showBatch(itemById(brew.recipe.pill).name, brew);
     if (forge) return this.showBatch(`${itemById(forge.base).name} bản mệnh`, forge);
+    if (offered) {
+      const intro = me.natal ? `Dung luyện. Hoà ${itemById(me.natal.id).name} bản mệnh vào một món bậc cao hơn: giữ nguyên cấp ôn dưỡng, món cũ tan mất. Trúng lửa ${FORGE.hits} trên ${STROKES} lần là thành; hỏng thì mất nguyên liệu, cả hai món đều còn.` : `Pháp bảo bản mệnh. Chọn một món làm phôi, mỗi lúc chỉ có một bản mệnh. Trúng lửa ${FORGE.hits} trên ${STROKES} lần là thành; hỏng thì mất mọi thứ, chỉ giữ được phôi.`;
+      if (this.natalIntro.textContent !== intro) this.natalIntro.textContent = intro;
+    }
     for (const { base, row } of offered ? this.natalRows : []) {
+      const fits = me.canFuse(base);
+      if (row.row.hidden === fits) row.row.hidden = !fits;
+      const label = me.natal ? 'Dung luyện' : 'Luyện';
+      if (row.button.textContent !== label) row.button.textContent = label;
       const block = me.forgeBlock(base);
       this.showRow(me, row, block && FORGE_BLOCKS[block]);
     }

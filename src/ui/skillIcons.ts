@@ -98,6 +98,30 @@ export const ICONS: Record<IconId, Icon> = {
     colors: { y: '#e0a04c', Y: '#a86a2e', w: '#ffe9b0', r: '#a04be0', k: '#4b3122', c: '#8cf2e0', g: '#ffd25e' },
     rows: ['cc..c..c..cc', '.cc.c..c.cc.', '..cccccccc..', '...ckkkkc...', '....kkkk....', '....ywyY....', '.g..yyyY..g.', '....rrrr....', '..yywyyyYY..', '.yywyyyyyYY.', '.yyyyyyyyYY.', '..YYYYYYYY..'],
   },
+  crush: {
+    colors: { a: '#b9b6c4', b: '#716c80', g: '#e0b04c', r: '#d8432f', w: '#ffffff', j: '#5fa08a', k: '#2f6a62', c: '#ffe9b0', o: '#8a7a5c' },
+    rows: ['c....w.....c', 'c...jjk....c', '...jjjkk....', '..jjjjkkk...', '.aaaaaaaaab.', '.gggggggggg.', '.abrbbrbbrb.', '.abrbbrbbrb.', '.abrrrrrrrb.', '.gggggggggg.', 'o.o.oooo.o.o', '.oo......oo.'],
+  },
+  landslide: {
+    colors: { a: '#b9b6c4', b: '#716c80', g: '#e0b04c', r: '#d8432f', w: '#ffffff', j: '#5fa08a', k: '#2f6a62', c: '#ffd25e', o: '#8a7a5c' },
+    rows: ['....ww......', '...wwjk.w...', '.wjjjjkkjk..', 'jjjjjjkkkkkk', 'aaaaaaaaaaab', 'gggggggggggg', 'abbrbbrbbrbb', 'abbrrrrrrrbb', 'gggggggggggg', 'c.cc.cc.cc.c', 'o.o..oo..o.o', 'oo.o....o.oo'],
+  },
+  'thunder-array': {
+    colors: { p: '#8f86f2', q: '#5548c0', g: '#ffd25e', k: '#6e4a30', w: '#fff6c8' },
+    rows: ['.g......ww..', '.kgg...ww...', '.kpppgww....', '.kppqwwwww..', '.kpqg..ww...', '.kgg..ww....', '.k...ww.....', '.k...w......', '.k.pppppp...', '.kp......p..', '..p......p..', '...pppppp...'],
+  },
+  'thunder-storm': {
+    colors: { p: '#8f86f2', q: '#5548c0', g: '#ffd25e', w: '#fff6c8' },
+    rows: ['.w...ww...w.', 'ww..ww...ww.', 'w..ww....w..', 'www.wwww.www', '.w....ww..w.', 'ww...ww..ww.', 'w....w...w..', '...gggggg...', '.gg.p..p.gg.', 'g..p.pp.p..g', '.gg.p..p.gg.', '...gggggg...'],
+  },
+  'bronze-guard': {
+    colors: { a: '#b8f0d4', b: '#6fc4a4', c: '#3f957e', d: '#256458', g: '#e0b04c', y: '#ffe08a' },
+    rows: ['.....gg.....', '....g..g....', '...babccd...', '..babbcccd..', '..yygggggg..', '..babbcccd..', '..bybgcgcd..', '..babbcccd..', '..bybgcgcd..', '..yygggggg..', '.bbabbcccdd.', '.yyyggggggg.'],
+  },
+  'great-bell': {
+    colors: { a: '#fff3c4', b: '#ffd25e', c: '#c98a2e', d: '#8a5a24', g: '#6fc4a4', y: '#b8f0d4', w: '#ffe9b0' },
+    rows: ['w....bb....w', '.w..b..b..w.', 'w..babccd..w', '.w.babccd.w.', 'w..yygggg..w', '.w.babccd.w.', 'w..babccd..w', '.w.babccd.w.', 'w..yygggg..w', '..babbcccd..', '..bbbbcccc..', '.w...cc...w.'],
+  },
   soul: {
     colors: { g: '#ffd25e', w: '#fff3c4', k: '#4b3122', c: '#8cf2e0', b: '#3a4f9e', h: '#241d2e' },
     rows: ['....gggg....', '...gwwwwg...', 'c..wkwwkw..c', '...wwwwww...', '.c..gggg..c.', '..wggggggw..', '....gggg....', '.....cc.....', '....c..c....', '.....hh.....', '...bbhhbb...', '..bbbbbbbb..'],

@@ -6,6 +6,7 @@ import { Character } from './character.ts';
 import type { Cultivator } from './cultivator.ts';
 import type { Navigator, Point } from './navigator.ts';
 import { CORE_LEVEL, FOUNDATION_LEVEL, SOUL_LEVEL } from './skills.ts';
+import { treasureById } from './treasures.ts';
 
 export interface FolkDesign {
   /** Mã địa danh. */
@@ -268,9 +269,11 @@ export const FOLK: FolkDesign[] = [
       level < CORE_LEVEL
         ? ['Ngươi còn xa mới tới lúc hỏi ta. Nhớ một câu: kết đan rồi thì ngự không mà đi, trời đất rộng ra gấp bội.']
         : !natal
-          ? ['Kết đan mà chưa có bản mệnh? Cả đời chỉ luyện được một món, chọn cho kỹ rồi hẵng nhóm lò.']
+          ? ['Kết đan mà chưa có bản mệnh? Mỗi lúc chỉ giữ được một món, chọn cho kỹ rồi hẵng nhóm lò.']
           : level < SOUL_LEVEL
-            ? ['Kết Anh Đan cần yêu đan của Băng Giao trên vùng băng phía bắc. Nó phun hàn khí lên tận trời, bay cũng không thoát.']
+            ? treasureById(natal.id).grade < 2
+              ? ['Bản mệnh của ngươi còn là món Trúc Cơ. Kiếm một món Kim Đan rồi dung luyện nó vào, công ôn dưỡng không mất đi đâu cả.']
+              : ['Kết Anh Đan cần yêu đan của Băng Giao trên vùng băng phía bắc. Nó phun hàn khí lên tận trời, bay cũng không thoát.']
             : ['Có Nguyên Anh rồi thì luôn nhớ linh địa gần nhất ở đâu. Thân xác mất, ngươi chỉ có mười mấy nhịp thở.'],
       ['Tâm ma lúc kết anh không giết được ngươi. Hoảng hốt mới giết được ngươi.'],
     ],

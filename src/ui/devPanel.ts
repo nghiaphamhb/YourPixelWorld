@@ -3,7 +3,7 @@ import { STAGES, type Stage } from '../sim/cultivation.ts';
 import type { Cultivator } from '../sim/cultivator.ts';
 import { ITEMS } from '../sim/items.ts';
 import { RECIPES } from '../sim/alchemy.ts';
-import { FORGE } from '../sim/treasures.ts';
+import { FORGE, TREASURES } from '../sim/treasures.ts';
 import { element } from './hud.ts';
 
 const MOST = 999_999;
@@ -45,7 +45,7 @@ export class DevPanel {
     this.addRow('Tu vi', this.stage);
     this.addNumber('Tu vi trong tầng', () => me.progress, (v) => (me.progress = Math.min(v, me.stage.need)));
     this.addNumber('Linh thạch', () => me.stones, (v) => (me.stones = v));
-    const pills = new Set<string>([...RECIPES.map((r) => r.pill), ...FORGE.needs.map((n) => n.item)]);
+    const pills = new Set<string>([...RECIPES.map((r) => r.pill), ...FORGE.needs.map((n) => n.item), ...TREASURES.map((t) => t.id)]);
     for (const { id, name } of ITEMS) {
       if (pills.has(id)) this.addNumber(name, () => me.bag[id] ?? 0, (v) => (me.bag[id] = v));
     }

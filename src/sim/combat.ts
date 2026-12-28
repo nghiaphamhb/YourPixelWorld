@@ -1,6 +1,6 @@
 /**
  * Đánh nhau thời gian thực: mỗi lần ấn là một nhát chém ra trước mặt, trúng hay hụt tuỳ chỗ đứng.
- * Khoá mục tiêu (`targetLock.ts`) lo quay mặt, ngắm và bước tới; Hoả Đạn vẫn bay thẳng và có thể trượt. Gồm cả chín kỹ năng công pháp, ba đòn pháp bảo và ba đòn bản mệnh.
+ * Khoá mục tiêu (`targetLock.ts`) lo quay mặt, ngắm và bước tới; Hoả Đạn vẫn bay thẳng và có thể trượt. Gồm cả chín kỹ năng công pháp, sáu đòn pháp bảo và sáu đòn bản mệnh.
  * Riêng Kiếm Vũ thì bóng kiếm tự tìm yêu thú.
  * Không biết gì về hình ảnh; phần vẽ đọc `effects` sau mỗi lần cập nhật.
  */
@@ -123,6 +123,8 @@ export type Effect =
   | { kind: 'note'; x: number; y: number; text: string }
   | { kind: 'burst' | 'blast' | 'ascend' | 'vines' | 'dust' | 'dodged' | 'blink' | 'howl' | 'nova' | 'shard' | 'splash' | 'ward' | 'spire' | 'rend'; x: number; y: number }
   | { kind: 'tongue' | 'fissure' | 'beam' | 'gaze' | 'dart' | 'whip' | 'herd' | 'gleam'; x: number; y: number; dx: number; dy: number }
+  | { kind: 'lightning' | 'chime' | 'shatter'; x: number; y: number }
+  | { kind: 'toll'; x: number; y: number; reach: number }
   | { kind: 'collapse'; x: number; y: number; reach: number; hollow: number; matter?: 'jade' }
   | { kind: 'quake'; x: number; y: number; reach: number; matter?: 'venom' | 'fire' | 'jade' };
 
@@ -172,6 +174,48 @@ export interface Gourd extends Point {
   range: number;
   /** Yêu thú tới miệng mà còn dưới chừng này phần khí huyết thì bị thu luôn; 0 là không thu. */
   swallow: number;
+}
+
+/** Trấn Sơn Ấn đang rơi, đang nện, hoặc đã nằm yên chờ bay về. */
+export interface Seal extends Point {
+  /** Ấn lớn của Sơn Băng. */
+  grand: boolean;
+  radius: number;
+  damage: number;
+  daze: number;
+  /** Còn mấy lần nện, tính cả lần đang rơi; 0 là đã nện xong. */
+  slams: number;
+  /** Đã chạm đất lần nào chưa. */
+  landed: boolean;
+  /** Số giây tới lúc chạm đất, hay tới lúc bay về nếu đã nện xong. */
+  left: number;
+}
+
+/** Lôi trận đang đứng trên đất. */
+export interface ThunderArray extends Point {
+  radius: number;
+  damage: number;
+  /** Mỗi nhịp đánh mấy kẻ, còn mấy nhịp, và mấy giây nữa tới nhịp sau. */
+  bolts: number;
+  beats: number;
+  wait: number;
+  /** Đã đứng được bao lâu. */
+  age: number;
+  flags: Point[];
+}
+
+/** Thanh Đồng Chung đang úp quanh người. */
+export interface Shell {
+  left: number;
+  /** Còn đỡ được mấy đòn, và lúc đầu đỡ được mấy đòn. */
+  blocks: number;
+  most: number;
+  age: number;
+  /** Mấy giây trước vừa đỡ một đòn. */
+  rung: number;
+  /** Sát thương lúc vỡ, và của mỗi vòng sóng; 0 là không ngân. */
+  burst: number;
+  wave: number;
 }
 
 /** Bóng giả của Thế Thân. */
@@ -245,6 +289,45 @@ const SWALLOW_POWER = 0.8;
 const SWALLOW_HEALTH = 0.35;
 /** Kéo tới gần miệng hồ lô chừng này thì thu được. */
 const SWALLOW_MOUTH = 14;
+/** Trấn Áp và Sơn Băng: đặt ấn được trong chừng này quanh người; không chỉ đâu thì ra trước mặt chừng SEAL_AHEAD. */
+const SEAL_RANGE = 170;
+const SEAL_AHEAD = 60;
+export const SEAL_FALL = 0.7;
+/** Từ lúc chạm đất tới lần nện sau, và nằm lại bao lâu trước khi bay về. */
+export const SEAL_GAP = 0.9;
+export const SEAL_REST = 1;
+const CRUSH_RADIUS = 22;
+const CRUSH_POWER = 7;
+const CRUSH_DAZE = 1.2;
+const LANDSLIDE_RADIUS = 40;
+const LANDSLIDE_SLAMS = 3;
+const LANDSLIDE_POWER = 3.8;
+const LANDSLIDE_DAZE = 1;
+/** Giữa hai lần nện thì ấn nhích theo kẻ đang khoá được chừng này pixel mỗi giây. */
+const LANDSLIDE_CHASE = 45;
+const ARRAY_RANGE = 170;
+const ARRAY_AHEAD = 70;
+/** Cờ bay tới nơi rồi mới có nhịp sét đầu tiên. */
+export const ARRAY_OPENING = 0.8;
+export const ARRAY_CLOSING = 0.4;
+const ARRAY_RADIUS = 56;
+const ARRAY_BEATS = 6;
+const ARRAY_POWER = 1.25;
+const STORM_RADIUS = 74;
+const STORM_BEATS = 8;
+const STORM_POWER = 1.6;
+export const SHELL_SECONDS = 4;
+const SHELL_BLOCKS = 3;
+const SHELL_POWER = 2;
+const GREAT_SECONDS = 6;
+const GREAT_BLOCKS = 5;
+const GREAT_POWER = 2.5;
+const GREAT_WAVE = 0.9;
+export const SHELL_REACH = 62;
+const SHELL_PUSH = 45;
+const SHELL_DAZE = 0.6;
+/** Vòng tròn trên đất nhìn nghiêng nên bẹt theo chiều dọc, như vùng báo của yêu thú. */
+const SQUASH = 0.8;
 const SPARED_HEALTH = 0.1;
 
 const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -263,6 +346,9 @@ export class Combat {
   gourd: Gourd | undefined;
   readonly shades: Shade[] = [];
   cyclone: Cyclone | undefined;
+  seal: Seal | undefined;
+  array: ThunderArray | undefined;
+  shell: Shell | undefined;
   /** Kẻ vừa đánh trúng người chơi gần đây nhất. */
   lastFoe: string | undefined;
   readonly lock: TargetLock;
@@ -456,6 +542,38 @@ export class Combat {
         me.cast(forward);
         this.gourd = { x: body.x + forward * 18, y: body.y, facingLeft: forward < 0, left: SWALLOW_SECONDS, damage: this.natalAttack * SWALLOW_POWER, range: SWALLOW_RANGE, swallow: SWALLOW_HEALTH };
         return undefined;
+      case 'crush':
+      case 'landslide': {
+        const spot = this.spotNear(foot, SEAL_RANGE, SEAL_AHEAD, forward);
+        me.cast(spot.x - body.x || forward);
+        const grand = id === 'landslide';
+        this.seal = grand
+          ? { ...spot, grand, radius: LANDSLIDE_RADIUS, damage: this.natalAttack * LANDSLIDE_POWER, daze: LANDSLIDE_DAZE, slams: LANDSLIDE_SLAMS, landed: false, left: SEAL_FALL }
+          : { ...spot, grand, radius: CRUSH_RADIUS, damage: me.treasurePower * CRUSH_POWER, daze: CRUSH_DAZE, slams: 1, landed: false, left: SEAL_FALL };
+        return undefined;
+      }
+      case 'thunder-array':
+      case 'thunder-storm': {
+        const spot = this.spotNear(foot, ARRAY_RANGE, ARRAY_AHEAD, forward);
+        me.cast(spot.x - body.x || forward);
+        const storm = id === 'thunder-storm';
+        const radius = storm ? STORM_RADIUS : ARRAY_RADIUS;
+        const count = storm ? 5 : 3;
+        const flags = Array.from({ length: count }, (_, i) => {
+          const angle = -Math.PI / 2 + (i / count) * Math.PI * 2;
+          return { x: spot.x + Math.cos(angle) * radius, y: spot.y + Math.sin(angle) * radius * SQUASH };
+        });
+        this.array = { ...spot, radius, damage: storm ? this.natalAttack * STORM_POWER : me.treasurePower * ARRAY_POWER, bolts: storm ? 2 : 1, beats: storm ? STORM_BEATS : ARRAY_BEATS, wait: ARRAY_OPENING, age: 0, flags };
+        return undefined;
+      }
+      case 'bronze-guard':
+        me.cast(forward);
+        this.shell = { left: SHELL_SECONDS, blocks: SHELL_BLOCKS, most: SHELL_BLOCKS, age: 0, rung: Infinity, burst: me.treasurePower * SHELL_POWER, wave: 0 };
+        return undefined;
+      case 'great-bell':
+        me.cast(forward);
+        this.shell = { left: GREAT_SECONDS, blocks: GREAT_BLOCKS, most: GREAT_BLOCKS, age: 0, rung: Infinity, burst: this.natalAttack * GREAT_POWER, wave: this.natalAttack * GREAT_WAVE };
+        return undefined;
     }
   }
 
@@ -472,6 +590,14 @@ export class Combat {
   /** Sức đánh khi dùng pháp bảo bản mệnh. */
   private get natalAttack(): number {
     return this.me.treasurePower * NATAL_POWER[this.natalLevel - 1];
+  }
+
+  /** Chỗ đặt ấn hay cắm trận: nơi đang chỉ, xa quá tầm thì kéo lại; không chỉ đâu thì ra trước mặt. */
+  private spotNear(aim: Point | undefined, range: number, ahead: number, forward: number): Point {
+    const { body } = this.me;
+    if (!aim) return { x: body.x + forward * ahead, y: body.y };
+    const share = Math.min(1, range / (apart(aim, body) || 1));
+    return { x: body.x + (aim.x - body.x) * share, y: body.y + (aim.y - body.y) * share };
   }
 
   /** Hướng từ from tới chỗ đang chỉ, dài 1; không chỉ đâu thì ra trước mặt, đang bay thì chếch xuống đất. */
@@ -495,6 +621,11 @@ export class Combat {
     return this.prey.filter((t) => apart(t, from) <= range + t.girth);
   }
 
+  /** Như within, nhưng theo vòng tròn nhìn nghiêng vẽ trên đất. */
+  private inRing({ x, y }: Point, radius: number): Target[] {
+    return this.prey.filter((t) => Math.hypot(t.x - x, (t.y - y) / SQUASH) <= radius + t.girth);
+  }
+
   update(seconds: number): void {
     const { me } = this;
     for (const slot of ['art1', 'art2', 'art3', 'strike', 'blink'] as const) this.cooldowns[slot] = Math.max(0, this.cooldowns[slot] - seconds);
@@ -516,12 +647,15 @@ export class Combat {
     if (me.dead || (me.flying && !me.soaring)) this.blade = this.gourd = undefined;
     if (me.dead) {
       this.shades.length = 0;
-      this.cyclone = undefined;
+      this.cyclone = this.seal = this.array = this.shell = undefined;
     }
     this.moveBlade(seconds);
     this.moveShades(seconds);
     this.moveCyclone(seconds);
     this.drawIn(seconds);
+    this.dropSeal(seconds);
+    this.callThunder(seconds);
+    this.holdShell(seconds);
     if (this.landing === undefined) return;
     // Bước đi, đỡ hay lướt giữa chừng là bỏ nhát chém.
     if (me.dead || !me.body.swinging) {
@@ -535,7 +669,7 @@ export class Combat {
     if (target) this.strike(target, me.attackPower * this.power);
   }
 
-  /** Người chơi chịu một đòn: đang trên không thì né, đang đỡ thì nhẹ đi và không trúng độc. */
+  /** Người chơi chịu một đòn: đang trên không thì né, có chuông úp thì chuông đỡ, đang đỡ thì nhẹ đi và không trúng độc. */
   private suffer(blow: Blow, from: Target): void {
     const { me } = this;
     const here = { x: me.body.x, y: me.body.y };
@@ -546,6 +680,14 @@ export class Combat {
     if (me.body.lift + (blow.sky && me.flying ? 0 : me.body.altitude) >= DODGE_LIFT) {
       this.effects.push({ kind: 'dodged', ...here });
       from.onLanding?.('dodged', 0);
+      return;
+    }
+    if (this.shell && !blow.seeps) {
+      this.shell.blocks--;
+      this.shell.rung = 0;
+      this.effects.push({ kind: 'chime', ...here });
+      from.onLanding?.('guarded', 0);
+      if (this.flames) this.strike(from, me.attackPower);
       return;
     }
     const damage = from.lethal ? blow.damage : Math.min(blow.damage, me.health - me.maxHealth * SPARED_HEALTH);
@@ -667,6 +809,75 @@ export class Combat {
       t.hurt(t.health);
     }
     if (gourd.left <= 0) this.gourd = undefined;
+  }
+
+  /** Ấn rơi xuống, đè mọi thứ trong vòng; Sơn Băng thì nhấc lên nện tiếp, nhích theo kẻ đang khoá. */
+  private dropSeal(seconds: number): void {
+    const { seal } = this;
+    if (!seal) return;
+    const prey = this.lock.target;
+    if (seal.slams && seal.landed && prey && isOpen(prey)) {
+      const away = apart(prey, seal);
+      const step = Math.min(away, LANDSLIDE_CHASE * seconds) / (away || 1);
+      seal.x += (prey.x - seal.x) * step;
+      seal.y += (prey.y - seal.y) * step;
+    }
+    seal.left -= seconds;
+    if (seal.left > 0) return;
+    if (!seal.slams) {
+      this.seal = undefined;
+      return;
+    }
+    seal.landed = true;
+    this.effects.push({ kind: 'quake', x: seal.x, y: seal.y, reach: seal.radius * 1.5 });
+    for (const t of this.inRing(seal, seal.radius)) {
+      this.strike(t, seal.damage);
+      t.shove?.(0, 0, seal.daze);
+    }
+    seal.left += --seal.slams ? SEAL_GAP : SEAL_REST;
+  }
+
+  /** Mỗi nhịp sét đánh kẻ đang khoá trước, rồi tới kẻ gần tâm trận; kẻ được trận che thì để sau cùng vì đánh không ăn thua. */
+  private callThunder(seconds: number): void {
+    const { array } = this;
+    if (!array) return;
+    array.age += seconds;
+    array.wait -= seconds;
+    if (array.wait > 0) return;
+    if (!array.beats) {
+      this.array = undefined;
+      return;
+    }
+    const order = (t: Target) => (t.ward?.length ? 2 : t === this.lock.target ? 0 : 1);
+    for (const t of this.inRing(array, array.radius).sort((a, b) => order(a) - order(b) || apart(a, array) - apart(b, array)).slice(0, array.bolts)) {
+      this.effects.push({ kind: 'lightning', x: t.x, y: t.y });
+      this.strike(t, array.damage);
+    }
+    array.wait += --array.beats ? 1 : ARRAY_CLOSING;
+  }
+
+  /** Chuông đi theo người, bản mệnh thì mỗi giây ngân một vòng sóng; đỡ đủ đòn hay hết giờ thì vỡ. */
+  private holdShell(seconds: number): void {
+    const { shell } = this;
+    if (!shell) return;
+    const { x, y } = this.me.body;
+    const tolls = Math.floor(shell.age);
+    shell.age += seconds;
+    shell.rung += seconds;
+    shell.left -= seconds;
+    if (shell.blocks > 0 && shell.left > 0) {
+      if (!shell.wave || Math.floor(shell.age) === tolls) return;
+      this.effects.push({ kind: 'toll', x, y, reach: SHELL_REACH });
+      for (const t of this.inRing({ x, y }, SHELL_REACH)) this.strike(t, shell.wave);
+      return;
+    }
+    this.shell = undefined;
+    this.effects.push({ kind: 'shatter', x, y });
+    for (const t of this.inRing({ x, y }, SHELL_REACH)) {
+      const away = apart(t, { x, y }) || 1;
+      this.strike(t, shell.burst);
+      t.shove?.(((t.x - x) / away) * SHELL_PUSH, ((t.y - y) / away) * SHELL_PUSH, SHELL_DAZE);
+    }
   }
 
   /** Cầu lửa trúng thứ đầu tiên chạm phải, bay hết tầm thì tắt. */

@@ -9,6 +9,7 @@ const BLOCKS: Record<BuyFailure, string> = {
   stones: 'Không đủ linh thạch',
   'sold-out': 'Hết hàng, chờ chuyến sau',
   owned: 'Bạn đã có món này',
+  level: 'Phải kết Kim Đan thì chủ quầy mới bán',
 };
 
 export interface MarketEvents {
@@ -73,7 +74,7 @@ export class MarketPanel {
     this.write(this.restock, `Chuyến hàng mới sau ${Math.ceil(market.daysToRestock(me.ageDays))} ngày.`);
     for (const { offer, view } of this.offers) {
       const block = market.buyBlock(me, offer);
-      this.write(view.facts, `${offer.price} linh thạch, ${block === 'owned' ? 'đã có' : `còn ${market.left(offer, me.ageDays)}`}`);
+      this.write(view.facts, `${offer.price} linh thạch, ${block === 'owned' ? 'đã có' : block === 'level' ? 'cần Kim Đan' : `còn ${market.left(offer, me.ageDays)}`}`);
       const [button] = view.buttons;
       if (button.disabled !== (block !== undefined)) button.disabled = block !== undefined;
       const why = block ? BLOCKS[block] : '';

@@ -18,7 +18,7 @@ import { SPECIES, type Species } from '../src/sim/species.ts';
 import { SpiritSense } from '../src/sim/spiritSense.ts';
 import { REACH } from '../src/sim/targetLock.ts';
 import { TECHNIQUES, type Technique } from '../src/sim/techniques.ts';
-import { natalLevel } from '../src/sim/treasures.ts';
+import { natalLevel, NURTURE_MARKS, TREASURES, type Treasure } from '../src/sim/treasures.ts';
 import { hash2 } from '../src/world/noise.ts';
 
 /** Chỉ số lúc mở đầu, giống trong main.ts. */
@@ -99,11 +99,18 @@ function fight(species: Species, stage: Stage, technique: Technique, guards: boo
   return pack.every((b) => b.down) ? `${health} ${Math.round(time)}s` : `hoà ${health}`;
 }
 
+function wield(me: Cultivator, treasure: Treasure, natal?: number): void {
+  me.take(treasure.id);
+  me.equip(treasure.id);
+  if (natal) me.natal = { id: treasure.id, nurture: [0, ...NURTURE_MARKS][natal - 1] };
+}
+
 type Style = 'lao vào chém' | 'chỉ biết đỡ' | 'né được hai phần ba' | 'né mọi vùng đỏ';
 
-/** Đánh boss bằng đòn thường: bao nhiêu lần thắng, còn bao nhiêu máu, mất bao lâu. */
-function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style: Style): string {
+/** Đánh boss bằng đòn thường, có pháp bảo thì hồi xong lúc nào ra đòn lúc đó: bao nhiêu lần thắng, còn bao nhiêu máu, mất bao lâu. */
+function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style: Style, treasure?: Treasure, natal?: number): string {
   const me = hero(stage, technique);
+  if (treasure) wield(me, treasure, natal);
   const { body } = me;
   const boss = createBoss(design, { x: 1100, y: 1000 }, () => true);
   const combat = new Combat(me, () => [boss, ...boss.pack, ...boss.pillars]);
@@ -166,6 +173,8 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
         const best = { x: body.x + (ax / length) * side * 60, y: body.y + (ay / length) * side * 60 };
         me.walkTo(best);
       }
+    } else if (!me.guarding && treasure && !boss.hidden && Math.hypot(boss.x - body.x, boss.y - body.y) < 90 && combat.useArt('strike', { x: boss.x, y: boss.y }) === undefined) {
+      body.stop();
     } else if (!me.guarding && body.swinging <= 0) {
       const pillar = boss.pillars.filter((p) => !p.down).sort((a, b) => Math.hypot(a.x - body.x, a.y - body.y) - Math.hypot(b.x - body.x, b.y - body.y))[0];
       const foe = pillar ?? wolves.find((w) => Math.hypot(w.x - body.x, w.y - body.y) < 40) ?? boss;
@@ -268,6 +277,59 @@ function measureRovers(): void {
   }
 }
 
+/** Đo riêng đòn pháp bảo: npm run balance -- phap-bao. Sức tính bằng số nhát thường, lên bia đứng yên trước mặt. */
+function measureTreasures(): void {
+  const technique = TECHNIQUES[0];
+  const stage = stageById('kim-dan-5');
+  console.log('\nĐÒN PHÁP BẢO, Kim Đan tầng 5: một lần ra đòn bằng mấy nhát thường (một bia, ba bia đứng gần), và mỗi phút');
+  for (const treasure of TREASURES) {
+    for (const natal of [undefined, 1, 3]) {
+      const power = (count: number) => {
+        const me = hero(stage, technique);
+        wield(me, treasure, natal);
+        const bear = { ...SPECIES.find((s) => s.id === 'bear')!, health: 1e6, damage: 0, speed: 0 };
+        const pack = Array.from({ length: count }, (_, i) => new Beast(bear, `b${i}`, { x: 1045 + i * 14, y: 1000 + (i % 2) * 10 }, 0, () => true));
+        // Cộng dồn từng đòn, vì con bị cuốn ra xa thì về tổ và hồi đầy máu.
+        let total = 0;
+        for (const b of pack) {
+          const hurt = b.hurt.bind(b);
+          b.hurt = (amount) => {
+            const dealt = hurt(amount);
+            total += dealt;
+            return dealt;
+          };
+        }
+        const combat = new Combat(me, () => pack);
+        combat.useArt('strike', { x: pack[0].x, y: pack[0].y });
+        for (let t = 0; t < 10; t += STEP) {
+          me.update(STEP);
+          combat.update(STEP);
+          combat.effects = [];
+        }
+        const { strike, attackPower } = me;
+        return { hits: total / attackPower, strike: strike! };
+      };
+      const [one, three] = [power(1), power(3)];
+      const each = 60 / one.strike.cooldown;
+      console.log(`  ${`${one.strike.name}${natal ? `, bản mệnh cấp ${natal}` : ''}`.padEnd(32)}một ${one.hits.toFixed(1).padStart(5)}  ba ${three.hits.toFixed(1).padStart(5)}  mỗi phút ${(one.hits * each).toFixed(0).padStart(4)} / ${(three.hits * each).toFixed(0).padStart(4)}  linh lực ${one.strike.mana}, hồi ${one.strike.cooldown} giây`);
+    }
+  }
+  console.log('\nĐẤU BOSS KIM ĐAN có dùng phím 4: máu còn lại và số giây');
+  for (const [id, stageIndex] of [['ape-king', 22], ['stone-king', 25], ['void-beast', 28]] as const) {
+    const design = BOSSES.find((b) => b.id === id)!;
+    for (const style of ['né được hai phần ba', 'né mọi vùng đỏ'] as const) {
+      const cell = (treasure?: Treasure, natal?: number) => TECHNIQUES.map((t) => fightBoss(design, STAGES[stageIndex], t, style, treasure, natal).padEnd(16)).join('');
+      console.log(`  ${design.name}, ${STAGES[stageIndex].name}, ${style} (${TECHNIQUES.map((t) => t.name).join(' | ')})`);
+      console.log(`    ${'không pháp bảo'.padEnd(34)}${cell()}`);
+      for (const treasure of TREASURES) for (const natal of [undefined, 1, 3]) console.log(`    ${`${(natal ? treasure.natalStrike : treasure.strike).name}${natal ? `, bản mệnh cấp ${natal}` : ''}`.padEnd(34)}${cell(treasure, natal)}`);
+    }
+  }
+}
+
+if (process.argv.includes('phap-bao')) {
+  measureTreasures();
+  process.exit();
+}
 if (process.argv.includes('tu-si')) {
   measureRovers();
   process.exit();
