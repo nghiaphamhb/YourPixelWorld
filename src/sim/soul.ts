@@ -23,7 +23,7 @@ export const LEAST_YEARS = 20;
 export const REBIRTH_HEALTH = 0.3;
 
 /** Quãng thuấn di xa nhất. */
-export const BLINK_LENGTH = 160;
+export const BLINK_LENGTH = 320;
 
 export interface BlinkMove {
   id: 'blink';

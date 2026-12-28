@@ -1,4 +1,5 @@
 /** Bình cảnh và đột phá: những gì cộng vào cơ hội thành công, và một lần xung quan đang diễn ra. */
+import { realmOf, type Stage } from './cultivation.ts';
 import type { Cultivator } from './cultivator.ts';
 import { Gauge } from './gauge.ts';
 import { itemById, type BreakPillId } from './items.ts';
@@ -26,19 +27,31 @@ interface GateRule {
   charge: number;
   /** Động tĩnh: yêu thú nhận ra từ xa gấp mấy lần bình thường. */
   loudness: number;
-  /** Thất bại thì mất: phần khí huyết tối đa, phần tu vi của tầng, số năm tuổi thọ. */
+  /** Thất bại thì lùi một tầng, tu vi về 0, và mất thêm: phần khí huyết tối đa, số năm tuổi thọ. */
   wound: number;
-  progressLoss: number;
   years: number;
 }
 
+const COMMON = { fairQi: 5, richQi: 10, battle: 2, insight: 10, insightMax: 30, hit: 6 };
+
 export const GATES: Record<GateKind, GateRule> = {
-  minor: { base: 40, fairQi: 8, richQi: 15, battle: 4, battleMax: 20, insight: 10, insightMax: 30, pill: 'gate-pill', pillOdds: 25, hit: 6, charge: 3, loudness: 2, wound: 0.5, progressLoss: 0.3, years: 0 },
-  major: { base: 5, fairQi: 5, richQi: 10, battle: 3, battleMax: 15, insight: 10, insightMax: 30, pill: 'foundation-pill', pillOdds: 45, hit: 5, charge: 6, loudness: 4, wound: 0.9, progressLoss: 0, years: 3 },
-  core: { base: 3, fairQi: 5, richQi: 10, battle: 3, battleMax: 15, insight: 10, insightMax: 30, pill: 'core-pill', pillOdds: 40, hit: 5, charge: 7, loudness: 5, wound: 0.9, progressLoss: 0, years: 10 },
-  soul: { base: 2, fairQi: 5, richQi: 10, battle: 3, battleMax: 15, insight: 10, insightMax: 30, pill: 'soul-pill', pillOdds: 40, hit: 5, charge: 8, loudness: 6, wound: 0.9, progressLoss: 0, years: 30 },
+  minor: { ...COMMON, base: 22, battleMax: 12, pill: 'gate-pill', pillOdds: 25, charge: 3, loudness: 2, wound: 0.5, years: 0 },
+  major: { ...COMMON, base: 0, battleMax: 10, pill: 'foundation-pill', pillOdds: 40, charge: 6, loudness: 4, wound: 0.9, years: 3 },
+  core: { ...COMMON, base: 0, battleMax: 10, pill: 'core-pill', pillOdds: 35, charge: 7, loudness: 5, wound: 0.9, years: 10 },
+  soul: { ...COMMON, base: 0, battleMax: 10, pill: 'soul-pill', pillOdds: 30, charge: 8, loudness: 6, wound: 0.9, years: 30 },
 };
-export const MAX_ODDS = 95;
+/** Bình cảnh ở cảnh giới càng cao càng khó, Phá Chướng Đan cũng càng ít tác dụng: Luyện Khí, Trúc Cơ, Kim Đan, Nguyên Anh. */
+export const MINOR_REALMS: Pick<GateRule, 'base' | 'pillOdds'>[] = [
+  { base: 22, pillOdds: 25 },
+  { base: 19, pillOdds: 18 },
+  { base: 16, pillOdds: 12 },
+  { base: 13, pillOdds: 8 },
+];
+
+/** Luật của cửa ải này khi đứng ở bậc này. */
+export const gateRule = (kind: GateKind, stage: Stage): GateRule => ({ ...GATES[kind], ...(kind === 'minor' && MINOR_REALMS[realmOf(stage)]) });
+
+export const MAX_ODDS = 90;
 /** Phải còn ít nhất chừng này khí huyết mới dám đột phá. */
 export const BREAK_HEALTH = 0.8;
 
@@ -49,10 +62,10 @@ export interface Factor {
 
 /** Từng phần của cơ hội thành công, chưa tính các lần xung quan. */
 export function breakFactors(me: Cultivator, kind: GateKind, usePill: boolean): Factor[] {
-  const rule = GATES[kind];
+  const rule = gateRule(kind, me.stage);
   const rich = me.qi >= 3;
   return [
-    { label: 'Tích luỹ bản thân', percent: rule.base },
+    ...(rule.base ? [{ label: 'Tích luỹ bản thân', percent: rule.base }] : []),
     ...(me.root.odds ? [{ label: 'Tạp linh căn, hệ nào cũng cảm ứng được', percent: me.root.odds }] : []),
     { label: `Linh khí ở đây ${rich ? 'dồi dào' : me.qi >= 1.5 ? 'khá' : 'loãng'}`, percent: rich ? rule.richQi : me.qi >= 1.5 ? rule.fairQi : 0 },
     { label: `Thực chiến, đã hạ ${me.battles} kẻ địch`, percent: Math.min(rule.battleMax, me.battles * rule.battle) },

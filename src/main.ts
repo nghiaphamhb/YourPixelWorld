@@ -539,6 +539,7 @@ async function start(): Promise<void> {
     'full-health': 'Khí huyết đang đầy',
     active: 'Viên trước còn tác dụng',
     'no-effect': 'Đã uống đủ 3 viên, uống nữa không có tác dụng',
+    dulled: 'Đã uống 5 viên trong cảnh giới này, lên cảnh giới mới thì mới có tác dụng lại',
   };
   const useItem = (id: ItemId) => {
     if (isTonic(id)) {
@@ -549,8 +550,9 @@ async function start(): Promise<void> {
     } else if (isTreasure(id)) {
       if (me.equip(id)) hud.showNotice(`Đang dùng ${itemById(id).name}${lockReason('fly', me) ? ', chờ Trúc Cơ là bay được' : ', ấn F để phi hành'}`);
     } else {
+      const gained = me.yieldOf(id);
       const failure = me.refine(id);
-      hud.showNotice(failure ? refineFailures[failure] : `Đã luyện hoá ${itemById(id).name}, tu vi +${itemById(id).cultivation}`);
+      hud.showNotice(failure ? refineFailures[failure] : `Đã luyện hoá ${itemById(id).name}, tu vi +${gained}`);
     }
     save();
     refresh();
@@ -893,7 +895,7 @@ async function start(): Promise<void> {
     },
     'forge-spoiled': () => hud.showNotice(`Bỏ dở giữa chừng, nguyên liệu hỏng hết, chỉ còn lại ${me.natal ? 'phôi và bản mệnh cũ' : 'phôi'}`),
     'break-failed'() {
-      hud.showNotice(`Đột phá thất bại, khí tức chạy loạn. ${me.failures <= 3 ? 'Nhưng bạn đã hiểu ra đôi điều, lần sau cơ hội +10%' : 'Hãy dưỡng thương rồi thử lại'}`);
+      hud.showNotice(`Đột phá thất bại, tu vi lùi về ${me.stage.name.replace(/ \(.*/, '')}. ${me.failures <= 3 ? 'Nhưng bạn đã hiểu ra đôi điều, lần sau cơ hội +10%' : 'Hãy dưỡng thương rồi thử lại'}`);
       save(true);
     },
     'sense-drained': () => hud.showNotice('Thần thức đã cạn'),

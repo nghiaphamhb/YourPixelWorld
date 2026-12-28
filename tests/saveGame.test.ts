@@ -23,7 +23,7 @@ function played() {
   w.me.name = 'Lâm "Mộc" 木';
   w.me.learn(techniqueById('truong-thanh'));
   w.me.meditate();
-  for (let i = 0; i < 40 * 30; i++) w.me.update(1 / 30);
+  for (let i = 0; i < 25 * 30; i++) w.me.update(1 / 30);
   w.me.setHiding(true);
   for (let i = 0; i < 30; i++) w.me.update(1 / 30);
   w.me.body.x = 3000.25;
@@ -76,6 +76,10 @@ test('bản lưu hỏng thì báo lỗi thay vì chơi tiếp với số sai', (
     { ...good, natal: { id: 'pelt', nurture: 0 } },
     { ...good, natal: { id: 'wind-fan' } },
     { ...good, trade: undefined },
+    { ...good, peak: 'pham-nhan' },
+    { ...good, breaking: undefined },
+    { ...good, boosts: { pelt: { left: 5, power: 1 } } },
+    { ...good, doses: { 'mend-pill': { count: null, wait: 5 } } },
     { ...good, explored: { ...good.explored, cells: good.explored.cells.slice(0, 40) } },
   ];
   for (const b of broken) expect(() => readSave(typeof b === 'string' ? b : JSON.stringify(b)), JSON.stringify(b).slice(0, 80)).toThrow();
@@ -128,8 +132,9 @@ test('túi đồ và yêu thú đã hạ được lưu; bản lưu trước khi 
 
 test('linh thảo đã hái và tác dụng đan dược được lưu; bản lưu phiên bản 3 vẫn đọc được', () => {
   const { me, exploration } = played();
-  me.qiBoost = 100;
-  me.senseBoost = 50;
+  me.boosts['qi-pill'] = { left: 100, power: 0.4 };
+  me.boosts['sense-pill'] = { left: 50, power: 0.25 };
+  me.doses['qi-pill'] = { count: 2, wait: 0 };
   me.lifePills = 2;
   me.battles = 4;
   me.failures = 1;
@@ -143,16 +148,16 @@ test('linh thảo đã hái và tác dụng đan dược được lưu; bản l�
   expect(save.picked).toEqual({ '1,2': 5900 });
   const after = world();
   applySave(save, after.me, after.exploration, () => true);
-  expect([after.me.qiBoost, after.me.senseBoost, after.me.lifespan]).toEqual([100, 50, me.lifespan]);
+  expect([after.me.boosts, after.me.doses, after.me.lifespan]).toEqual([me.boosts, me.doses, me.lifespan]);
   expect([after.me.battles, after.me.failures, after.me.sin]).toEqual([4, 1, 35]);
   const { sin: _sin, ...before } = JSON.parse(text);
   expect(readSave(JSON.stringify({ ...before, version: 13 })).sin).toBe(0);
   expect([after.me.stones, after.me.treasure?.id]).toEqual([70, 'wind-fan']);
   expect(after.me.natal).toEqual({ id: 'wind-fan', nurture: 4100 });
   expect(after.me.sense.multiplier).toBeCloseTo(1.5);
-  const { picked: _, qiBoost: __, senseBoost: ___, lifePills: ____, battles: _____, failures: ______, stones: _s, treasure: _t, trade: _r, natal: _n, ...old } = JSON.parse(text);
+  const { picked: _, boosts: __, doses: ___, lifePills: ____, battles: _____, failures: ______, stones: _s, treasure: _t, trade: _r, natal: _n, ...old } = JSON.parse(text);
   const migrated = readSave(JSON.stringify({ ...old, version: 3 }));
-  expect([migrated.picked, migrated.qiBoost, migrated.lifePills, migrated.battles, migrated.failures, migrated.stones, migrated.treasure, migrated.trade.bought, migrated.natal]).toEqual([{}, 0, 0, 0, 0, 0, null, {}, null]);
+  expect([migrated.picked, migrated.boosts, migrated.lifePills, migrated.battles, migrated.failures, migrated.stones, migrated.treasure, migrated.trade.bought, migrated.natal]).toEqual([{}, {}, 0, 0, 0, 0, null, {}, null]);
 });
 
 test('bản lưu trước khi chia mười tầng: giữ phần đường đã đi, không ai phải qua lại bình cảnh đã qua', () => {
@@ -162,20 +167,21 @@ test('bản lưu trước khi chia mười tầng: giữ phần đường đã �
     const save = readSave(JSON.stringify({ ...good, version: 9, stage, progress }));
     return [save.stage, Math.round(save.progress)];
   };
+  // Bản 14 lại đổi tu vi cần, nên phần đã đi trong tầng nhân theo.
   expect(move('pham-nhan', 50)).toEqual(['pham-nhan', 50]);
-  expect(move('luyen-khi-5', 700)).toEqual(['luyen-khi-5', 700]);
-  expect(move('luyen-khi-8', 1505)).toEqual(['luyen-khi-8', 1140]);
+  expect(move('luyen-khi-5', 700)).toEqual(['luyen-khi-5', Math.round((700 / 1520) * 1370)]);
+  expect(move('luyen-khi-8', 1505)).toEqual(['luyen-khi-8', 1025]);
   // Đang đứng trước cửa ải thì vẫn đứng trước cửa ải.
   for (const [stage, need] of [['luyen-khi-9', 3460], ['luyen-khi-10', 0], ['truc-co-3', 4400], ['kim-dan-3', 5600]] as const) {
     const [id, progress] = move(stage, need);
     expect([id, progress]).toEqual([stage.startsWith('luyen-khi') ? stage : stage.replace(/3$/, '10'), stageById(id as string).need]);
   }
   expect(move('truc-co', 0)).toEqual(['truc-co-1', 0]);
-  expect(move('truc-co-2', 0)).toEqual(['truc-co-4', 630]);
-  expect(move('truc-co-3', 0)).toEqual(['truc-co-7', 1120]);
+  expect(move('truc-co-2', 0)).toEqual(['truc-co-4', Math.round((630 / 1110) * stageById('truc-co-4').need)]);
+  expect(move('truc-co-3', 0)).toEqual(['truc-co-7', Math.round((1120 / 1290) * stageById('truc-co-7').need)]);
   expect(move('kim-dan', 0)).toEqual(['kim-dan-1', 0]);
-  expect(move('kim-dan-2', 0)).toEqual(['kim-dan-4', 960]);
-  expect(move('kim-dan-3', 0)).toEqual(['kim-dan-7', 1600]);
+  expect(move('kim-dan-2', 0)).toEqual(['kim-dan-4', Math.round((960 / 1440) * stageById('kim-dan-4').need)]);
+  expect(move('kim-dan-3', 0)).toEqual(['kim-dan-7', Math.round((1600 / 1680) * stageById('kim-dan-7').need)]);
   expect(move('nguyen-anh', 0)).toEqual(['nguyen-anh-1', 0]);
 });
 
@@ -185,7 +191,7 @@ test('bản lưu của thế giới cũ: chỗ đứng và phần đã khám ph�
   old.reveal(3000, 7200, me.sense);
   const text = writeSave(me, old, { slain: { '3,4,0': 10 }, picked: { '1,2': 10 }, trade: { year: 0, bought: {} } });
   const save = readSave(JSON.stringify({ ...JSON.parse(text), version: 10, x: 3000, y: 7200, escape: { x: 3100, y: 7300, left: 5 } }));
-  expect([save.version, save.x, save.y, save.escape]).toEqual([14, 6000, 14400, { x: 6200, y: 14600, left: 5 }]);
+  expect([save.version, save.x, save.y, save.escape]).toEqual([15, 6000, 14400, { x: 6200, y: 14600, left: 5 }]);
   expect([save.slain, save.picked]).toEqual([{}, {}]);
   const after = world();
   applySave({ ...save, escape: null }, after.me, after.exploration, () => true);
@@ -193,6 +199,30 @@ test('bản lưu của thế giới cũ: chỗ đứng và phần đã khám ph�
     expect(after.exploration.isExplored(x * 2, y * 2), `${x},${y}`).toBe(old.isExplored(x, y));
   }
   expect(after.exploration.isExplored(6000, 14400)).toBe(true);
+});
+
+test('tu vi cần thay đổi thì giữ phần đường đã đi trong tầng; đan đang có tác dụng vẫn còn', () => {
+  const { me, exploration } = played();
+  const { peak: _, breaking: __, boosts: ___, doses: ____, ...good } = JSON.parse(writeSave(me, exploration, { slain: {}, picked: {}, trade: { year: 0, bought: {} } }));
+  const move = (stage: string, progress: number) => readSave(JSON.stringify({ ...good, version: 14, stage, progress, qiBoost: 120, senseBoost: 0 }));
+  expect(move('truc-co-2', 495)).toMatchObject({ stage: 'truc-co-2', peak: 'truc-co-2', progress: stageById('truc-co-2').need / 2, breaking: false, doses: {} });
+  expect(move('luyen-khi-1', 0).boosts).toEqual({ 'qi-pill': { left: 120, power: 0.5 } });
+  // Đang đứng trước cửa ải thì vẫn đứng trước cửa ải.
+  for (const [id, need] of [['luyen-khi-3', 680], ['luyen-khi-10', 2280], ['truc-co-10', 1470], ['kim-dan-9', 1840], ['nguyen-anh-6', 2000]] as const) expect(move(id, need).progress, id).toBe(stageById(id).need);
+});
+
+test('tải lại trang giữa lúc đột phá thì tính là thất bại; bậc cao nhất từng đạt được lưu', () => {
+  const { me, exploration } = played();
+  me.setStage(stageById('luyen-khi-6'));
+  me.progress = me.stage.need;
+  expect(me.startBreak(false, () => 0.5)).toBe(true);
+  const after = world();
+  applySave(readSave(writeSave(me, exploration, { slain: {}, picked: {}, trade: { year: 0, bought: {} } })), after.me, after.exploration, () => true);
+  expect([after.me.stage.id, after.me.peak.id, after.me.progress, after.me.failures, after.me.trial]).toEqual(['luyen-khi-5', 'luyen-khi-6', 0, 1, undefined]);
+  expect(after.me.update(1 / 60).events).toEqual(['break-failed']);
+  const again = world();
+  applySave(readSave(writeSave(after.me, after.exploration, { slain: {}, picked: {}, trade: { year: 0, bought: {} } })), again.me, again.exploration, () => true);
+  expect([again.me.stage.id, again.me.peak.id, again.me.failures]).toEqual(['luyen-khi-5', 'luyen-khi-6', 1]);
 });
 
 test('boss đã hạ được lưu cùng phần thưởng; bản lưu trước khi có boss thì chưa hạ con nào', () => {

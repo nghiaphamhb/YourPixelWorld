@@ -53,13 +53,16 @@ test('đầy tu vi ở bình cảnh thì dừng lại, báo một lần, không 
 
 test('cơ hội cộng từ linh khí, thực chiến, cảm ngộ và đan dược, có trần', () => {
   const plain = hero('luyen-khi-10');
-  expect(totalOdds(breakFactors(plain, 'major', false))).toBe(5 + POOR_ROOT.odds);
+  expect(totalOdds(breakFactors(plain, 'major', false))).toBe(POOR_ROOT.odds);
   const ready = hero('luyen-khi-10', 4);
   ready.battles = 50;
   ready.failures = 1;
-  expect(totalOdds(breakFactors(ready, 'major', true))).toBe(5 + POOR_ROOT.odds + 10 + 15 + 10 + 45);
+  expect(totalOdds(breakFactors(ready, 'major', true))).toBe(POOR_ROOT.odds + 10 + 10 + 10 + 40);
   ready.failures = 9;
-  expect(totalOdds(breakFactors(ready, 'major', true))).toBe(95);
+  expect(totalOdds(breakFactors(ready, 'major', true))).toBe(90);
+  // Lên cảnh giới cao thì bình cảnh khó hơn, Phá Chướng Đan cũng yếu đi.
+  const pills = ['luyen-khi-3', 'truc-co-3', 'kim-dan-3', 'nguyen-anh-3'].map((id) => totalOdds(breakFactors(hero(id), 'minor', true)) - totalOdds(breakFactors(hero(id), 'minor', false)));
+  expect(pills).toEqual([25, 18, 12, 8]);
 });
 
 test('thành công thì lên bậc, mất đan, xoá thực chiến và cảm ngộ cũ', () => {
@@ -72,30 +75,31 @@ test('thành công thì lên bậc, mất đan, xoá thực chiến và cảm ng
   // Đang vận khí thì chưa xung quan được.
   me.pushBreak(() => 0);
   expect(me.trial?.strokes).toEqual([]);
-  // 40 + 8 thực chiến + 10 cảm ngộ + 25 đan + 18 xung quan, chạm trần 95.
-  expect(push(me, 0.94)).toEqual(['broke-through']);
+  // 22 + 5 linh căn + 4 thực chiến + 10 cảm ngộ + 25 đan + 18 xung quan.
+  expect(push(me, 0.83)).toEqual(['broke-through']);
   expect([me.stage.level, me.progress, me.battles, me.failures, me.trial, me.body.sitting]).toEqual([4, 0, 0, 0, undefined, false]);
 
   const top = hero('luyen-khi-10');
   top.startBreak(false, half);
-  expect(push(top, 0.19)).toEqual(['founded']);
+  // 5 linh căn + 18 xung quan.
+  expect(push(top, 0.22)).toEqual(['founded']);
   expect([top.stage.id, top.lifespan]).toEqual(['truc-co-1', 220]);
 
   const last = hero('truc-co-10');
   last.take('core-pill');
   last.startBreak(true, half);
-  // 3 + 40 đan + 15 xung quan.
+  // 5 linh căn + 35 đan + 18 xung quan.
   expect(push(last, 0.57)).toEqual(['core-formed']);
   expect([last.stage.id, last.lifespan, last.gate]).toEqual(['kim-dan-1', 420, undefined]);
 });
 
-test('thất bại thì bị thương, mất tu vi hoặc tuổi thọ, nhưng không chết và được thêm cảm ngộ', () => {
+test('thất bại thì lùi một tầng, tu vi về 0, bị thương, nhưng không chết và được thêm cảm ngộ', () => {
   const minor = hero('luyen-khi-6');
   minor.startBreak(false, half);
   expect(push(minor, 0.99)).toEqual(['break-failed']);
-  expect(minor.progress).toBeCloseTo(minor.stage.need! * 0.7);
+  expect([minor.stage.id, minor.progress, minor.peak.id]).toEqual(['luyen-khi-5', 0, 'luyen-khi-6']);
   expect(minor.health / minor.maxHealth).toBeCloseTo(0.5, 1);
-  expect([minor.stage.level, minor.failures, minor.gate]).toEqual([6, 1, undefined]);
+  expect([minor.failures, minor.gate]).toEqual([1, undefined]);
 
   const major = hero('luyen-khi-10');
   const { age } = major;
@@ -103,11 +107,13 @@ test('thất bại thì bị thương, mất tu vi hoặc tuổi thọ, nhưng k
   push(major, 0.99);
   expect(major.age - age).toBeGreaterThanOrEqual(3);
   expect(major.health / major.maxHealth).toBeCloseTo(0.1, 1);
-  expect([major.dead, major.breakBlock, canBreak(major)]).toEqual([false, 'weak', false]);
-  // Dưỡng thương xong thì thử lại được.
+  expect([major.dead, major.stage.id, major.breakBlock, canBreak(major)]).toEqual([false, 'luyen-khi-9', 'no-gate', false]);
+  // Ngồi tích lại từ tầng 9; bình cảnh ở đó đã qua rồi nên đi thẳng tới cửa ải tầng 10.
+  const events = [];
   expect(major.meditate()).toBe(true);
-  for (let t = 0; t < 3000 && major.meditating; t++) major.update(1 / 30);
-  expect([major.health, major.breakBlock, canBreak(major)]).toEqual([major.maxHealth, undefined, true]);
+  for (let t = 0; t < 40000 && major.meditating; t++) events.push(...major.update(1 / 4).events);
+  expect(events).toEqual(['advanced', 'bottleneck']);
+  expect([major.stage.id, major.gate, major.failures, canBreak(major)]).toEqual(['luyen-khi-10', 'major', 1, true]);
 });
 
 test('đột phá hỏng lúc gần hết thọ nguyên thì già đi ít hơn, không chết ngay', () => {

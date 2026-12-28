@@ -19,6 +19,8 @@ Pháp bảo đã có ba lựa chọn cho mỗi cảnh giới Trúc Cơ, Kim Đan
 - Độ khó của Huyết Nguyệt Lang Vương, Bách Độc Thiềm Vương, Ma Uyên Cự Viên, Trấn Thành Thạch Khôi, Hư Không Thú và Vạn Thú Yêu Hoàng mới chỉ đo bằng máy (`npm run balance -- boss`).
 - Ba pháp bảo Kim Đan: sức đòn, giá 900 linh thạch, cơ hội boss rơi một phần ba. Mới chỉ đo bằng máy (`npm run balance -- phap-bao`).
 - Ba pháp bảo Nguyên Anh: sức đòn, giá 2700 linh thạch, lái chùm sáng bằng chuột và bằng ngón tay, mức chậm trong tranh.
+- Đột phá hỏng lùi một tầng, và mức nhờn thuốc: có quá đau không. Cơ hội mới chỉ tính theo công thức.
+- Thuấn di 40 mét có làm Vạn Thú Yêu Hoàng quá dễ né không.
 - Tu sĩ qua đường: kiếp tu, hộ vệ, người truy sát có quá mạnh không, sát nghiệp tan có quá nhanh hay quá chậm không. Sức đấu mới chỉ đo bằng máy (`npm run balance -- tu-si`).
 
 ## Để sau MVP

@@ -1,5 +1,5 @@
 /** Bảng đột phá: xem cơ hội và cái giá, rồi xung quan ba lần đúng lúc. */
-import { breakFactors, GATES, MAX_ODDS, totalOdds, type GateKind, type Trial } from '../sim/breakthrough.ts';
+import { breakFactors, gateRule, MAX_ODDS, totalOdds, type GateKind, type Trial } from '../sim/breakthrough.ts';
 import type { BreakFailure, Cultivator } from '../sim/cultivator.ts';
 import { STROKES } from '../sim/gauge.ts';
 import { itemById } from '../sim/items.ts';
@@ -7,10 +7,10 @@ import { element, showGauge } from './hud.ts';
 
 const TITLES: Record<GateKind, string> = { minor: 'Phá bình cảnh', major: 'Đột phá Trúc Cơ', core: 'Kết Kim Đan', soul: 'Kết Nguyên Anh' };
 const LOSSES: Record<GateKind, string> = {
-  minor: 'Thất bại: mất 30% tu vi của tầng này và nửa khí huyết.',
-  major: 'Thất bại: chỉ còn 10% khí huyết, già đi 3 tuổi.',
-  core: 'Thất bại: chỉ còn 10% khí huyết, già đi 10 tuổi.',
-  soul: 'Thất bại: chỉ còn 10% khí huyết, già đi 30 tuổi.',
+  minor: 'Thất bại: lùi một tầng, tu vi về 0, mất nửa khí huyết.',
+  major: 'Thất bại: lùi một tầng, tu vi về 0, chỉ còn 10% khí huyết, già đi 3 tuổi.',
+  core: 'Thất bại: lùi một tầng, tu vi về 0, chỉ còn 10% khí huyết, già đi 10 tuổi.',
+  soul: 'Thất bại: lùi một tầng, tu vi về 0, chỉ còn 10% khí huyết, già đi 30 tuổi.',
 };
 const BLOCKS: Record<BreakFailure, string> = {
   'no-gate': 'Tu vi chưa đầy',
@@ -89,12 +89,12 @@ export class BreakPanel {
   }
 
   private showPlan(me: Cultivator, gate: GateKind): void {
-    const { pill, pillOdds, hit } = GATES[gate];
+    const { pill, pillOdds, hit } = gateRule(gate, me.stage);
     const held = me.bag[pill] ?? 0;
     const factors = breakFactors(me, gate, held > 0 && this.pill.checked);
     const total = totalOdds(factors);
     const { breakBlock } = me;
-    const key = JSON.stringify([gate, held, factors, breakBlock]);
+    const key = JSON.stringify([me.stage.id, gate, held, factors, breakBlock]);
     if (key === this.shown) return;
     this.shown = key;
     this.title.textContent = TITLES[gate];
