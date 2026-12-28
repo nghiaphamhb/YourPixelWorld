@@ -1,6 +1,7 @@
 /** Chỗ nằm của các boss trên bản đồ: thêm bớt theo chỗ đứng, hạ rồi thì nhiều năm sau mới sống lại. */
 import { ApeKing } from './apeKing.ts';
 import type { Beast } from './beast.ts';
+import { BeastEmperor } from './beastEmperor.ts';
 import type { Boss } from './boss.ts';
 import { BOSS_RESPAWN_DAYS, BOSSES, type BossDesign, type BossId, type Trophies } from './bosses.ts';
 import type { Point } from './navigator.ts';
@@ -12,7 +13,7 @@ import { WolfKing } from './wolfKing.ts';
 
 type Stand = (x: number, y: number) => boolean;
 
-const KINDS: Record<BossId, new (design: BossDesign, lair: Point, canStand: Stand) => Boss> = { 'wolf-king': WolfKing, 'toad-king': ToadKing, 'ape-king': ApeKing, 'stone-king': StoneKing, 'void-beast': VoidBeast };
+const KINDS: Record<BossId, new (design: BossDesign, lair: Point, canStand: Stand) => Boss> = { 'wolf-king': WolfKing, 'toad-king': ToadKing, 'ape-king': ApeKing, 'stone-king': StoneKing, 'void-beast': VoidBeast, 'beast-emperor': BeastEmperor };
 
 export const createBoss = (design: BossDesign, lair: Point, canStand: Stand): Boss => new KINDS[design.id](design, lair, canStand);
 

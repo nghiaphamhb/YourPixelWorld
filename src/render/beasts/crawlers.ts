@@ -83,7 +83,7 @@ export const snake = creature(42, 25, 19, (a, k, g) => {
 const ice = ramp('6c93e6', 'f0fbff', '1f2a6a'), iceB = ramp('dcecf6', 'ffffff', '4a5aa0'), frost = ramp('a6e8f6', 'ffffff', '3a6ab0'), gold = ramp('e0b04c');
 
 /** Đầu rồng. */
-function dragonHead(a: Art, x: number, y: number, s: number, hide: Ramp, under: Ramp, mane: Ramp, horn: Ramp, iris: string, jaw: number, shut = false) {
+export function dragonHead(a: Art, x: number, y: number, s: number, hide: Ramp, under: Ramp, mane: Ramp, horn: Ramp, iris: string, jaw: number, shut = false) {
   const P = (dx: number, dy: number): [number, number] => [x + dx * s, y + dy * s];
   const antler = (d: number, r: Ramp) => {
     a.part(r, [tube(curve([[...P(-1 + d, -3), 1.1 * s], [...P(-4 + d, -7), 0.9 * s], [...P(-7 + d, -10), 0.5 * s]] as Triple[], 4)), tube([[...P(-3.6 + d, -6.4), 0.7 * s], [...P(-3 + d, -10), 0.45 * s]] as Triple[])]);

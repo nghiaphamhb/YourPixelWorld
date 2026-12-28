@@ -4,6 +4,7 @@ import { CYCLONE_RANGE, GOURD_SECONDS, GUST_RANGE, SWALLOW_SECONDS, type Combat,
 import type { TrainingDummy } from '../sim/trainingDummy.ts';
 import type { Camera } from './camera.ts';
 import { DUMMY_SPRITE, type CharacterSprite } from './characterSprites.ts';
+import { HerdView, type Runner } from './herdView.ts';
 import type { ActorView } from './mapView.ts';
 import type { Shape } from './outline.ts';
 import { TREASURE_SPRITES } from './treasureSprites.ts';
@@ -13,6 +14,11 @@ const EFFECT_SECONDS = 0.7;
 const NOTE_SECONDS = 1.8;
 const SLASH_SECONDS = 0.18;
 const TONGUE_SECONDS = 0.4;
+/** Hồn thú xuất hiện khi còn chừng này phần thời gian báo trước, tới giữa đường đúng lúc đòn giáng, rồi chạy nốt nửa sau trong chừng này giây. */
+const HERD_SHOWS = 0.32;
+const HERD_SECONDS = 0.5;
+const JADE = ['#e8fff6', '#4fe0c0', '#2a90b8', '#2a4a90'];
+const FLAME = ['#fff3c4', '#ffc04a', '#ff7a26', '#a83ad0'];
 const LOCK_COLOR = '#ffcf6b';
 const LABEL_COLOR: Partial<Record<Effect['kind'], string>> = { hit: '#ffffff', hurt: '#ff8a70', blocked: '#9fc4ff', heal: '#9df0a0', dodged: '#ffe9b0', note: '#ffcf6b', ward: '#8cf2e0' };
 /** Dấu hiệu chỉ có chữ, không có số. */
@@ -44,6 +50,7 @@ export class CombatView implements ActorView {
   private readonly canSee: (p: { x: number; y: number }) => boolean;
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly shapes = new Graphics();
+  private readonly herd = new HerdView();
   /** Tên và khí huyết của kẻ đang khoá. */
   private readonly lockLabel = new Text({ style: { fontFamily: 'system-ui, sans-serif', fontSize: 13, fontWeight: '700', fill: LOCK_COLOR, stroke: { color: '#16283f', width: 4, join: 'round' } } });
   private readonly live: { effect: Effect; age: number; label?: Text }[] = [];
@@ -70,7 +77,7 @@ export class CombatView implements ActorView {
     texture.source.scaleMode = 'nearest';
     this.body = new Sprite(texture);
     this.lockLabel.anchor.set(0.5, 1);
-    this.marks.addChild(this.shapes, this.lockLabel);
+    this.marks.addChild(this.shapes, this.herd.body, this.lockLabel);
   }
 
   /** Hình của cọc gỗ. */
@@ -123,6 +130,7 @@ export class CombatView implements ActorView {
     this.body.alpha = dummy.down ? 0.45 : 1;
 
     const locked = this.combat.lock.target;
+    const runners: Runner[] = [];
     this.lockLabel.visible = locked !== undefined && !locked.down && !locked.mighty && this.canSee(locked);
     for (const t of this.combat.targets) {
       // Vùng trúng đòn thì hiện cả khi chính con đó đang khuất tầm nhìn.
@@ -130,8 +138,12 @@ export class CombatView implements ActorView {
         this.drawOmen(camera, zone.omen, zone.left);
         if (zone.falls === 'moon') this.drawShard(dot, zone.omen, zone.left);
         else if (zone.falls === 'rock') this.drawRock(dot, zone.omen, zone.left);
-        else if (zone.falls) this.drawGlob(dot, zone.omen, zone.left);
-        else if (zone.omen.kind === 'wave') this.drawFlames(dot, zone.omen, zone.left);
+        else if (zone.falls === 'ember') this.drawEmber(dot, zone.omen, zone.left);
+        else if (zone.falls === 'herd') {
+          if (zone.left < HERD_SHOWS && zone.omen.kind === 'lane') runners.push({ ...zone.omen, share: 0.5 - (zone.left / HERD_SHOWS) * 0.5 });
+          else this.herd.warm();
+        } else if (zone.falls) this.drawGlob(dot, zone.omen, zone.left);
+        else if (zone.omen.kind === 'wave') this.drawFlames(dot, zone.omen, zone.left, t.flame === 'jade' ? JADE : FLAME);
       }
       if (t.down || !this.canSee(t) || (t.mighty && t.hidden)) continue;
       const [sx, sy] = camera.toScreen(t.x, t.y - t.height - 4);
@@ -199,6 +211,10 @@ export class CombatView implements ActorView {
         const shown = Math.ceil((age / SLASH_SECONDS) * SLASH.length);
         SLASH.slice(0, shown).forEach(([dx, dy], i) => dot(x + (effect.left ? -dx - 1 : dx), y + dy, '#f3ecd6', (i + 1) / shown, 2));
       }
+      if (effect.kind === 'herd' && age < HERD_SECONDS) runners.push({ ...effect, share: 0.5 + (age / HERD_SECONDS) * 0.5 });
+      if (effect.kind === 'whip') this.drawWhip(dot, effect, age);
+      if (effect.kind === 'maul') this.drawMaul(dot, effect, age);
+      if (effect.kind === 'gleam') this.drawGleam(dot, effect, age);
       if (effect.kind === 'ascend') {
         // Linh quang bốc lên quanh người.
         const t = age / EFFECT_SECONDS;
@@ -294,7 +310,7 @@ export class CombatView implements ActorView {
       if (effect.kind === 'quake') {
         // Đất đá, bùn độc hay dung nham dội ra sát mặt đất.
         const t = age / EFFECT_SECONDS;
-        const colors = { venom: ['#a6e83a', '#6b5a3c', '#f2ffc4'], fire: ['#ff7a26', '#5a3a3c', '#ffd25e'], earth: ['#b09a72', '#6b5a3c', '#e4d6b0'] }[effect.matter ?? 'earth'];
+        const colors = { venom: ['#a6e83a', '#6b5a3c', '#f2ffc4'], fire: ['#ff7a26', '#5a3a3c', '#ffd25e'], jade: ['#4fe0c0', '#2a4a90', '#e8fff6'], earth: ['#b09a72', '#6b5a3c', '#e4d6b0'] }[effect.matter ?? 'earth'];
         const count = Math.round(effect.reach * 0.9);
         for (let i = 0; i < count; i++) {
           const angle = (i / count) * Math.PI * 2;
@@ -326,6 +342,71 @@ export class CombatView implements ActorView {
         label.alpha = Math.min(1, (lasts - age) * 4);
       }
     }
+    this.herd.update(camera, runners);
+  }
+
+  /** Đuôi đỏ chóp vàng quất xuống dọc theo đường báo, nằm lại một nhịp rồi rút về. */
+  private drawWhip(dot: Dot, { x, y, dx, dy }: { x: number; y: number; dx: number; dy: number }, age: number): void {
+    const t = age / EFFECT_SECONDS;
+    const length = Math.hypot(dx, dy) || 1;
+    const [ux, uy] = [dx / length, dy / length];
+    const out = length * (t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4);
+    const high = Math.max(0, 1 - t * 9) * 46;
+    for (let s = 16; s < out; s += 3) {
+      const along = s / length;
+      // Phình ở giữa, chóp vàng thon lại.
+      const half = (5.5 + 4 * Math.sin(along * Math.PI)) * Math.min(1, (1.03 - along) * 7);
+      const sway = Math.sin(along * 7 + t * 5) * 3 * along;
+      const rise = Math.sin(along * Math.PI) * high + 4;
+      for (let w = -half; w <= half; w += 3) dot(x + ux * s - uy * (w + sway), y + uy * s + ux * (w + sway) - rise, half > 3 && Math.abs(w) > half - 1.5 ? '#4a1030' : along > 0.76 ? (w < 0 ? '#ffe9a8' : '#d99a3a') : w < 0 ? '#e0506a' : '#b8283e', 1, 3);
+    }
+    for (let i = 0; i < 26; i++) {
+      const along = (i + 1) / 27;
+      const side = (i % 2 ? 1 : -1) * (8 + Math.min(1, t * 3) * (6 + (i % 4) * 3));
+      dot(x + dx * along - uy * side, y + dy * along + ux * side - Math.sin(Math.min(1, t * 2) * Math.PI) * (4 + (i % 5) * 2), i % 3 ? '#e4d6b0' : '#8a7a5c', 1 - t, 2);
+    }
+  }
+
+  /** Bốn vệt vuốt cào chéo xuống. */
+  private drawMaul(dot: Dot, { x, y, left }: { x: number; y: number; left: boolean }, age: number): void {
+    const t = age / EFFECT_SECONDS;
+    const side = left ? -1 : 1;
+    for (let claw = 0; claw < 4; claw++) {
+      const shown = Math.min(1, t * 6 - claw * 0.25);
+      for (let i = 0; i < 22 * shown; i++) {
+        const v = i / 21 - 0.5;
+        const half = Math.round(Math.sin((i / 21) * Math.PI) * 2.4);
+        const [cx, cy] = [x + side * (v * 34 + (claw - 1.5) * 13 - v * v * 16), y - 8 + v * 46];
+        for (let w = -half; w <= half; w++) dot(cx + w * 1.5, cy, Math.abs(w) === half ? '#d99a3a' : '#fff6c8', (1 - t) * 0.95, 2);
+      }
+    }
+    for (let i = 0; i < 24; i++) {
+      const angle = (i / 24) * Math.PI * 2;
+      const reach = Math.min(1, t * 2.6) * (24 + (i % 4) * 5);
+      dot(x + Math.cos(angle) * reach, y - Math.sin(Math.min(1, t * 1.8) * Math.PI) * (3 + (i % 4) * 3) + Math.sin(angle) * reach * 0.8, i % 3 ? '#b09a72' : '#ffe9a8', 1 - t, 2);
+    }
+  }
+
+  /** Yêu đan bay ra khỏi miệng hoặc bay về: một vệt ngọc cong. */
+  private drawGleam(dot: Dot, { x, y, dx, dy }: { x: number; y: number; dx: number; dy: number }, age: number): void {
+    const t = Math.min(1, (age / EFFECT_SECONDS) * 1.6);
+    for (let i = 0; i < 22; i++) {
+      const along = t - i * 0.022;
+      if (along < 0) break;
+      dot(x + dx * along, y + dy * along - Math.sin(along * Math.PI) * 26, i < 3 ? '#ffffff' : i % 2 ? '#4fe0c0' : '#b8ffe8', (1 - i / 22) * Math.min(1, (EFFECT_SECONDS - age) * 6), i < 4 ? 5 : 3);
+    }
+  }
+
+  /** Cầu ngọc hoả rơi xuống giữa vùng báo. */
+  private drawEmber(dot: Dot, omen: Omen, left: number): void {
+    const drop = left * 140;
+    for (let i = -5; i <= 5; i++) {
+      for (let j = -5; j <= 5; j++) {
+        const d = Math.hypot(i, j);
+        if (d <= 5.4) dot(omen.x + j, omen.y - 6 - drop + i, d < 2 ? '#ffffff' : d < 3.6 ? '#b8ffe8' : d < 4.7 ? '#4fe0c0' : '#2a4a90');
+      }
+    }
+    for (let i = 0; i < 12; i++) dot(omen.x + ((i * 5) % 9) - 4, omen.y - 12 - drop - i * 2.4, i % 3 ? '#4fe0c0' : '#e8fff6', 0.9 - i * 0.07, 1 + (i % 2));
   }
 
   /** Bốn cung vàng dưới chân kẻ đang khoá, và tên trên đầu nó. */
@@ -464,7 +545,7 @@ export class CombatView implements ActorView {
   }
 
   /** Vòng lửa: những ngọn lửa mọc dọc theo viền đang lan, sắp hết tầm thì lụi. */
-  private drawFlames(dot: Dot, { x, y, radius, width }: Extract<Omen, { kind: 'wave' }>, left: number): void {
+  private drawFlames(dot: Dot, { x, y, radius, width }: Extract<Omen, { kind: 'wave' }>, left: number, tones: readonly string[]): void {
     const now = this.still.matches ? 0 : performance.now() / 90;
     const count = Math.round(radius * 1.2);
     const strong = Math.min(1, left * 5);
@@ -473,7 +554,7 @@ export class CombatView implements ActorView {
       const reach = radius - 2 - ((i * 7) % 5) * (width / 6);
       const [fx, fy] = [x + Math.cos(angle) * reach, y + Math.sin(angle) * reach * 0.8];
       const tall = (3 + Math.abs(Math.sin(now * 0.7 + i * 1.9)) * 3) * strong;
-      for (let j = 0; j < tall; j++) dot(fx + Math.sin(now + i + j) * 0.8, fy - j * 2, j < 1 ? '#fff3c4' : j < tall * 0.45 ? '#ffc04a' : j < tall * 0.8 ? '#ff7a26' : '#a83ad0', strong, 2);
+      for (let j = 0; j < tall; j++) dot(fx + Math.sin(now + i + j) * 0.8, fy - j * 2, tones[j < 1 ? 0 : j < tall * 0.45 ? 1 : j < tall * 0.8 ? 2 : 3], strong, 2);
     }
   }
 
@@ -529,15 +610,16 @@ export class CombatView implements ActorView {
     }
   }
 
-  /** Hư không sụp: mảnh sáng bị hút từ mép ngoài về, dừng ở mép vùng yên. */
-  private drawCollapse(dot: Dot, { x, y, reach, hollow }: { x: number; y: number; reach: number; hollow: number }, age: number): void {
+  /** Hư không sụp, hoặc uy áp của Yêu Hoàng dồn xuống: mảnh sáng bị hút từ mép ngoài về, dừng ở mép vùng yên. */
+  private drawCollapse(dot: Dot, { x, y, reach, hollow, matter }: { x: number; y: number; reach: number; hollow: number; matter?: 'jade' }, age: number): void {
     const t = age / EFFECT_SECONDS;
+    const colors = matter ? ['#4fe0c0', '#ffe9a8', '#2a90b8'] : ['#a04be0', '#e6b8ff', '#4a2a90'];
     const count = Math.round(reach * 1.1);
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * Math.PI * 2 + t * 0.7;
       const share = (((i * 7) % 11) + 1) / 11;
       const far = hollow + (reach - hollow) * share * (1 - Math.min(1, t * 1.6) * 0.75);
-      for (const tail of [0, 5]) dot(x + Math.cos(angle) * (far + tail), y + Math.sin(angle) * (far + tail) * 0.8 - Math.sin(t * Math.PI) * (i % 4) * 4, ['#a04be0', '#e6b8ff', '#4a2a90'][i % 3], (1 - t) * (tail ? 0.5 : 1), 3);
+      for (const tail of [0, 5]) dot(x + Math.cos(angle) * (far + tail), y + Math.sin(angle) * (far + tail) * 0.8 - Math.sin(t * Math.PI) * (i % 4) * 4, colors[i % 3], (1 - t) * (tail ? 0.5 : 1), 3);
     }
   }
 

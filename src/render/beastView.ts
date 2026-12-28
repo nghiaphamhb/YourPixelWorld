@@ -54,7 +54,7 @@ export class BeastView implements PooledView {
     this.isCovered = isCovered;
     const isBoss = 'design' in beast;
     const isPillar = beast instanceof Pillar;
-    this.sprite = isBoss ? bossSprite(beast.design.id) : isPillar ? pillarSprite() : beastSprite(beast.species.id, beast.chief);
+    this.sprite = isBoss ? bossSprite(beast.design.id) : isPillar ? pillarSprite(beast.kind) : beastSprite(beast.species.id, beast.chief);
     this.winged = !isBoss && !isPillar && WINGED.has(beast.species.id);
     this.vanishes = isBoss;
     this.unready = isBoss ? [...POSES] : [];

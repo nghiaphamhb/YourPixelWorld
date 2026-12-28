@@ -1,7 +1,7 @@
 /**
  * Khung chung của mọi boss: nằm một chỗ cố định, đánh theo bài, đòn nào cũng báo vùng trúng trên mặt đất.
- * Còn nửa máu thì sang giai đoạn hai. Người ra khỏi vòng đấu thì nó về chỗ và hồi đầy máu.
- * Mỗi con một lớp riêng viết bài đánh của nó (`wolfKing.ts`, `toadKing.ts`, `apeKing.ts`, `stoneKing.ts`, `voidBeast.ts`).
+ * Còn nửa máu thì sang giai đoạn hai; riêng con cuối có ba giai đoạn. Người ra khỏi vòng đấu thì nó về chỗ và hồi đầy máu.
+ * Mỗi con một lớp riêng viết bài đánh của nó (`wolfKing.ts`, `toadKing.ts`, `apeKing.ts`, `stoneKing.ts`, `voidBeast.ts`, `beastEmperor.ts`).
  */
 import type { Beast } from './beast.ts';
 import type { BossDesign } from './bosses.ts';
@@ -178,6 +178,21 @@ export abstract class Boss<Move extends string = string> implements Target {
     return this.enraged && !this.down ? this.design.aura : undefined;
   }
 
+  /** Màu trời lúc nó nổi giận. */
+  get gloom(): readonly [number, number, number] {
+    return this.design.gloom;
+  }
+
+  /** Mốc máu sang giai đoạn sau, để đánh dấu trên thanh máu. */
+  get turns(): readonly number[] {
+    return this.design.turns ?? [1 / 2];
+  }
+
+  /** Màu lửa của vòng lửa nó cho lan ra. */
+  get flame(): BossDesign['flame'] {
+    return this.design.flame;
+  }
+
   /** Còn bao nhiêu phần thời gian trước khi đòn giáng xuống. */
   protected get wait(): number {
     return this.threat;
@@ -298,9 +313,15 @@ export abstract class Boss<Move extends string = string> implements Target {
     this.falling.push({ omen: { kind: 'ring', x, y, radius }, left: 1, falls: what, span, power });
   }
 
-  /** Báo trước một vùng, span giây sau mới giáng đòn; không có gì rơi xuống để thấy. */
-  protected plant(omen: Omen, span: number, power: number, from?: Pillar): void {
-    this.falling.push({ omen, left: 1, span, power, from });
+  /** Báo trước một vùng, span giây sau mới giáng đòn; không nói falls thì không có gì để thấy ngoài vùng đỏ. */
+  protected plant(omen: Omen, span: number, power: number, from?: Pillar, falls?: Zone['falls']): void {
+    this.falling.push({ omen, left: 1, span, power, from, falls });
+  }
+
+  /** Bỏ mọi vùng đã báo mà chưa giáng, và dập mọi vòng lửa. */
+  protected clear(): void {
+    this.falling = [];
+    this.waves = [];
   }
 
   private fall(seconds: number, foe: Foe): number {
@@ -377,8 +398,7 @@ export abstract class Boss<Move extends string = string> implements Target {
     for (const p of this.pillars) if (!p.down) this.signs.push({ kind: 'dust', x: p.x, y: p.y });
     this.pack = [];
     this.pillars = [];
-    this.falling = [];
-    this.waves = [];
+    this.clear();
     this.pools = [];
     this.rifts = [];
     this.crossing = false;
