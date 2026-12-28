@@ -1,6 +1,6 @@
 /**
  * Đánh nhau thời gian thực: mỗi lần ấn là một nhát chém ra trước mặt, trúng hay hụt tuỳ chỗ đứng.
- * Khoá mục tiêu (`targetLock.ts`) lo quay mặt, ngắm và bước tới; Hoả Đạn vẫn bay thẳng và có thể trượt. Gồm cả chín kỹ năng công pháp, sáu đòn pháp bảo và sáu đòn bản mệnh.
+ * Khoá mục tiêu (`targetLock.ts`) lo quay mặt, ngắm và bước tới; Hoả Đạn vẫn bay thẳng và có thể trượt. Gồm cả chín kỹ năng công pháp, chín đòn pháp bảo và chín đòn bản mệnh.
  * Riêng Kiếm Vũ thì bóng kiếm tự tìm yêu thú.
  * Không biết gì về hình ảnh; phần vẽ đọc `effects` sau mỗi lần cập nhật.
  */
@@ -88,6 +88,8 @@ export interface Target extends Point {
   readonly hidden?: boolean;
   /** Không gây sự với ai: không tự khoá, đòn bay lạc cũng không trúng, muốn đánh thì phải cố ý. */
   readonly peaceful?: boolean;
+  /** Chỉ là ảo ảnh, trúng một đòn là tan. */
+  readonly phantom?: boolean;
   /** Hiện thay cho khí huyết khi khoá một người không gây sự. */
   readonly title?: string;
   /** Đang choáng, số giây còn lại. */
@@ -218,6 +220,72 @@ export interface Shell {
   wave: number;
 }
 
+/** Một thanh kiếm đã rời Kiếm Hạp: bay từ quanh người lúc hộp mở được since giây, tới con mồi sau SWORD_FLIGHT giây. */
+export interface StarSword {
+  from: Point;
+  since: number;
+  prey: Target;
+  age: number;
+}
+
+/** Thất Tinh Kiếm Hạp đang mở; (x, y) là chỗ đặt hộp. */
+export interface Casket extends Point {
+  /** Chín kiếm của Cửu Tinh. */
+  nine: boolean;
+  count: number;
+  damage: number;
+  finale: number;
+  radius: number;
+  age: number;
+  /** Mấy giây nữa thì kiếm tự phóng thêm được một thanh, khi đang ở trên không. */
+  wait: number;
+  shots: StarSword[];
+  /** Chỗ kiếm sao sẽ giáng xuống: bám theo kẻ trúng kiếm sau cùng. */
+  mark: Point;
+  /** Mấy giây từ lúc các kiếm bắt đầu hợp lại; chưa phóng đủ thì undefined. */
+  merging?: number;
+  /** Hết giờ mà chưa phóng đủ: mấy giây từ lúc kiếm bắt đầu tan. */
+  fading?: number;
+}
+
+/** Giang Sơn Đồ đang trải trên đất; (x, y) là giữa tranh. */
+export interface Painting extends Point {
+  /** Tranh rộng của Vạn Lý Giang Sơn. */
+  vast: boolean;
+  halfWidth: number;
+  halfHeight: number;
+  /** Chỗ người đứng lúc tung tranh. */
+  from: Point;
+  age: number;
+  /** Lúc triện son đóng xuống, tính theo age. */
+  sealed: number;
+  bite: number;
+  stamp: number;
+  wait: number;
+  /** Những chỗ rồng vừa cắn và những lần người thuấn di trong tranh, để vẽ. */
+  bites: (Point & { age: number })[];
+  flits: { from: Point; to: Point; age: number }[];
+}
+
+/** Minh Nguyệt Kính đang chiếu; (x, y) là chỗ chùm sáng rọi tới. */
+export interface Moonbeam extends Point {
+  /** Chùm sáng lớn của Nguyệt Hoa. */
+  full: boolean;
+  /** Chỗ người đứng; rời khỏi đó là gương tắt. */
+  stand: Point;
+  aloft: boolean;
+  reach: number;
+  width: number;
+  damage: number;
+  age: number;
+  beats: number;
+  /** Số nhịp lúc còn nguyên. */
+  most: number;
+  wait: number;
+  /** Mấy giây từ lúc tắt; còn chiếu thì undefined. */
+  closing?: number;
+}
+
 /** Bóng giả của Thế Thân. */
 export interface Decoy extends Point {
   facingLeft: boolean;
@@ -326,6 +394,62 @@ const GREAT_WAVE = 0.9;
 export const SHELL_REACH = 62;
 const SHELL_PUSH = 45;
 const SHELL_DAZE = 0.6;
+/** Kiếm Hạp: kiếm lên trời rồi xuống hộ thân xong mới phóng được; phóng tới kẻ địch trong chừng SWORD_SEEK quanh người. */
+export const CASKET_OPENING = 1.3;
+const CASKET_SECONDS = 13.3;
+export const CASKET_FADE = 0.5;
+export const SWORD_FLIGHT = 0.28;
+const SWORD_SEEK = 190;
+/** Trên không không chém được, nên cứ chừng này giây kiếm tự phóng một thanh. */
+const SWORD_GAP = 0.6;
+/** Từ lúc phóng đủ tới lúc kiếm sao chạm đất, và dư âm sau đó. */
+export const STAR_FALL = 1;
+export const STAR_REST = 0.9;
+const SEVEN_POWER = 1.2;
+const SEVEN_FINALE = 7;
+const SEVEN_RADIUS = 44;
+const NINE_POWER = 1.4;
+const NINE_FINALE = 9.5;
+const NINE_RADIUS = 58;
+/** Giang Sơn Đồ: đặt tranh được trong chừng này quanh người, và tranh mở xong sau chừng này giây. */
+const PAINTING_RANGE = 170;
+const PAINTING_AHEAD = 80;
+export const PAINTING_OPENING = 0.65;
+export const PAINTING_REST = 1.2;
+const PAINTING_SECONDS = 6;
+const VAST_SECONDS = 8;
+/** Thời gian của kẻ đứng trong tranh chỉ trôi chừng này phần; boss thì chậm nhẹ thôi. */
+const PAINTING_PACE = 0.4;
+const PAINTING_PACE_MIGHTY = 0.8;
+const BITE_BEAT = 1.1;
+const BITE_POWER = 1.1;
+const STAMP_POWER = 6;
+const VAST_BITE_POWER = 1.3;
+const VAST_STAMP_POWER = 8;
+const STAMP_DAZE = 1;
+/** Ấn đánh từ chỗ xa hơn thế này thì không thuấn di vào tranh được. */
+const FLIT_RANGE = 280;
+/** Dấu cắn và dấu thuấn di còn để lại chừng này giây. */
+export const INK_SECONDS = 0.8;
+/** Minh Nguyệt Kính: gương treo cao hơn chân chừng MIRROR_LIFT, cứ BEAM_BEAT giây rọi trúng một lần. */
+export const MIRROR_LIFT = 62;
+export const BEAM_OPENING = 0.7;
+export const BEAM_CLOSING = 0.8;
+const BEAM_BEAT = 0.25;
+const MOONLIGHT_SECONDS = 5;
+const MOONLIGHT_REACH = 176;
+const MOONLIGHT_WIDTH = 14;
+const MOONLIGHT_POWER = 1.1;
+const GLORY_SECONDS = 7;
+const GLORY_REACH = 200;
+const GLORY_WIDTH = 18;
+const GLORY_POWER = 1.2;
+/** Chùm sáng dời theo con trỏ, nhanh nhất chừng này pixel mỗi giây. */
+const BEAM_SPEED = 420;
+/** Tắt gương giữa chừng thì lúc chờ hồi bớt đi tối đa chừng này phần. */
+const BEAM_RETURN = 0.7;
+/** Người bị xê dịch hơn chừng này là mất thế đứng. */
+const BEAM_STEADY = 3;
 /** Vòng tròn trên đất nhìn nghiêng nên bẹt theo chiều dọc, như vùng báo của yêu thú. */
 const SQUASH = 0.8;
 const SPARED_HEALTH = 0.1;
@@ -349,6 +473,11 @@ export class Combat {
   seal: Seal | undefined;
   array: ThunderArray | undefined;
   shell: Shell | undefined;
+  casket: Casket | undefined;
+  painting: Painting | undefined;
+  beam: Moonbeam | undefined;
+  /** Chỗ con trỏ hay ngón tay đang chỉ, để lái chùm sáng của Minh Nguyệt Kính; undefined thì nó tự theo kẻ đang khoá. */
+  aim: Point | undefined;
   /** Kẻ vừa đánh trúng người chơi gần đây nhất. */
   lastFoe: string | undefined;
   readonly lock: TargetLock;
@@ -366,6 +495,16 @@ export class Combat {
     this.me = me;
     this.targetsNow = targetsNow;
     this.lock = new TargetLock(me, targetsNow);
+  }
+
+  /** Có đòn pháp bảo nào còn đang diễn ra không. */
+  get striking(): boolean {
+    return [this.blade, this.gourd, this.cyclone, this.seal, this.array, this.shell, this.casket, this.painting, this.beam].some((s) => s !== undefined) || this.shades.length > 0;
+  }
+
+  /** Gương trăng đang chiếu, đang đợi người lái chùm sáng. */
+  get shining(): boolean {
+    return this.beam !== undefined && this.beam.closing === undefined;
   }
 
   get targets(): Target[] {
@@ -390,7 +529,15 @@ export class Combat {
   }
 
   private strikeOut(): void {
-    if (this.lock.seize()) this.lock.engage(() => this.attack());
+    const { painting, lock } = this;
+    if (painting && !lock.target) {
+      const drawn = this.prey.filter((t) => !t.peaceful && this.isInked(t)).sort((a, b) => apart(a, this.me.body) - apart(b, this.me.body))[0];
+      if (drawn) lock.hold(drawn);
+    }
+    if (lock.seize()) {
+      this.flit();
+      lock.engage(() => this.attack());
+    }
     else this.attack();
   }
 
@@ -402,6 +549,7 @@ export class Combat {
     this.power = power;
     this.landing = STRIKE_DELAY;
     this.effects.push({ kind: 'slash', x: me.body.x, y: me.body.y, left: me.body.facingLeft });
+    this.loose();
     return true;
   }
 
@@ -574,6 +722,34 @@ export class Combat {
         me.cast(forward);
         this.shell = { left: GREAT_SECONDS, blocks: GREAT_BLOCKS, most: GREAT_BLOCKS, age: 0, rung: Infinity, burst: this.natalAttack * GREAT_POWER, wave: this.natalAttack * GREAT_WAVE };
         return undefined;
+      case 'seven-stars':
+      case 'nine-stars': {
+        me.cast(forward);
+        const nine = id === 'nine-stars';
+        const power = nine ? this.natalAttack : me.treasurePower;
+        this.casket = { x: body.x - forward * 26, y: body.y - 3, nine, count: nine ? 9 : 7, damage: power * (nine ? NINE_POWER : SEVEN_POWER), finale: power * (nine ? NINE_FINALE : SEVEN_FINALE), radius: nine ? NINE_RADIUS : SEVEN_RADIUS, age: 0, wait: 0, shots: [], mark: here };
+        return undefined;
+      }
+      case 'unfold':
+      case 'endless-land': {
+        const spot = this.spotNear(foot, PAINTING_RANGE, PAINTING_AHEAD, forward);
+        me.cast(spot.x - body.x || forward);
+        const vast = id === 'endless-land';
+        const power = vast ? this.natalAttack : me.treasurePower;
+        this.painting = { ...spot, vast, halfWidth: vast ? 119 : 93, halfHeight: vast ? 70 : 57, from: this.hand, age: 0, sealed: PAINTING_OPENING + (vast ? VAST_SECONDS : PAINTING_SECONDS), bite: power * (vast ? VAST_BITE_POWER : BITE_POWER), stamp: power * (vast ? VAST_STAMP_POWER : STAMP_POWER), wait: PAINTING_OPENING + BITE_BEAT / 2, bites: [], flits: [] };
+        return undefined;
+      }
+      case 'moonlight':
+      case 'moon-glory': {
+        me.halt();
+        me.cast(foot ? foot.x - body.x || forward : forward);
+        const full = id === 'moon-glory';
+        const beats = (full ? GLORY_SECONDS : MOONLIGHT_SECONDS) / BEAM_BEAT;
+        const first = foot ?? { x: body.x + forward * PAINTING_AHEAD, y: body.y };
+        this.beam = { ...first, full, stand: here, aloft: me.flying, reach: full ? GLORY_REACH : MOONLIGHT_REACH, width: full ? GLORY_WIDTH : MOONLIGHT_WIDTH, damage: full ? this.natalAttack * GLORY_POWER : me.treasurePower * MOONLIGHT_POWER, age: 0, beats, most: beats, wait: BEAM_BEAT };
+        Object.assign(this.beam, this.reachable(this.beam, first));
+        return undefined;
+      }
     }
   }
 
@@ -637,7 +813,7 @@ export class Combat {
     const rank = STAGES.indexOf(me.stage);
     for (const t of this.targets) {
       const { x, y, facingLeft } = me.body;
-      const blow = t.update(seconds, { x, y, facingLeft, stealth: me.dead ? 0 : me.stealth, aloft: me.flying, rank, lure: this.decoy, scans });
+      const blow = t.update(seconds * this.paceOf(t), { x, y, facingLeft, stealth: me.dead ? 0 : me.stealth, aloft: me.flying, rank, lure: this.decoy, scans });
       if (blow && !me.dead) this.suffer(blow, t);
       if (t.signs?.length) this.effects.push(...t.signs.splice(0));
     }
@@ -647,7 +823,7 @@ export class Combat {
     if (me.dead || (me.flying && !me.soaring)) this.blade = this.gourd = undefined;
     if (me.dead) {
       this.shades.length = 0;
-      this.cyclone = this.seal = this.array = this.shell = undefined;
+      this.cyclone = this.seal = this.array = this.shell = this.casket = this.painting = this.beam = undefined;
     }
     this.moveBlade(seconds);
     this.moveShades(seconds);
@@ -656,6 +832,9 @@ export class Combat {
     this.dropSeal(seconds);
     this.callThunder(seconds);
     this.holdShell(seconds);
+    this.guideSwords(seconds);
+    this.unrollPainting(seconds);
+    this.shine(seconds);
     if (this.landing === undefined) return;
     // Bước đi, đỡ hay lướt giữa chừng là bỏ nhát chém.
     if (me.dead || !me.body.swinging) {
@@ -878,6 +1057,156 @@ export class Combat {
       this.strike(t, shell.burst);
       t.shove?.(((t.x - x) / away) * SHELL_PUSH, ((t.y - y) / away) * SHELL_PUSH, SHELL_DAZE);
     }
+  }
+
+  /** Phóng một thanh kiếm sao vào kẻ đang khoá, không thì kẻ gần nhất. Không có ai trong tầm thì giữ kiếm lại. */
+  private loose(): boolean {
+    const { casket, me } = this;
+    if (!casket || casket.age < CASKET_OPENING || casket.fading !== undefined || casket.shots.length >= casket.count) return false;
+    const near = this.within(SWORD_SEEK);
+    const prey = near.find((t) => t === this.lock.target) ?? near.sort((a, b) => Number(!!a.ward?.length) - Number(!!b.ward?.length) || apart(a, me.body) - apart(b, me.body))[0];
+    if (!prey) return false;
+    casket.shots.push({ from: { x: me.body.x, y: me.body.y - me.body.altitude }, since: casket.age, prey, age: 0 });
+    return true;
+  }
+
+  /** Kiếm sao: từng thanh bay trúng, đủ cả thì hợp lại giáng xuống chỗ kẻ trúng sau cùng. */
+  private guideSwords(seconds: number): void {
+    const { casket } = this;
+    if (!casket) return;
+    casket.age += seconds;
+    for (const shot of casket.shots) {
+      const flying = shot.age < SWORD_FLIGHT;
+      shot.age += seconds;
+      if (!flying || shot.age < SWORD_FLIGHT) continue;
+      casket.mark = { x: shot.prey.x, y: shot.prey.y };
+      if (isOpen(shot.prey)) this.strike(shot.prey, casket.damage);
+    }
+    if (casket.fading !== undefined) {
+      casket.fading += seconds;
+      if (casket.fading >= CASKET_FADE) this.casket = undefined;
+      return;
+    }
+    if (casket.merging === undefined) {
+      const last = casket.shots.at(-1);
+      if (casket.shots.length === casket.count && last!.age >= SWORD_FLIGHT) casket.merging = 0;
+      else if (casket.age >= CASKET_SECONDS && !(last && last.age < SWORD_FLIGHT)) casket.fading = 0;
+      else if (this.me.flying && (casket.wait -= seconds) <= 0 && this.loose()) casket.wait = SWORD_GAP;
+      return;
+    }
+    const falling = casket.merging < STAR_FALL;
+    casket.merging += seconds;
+    const { prey } = casket.shots.at(-1)!;
+    if (falling && isOpen(prey)) casket.mark = { x: prey.x, y: prey.y };
+    if (falling && casket.merging >= STAR_FALL) for (const t of this.inRing(casket.mark, casket.radius)) this.strike(t, casket.finale);
+    if (casket.merging >= STAR_FALL + STAR_REST) this.casket = undefined;
+  }
+
+  /** Đang bị vẽ vào trong tranh: đi chậm, ra đòn chậm. */
+  isInked(t: Point): boolean {
+    const { painting } = this;
+    return painting !== undefined && painting.age >= PAINTING_OPENING && painting.age < painting.sealed && Math.abs(t.x - painting.x) <= painting.halfWidth && Math.abs(t.y - painting.y) <= painting.halfHeight;
+  }
+
+  /** Thời gian của t trôi nhanh chậm thế nào. */
+  private paceOf(t: Target): number {
+    return t.down || t.peaceful || !this.isInked(t) ? 1 : t.mighty ? PAINTING_PACE_MIGHTY : PAINTING_PACE;
+  }
+
+  /** Kẻ đang khoá ở trong tranh mà chưa vừa tầm kiếm thì hiện ra ngay cạnh nó. */
+  private flit(): void {
+    const { painting, lock, me } = this;
+    const prey = lock.target;
+    if (!painting || !prey || !this.isInked(prey) || lock.inReach() || me.flying || me.spirit || apart(prey, me.body) > FLIT_RANGE) return;
+    const from = { x: me.body.x, y: me.body.y };
+    const side = from.x < prey.x ? -1 : 1;
+    const beside = REACH + prey.girth - 8;
+    if (!me.warp({ x: prey.x + side * beside, y: prey.y }) && !me.warp({ x: prey.x - side * beside, y: prey.y })) return;
+    painting.flits.push({ from, to: { x: me.body.x, y: me.body.y }, age: 0 });
+  }
+
+  /** Tranh trải ra, rồng cắn từng nhịp, cuối cùng triện son đóng xuống. */
+  private unrollPainting(seconds: number): void {
+    const { painting } = this;
+    if (!painting) return;
+    const before = painting.age;
+    painting.age += seconds;
+    for (const mark of [...painting.bites, ...painting.flits]) mark.age += seconds;
+    painting.bites = painting.bites.filter((b) => b.age < INK_SECONDS);
+    painting.flits = painting.flits.filter((f) => f.age < INK_SECONDS);
+    const drawn = () => this.prey.filter((t) => Math.abs(t.x - painting.x) <= painting.halfWidth && Math.abs(t.y - painting.y) <= painting.halfHeight);
+    if (painting.age < painting.sealed) {
+      painting.wait -= seconds;
+      if (painting.wait > 0) return;
+      painting.wait += BITE_BEAT;
+      for (const t of drawn()) {
+        painting.bites.push({ x: t.x, y: t.y - t.height * 0.4, age: 0 });
+        this.strike(t, painting.bite);
+      }
+      return;
+    }
+    if (before < painting.sealed) {
+      for (const t of drawn()) {
+        this.strike(t, painting.stamp);
+        t.shove?.(0, 0, STAMP_DAZE);
+      }
+    }
+    if (painting.age >= painting.sealed + PAINTING_REST) this.painting = undefined;
+  }
+
+  /** Chỗ chùm sáng rọi tới được, nếu người chơi chỉ vào to. */
+  private reachable({ stand, reach }: Moonbeam, to: Point): Point {
+    const share = Math.min(1, reach / (apart(to, stand) || 1));
+    return { x: stand.x + (to.x - stand.x) * share, y: stand.y + (to.y - stand.y) * share };
+  }
+
+  /** Gương treo ở đâu. */
+  get mirror(): Point {
+    const { x, y, altitude } = this.me.body;
+    return { x, y: y - MIRROR_LIFT - altitude };
+  }
+
+  /** Chùm sáng dời theo con trỏ và rọi trúng mọi thứ trên đường; người động đậy là tắt. */
+  private shine(seconds: number): void {
+    const { beam, me } = this;
+    if (!beam) return;
+    const { body } = me;
+    beam.age += seconds;
+    if (beam.closing !== undefined) {
+      beam.closing += seconds;
+      if (beam.closing >= BEAM_CLOSING) this.beam = undefined;
+      return;
+    }
+    if (body.destination || body.dashing || (body.lift > 0 && beam.age > BEAM_OPENING) || body.swinging > 0 || body.sitting || body.lying || me.guarding || me.flying !== beam.aloft || apart(body, beam.stand) > BEAM_STEADY) {
+      beam.closing = 0;
+      // Bị ép phải né thì không mất trắng: phần chưa chiếu trừ bớt vào lúc chờ hồi.
+      this.cooldowns.strike *= 1 - BEAM_RETURN * (beam.beats / beam.most);
+      return;
+    }
+    const prey = this.lock.target;
+    const goal = this.reachable(beam, this.aim ?? (prey ? { x: prey.x, y: prey.y - prey.height * 0.3 } : beam));
+    const away = apart(goal, beam);
+    const step = Math.min(1, seconds * 10, (BEAM_SPEED * seconds) / (away || 1));
+    beam.x += (goal.x - beam.x) * step;
+    beam.y += (goal.y - beam.y) * step;
+    if (Math.abs(beam.x - body.x) > 2) body.facingLeft = beam.x < body.x;
+    if (beam.age < BEAM_OPENING) return;
+    beam.wait -= seconds;
+    if (beam.wait > 0) return;
+    beam.wait += BEAM_BEAT;
+    const { mirror } = this;
+    const [dx, dy] = [beam.x - mirror.x, beam.y - mirror.y];
+    /** Điểm này cách chùm sáng bao xa. */
+    const off = (x: number, y: number) => {
+      const along = Math.max(0, Math.min(1, ((x - mirror.x) * dx + (y - mirror.y) * dy) / (dx * dx + dy * dy || 1)));
+      return Math.hypot(x - mirror.x - dx * along, y - mirror.y - dy * along);
+    };
+    for (const t of this.prey) {
+      if (![0, 0.5, 1].some((share) => off(t.x, t.y - t.height * share) <= beam.width + t.girth * 0.5)) continue;
+      if (t.phantom) this.effects.push({ kind: 'note', x: t.x, y: t.y, text: 'Ảo ảnh tan' });
+      this.strike(t, beam.damage);
+    }
+    if (!--beam.beats) beam.closing = 0;
   }
 
   /** Cầu lửa trúng thứ đầu tiên chạm phải, bay hết tầm thì tắt. */

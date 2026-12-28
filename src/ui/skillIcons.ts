@@ -122,6 +122,30 @@ export const ICONS: Record<IconId, Icon> = {
     colors: { a: '#fff3c4', b: '#ffd25e', c: '#c98a2e', d: '#8a5a24', g: '#6fc4a4', y: '#b8f0d4', w: '#ffe9b0' },
     rows: ['w....bb....w', '.w..b..b..w.', 'w..babccd..w', '.w.babccd.w.', 'w..yygggg..w', '.w.babccd.w.', 'w..babccd..w', '.w.babccd.w.', 'w..yygggg..w', '..babbcccd..', '..bbbbcccc..', '.w...cc...w.'],
   },
+  'seven-stars': {
+    colors: { w: '#ffffff', c: '#8cf2e0', b: '#4fc8e8', g: '#e0b04c', k: '#6a4a34', s: '#cff2ff' },
+    rows: ['s..........s', '...s....s...', '.....ww.....', '.s..wwcb....', '....wwcb..s.', '.w..wwcb..w.', '.c..wwcb..c.', '.c..wwcb..c.', 'ggg.wwcb.ggg', '.k.gggggg.k.', '.k...kk...k.', '.....gg.....'],
+  },
+  'nine-stars': {
+    colors: { w: '#ffffff', c: '#ffe08a', b: '#ffb030', g: '#c98a2e', k: '#6a4a34', s: '#fff3c4' },
+    rows: ['.s...ww...s.', '.....ww.....', '.w..wwcb..w.', '.wc.wwcb.wc.', '.wc.wwcb.wc.', '.wc.wwcb.wc.', '.wc.wwcb.wc.', '.wc.wwcb.wc.', 'gggggggggggg', '.k...kk...k.', '.k.s.kk.s.k.', '.....gg.....'],
+  },
+  unfold: {
+    colors: { g: '#ffd25e', r: '#b86a3e', t: '#5a9a94', p: '#efe4c6', m: '#9fb0ae', n: '#4f6468', s: '#d8432f', i: '#7fb0b4' },
+    rows: ['g..........g', 'rttttttttttr', 'rppppppppspr', 'rppmpppppppr', 'rpmmmppnpppr', 'rmmmmmnnnppr', 'riiiinnnnnnr', 'rpiiiiiiiiir', 'rnnpppiiiipr', 'rnnnnpppnnnr', 'rttttttttttr', 'g..........g'],
+  },
+  'endless-land': {
+    colors: { g: '#ffd25e', r: '#b86a3e', t: '#5a9a94', p: '#efe4c6', y: '#f0bc48', o: '#d8902a', n: '#4f6468', s: '#d8432f', k: '#5a2c08' },
+    rows: ['g..........g', 'rttttttttttr', 'rppppyyyspgr', 'rppyyyooyypr', 'rpyyopppkyyr', 'rpyoppppppyr', 'rpyyoppyyppr', 'rppyyyyyoppr', 'rpnpooopppnr', 'rnnnpyypnnnr', 'rttttttttttr', 'g..........g'],
+  },
+  moonlight: {
+    colors: { k: '#3a4258', w: '#ffffff', a: '#b9c6de', g: '#ffd25e', c: '#8fb2ea', m: '#fffbe0', l: '#bcd2ff' },
+    rows: ['..gaag......', '.akkkka.....', 'gkmmcckg....', 'akmccckaw...', 'akmmcckaww..', 'gkcmmckglww.', '.akkkka.lwww', '..gaag..llww', '....w.lllllw', '.....www.lll', '......wwwwll', '.......wwwww'],
+  },
+  'moon-glory': {
+    colors: { k: '#3a4258', w: '#ffffff', a: '#b9c6de', g: '#ffd25e', c: '#8fb2ea', m: '#fffbe0', l: '#bcd2ff' },
+    rows: ['..gggg..g...', '.gkkkkg..g..', 'gkmmcckg..g.', 'gkmccckgw..g', 'gkmmcckgww..', 'gkcmmckglwwg', '.gkkkkgglwww', 'g.gggg.lllww', '.g..wwlllllw', '..g..wwwllll', '...g..wwwwll', '....g..wwwww'],
+  },
   soul: {
     colors: { g: '#ffd25e', w: '#fff3c4', k: '#4b3122', c: '#8cf2e0', b: '#3a4f9e', h: '#241d2e' },
     rows: ['....gggg....', '...gwwwwg...', 'c..wkwwkw..c', '...wwwwww...', '.c..gggg..c.', '..wggggggw..', '....gggg....', '.....cc.....', '....c..c....', '.....hh.....', '...bbhhbb...', '..bbbbbbbb..'],

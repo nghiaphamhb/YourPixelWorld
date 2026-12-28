@@ -51,6 +51,7 @@ Nước chảy, cây lay trong gió, đốm linh khí bay lên ở linh địa. 
 - **Trúc Cơ rồi thì bay.** Phi Kiếm, Phong Phiến hay Vân Hồ Lô, món nào cũng cưỡi gió được và có một đòn riêng.
 - **Kết Kim Đan thì không cần cưỡi gì nữa.** Tự ngự không, đánh từ trên trời xuống, và dùng được ba pháp bảo mới: Trấn Sơn Ấn rơi xuống đè kẻ địch, Lôi Trận Kỳ gọi sét, Thanh Đồng Chung úp quanh người mà đỡ đòn. Luyện một món thành bản mệnh, rồi sau này dung luyện nó vào món mạnh hơn.
 - **Kết Nguyên Anh thì chết chưa phải là hết.** Nguyên anh rời xác đi do thám, thuấn di thoát hiểm, và khi thân xác bị huỷ thì còn 14 giây để bay tới linh địa mà dựng lại.
+- **Pháp bảo Nguyên Anh đổi cả bầu trời.** Thất Tinh Kiếm Hạp phóng bảy thanh kiếm rồi hợp thành một kiếm sao giáng xuống; Giang Sơn Đồ trải ra thành núi sông có rồng mực, nhốt kẻ địch vào trong; Minh Nguyệt Kính chiếu một chùm trăng đi theo con trỏ.
 
 ![Đêm ở Vân Ẩn Tông](docs/tong-mon.jpg)
 

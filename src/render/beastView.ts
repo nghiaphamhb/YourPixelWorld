@@ -21,6 +21,7 @@ const COVERED_ALPHA_HOSTILE = 0.7;
 const SHADOW = 0x16283f;
 const SHADOW_ALPHA = 0.32;
 const FADE_SECONDS = 2;
+const INKED = 0x7f8f96;
 /** Đứng yên thì cứ chừng này khung hình mới xét lại xem có bị che không, vì ô đất có thể vừa vẽ xong. */
 const RECHECK_FRAMES = 20;
 
@@ -37,6 +38,7 @@ export class BeastView implements PooledView {
   /** Boss ẩn mình là biến mất hẳn, còn yêu thú thì chui dưới đất, vẫn thấy đụn cát. */
   private readonly vanishes: boolean;
   private readonly isCovered: CoverTest;
+  private readonly isInked: () => boolean;
   private readonly sprite: BeastSprite;
   private readonly canvas = document.createElement('canvas');
   private readonly texture: Texture;
@@ -49,8 +51,10 @@ export class BeastView implements PooledView {
   /** Dáng của boss tốn công vẽ: vẽ dần lúc còn ở ngoài màn hình, để khỏi khựng giữa trận. */
   private readonly unready: Pose[];
 
-  constructor(beast: Beast | Boss | Pillar, isCovered: CoverTest) {
+  /** isInked: đang bị vẽ vào Giang Sơn Đồ, cả con ngả màu mực. */
+  constructor(beast: Beast | Boss | Pillar, isCovered: CoverTest, isInked: () => boolean = () => false) {
     this.beast = beast;
+    this.isInked = isInked;
     this.isCovered = isCovered;
     const isBoss = 'design' in beast;
     const isPillar = beast instanceof Pillar;
@@ -83,6 +87,8 @@ export class BeastView implements PooledView {
     body.position.set(left, foot - canvas.height + 1);
     body.zIndex = beast.y;
     body.alpha = beast.down ? Math.max(0, 1 - beast.fallen / FADE_SECONDS) : 1;
+
+    body.tint = this.isInked() ? INKED : 0xffffff;
 
     const { source, pose } = this.pose();
     const rows = source.rows(pose);

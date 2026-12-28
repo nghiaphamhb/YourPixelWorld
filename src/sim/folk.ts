@@ -274,7 +274,9 @@ export const FOLK: FolkDesign[] = [
             ? treasureById(natal.id).grade < 2
               ? ['Bản mệnh của ngươi còn là món Trúc Cơ. Kiếm một món Kim Đan rồi dung luyện nó vào, công ôn dưỡng không mất đi đâu cả.']
               : ['Kết Anh Đan cần yêu đan của Băng Giao trên vùng băng phía bắc. Nó phun hàn khí lên tận trời, bay cũng không thoát.']
-            : ['Có Nguyên Anh rồi thì luôn nhớ linh địa gần nhất ở đâu. Thân xác mất, ngươi chỉ có mười mấy nhịp thở.'],
+            : treasureById(natal.id).grade < 3
+              ? ['Nguyên Anh rồi mà bản mệnh vẫn là món cũ? Kiếm hạp, tranh sơn hà, gương trăng, chọn lấy một rồi dung luyện vào. Nhớ là đã hoà rồi thì không đổi lại được.']
+              : ['Có Nguyên Anh rồi thì luôn nhớ linh địa gần nhất ở đâu. Thân xác mất, ngươi chỉ có mười mấy nhịp thở.'],
       ['Tâm ma lúc kết anh không giết được ngươi. Hoảng hốt mới giết được ngươi.'],
     ],
   },

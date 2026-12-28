@@ -13,7 +13,7 @@ import { TREASURE_SPRITES } from './treasureSprites.ts';
 const BARE_WIDTH = 16;
 
 /** Màu khí xoáy khi ngự không, theo món đang cầm; món Trúc Cơ thì là đan khí vàng. */
-const BREATH: Partial<Record<TreasureId, readonly [string, string]>> = { 'mountain-seal': ['#b9a27a', '#f3ecd6'], 'thunder-flags': ['#8f86f2', '#e8e4ff'], 'bronze-bell': ['#6fc4a4', '#d8ffe0'] };
+const BREATH: Partial<Record<TreasureId, readonly [string, string]>> = { 'mountain-seal': ['#b9a27a', '#f3ecd6'], 'thunder-flags': ['#8f86f2', '#e8e4ff'], 'bronze-bell': ['#6fc4a4', '#d8ffe0'], 'sword-casket': ['#4fc8e8', '#ffffff'], 'river-scroll': ['#2c3a46', '#efe4c6'], 'moon-mirror': ['#86a8ff', '#fffbe0'] };
 
 /** Người và pháp bảo trên không nằm trên mọi thứ khác. */
 export const SKY = 1_000_000;

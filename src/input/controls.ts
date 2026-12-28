@@ -21,6 +21,8 @@ export interface ControlEvents {
   onTap(x: number, y: number, touch: boolean): void;
   /** Con trỏ đang ở trên một điểm màn hình. */
   onHover(x: number, y: number): void;
+  /** Đang lái một thứ theo con trỏ hay ngón tay, nên kéo thì không dời bản đồ. */
+  isSteering(): boolean;
 }
 
 export function attachControls(view: HTMLElement, camera: Camera, events: ControlEvents): void {
@@ -37,6 +39,7 @@ export function attachControls(view: HTMLElement, camera: Camera, events: Contro
     if (pointers.size === 0) travelled = 0;
     else travelled = Infinity; // ngón thứ hai: chụm để zoom, không tính là bấm
     pointers.set(e.pointerId, position(e));
+    if (events.isSteering()) events.onHover(...position(e));
   });
 
   view.addEventListener('pointermove', (e) => {
@@ -53,7 +56,7 @@ export function attachControls(view: HTMLElement, camera: Camera, events: Contro
         camera.panBy(dx / 2, dy / 2);
         camera.zoomAt(Math.max(1, spread) / Math.max(1, spreadBefore), (now[0] + other[0]) / 2, (now[1] + other[1]) / 2);
         events.onChange();
-      } else if (travelled > DRAG_SLOP) {
+      } else if (travelled > DRAG_SLOP && !events.isSteering()) {
         camera.panBy(dx, dy);
         events.onPan();
         events.onChange();

@@ -80,7 +80,7 @@ export type PillFailure = 'none' | 'mortal' | 'peak' | 'full-health' | 'active' 
 
 export type BrewFailure = 'mortal' | 'ingredients' | 'mana' | 'flying';
 
-export type ForgeFailure = 'level' | 'owned' | 'base' | 'ingredients' | 'mana' | 'weak' | 'flying';
+export type ForgeFailure = 'level' | 'rank' | 'owned' | 'base' | 'ingredients' | 'mana' | 'weak' | 'flying';
 
 export type FlightFailure = 'locked' | 'mana';
 
@@ -305,7 +305,8 @@ export class Cultivator {
 
   /** Thứ nâng mình lên khi phi hành. */
   private get wings(): Wings | undefined {
-    return this.current.level >= CORE_LEVEL && this.chosen?.grade !== 2 ? CORE_WINGS : this.chosen;
+    if (this.current.level < CORE_LEVEL) return this.chosen;
+    return this.chosen && this.chosen.grade > 1 && !this.outranked(this.chosen.id) ? this.chosen : CORE_WINGS;
   }
 
   /** Món đang dùng là bản mệnh và đủ tu vi để dùng hết sức nó. */
@@ -646,11 +647,17 @@ export class Cultivator {
     return !this.natal || treasureById(base).grade > treasureById(this.natal.id).grade;
   }
 
+  /** Món này có thể thành bản mệnh lúc này không, nếu đủ nguyên liệu. */
+  canForge(base: TreasureId): boolean {
+    return this.canFuse(base) && !this.outranked(base);
+  }
+
   /** Vì sao chưa luyện được món này thành bản mệnh; undefined nếu được. */
   forgeBlock(base: ItemId): ForgeFailure | undefined {
     if (this.current.level < CORE_LEVEL) return 'level';
     if (isTreasure(base) && !this.canFuse(base)) return 'owned';
     if (!isTreasure(base) || !this.bag[base]) return 'base';
+    if (this.outranked(base)) return 'rank';
     if (this.flying) return 'flying';
     if (FORGE.needs.some(({ item, count }) => (this.bag[item] ?? 0) < count)) return 'ingredients';
     if (this.mana < FORGE.mana) return 'mana';
@@ -970,6 +977,8 @@ export class Cultivator {
       Object.assign(this.body, soul.ground);
       this.body.altitude = 0;
       this.setStage(stageById(REBIRTH_STAGE));
+      // Thân xác mới không cầm nổi món Nguyên Anh nữa; nó vẫn nằm trong túi.
+      if (this.chosen && this.outranked(this.chosen.id)) this.chosen = undefined;
       this.health = this.maxHealth * REBIRTH_HEALTH;
       this.mana = 0;
       this.battles = 0;

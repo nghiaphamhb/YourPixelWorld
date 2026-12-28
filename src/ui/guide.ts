@@ -13,6 +13,7 @@ import { HERBS } from '../sim/herbs.ts';
 import { itemById, ITEMS } from '../sim/items.ts';
 import { HAIL_SECONDS } from '../sim/rover.ts';
 import { HUNTED_FROM, SIN, SIN_FADE } from '../sim/rovers.ts';
+import { GRADE_REALMS } from '../sim/skills.ts';
 import { SPECIES } from '../sim/species.ts';
 import { MERCHANTS } from '../sim/market.ts';
 import { TREASURES } from '../sim/treasures.ts';
@@ -149,12 +150,12 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   {
     heading: 'Kim Đan',
     entries: [
-      { title: 'Ngự không', text: 'Ấn F là bay, không cần pháp bảo. Tay rảnh nên vẫn ra được đòn pháp bảo (phím 4) khi đang bay, nhưng tốn linh lực gấp rưỡi. Cầm một món Kim Đan thì cách bay đổi theo món đó. Chém, đỡ, nhảy và kỹ năng công pháp thì phải đáp xuống.' },
+      { title: 'Ngự không', text: 'Ấn F là bay, không cần pháp bảo. Tay rảnh nên vẫn ra được đòn pháp bảo (phím 4) khi đang bay, nhưng tốn linh lực gấp rưỡi. Cầm một món Kim Đan hay Nguyên Anh thì cách bay đổi theo món đó. Chém, đỡ, nhảy và kỹ năng công pháp thì phải đáp xuống.' },
       { title: 'Lộ mình trên không', text: 'Ra đòn khi đang bay thì lộ mình 15 giây. Yêu thú thường không với tới, bị đánh thì chạy về tổ dưỡng thương; Phong Ưng thì bổ tới, Ma Viêm Thú và Băng Giao thì phun lên tận nơi. Trên không không đỡ, không nhảy được, chỉ có thể bay ra khỏi tầm.' },
       { title: 'Luyện bản mệnh', text: 'Ấn L, chọn một pháp bảo đang có làm phôi. Cần 2 yêu đan thượng phẩm, 3 ma giác, 100 linh lực, 40% khí huyết và 5 năm tuổi thọ. Trúng lửa ít nhất 2 trên 3 lần là thành; hỏng hay bị ngắt thì mất hết, chỉ giữ được phôi.' },
       { title: 'Pháp bảo Kim Đan', text: 'Trấn Sơn Ấn, Lôi Trận Kỳ, Thanh Đồng Chung chỉ người kết đan mới dùng được. Thạch Tam ở Khí phường bán, mỗi món 900 linh thạch. Hạ ba boss Kim Đan cũng có một phần ba cơ hội nhặt được: Ma Uyên Cự Viên rơi Ấn, Trấn Thành Thạch Khôi rơi Chuông, Hư Không Thú rơi Kỳ.' },
       { title: 'Mỗi lúc một món', text: 'Luyện thành rồi thì không đổi được sang món cùng bậc. Đòn riêng của món đó đổi thành đòn bản mệnh mạnh hơn hẳn. Vẫn cầm món khác để dùng đòn thường được.' },
-      { title: 'Dung luyện', text: 'Bản mệnh là món Trúc Cơ thì ấn L để hoà nó vào một món Kim Đan. Giá bằng một lần luyện bản mệnh. Thành thì món mới là bản mệnh, giữ nguyên cấp ôn dưỡng, món cũ tan mất. Hỏng thì chỉ mất nguyên liệu, bản mệnh cũ vẫn còn.' },
+      { title: 'Dung luyện', text: 'Bản mệnh là món Trúc Cơ thì ấn L để hoà nó vào một món Kim Đan; lên Nguyên Anh lại hoà được vào một món Nguyên Anh. Giá bằng một lần luyện bản mệnh. Thành thì món mới là bản mệnh, giữ nguyên cấp ôn dưỡng, món cũ tan mất. Hỏng thì chỉ mất nguyên liệu, bản mệnh cũ vẫn còn.' },
       { title: 'Ôn dưỡng', text: 'Ngồi thiền thì bản mệnh lớn dần, từ cấp 1 lên cấp 3; linh khí nơi ngồi càng dày càng nhanh. Cấp 2 đánh mạnh hơn 25%, cấp 3 mạnh hơn 50%, Kiếm Vũ còn thêm một bóng kiếm mỗi cấp.' },
     ],
   },
@@ -166,13 +167,17 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Thuấn di', text: 'Ấn T là hiện ra ở phía con trỏ, cách tối đa 20 mét, xuyên qua yêu thú, tường và sông hẹp. Tốn 60 linh lực, chờ 12 giây. Đang ngự không cũng dùng được.' },
       { title: 'Thoát xác', text: 'Bị giết thì nguyên anh bay ra, có 14 giây để tới linh địa. Mũi tên xanh chỉ linh địa gần nhất. Tới kịp thì dựng lại thân xác, tu vi lùi về Kim Đan tầng 8, hao 60 năm tuổi thọ. Không kịp là chết hẳn. Hết thọ nguyên thì không thoát được.' },
       { title: 'Liều ở đâu', text: 'Nguyên anh bay được chừng 500 mét trước khi tan. Phần lớn thế giới có linh địa trong tầm đó, nhưng ở Ma Uyên hay Đảo Vạn Thú thì rất sát, chậm một nhịp là không kịp.' },
+      { title: 'Pháp bảo Nguyên Anh', text: 'Thất Tinh Kiếm Hạp, Giang Sơn Đồ, Minh Nguyệt Kính chỉ người có nguyên anh mới dùng được. Thạch Tam ở Khí phường bán, mỗi món 2700 linh thạch. Mỗi lần hạ Vạn Thú Yêu Hoàng có một phần ba cơ hội nhặt được một món còn thiếu.' },
+      { title: 'Dùng Kiếm Hạp', text: 'Tung hộp rồi phải chém liền tay: mỗi nhát phóng một thanh kiếm vào kẻ địch cách chừng 24 mét trở lại. Hết 12 giây mà chưa phóng đủ thì kiếm tan, không có đòn kết.' },
+      { title: 'Dùng Giang Sơn Đồ', text: 'Trải tranh lên chỗ kẻ địch đang đứng và đánh trong tranh. Kẻ trong tranh chậm đi hơn một nửa, boss chỉ chậm một phần năm. Khoá một kẻ trong tranh rồi ấn Q thì bạn hiện ra ngay cạnh nó.' },
+      { title: 'Dùng Minh Nguyệt Kính', text: 'Đứng yên, đưa con trỏ tới đâu chùm sáng rọi tới đó; trên màn hình cảm ứng thì chạm và kéo ngón tay. Chùm sáng xuyên qua cả hàng. Bước đi, đỡ, nhảy, chém hay thuấn di là gương tắt. Linh lực không được trả lại, nhưng chiếu càng ít thì hồi càng nhanh, nên cứ mạnh dạn tắt mà né.' },
     ],
   },
   {
     heading: 'Pháp bảo và phi hành',
     entries: [
       { title: 'Ngự pháp bảo', text: 'Mở khi đạt Trúc Cơ và có pháp bảo. Mua ở Khí phường trong Phường thị Bến Đá, mua trước Trúc Cơ cũng được. Có nhiều món thì mở Túi đồ (B), chọn món, bấm Dùng để đổi.' },
-      { title: 'Đòn pháp bảo', text: 'Ấn 4 để ra đòn riêng của món đang dùng. Đòn nào cần ngắm thì hướng về kẻ đang khoá, không khoá ai thì theo con trỏ; ấn đá và trận cờ đặt được cách người tối đa 20 mét. Đổi pháp bảo thì vẫn phải chờ hồi xong đòn cũ. Ngự pháp bảo bay lên thì nó quay về dưới chân ngay.' },
+      { title: 'Đòn pháp bảo', text: 'Ấn 4 để ra đòn riêng của món đang dùng. Đòn nào cần ngắm thì hướng về kẻ đang khoá, không khoá ai thì theo con trỏ; ấn đá, trận cờ và tranh đặt được cách người tối đa 20 mét. Đổi pháp bảo thì vẫn phải chờ hồi xong đòn cũ. Ngự pháp bảo bay lên thì nó quay về dưới chân ngay.' },
       { title: 'Phi hành', text: 'Ấn F để bay lên, rồi nhấp chỗ muốn tới. Bay thẳng qua sông biển, núi non, nhà cửa; yêu thú không thấy bạn, trừ khi bạn ra đòn từ trên không.' },
       { title: 'Linh lực', text: 'Ở trên không thì linh lực cạn dần, kể cả khi đứng yên. Cạn hết thì phải bay tới chỗ đứng được gần nhất để đáp.' },
       { title: 'Đáp xuống', text: 'Ấn F lần nữa. Đang ở trên nước hay mái nhà thì tự bay tới chỗ trống gần nhất. Phải đáp rồi mới đánh, thiền, luyện đan hay mua bán được; Kim Đan thì ra được đòn pháp bảo từ trên không.' },
@@ -181,7 +186,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   {
     heading: 'Phím tắt',
     entries: [
-      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, giữ E quét thần thức, Space nhảy, 1, 2, 3 kỹ năng công pháp, 4 đòn pháp bảo, F phi hành, T thuấn di, Z thiền định và đột phá, X liễm tức, V xuất khiếu. Thuấn di, Hoả Đạn, Phong Bộ, Ngự Kiếm, Cuồng Phong, Trấn Áp, Lôi Trận và các đòn bản mệnh của chúng hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt. Đang khoá mục tiêu thì đòn đánh hướng về nó; bấm nút Phong Bộ hay Thuấn di lúc đứng yên thì lùi xa nó.' },
+      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, giữ E quét thần thức, Space nhảy, 1, 2, 3 kỹ năng công pháp, 4 đòn pháp bảo, F phi hành, T thuấn di, Z thiền định và đột phá, X liễm tức, V xuất khiếu. Thuấn di, Hoả Đạn, Phong Bộ, Ngự Kiếm, Cuồng Phong, Trấn Áp, Lôi Trận, Khai Đồ, Chiếu Nguyệt và các đòn bản mệnh của chúng hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt. Đang khoá mục tiêu thì đòn đánh hướng về nó; bấm nút Phong Bộ hay Thuấn di lúc đứng yên thì lùi xa nó.' },
       { title: 'Khác', text: 'C mở bảng nhân vật, B mở túi đồ, L luyện đan và luyện bản mệnh, R uống Hồi Huyết Đan, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
     ],
   },
@@ -256,7 +261,7 @@ export class Guide {
     return TREASURES.map((t) => {
       const { rows, colors } = TREASURE_SPRITES[t.id];
       const { name } = itemById(t.id);
-      return this.illustrated(rows, colors, name, `${t.grade > 1 ? 'Cần Kim Đan. Ngự không nhanh' : 'Nhanh'} gấp ${(t.speed / WALK_SPEED).toLocaleString('vi', { maximumFractionDigits: 1 })} lần đi bộ, tốn ${t.drain.toLocaleString('vi')} linh lực mỗi giây.`, `Đòn ${t.strike.name}: ${t.strike.description} Tốn ${t.strike.mana} linh lực, hồi ${t.strike.cooldown} giây. Bản mệnh, đòn ${t.natalStrike.name}: ${t.natalStrike.description} Tốn ${t.natalStrike.mana} linh lực, hồi ${t.natalStrike.cooldown} giây.`);
+      return this.illustrated(rows, colors, name, `${t.grade > 1 ? `Cần ${GRADE_REALMS[t.grade]}. Ngự không nhanh` : 'Nhanh'} gấp ${(t.speed / WALK_SPEED).toLocaleString('vi', { maximumFractionDigits: 1 })} lần đi bộ, tốn ${t.drain.toLocaleString('vi')} linh lực mỗi giây.`, `Đòn ${t.strike.name}: ${t.strike.description} Tốn ${t.strike.mana} linh lực, hồi ${t.strike.cooldown} giây. Bản mệnh, đòn ${t.natalStrike.name}: ${t.natalStrike.description} Tốn ${t.natalStrike.mana} linh lực, hồi ${t.natalStrike.cooldown} giây.`);
     });
   }
 

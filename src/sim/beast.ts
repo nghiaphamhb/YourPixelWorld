@@ -152,6 +152,10 @@ export class Beast implements Target {
     return this.health <= 0;
   }
 
+  get phantom(): boolean {
+    return this.master !== undefined;
+  }
+
   /** Phần thời gian báo trước còn lại, từ 1 về 0; 0 là không ra đòn. */
   get threat(): number {
     return this.mood === 'windup' ? this.timer / this.span : 0;
