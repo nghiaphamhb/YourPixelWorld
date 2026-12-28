@@ -1,15 +1,16 @@
 /** Các boss: ở đâu, mạnh tới đâu, rơi gì và thưởng gì. Cách đánh của từng con ở file riêng, như `wolfKing.ts`. Khoảng cách tính bằng pixel thế giới. */
 import type { ItemId } from './items.ts';
 
-export type BossId = 'wolf-king' | 'toad-king' | 'ape-king' | 'stone-king' | 'void-beast';
+export type BossId = 'wolf-king' | 'toad-king' | 'ape-king' | 'stone-king' | 'void-beast' | 'beast-emperor';
 
-/** pace là phần tốc độ đi được cộng thêm, antidote là phần thời gian trúng độc được bớt, vigor là phần khí huyết tối đa được cộng thêm, armor là phần sát thương được bớt, insight là phần thần thức xa thêm. */
+/** pace là phần tốc độ đi được cộng thêm, antidote là phần thời gian trúng độc được bớt, vigor là phần khí huyết tối đa được cộng thêm, armor là phần sát thương được bớt, insight là phần thần thức xa thêm, might là phần sức đánh được cộng thêm. */
 export interface TrophyBonus {
   pace?: number;
   antidote?: number;
   vigor?: number;
   armor?: number;
   insight?: number;
+  might?: number;
 }
 
 export interface BossDesign {
@@ -37,6 +38,9 @@ export interface BossDesign {
   /** Lúc nổi giận: hai màu tàn lửa quanh người, và màu trời tối xuống. */
   aura: readonly [string, string];
   gloom: readonly [number, number, number];
+  /** Mốc máu sang giai đoạn sau, không ghi thì là nửa máu; và màu vòng lửa nếu không phải lửa thường. */
+  turns?: readonly number[];
+  flame?: 'jade';
   /** Câu báo khi tới gần, và mẹo khi nó tỉnh dậy. */
   warning: string;
   tip: string;
@@ -106,6 +110,17 @@ export const BOSSES: BossDesign[] = [
     tip: 'Nó biến mất thì sẽ hiện ra đúng chỗ bạn vừa đứng: bước đi ngay, hụt cả lượt là nó choáng. Vòng đỏ rộng mà rỗng giữa thì chạy vào sát nó.',
     home: 'khoảng rừng trống phía nam Cổ trận truyền tống', level: 'Kim Đan tầng 8',
     guide: 'Quật xúc tu trước mặt, phóng tia từ mắt, chui vào hư không rồi hiện ra đúng chỗ bạn vừa đứng. Nó làm hư không sụp cả một vòng rộng, chỉ đứng sát nó mới yên. Nó còn xé từng cặp khe nứt: bước vào khe này thì ra ở khe kia, dùng để thoát thân được, nhưng khe khép lại thì nổ. Còn nửa máu thì nó biến mất ba lần liền, phóng ba tia, mở hai cặp khe.',
+  },
+  {
+    id: 'beast-emperor', name: 'Vạn Thú Yêu Hoàng', site: 'dao-van-thu', dx: -110, dy: 285,
+    health: 6600, damage: 95, speed: 60, sight: 150, arena: 440, girth: 30, height: 78,
+    loot: [{ item: 'core-top', count: 8 }, { item: 'core-high', count: 6 }, { item: 'ice-lotus', count: 2 }],
+    trophy: { name: 'Vạn Thú Lệnh', text: 'sức đánh thêm 8%', might: 0.08 },
+    aura: ['#4fe0c0', '#ffd25e'], gloom: [0.6, 0.66, 0.6], turns: [2 / 3, 1 / 3], flame: 'jade',
+    warning: 'Cả hòn đảo im lặng, không một tiếng chim thú. Chúa tể của muôn loài đang nằm phía trước…',
+    tip: 'Hồn thú chạy ngang sân luôn chừa một hàng trống ngay cạnh bạn: bước sang đó. Bốn đuôi quất hụt cả thì nó mắc đuôi, hãy chém lúc đó.',
+    home: 'trảng cỏ ven biển phía nam Đảo Vạn Thú', level: 'Nguyên Anh tầng 8',
+    guide: 'Trận khó nhất, có ba giai đoạn. Lúc đầu nó vồ trước mặt, quất bốn đuôi lần lượt, và gọi hồn thú chạy ngang sân thành hàng, chỉ chừa một hàng trống. Còn hai phần ba máu thì nó dậm đất cho vòng ngọc hoả lan ra, phải nhảy qua hoặc đỡ, và nhả yêu đan ra sân: đập vỡ kịp thì nó choáng, không kịp thì nó nuốt lại mà hồi máu. Còn một phần ba máu thì ngọc hoả rơi xuống chỗ bạn, và uy áp dồn hai nhịp: ra xa, rồi chạy ngay vào sát nó.',
   },
 ];
 

@@ -73,7 +73,7 @@ export class Hud {
   }
 
   /** Thanh máu của boss đang giao đấu; không có thì cất đi. */
-  showBoss(boss: { name: string; health: number; maxHealth: number; enraged: boolean; ward?: readonly unknown[] } | undefined): void {
+  showBoss(boss: { name: string; health: number; maxHealth: number; enraged: boolean; turns: readonly number[]; ward?: readonly unknown[] } | undefined): void {
     const box = element('#boss');
     if (box.hidden === !boss && !boss) return;
     box.hidden = !boss;
@@ -85,6 +85,7 @@ export class Hud {
     this.bossShown = look;
     box.classList.toggle('enraged', boss.enraged);
     box.classList.toggle('warded', pillars > 0);
+    box.classList.toggle('thrice', boss.turns.length > 1);
     element('#boss b').textContent = pillars ? `${boss.name}, còn ${pillars} trụ trận` : boss.name;
     const meter = element('#boss .meter');
     meter.style.setProperty('--fill', `${percent}%`);

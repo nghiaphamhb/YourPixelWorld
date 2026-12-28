@@ -3,11 +3,12 @@ import { inflateSync } from 'node:zlib';
 import { expect, test } from 'vitest';
 import { POSES } from '../src/render/beasts/brush.ts';
 import { bossSprite } from '../src/render/beastSprites.ts';
+import type { BeastEmperor } from '../src/sim/beastEmperor.ts';
 import { covers } from '../src/sim/boss.ts';
 import { createBoss, Dens, densOf } from '../src/sim/dens.ts';
 import { BOSS_RESPAWN_DAYS, BOSSES, DEN_CLEAR } from '../src/sim/bosses.ts';
 import { Character } from '../src/sim/character.ts';
-import { Combat } from '../src/sim/combat.ts';
+import { Combat, type Zone } from '../src/sim/combat.ts';
 import { stageById } from '../src/sim/cultivation.ts';
 import { Cultivator } from '../src/sim/cultivator.ts';
 import { Navigator } from '../src/sim/navigator.ts';
@@ -23,6 +24,7 @@ const toad = BOSSES.find((b) => b.id === 'toad-king')!;
 const ape = BOSSES.find((b) => b.id === 'ape-king')!;
 const golem = BOSSES.find((b) => b.id === 'stone-king')!;
 const rifter = BOSSES.find((b) => b.id === 'void-beast')!;
+const emperor = BOSSES.find((b) => b.id === 'beast-emperor')!;
 
 /** Người ở (2000, 1600), boss nằm cách một quãng về bên phải. */
 function meet(distance: number, stage = 'luyen-khi-10', design = king) {
@@ -566,6 +568,181 @@ test('Hư Không Nhãn làm thần thức xa thêm 8%', () => {
   expect(me.triumph(rifter.id)).toBe(true);
   me.update(1 / 60);
   expect(me.sense.multiplier / plain).toBeCloseTo(1.08, 5);
+});
+
+/** Ép Yêu Hoàng sang giai đoạn thứ stage (1 hoặc 2), rồi trả nó về đúng mức máu đó. */
+function awaken(fight: ReturnType<typeof meet>, stage: 1 | 2): BeastEmperor {
+  const boss = fight.boss as BeastEmperor;
+  fight.run(1);
+  until(fight, () => {
+    boss.health = Math.min(boss.health, boss.maxHealth * (stage === 1 ? 0.6 : 0.3));
+    return boss.stage === stage;
+  });
+  return boss;
+}
+
+const lanes = (boss: { zones: readonly Zone[] }) => boss.zones.map((z) => z.omen).filter((omen) => omen.kind === 'lane');
+
+test('hồn thú chạy ngang sân luôn chừa một hàng trống ngay cạnh người; đứng yên thì trúng, bước sang thì thoát', () => {
+  for (const way of ['step', 'stand'] as const) {
+    const fight = meet(120, 'nguyen-anh-8', emperor);
+    const { me, body, boss, run } = fight;
+    until(fight, () => boss.zones.some((z) => z.falls === 'herd'));
+    expect(lanes(boss).length).toBe(8);
+    const inRow = (y: number) => lanes(boss).some((omen) => covers(omen, { x: body.x, y }));
+    expect(inRow(body.y)).toBe(true);
+    const free = [-42, 42].map((dy) => body.y + dy).filter((y) => !inRow(y));
+    expect(free.length).toBe(1);
+    if (way === 'step') me.walkTo({ x: body.x, y: free[0] });
+    boss.dazed = 5;
+    me.health = me.maxHealth;
+    run(2);
+    expect(me.health < me.maxHealth, way).toBe(way === 'stand');
+  }
+});
+
+test('hồn thú kéo tới một, hai, ba lượt theo giai đoạn, lượt sau chỉ hiện khi lượt trước đã qua', () => {
+  for (const [stage, surges] of [[0, 1], [1, 2], [2, 3]] as const) {
+    const fight = meet(120, 'nguyen-anh-10', emperor);
+    const boss = stage ? awaken(fight, stage) : fight.boss;
+    until(fight, () => boss.zones.some((z) => z.falls === 'herd'));
+    let [count, was] = [1, 1];
+    fight.run(surges * 1.75, () => {
+      fight.me.health = fight.me.maxHealth;
+      const left = boss.zones.find((z) => z.falls === 'herd')?.left ?? 0;
+      if (left > was) count++;
+      was = left;
+      expect(boss.zones.filter((z) => z.falls === 'herd').length).toBeLessThanOrEqual(8);
+    });
+    expect(count).toBe(surges);
+  }
+});
+
+test('bốn đuôi quất lần lượt; né được cả bốn thì Yêu Hoàng mắc đuôi, đứng yên thì trúng', () => {
+  for (const way of ['step', 'stand'] as const) {
+    const fight = meet(120, 'nguyen-anh-8', emperor);
+    const { me, body, boss, run } = fight;
+    const tails = () => boss.zones.filter((z) => z.omen.kind === 'lane' && !z.falls);
+    until(fight, () => tails().length === 4);
+    expect(new Set(tails().map((z) => z.left)).size).toBe(1);
+    body.stop();
+    if (way === 'step') body.x = boss.x + (body.x < boss.x ? 60 : -60);
+    me.health = me.maxHealth;
+    let least = 4;
+    run(1.2);
+    least = tails().length;
+    // Đuôi đầu đã xuống, ba đuôi sau còn đang tới.
+    expect(least).toBe(3);
+    run(0.8);
+    expect(me.health < me.maxHealth, way).toBe(way === 'stand');
+    expect((boss.dazed ?? 0) > 0, way).toBe(way === 'step');
+  }
+});
+
+test('Yêu Hoàng đổi giai đoạn ở hai phần ba và một phần ba máu, mỗi mốc một lần, đánh thật mạnh cũng không nhảy cóc', () => {
+  const fight = meet(120, 'nguyen-anh-10', emperor);
+  const boss = fight.boss as BeastEmperor;
+  expect(boss.turns).toEqual([2 / 3, 1 / 3]);
+  fight.run(1);
+  expect([boss.stage, boss.enraged]).toEqual([0, false]);
+  boss.hurt(boss.maxHealth * 0.8);
+  const seen = [0];
+  fight.run(40, () => {
+    fight.me.health = fight.me.maxHealth;
+    if (boss.stage !== seen.at(-1)) seen.push(boss.stage);
+  });
+  expect(seen).toEqual([0, 1, 2]);
+  expect(boss.enraged).toBe(true);
+});
+
+test('yêu đan: đập vỡ thì Yêu Hoàng choáng và bỏ dở mọi đòn, để lâu thì nó nuốt lại và hồi máu', () => {
+  for (const way of ['break', 'leave'] as const) {
+    const fight = meet(120, 'nguyen-anh-8', emperor);
+    const boss = awaken(fight, 1);
+    until(fight, () => boss.pillars.some((p) => !p.down));
+    const [pearl] = boss.pillars;
+    expect([pearl.kind, pearl.name, boss.ward]).toEqual(['pearl', 'Yêu đan', undefined]);
+    expect(Math.hypot(pearl.x - fight.body.x, pearl.y - fight.body.y)).toBeGreaterThan(60);
+    // Đan ở ngoài thì vẫn đánh boss được.
+    expect(boss.hurt(10)).toBe(10);
+    const before = (boss.health = boss.maxHealth * 0.5);
+    if (way === 'break') {
+      pearl.hurt(1e6);
+      fight.run(1 / 60);
+      expect(boss.dazed).toBeGreaterThan(4);
+      expect([boss.zones.length, boss.threat, boss.health]).toEqual([0, 0, before]);
+    } else {
+      fight.run(14.2, () => (fight.me.health = fight.me.maxHealth));
+      expect(boss.pillars.includes(pearl)).toBe(false);
+      expect(boss.health / boss.maxHealth).toBeCloseTo(0.56, 3);
+    }
+  }
+});
+
+test('uy áp hai nhịp: ra xa rồi vào sát ngay thì thoát, chỉ ra xa thì trúng nhịp sau', () => {
+  for (const way of ['back', 'stay'] as const) {
+    const fight = meet(120, 'nguyen-anh-8', emperor);
+    const { me, body, run } = fight;
+    const boss = awaken(fight, 2);
+    until(fight, () => boss.zones.some((z) => z.omen.kind === 'ring' && z.omen.radius === 92));
+    const band = () => boss.zones.some((z) => z.omen.kind === 'band');
+    const hold = (away: number) => () => {
+      body.x = boss.x - away;
+      body.y = boss.y;
+    };
+    body.stop();
+    until(fight, () => {
+      hold(100)();
+      return band();
+    });
+    me.health = me.maxHealth;
+    // Từ mép ngoài vào tới chỗ yên phải kịp với người đi bộ thường.
+    run(0.75, hold(100));
+    run(1, hold(way === 'back' ? 40 : 100));
+    expect(me.health < me.maxHealth, way).toBe(way === 'stay');
+  }
+});
+
+test('ngọc hoả không rơi chen vào lúc phải tìm khe trống hay phải vào sát nó', () => {
+  const fight = meet(120, 'nguyen-anh-10', emperor);
+  const { me, run } = fight;
+  const boss = awaken(fight, 2);
+  let [dropped, before, pressed] = [0, 0, 0];
+  let step = 0;
+  run(120, () => {
+    if (step++ % 90 === 0) me.walkTo({ x: 2060 + Math.cos(step) * 90, y: 1600 + Math.sin(step) * 70 });
+    me.health = me.maxHealth;
+    boss.health = boss.maxHealth * 0.3;
+    const embers = boss.zones.filter((z) => z.falls === 'ember').length;
+    const cramped = boss.zones.some((z) => z.falls === 'herd' || z.omen.kind === 'band');
+    if (cramped) pressed++;
+    if (embers > before) {
+      dropped++;
+      expect(cramped).toBe(false);
+    }
+    before = embers;
+  });
+  expect(dropped).toBeGreaterThan(8);
+  expect(pressed).toBeGreaterThan(300);
+});
+
+test('Nguyên Anh tầng 8 chạy thẳng ra khỏi vòng đấu của Yêu Hoàng thì sống sót, mọi thứ nó gọi ra tan hết', () => {
+  const fight = meet(120, 'nguyen-anh-8', emperor);
+  const { me, body, run } = fight;
+  const boss = awaken(fight, 2);
+  me.health = me.maxHealth;
+  for (let t = 0; t < 900 && boss.hostile; t++) run(1 / 60, () => !body.destination && me.walkTo({ x: boss.lair.x - 700, y: 1600 }));
+  expect([boss.hostile, boss.pillars.length, boss.zones.length]).toEqual([false, 0, 0]);
+  expect(me.dead).toBe(false);
+  run(8);
+  expect([boss.asleep, boss.stage, boss.enraged, boss.health]).toEqual([true, 0, false, boss.maxHealth]);
+});
+
+test('Vạn Thú Lệnh thêm 8% sức đánh', () => {
+  const { me } = meet(1000, 'nguyen-anh-8');
+  const before = me.attackPower;
+  expect(me.triumph(emperor.id)).toBe(true);
+  expect(me.attackPower / before).toBeCloseTo(1.08, 5);
 });
 
 test('boss không bị hất, không bị hút, không bị thu vào hồ lô', () => {

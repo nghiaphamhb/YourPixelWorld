@@ -61,7 +61,7 @@ const people = [
     return [...POSES.map((pose) => stampOf(usual.rows(pose), usual.colors)), stampOf(chief.rows('stand'), chief.colors)];
   }),
   ...BOSSES.flatMap(({ id }) => POSES.map((pose) => stampOf(bossSprite(id).rows(pose), bossSprite(id).colors))),
-  ...(['stand', 'strike', 'down'] as const).map((pose) => stampOf(pillarSprite().rows(pose), pillarSprite().colors)),
+  ...(['pillar', 'pearl'] as const).flatMap((kind) => (['stand', 'strike', 'down'] as const).map((pose) => stampOf(pillarSprite(kind).rows(pose), pillarSprite(kind).colors))),
   stampOf(moundSprite().rows('stand'), moundSprite().colors),
 ];
 

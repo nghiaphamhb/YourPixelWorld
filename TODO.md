@@ -20,32 +20,20 @@ Tu sĩ đi theo đường lớn giữa các địa danh, thỉnh thoảng dừng
 - Gần làng và phường thị không ai ra tay.
 - Đợt 2 thêm sát nghiệp: giết người vô tội thì tăng, kéo kiếp tu và người truy sát tới. Giết kiếp tu thì không tăng.
 
-## 2. Boss cuối
-
-Luật chung: đòn nào cũng báo vùng trên đất, đổi cách đánh ở nửa máu, chạy được nhưng nó hồi đầy máu, hạ lần đầu có thưởng vĩnh viễn nhỏ, không bắt buộc để đột phá. Cách thêm boss ở `CLAUDE.md`.
-
-| Boss | Ở đâu | Cảnh giới | Điểm riêng |
-|---|---|---|---|
-| Vạn Thú Yêu Hoàng | Đảo Vạn Thú | Nguyên Anh | Ba giai đoạn, trận khó nhất bản này |
-
-Hình mẫu đã duyệt nằm ở `.preview/yeu-thu/boss.ts` (ảnh `canh-*.png` cùng thư mục). Thư mục này không đưa vào git, chỉ có trên máy đã vẽ.
-
-Người từ Trúc Cơ trở lên bay được; bay thì boss thôi đuổi và hồi máu, giống các boss đang có.
-
-## 3. Cảnh vật cho bản đồ bớt trống (chưa duyệt chi tiết)
+## 2. Cảnh vật cho bản đồ bớt trống (chưa duyệt chi tiết)
 
 - Ven đường: cột chỉ đường, miếu nhỏ, đình nghỉ chân, cầu gỗ, xe hàng hỏng, lửa trại.
 - Ngoài hoang dã: phế tích, bia đá cổ, mộ tu sĩ, hang động, cây cổ thụ. Bước đầu chỉ để nhìn.
 - Làng và phường thị: thêm ruộng, hàng rào, sào phơi, sạp hàng, dân làng đi lại.
 - Giữ nguyên địa hình và tổ yêu thú, để bản lưu cũ không bị lệch.
 
-## 4. NPC tự tu luyện
+## 3. NPC tự tu luyện
 
 Phần còn thiếu của MVP. Chưa có thiết kế, cần đề xuất trước.
 
-## 5. Cần người chơi thử
+## 4. Cần người chơi thử
 
-- Độ khó của Huyết Nguyệt Lang Vương, Bách Độc Thiềm Vương, Ma Uyên Cự Viên, Trấn Thành Thạch Khôi và Hư Không Thú mới chỉ đo bằng máy (`npm run balance -- boss`).
+- Độ khó của Huyết Nguyệt Lang Vương, Bách Độc Thiềm Vương, Ma Uyên Cự Viên, Trấn Thành Thạch Khôi, Hư Không Thú và Vạn Thú Yêu Hoàng mới chỉ đo bằng máy (`npm run balance -- boss`).
 
 ## Để sau MVP
 
