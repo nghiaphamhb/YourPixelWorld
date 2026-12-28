@@ -71,6 +71,7 @@ import { DevPanel } from './ui/devPanel.ts';
 import { CreationPanel } from './ui/creationPanel.ts';
 import { Dialogue } from './ui/dialogue.ts';
 import { Guide } from './ui/guide.ts';
+import { NewsPanel } from './ui/newsPanel.ts';
 import { element, Hud } from './ui/hud.ts';
 import { Minimap } from './ui/minimap.ts';
 import { SkillBar } from './ui/skillBar.ts';
@@ -806,8 +807,21 @@ async function start(): Promise<void> {
     refresh();
   };
   const skills = new SkillBar((id) => useSkill(id));
-  const guide = new Guide(() => ranks.toggle(false));
-  const ranks = new RankPanel(cloud, () => guide.toggle(false), () => save(true));
+  /** Ba bảng ở góc phải nằm cùng một chỗ nên chỉ mở một. */
+  const clearCorner = () => {
+    for (const other of [guide, ranks, news]) other.toggle(false);
+  };
+  const guide = new Guide(clearCorner);
+  const ranks = new RankPanel(cloud, clearCorner, () => save(true));
+  const news = new NewsPanel(born !== undefined, {
+    beforeOpen: clearCorner,
+    onFresh: (title) => hud.showNotice(`Game vừa cập nhật: ${title}. Bấm cái chuông để xem`),
+    onReload() {
+      if (me.trial || me.brew || me.forge) return hud.showNotice('Đang dở tay, tải lại lúc này là hỏng. Làm xong rồi hãy tải lại');
+      save(true);
+      location.reload();
+    },
+  });
   attachHotkeys({
     // Phím của từng kỹ năng khai báo trong SKILLS; Space còn việc khác nên ghi đè ở dưới, phím giữ thì có attachHold lo.
     ...Object.fromEntries(SKILLS.filter((s) => !s.hold).map((s) => [s.code, () => useSkill(s.id, true)])),
@@ -824,6 +838,7 @@ async function start(): Promise<void> {
       bag.toggle(false);
       guide.toggle(false);
       ranks.toggle(false);
+      news.toggle(false);
       stall.close();
       dialogue.close();
       book.close();
@@ -872,7 +887,7 @@ async function start(): Promise<void> {
       following = true;
       errand = undefined;
       combat.effects.push({ kind: 'blast', x: player.x, y: player.y });
-      for (const close of [alchemy, breaking, panel, bag, guide, ranks]) close.toggle(false);
+      for (const close of [alchemy, breaking, panel, bag, guide, ranks, news]) close.toggle(false);
       hud.showNotice(me.haven ? `Thân xác đã bị huỷ! Nhấp theo mũi tên, đưa nguyên anh tới linh địa trong ${ESCAPE_SECONDS} giây` : 'Thân xác đã bị huỷ, mà quanh đây không có linh địa nào');
       save(true);
     },

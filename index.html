@@ -28,6 +28,7 @@
       </button>
       <div id="biome" class="panel">Đang mở bản đồ…</div>
     </div>
+    <button id="news-open" class="panel" aria-label="Thông báo" title="Thông báo cập nhật" aria-expanded="false" aria-controls="news"><b aria-hidden="true" hidden></b></button>
     <button id="guide-open" class="panel" aria-label="Hướng dẫn" aria-expanded="false" aria-controls="guide"></button>
     <button id="bag-open" class="panel" aria-label="Túi đồ" title="Túi đồ (phím B)" aria-expanded="false" aria-controls="bag"></button>
     <button id="ranks-open" class="panel" aria-label="Bảng xếp hạng" title="Bảng xếp hạng" aria-expanded="false" aria-controls="ranks" hidden></button>
@@ -110,6 +111,16 @@
     <section id="guide" class="panel" aria-labelledby="guide-title" hidden>
       <button id="guide-close" aria-label="Đóng">×</button>
       <h2 id="guide-title">Cẩm nang tu tiên</h2>
+    </section>
+    <section id="news" class="panel" aria-labelledby="news-title" hidden>
+      <button id="news-close" aria-label="Đóng">×</button>
+      <h2 id="news-title">Thông báo</h2>
+      <div id="news-update" hidden>
+        <p>Game vừa có bản mới, trang này còn chạy bản cũ.</p>
+        <button id="news-reload">Tải lại trang</button>
+      </div>
+      <p role="status"></p>
+      <div id="news-list"></div>
     </section>
     <section id="ranks" class="panel" aria-labelledby="ranks-title" hidden>
       <button id="ranks-close" aria-label="Đóng">×</button>
