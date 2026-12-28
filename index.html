@@ -31,7 +31,7 @@
     <button id="news-open" class="panel" aria-label="Thông báo" title="Thông báo cập nhật" aria-expanded="false" aria-controls="news"><b aria-hidden="true" hidden></b></button>
     <button id="guide-open" class="panel" aria-label="Hướng dẫn" aria-expanded="false" aria-controls="guide"></button>
     <button id="bag-open" class="panel" aria-label="Túi đồ" title="Túi đồ (phím B)" aria-expanded="false" aria-controls="bag"></button>
-    <button id="ranks-open" class="panel" aria-label="Bảng xếp hạng" title="Bảng xếp hạng" aria-expanded="false" aria-controls="ranks" hidden></button>
+    <button id="ranks-open" class="panel" aria-label="Xếp hạng" title="Thiên Khung Bảng: năm mươi người đứng đầu" aria-expanded="false" aria-controls="stele" hidden></button>
     <button id="follow" class="panel" hidden>Về nhân vật</button>
     <div id="boss" class="panel" hidden>
       <b></b>
@@ -123,16 +123,29 @@
       <p role="status"></p>
       <div id="news-list"></div>
     </section>
-    <section id="ranks" class="panel" aria-labelledby="ranks-title" hidden>
-      <button id="ranks-close" aria-label="Đóng">×</button>
-      <h2 id="ranks-title">Bảng xếp hạng</h2>
-      <p role="status"></p>
-      <table hidden>
-        <thead><tr><th scope="col">Hạng</th><th scope="col">Tên</th><th scope="col">Tu vi</th><th scope="col">Tuổi</th></tr></thead>
-        <tbody></tbody>
-      </table>
-      <label><input type="checkbox" /> Hiện tên tôi trên bảng xếp hạng</label>
-      <p id="ranks-note"></p>
+    <section id="stele" role="dialog" aria-label="Thiên Khung Bảng" hidden>
+      <canvas id="stele-sky"></canvas>
+      <div id="stele-board">
+        <div id="stele-cloth">
+          <canvas></canvas>
+          <ol id="stele-podium"></ol>
+          <ol id="stele-list" tabindex="0" aria-label="Từ hạng 4 trở xuống"></ol>
+          <div id="stele-foot">
+            <p role="status"></p>
+            <p id="stele-hint"></p>
+            <button id="stele-carve">Khắc tên lên bảng</button>
+            <form hidden>
+              <input id="stele-name" aria-label="Tên khắc lên bảng" maxlength="20" autocomplete="off" spellcheck="false" />
+              <span id="stele-realm" class="what"></span>
+              <button>Khắc</button>
+            </form>
+          </div>
+        </div>
+        <canvas id="stele-left"></canvas>
+        <canvas id="stele-right"></canvas>
+        <canvas id="stele-crown"></canvas>
+        <button id="stele-close" aria-label="Đóng">×</button>
+      </div>
     </section>
     <section id="alchemy" class="panel" aria-labelledby="alchemy-title" hidden>
       <button id="alchemy-close" aria-label="Đóng">×</button>

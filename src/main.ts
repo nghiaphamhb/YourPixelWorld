@@ -60,7 +60,6 @@ import { CloudSave } from './storage/cloud.ts';
 import { openSave } from './storage/openSave.ts';
 import { isLayoutNew } from './storage/keyNotice.ts';
 import { SaveSlot } from './storage/saveSlot.ts';
-import { RankPanel } from './ui/rankPanel.ts';
 import { AccountPanel } from './ui/accountPanel.ts';
 import { askWhichSave } from './ui/conflictPanel.ts';
 import { CharacterPanel, describeQi } from './ui/characterPanel.ts';
@@ -77,6 +76,7 @@ import { NewsPanel } from './ui/newsPanel.ts';
 import { element, Hud } from './ui/hud.ts';
 import { Minimap } from './ui/minimap.ts';
 import { SkillBar } from './ui/skillBar.ts';
+import { StelePanel } from './ui/stelePanel.ts';
 import { TechniqueBook } from './ui/techniqueBook.ts';
 import { StrugglePanel } from './ui/strugglePanel.ts';
 import { TollPanel } from './ui/tollPanel.ts';
@@ -185,7 +185,7 @@ async function start(): Promise<void> {
   const born = loaded ? undefined : await new CreationPanel().choose();
   const identity: Identity = loaded
     ? { ...loaded, age: 0, root: rootById(loaded.root) }
-    : { name: born!.name, origin: born!.background.origin, age: START_AGE, root: born!.root, stats: statsFrom(born!.stats, born!.background), look: born!.look.id, robe: born!.robe.id };
+    : { hero: Math.random().toString(36).slice(2, 12).padEnd(10, '0'), name: born!.name, origin: born!.background.origin, age: START_AGE, root: born!.root, stats: statsFrom(born!.stats, born!.background), look: born!.look.id, robe: born!.robe.id };
   const me = new Cultivator(identity, stageById(START_STAGE), player, sense, (x, y) => map.biomeAt(x, y));
   if (loaded) applySave(loaded, me, exploration, (x, y) => map.moveCostAt(x, y) > 0);
   if (born) endow(me, born.background);
@@ -531,7 +531,7 @@ async function start(): Promise<void> {
     if (problem === 'unavailable') hud.showNotice('Trình duyệt không cho lưu, tiến trình sẽ mất khi đóng trang');
     cloud.offer(text, urgent);
   };
-  cloud.entry = () => (me.dead && !me.fleeing ? undefined : { name: me.name, stage: me.stage.id, progress: me.progress, age: me.age });
+  cloud.feat = () => ({ hero: me.hero, stage: me.stage.id, progress: me.progress, age: me.age });
   cloud.onProblem = (text) => hud.showNotice(text);
   const saveAndSend = () => {
     save();
@@ -889,12 +889,16 @@ async function start(): Promise<void> {
     refresh();
   };
   const skills = new SkillBar((id) => useSkill(id));
-  /** Ba bảng ở góc phải nằm cùng một chỗ nên chỉ mở một. */
+  /** Hai bảng ở góc phải nằm cùng một chỗ nên chỉ mở một. */
   const clearCorner = () => {
-    for (const other of [guide, ranks, news]) other.toggle(false);
+    for (const other of [guide, news]) other.toggle(false);
   };
   const guide = new Guide(clearCorner);
-  const ranks = new RankPanel(cloud, clearCorner, () => save(true));
+  const stele = new StelePanel(me, cloud, {
+    beforeOpen: clearCorner,
+    beforeCarve: () => save(true),
+    onHurt: () => hud.showNotice('Đang bị đánh! Đã đóng Thiên Khung Bảng'),
+  });
   const news = new NewsPanel(born !== undefined, {
     beforeOpen: clearCorner,
     onFresh: (title) => hud.showNotice(`Game vừa cập nhật: ${title}. Bấm cái chuông để xem`),
@@ -904,7 +908,7 @@ async function start(): Promise<void> {
       location.reload();
     },
   });
-  attachHotkeys({
+  const hotkeys: Record<string, () => void> = {
     // Phím của từng kỹ năng khai báo trong SKILLS; Space còn việc khác nên ghi đè ở dưới, phím giữ thì có attachHold lo.
     ...Object.fromEntries(SKILLS.filter((s) => !s.hold).map((s) => [s.code, () => useSkill(s.id, true)])),
     Space: () => (me.brew || me.forge ? stoke() : me.trial ? push() : me.resistance ? wrest() : auction.lot ? bid() : useSkill('jump')),
@@ -919,18 +923,21 @@ async function start(): Promise<void> {
       panel.toggle(false);
       bag.toggle(false);
       guide.toggle(false);
-      ranks.toggle(false);
+      stele.toggle(false);
       news.toggle(false);
       stall.close();
       hammer.close();
       dialogue.close();
       book.close();
     },
-  });
+  };
+  // Thiên Khung Bảng che hết màn hình: chỉ còn phím đóng, kẻo ra đòn mà không thấy.
+  attachHotkeys(Object.fromEntries(Object.entries(hotkeys).map(([code, act]) => [code, () => (stele.open && code !== 'Escape' ? undefined : act())])));
   attachHold(
     skills.button('guard'),
     'KeyW',
     () => {
+      if (stele.open) return;
       if (me.spirit) return useSkill('guard');
       me.setGuard(true);
       errand = undefined;
@@ -970,7 +977,7 @@ async function start(): Promise<void> {
       following = true;
       errand = undefined;
       combat.effects.push({ kind: 'blast', x: player.x, y: player.y });
-      for (const close of [alchemy, breaking, panel, bag, guide, ranks, news]) close.toggle(false);
+      for (const close of [alchemy, breaking, panel, bag, guide, stele, news]) close.toggle(false);
       hud.showNotice(`Thân xác đã bị huỷ, còn ${ESCAPE_SECONDS} giây! ${me.haven ? 'Nhấp theo mũi tên để tới linh địa, hoặc nhấp vào một tu sĩ qua đường để đoạt xá' : 'Quanh đây không có linh địa, chỉ còn cách nhấp vào một tu sĩ qua đường để đoạt xá'}`);
       save(true);
     },
@@ -1013,6 +1020,7 @@ async function start(): Promise<void> {
     died() {
       slot.clear();
       void cloud.clear();
+      stele.toggle(false);
       const end = `${me.name} dừng bước ở ${me.stage.name}, hưởng thọ ${Math.floor(me.age)} tuổi.`;
       if (me.age >= me.lifespan) hud.showDeath('Toạ hoá', end);
       else if (me.possessed && me.stage.level >= SOUL_LEVEL) hud.showDeath('Hồn phi phách tán', `${combat.lastFoe ?? 'Yêu thú'} đã hạ gục bạn. Đã đoạt xá một lần, nguyên anh gắn chặt với thân xác này nên không thoát ra được nữa. ${end}`);
@@ -1133,6 +1141,7 @@ async function start(): Promise<void> {
     skills.update(me, combat);
     toll.update(me, mugger());
     struggle.update(me);
+    stele.update(me);
     hud.showBoss(me.dead ? undefined : dens.fighting);
     hud.offerFollow(!following);
     raise(seconds);

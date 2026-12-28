@@ -202,7 +202,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   },
   {
     heading: 'Lưu game',
-    entries: [{ title: 'Tự lưu', text: HAS_ACCOUNTS ? 'Game tự lưu mỗi 5 giây vào trình duyệt này. Muốn chơi tiếp trên máy khác thì đăng nhập ở cuối bảng nhân vật (phím C): khi đó game còn lưu lên mạng chừng 2 phút một lần, lúc đột phá và lúc rời trang. Mỗi lúc chỉ chơi trên một máy.' : 'Game tự lưu mỗi 5 giây vào trình duyệt này. Đổi máy hoặc xoá dữ liệu trình duyệt là mất.' }, ...(HAS_ACCOUNTS ? [{ title: 'Bảng xếp hạng', text: 'Nút Xếp hạng ở góc phải cho xem mười người tu vi cao nhất; bằng nhau thì ai trẻ hơn đứng trên. Ai cũng xem được, nhưng muốn có tên thì phải đăng nhập rồi tự bật trong bảng. Nhân vật chết thì rời bảng.' }] : [])],
+    entries: [{ title: 'Tự lưu', text: HAS_ACCOUNTS ? 'Game tự lưu mỗi 5 giây vào trình duyệt này. Muốn chơi tiếp trên máy khác thì đăng nhập ở cuối bảng nhân vật (phím C): khi đó game còn lưu lên mạng chừng 2 phút một lần, lúc đột phá và lúc rời trang. Mỗi lúc chỉ chơi trên một máy.' : 'Game tự lưu mỗi 5 giây vào trình duyệt này. Đổi máy hoặc xoá dữ liệu trình duyệt là mất.' }, ...(HAS_ACCOUNTS ? [{ title: 'Thiên Khung Bảng', text: 'Nút Xếp hạng ở góc phải mở bảng năm mươi người tu vi cao nhất; bằng nhau thì ai trẻ hơn đứng trên. Ai cũng xem được. Đăng nhập rồi thì khắc tên nhân vật lên bảng được: tên tự chọn và sửa được, tu vi thì tự ghi theo mỗi lần lưu lên mạng, chỉ lên chứ không xuống. Nhân vật chết hay bạn tạo người mới thì tên vẫn còn trên bảng, muốn bỏ thì bấm × ở dòng của mình. Người có nhãn NPC là của game, mạnh dần theo ngày, nhưng không ai vượt Nguyên Anh tầng 8.' }] : [])],
   },
 ];
 

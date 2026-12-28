@@ -19,32 +19,31 @@ export interface Remote {
   mine: boolean;
   /** Mã băm của bản cuối cùng máy chủ nhận từ phiên này. */
   sent: string | null;
-  /** Người chơi đã bật hiện tên trên bảng xếp hạng; máy chủ bản cũ thì không có. */
-  listed?: boolean;
+  /** Mã những nhân vật đã khắc tên lên Thiên Khung Bảng; máy chủ bản cũ thì không có. */
+  carved?: string[];
 }
-/** Phần của nhân vật được đưa lên bảng xếp hạng. */
-export interface RankEntry {
-  name: string;
+/** Phần của nhân vật được ghi lên Thiên Khung Bảng; tên thì người chơi tự khắc. */
+export interface Feat {
+  /** Mã riêng của nhân vật. */
+  hero: string;
   /** Mã bậc tu vi. */
   stage: string;
   progress: number;
   /** Tính bằng năm. */
   age: number;
 }
-export interface Rank {
+export interface SteleLine {
   place: number;
   name: string;
-  /** Tên bậc tu vi. */
-  title: string;
-  percent: number;
-  age: number;
-  mine: boolean;
+  stage: string;
+  npc?: boolean;
+  /** Mã nhân vật, chỉ có ở dòng của chính mình. */
+  hero?: string;
 }
-export interface Ranks {
-  top: Rank[];
-  /** Chỗ của mình, khi ở ngoài những người đứng đầu. */
-  me?: Rank;
-  listed: boolean;
+export interface Stele {
+  top: SteleLine[];
+  /** Các dòng của mình nằm ngoài những người đứng đầu. */
+  mine: SteleLine[];
 }
 interface Account {
   token: string;
@@ -58,10 +57,10 @@ export class CloudSave {
   onProblem: (text: string) => void = () => {};
   onStatus: () => void = () => {};
   status = '';
-  /** Tên mình có hiện trên bảng xếp hạng không. */
-  listed = false;
-  /** Số liệu lúc này cho bảng xếp hạng; undefined là chưa có nhân vật. */
-  entry: () => RankEntry | undefined = () => undefined;
+  /** Tu vi của nhân vật đang chơi; undefined là chưa có nhân vật. */
+  feat: () => Feat | undefined = () => undefined;
+  /** Mã những nhân vật của mình đã khắc tên lên Thiên Khung Bảng. */
+  private carved = new Set<string>();
   private account: Account | undefined;
   private active = false;
   /** Số thứ tự bản mới nhất đã biết; -1 là chưa hỏi được máy chủ. */
@@ -118,7 +117,7 @@ export class CloudSave {
       if (response.ok) {
         const remote = (await response.json()) as Remote;
         this.base = remote.revision;
-        this.listed = remote.listed ?? false;
+        this.carved = new Set(remote.carved);
         this.active = true;
         return remote;
       }
@@ -162,6 +161,9 @@ export class CloudSave {
     if (!this.active) return;
     this.active = false;
     this.pending = undefined;
+    // Bản lưu mất rồi thì máy chủ không nhận tu vi nữa, nên ghi nốt mức cuối cùng trước.
+    await this.sending;
+    await this.report();
     try {
       const response = await this.call('DELETE', `/save?base=${this.base}`, undefined, true);
       if (!response.ok) return;
@@ -173,31 +175,46 @@ export class CloudSave {
     }
   }
 
-  /** Bật hay tắt tên mình trên bảng xếp hạng. Trả về lý do nếu không được. */
-  async setListed(on: boolean): Promise<string | undefined> {
-    // Máy chủ chỉ nhận tên của nhân vật đã có bản lưu trên đó.
+  /** Nhân vật đang chơi đã có tên trên Thiên Khung Bảng chưa. */
+  get isCarved(): boolean {
+    return this.carved.has(this.feat()?.hero ?? '');
+  }
+
+  /** Khắc tên nhân vật đang chơi, hoặc sửa tên đã khắc. Trả về lý do nếu không được. */
+  async carve(name: string): Promise<string | undefined> {
+    // Máy chủ chỉ nhận nhân vật đã có bản lưu trên đó.
     await this.sending;
-    const response = await (on ? this.report(true) : this.call('DELETE', '/rank').catch(() => undefined));
-    if (!response?.ok) return 'Chưa đổi được, hãy thử lại sau';
-    this.listed = on;
+    const feat = this.feat();
+    if (!feat) return 'Chưa có nhân vật để khắc tên';
+    const response = await this.call('PUT', '/stele', JSON.stringify({ ...feat, name })).catch(() => undefined);
+    if (response?.ok) {
+      this.carved.add(feat.hero);
+      return undefined;
+    }
+    if (response?.status === 422) return ((await response.json()) as { why: string }).why;
+    return response?.status === 409 ? 'Nhân vật này chưa lưu được lên mạng nên chưa khắc tên được' : 'Chưa khắc được, hãy thử lại sau';
+  }
+
+  /** Xoá một dòng của mình khỏi Thiên Khung Bảng. Trả về lý do nếu không được. */
+  async erase(hero: string): Promise<string | undefined> {
+    const response = await this.call('DELETE', `/stele?hero=${hero}`).catch(() => undefined);
+    if (!response?.ok) return 'Chưa xoá được, hãy thử lại sau';
+    this.carved.delete(hero);
     return undefined;
   }
 
-  async ranks(): Promise<Ranks | undefined> {
+  async stele(): Promise<Stele | undefined> {
     try {
-      const response = await this.call('GET', '/ranks');
-      if (!response.ok) return undefined;
-      const ranks = (await response.json()) as Ranks;
-      this.listed = ranks.listed;
-      return ranks;
+      const response = await this.call('GET', '/stele');
+      return response.ok ? ((await response.json()) as Stele) : undefined;
     } catch {
       return undefined;
     }
   }
 
-  private async report(join: boolean): Promise<Response | undefined> {
-    const entry = this.entry();
-    return entry && this.call('PUT', '/rank', JSON.stringify({ ...entry, join })).catch(() => undefined);
+  /** Cập nhật tu vi của dòng đã khắc; chưa khắc thì thôi. */
+  private async report(): Promise<void> {
+    if (this.isCarved) await this.call('PUT', '/stele', JSON.stringify(this.feat()), true).catch(() => undefined);
   }
 
   /** Thôi gửi cho tới khi tải lại trang. */
@@ -223,8 +240,8 @@ export class CloudSave {
       response = undefined;
     }
     if (!this.active) return;
-    // Bảng xếp hạng đi theo bản lưu; lỡ một lần thì lần sau bù.
-    if (response?.ok && this.listed) await this.report(false);
+    // Tu vi trên Thiên Khung Bảng đi theo bản lưu; lỡ một lần thì lần sau bù.
+    if (response?.ok) await this.report();
     if (!this.active) return;
     if (response?.ok) return this.say(`Đã lưu lên mạng lúc ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`);
     if (response?.status === 409) return this.fail('Nhân vật đang được chơi ở máy khác, máy này thôi lưu lên mạng');
