@@ -107,6 +107,34 @@ test('tác dụng từng loại đan', () => {
   expect(hero('pham-nhan').swallow('qi-pill')).toBe('none');
 });
 
+test('đan tăng cường: thêm sức đánh, bớt sát thương, hồi linh lực; hai loại khắc nhau không uống cùng lúc', () => {
+  const me = hero();
+  for (const id of ['rage-pill', 'iron-pill', 'mana-pill'] as const) for (let i = 0; i < 6; i++) me.take(id);
+  const wait = (seconds: number) => { for (let t = 0; t < seconds; t++) me.update(1); };
+  const power = me.attackPower;
+  expect(me.swallow('rage-pill')).toBeUndefined();
+  expect(me.attackPower).toBeCloseTo(power * 1.25);
+  expect([me.swallow('rage-pill'), me.swallow('iron-pill'), me.bag['iron-pill']]).toEqual(['active', 'clash', 6]);
+  wait(60);
+  expect(me.attackPower).toBeCloseTo(power);
+  expect(me.swallow('iron-pill')).toBeUndefined();
+  expect([me.takeHit(10), me.swallow('rage-pill')]).toEqual([8, 'clash']);
+  wait(60);
+  expect(me.takeHit(10)).toBe(10);
+  expect([me.potency('rage-pill'), me.potency('iron-pill')]).toEqual([0.2, 0.15]);
+  wait(120);
+  expect([me.potency('rage-pill'), me.potency('iron-pill')]).toEqual([0.25, 0.2]);
+
+  me.mana = me.maxMana;
+  expect(me.swallow('mana-pill')).toBe('full-mana');
+  const gains = [1, 2, 3, 4, 5].map(() => {
+    me.mana = 0;
+    me.swallow('mana-pill');
+    return Math.round((me.mana / me.maxMana) * 100);
+  });
+  expect(gains).toEqual([40, 30, 20, 10, 10]);
+});
+
 test('uống liền nhiều viên thì nhờn, để lâu hoặc lên bậc mới thì hết', () => {
   const me = hero();
   for (let i = 0; i < 20; i++) for (const id of ['mend-pill', 'qi-pill', 'sense-pill', 'core-low'] as const) me.take(id);

@@ -33,7 +33,7 @@ export class RoverView implements PooledView {
   }
 
   get shape(): Shape | undefined {
-    return this.rover.down ? undefined : this.figure.shape;
+    return this.rover.down || !this.figure.shape ? undefined : { ...this.figure.shape, at: this.rover };
   }
 
   update(camera: Camera): void {

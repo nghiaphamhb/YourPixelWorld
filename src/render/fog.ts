@@ -6,7 +6,7 @@
  */
 import { Mesh, MeshGeometry, Shader, Texture, UniformGroup } from 'pixi.js';
 import { FOG_CELL, type Exploration } from '../sim/exploration.ts';
-import { FAN_ANGLE, FAN_EDGE, fadeOf, SIDE_WAVE, TIP_WAVE, type SpiritSense } from '../sim/spiritSense.ts';
+import { fadeOf, type SpiritSense } from '../sim/spiritSense.ts';
 import type { Camera } from './camera.ts';
 
 const VERTEX = `#version 300 es
@@ -34,16 +34,10 @@ uniform sampler2D uMask;
 uniform float uTime;
 uniform float uDetail;
 uniform vec2 uEye;
-/** x: bán kính vòng tròn, y: tầm xa cánh quạt, z và w: bề rộng dải mờ của hai thứ đó. */
+/** x: bán kính vòng nhìn, y: đầu sóng thần thức, z và w: bề rộng dải mờ của hai thứ đó. */
 uniform vec4 uReach;
-uniform vec2 uAim;
-uniform float uFocus;
-uniform float uPhase;
-
-const float HALF_FAN = ${(FAN_ANGLE / 2).toFixed(6)};
-const float FAN_EDGE = ${FAN_EDGE.toFixed(1)};
-const float SIDE_WAVE = ${SIDE_WAVE.toFixed(4)};
-const float TIP_WAVE = ${TIP_WAVE.toFixed(4)};
+/** x: sóng còn sáng mấy phần, y: quầng sáng ở đầu sóng. */
+uniform vec2 uWave;
 
 float hash(ivec2 p) {
   uint h = uint(p.x) * 374761393u ^ uint(p.y) * 668265263u;
@@ -77,25 +71,15 @@ void main() {
   float reach = length(away);
   float seen = clamp((uReach.x - reach) / uReach.z, 0.0, 1.0);
   float glow = 0.0;
-  if (uReach.y > 0.0 && reach > 0.0 && reach < uReach.y * 1.1) {
-    float off = atan(uAim.x * away.y - uAim.y * away.x, dot(away, uAim));
-    float across = off / HALF_FAN;
-    float along = reach / uReach.y;
-    float hand = sign(off);
-    float sideWave = 0.6 * sin(along * 17.0 - uPhase * 2.2 + hand * 1.3) + 0.4 * sin(along * 31.0 + uPhase * 1.5 + hand * 2.6);
-    float tipWave = 0.6 * sin(across * 7.0 + uPhase * 1.7) + 0.4 * sin(across * 13.0 - uPhase * 2.3);
-    float side = reach * (HALF_FAN - abs(off)) + uReach.y * SIDE_WAVE * min(1.0, along * 3.0) * sideWave;
-    float tip = uReach.y * (1.0 + TIP_WAVE * tipWave) - reach;
-    float fan = min(clamp(tip / uReach.w, 0.0, 1.0), clamp(side / min(FAN_EDGE, reach * 0.25), 0.0, 1.0));
-    seen = max(seen, fan);
-    // Ô sương thô hơn gợn sóng, nên vén thêm mây ở đúng chỗ đang nhìn thấy.
-    alpha *= 1.0 - fan;
-    // Quầng sáng hai bên viền, mờ dần ra xa, và gợn sóng lan từ người ra.
-    float ripple = smoothstep(0.9, 1.0, sin((reach + sideWave * 9.0) / 95.0 * 6.2832 - uPhase * 10.0)) * fan * 0.16;
-    float edge = abs(min(side, tip));
-    float halo = max(18.0, uReach.y * 0.022);
-    float rim = (exp(-edge / halo * 2.5) * 0.45 + exp(-edge / halo * 0.8) * 0.15) * (1.0 - 0.65 * along) * smoothstep(12.0, 70.0, reach);
-    glow = floor((ripple + rim) * uFocus * 12.0 + 0.5) / 12.0;
+  if (uReach.y > 0.0) {
+    float swept = uWave.x * clamp((uReach.y - reach) / uReach.w, 0.0, 1.0);
+    seen = max(seen, swept);
+    // Ô sương thô hơn đầu sóng, nên vén thêm mây ở đúng chỗ đang nhìn thấy.
+    alpha *= 1.0 - swept;
+    // Đầu sóng là một vòng sáng, phía sau còn vài gợn mờ dần.
+    float behind = uReach.y - reach;
+    float rim = exp(-abs(behind) / 16.0) * 0.6 + (behind > 0.0 ? smoothstep(0.7, 1.0, cos(behind / 60.0 * 6.2832)) * exp(-behind / 110.0) * 0.3 : 0.0);
+    glow = floor(rim * uWave.y * 12.0 + 0.5) / 12.0;
   }
   alpha = floor(alpha * 6.0 + 0.5) / 6.0;
   float dim = floor((1.0 - seen) * 12.0 + 0.5) / 12.0;
@@ -122,9 +106,7 @@ export class Fog {
     uDetail: { value: 1, type: 'f32' },
     uEye: { value: new Float32Array(2), type: 'vec2<f32>' },
     uReach: { value: new Float32Array(4), type: 'vec4<f32>' },
-    uAim: { value: new Float32Array(2), type: 'vec2<f32>' },
-    uFocus: { value: 0, type: 'f32' },
-    uPhase: { value: 0, type: 'f32' },
+    uWave: { value: new Float32Array(2), type: 'vec2<f32>' },
   });
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
   private drawn = -1;
@@ -155,19 +137,16 @@ export class Fog {
 
   /** Gọi mỗi khung hình để mây trôi. */
   drift(seconds: number): void {
-    this.sense.still = this.still.matches;
     if (!this.still.matches) this.uniforms.uniforms.uTime += seconds;
   }
 
   update(camera: Camera): void {
     // Nhìn từ xa thì bỏ gợn mây nhỏ, nếu không chúng thành hạt nhiễu.
     const { uniforms } = this.uniforms;
-    const { angle, blend, fan, phase, radius } = this.sense;
+    const { front, light, range } = this.sense;
     uniforms.uEye.set([this.eye.x, this.eye.y]);
-    uniforms.uReach.set([radius, fan, fadeOf(radius), Math.max(1, fadeOf(fan))]);
-    uniforms.uAim.set([Math.cos(angle), Math.sin(angle)]);
-    uniforms.uFocus = blend;
-    uniforms.uPhase = phase;
+    uniforms.uReach.set([range, front, fadeOf(range), Math.max(1, fadeOf(front))]);
+    uniforms.uWave.set([light, this.still.matches ? 0 : light]);
     uniforms.uDetail = Math.max(0, Math.min(1, (camera.zoom - 0.15) / 0.5));
     if (this.drawn === this.exploration.version) return;
     this.drawn = this.exploration.version;

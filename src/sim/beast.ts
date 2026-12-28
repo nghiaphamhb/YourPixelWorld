@@ -3,6 +3,7 @@
  * Cách đánh riêng của từng loài khai báo ở `manner` trong `species.ts`, xử lý trong `hunt` và `release`.
  */
 import type { Blow, Effect, Foe, Landing, Omen, Target } from './combat.ts';
+import { stageById, STAGES } from './cultivation.ts';
 import type { Point } from './navigator.ts';
 import { CHIEF, type Species } from './species.ts';
 import { hash2 } from '../world/noise.ts';
@@ -49,6 +50,10 @@ const SECOND_WINDUP = 0.42;
 const MIRAGE_RING = 74;
 /** Ảo ảnh bị quét tan thì con thật choáng chừng này. */
 const EXPOSED_DAZE = 1.6;
+/** Yêu thú kém hơn một cảnh giới bị sóng thần thức quét trúng thì choáng chừng này giây. */
+const SCANNED_DAZE = 1;
+/** Đầu đàn mạnh hơn đồng loại chừng này bậc. */
+const CHIEF_RANKS = 3;
 
 const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -130,6 +135,10 @@ export class Beast implements Target {
     this.y = lair.y;
     this.goal = lair;
     this.health = this.maxHealth;
+  }
+
+  get rank(): number {
+    return STAGES.indexOf(stageById(this.species.stage)) + (this.chief ? CHIEF_RANKS : 0);
   }
 
   get name(): string {
@@ -250,6 +259,24 @@ export class Beast implements Target {
     for (let i = 0; i < steps; i++) if (!this.slide(dx / steps, dy / steps)) return;
   }
 
+  /** Sóng thần thức quét trúng: ảo ảnh tan và con thật choáng, đang chui dưới đất thì phải trồi lên, kém hẳn người quét thì choáng. */
+  exposed(stun: boolean): void {
+    if (this.down) return;
+    if (this.master) {
+      this.master.dazed = Math.max(this.master.dazed, EXPOSED_DAZE);
+      this.vanish();
+      return;
+    }
+    if (this.hidden) {
+      this.hidden = false;
+      this.mood = 'chase';
+      this.rest = this.species.rest;
+      if (this.species.manner?.kind === 'burrow') this.knack = this.species.manner.every;
+      this.signs.push({ kind: 'dust', x: this.x, y: this.y });
+    }
+    if (stun) this.shove(0, 0, SCANNED_DAZE);
+  }
+
   /** Combat báo lại đòn vừa rồi thế nào: trúng, bị đỡ, hay bị né. */
   onLanding(landing: Landing, amount: number): void {
     if (this.dash) this.dash.landed = landing !== 'dodged';
@@ -269,11 +296,6 @@ export class Beast implements Target {
     this.striking = Math.max(0, this.striking - seconds);
     this.images = this.images.filter((image) => !image.down);
     if (this.master) {
-      if (foe.scans?.(this)) {
-        this.master.dazed = Math.max(this.master.dazed, EXPOSED_DAZE);
-        this.vanish();
-      }
-      if (this.down) return undefined;
       this.health = this.master.health;
     }
     if (this.dazed > 0) {

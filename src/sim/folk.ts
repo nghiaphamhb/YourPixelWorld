@@ -117,7 +117,7 @@ export const FOLK: FolkDesign[] = [
     talk: () => [
       ['Mỗi công pháp hợp một loại đất. Ngồi đúng chỗ thì nhanh hơn hẳn, ngồi sai chỗ thì cũng chỉ như ngồi chơi.'],
       ['Sách chép rằng thần thức hẹp lại khi ngồi thiền. Người xưa chết vì sói nhiều hơn chết vì tẩu hoả nhập ma.'],
-      ['Từ Trúc Cơ trở lên thì dồn được thần thức về một phía mà nhìn rất xa. Yêu thú nấp sau cây cũng lộ ra.'],
+      ['Vào Luyện Khí là phóng được thần thức ra thành sóng. Yêu thú nấp sau cây, chui dưới cát cũng lộ ra.'],
     ],
   },
   {

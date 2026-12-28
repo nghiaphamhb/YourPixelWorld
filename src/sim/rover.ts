@@ -170,6 +170,10 @@ export class Rover implements Target {
     return `${this.name}, ${realmOf(this.design, this.seenRank)}`;
   }
 
+  get rank(): number {
+    return this.design.rank;
+  }
+
   get down(): boolean {
     return this.health <= 0;
   }

@@ -13,7 +13,7 @@ const GROUP_OF: Record<SkillId, (typeof GROUPS)[number]> = {
   art1: 'Ra đòn', art2: 'Ra đòn', art3: 'Ra đòn', strike: 'Ra đòn',
   fly: 'Di chuyển', blink: 'Di chuyển',
   meditate: 'Tĩnh tu', hide: 'Tĩnh tu',
-  focus: 'Thần thức', soul: 'Thần thức',
+  scan: 'Thần thức', soul: 'Thần thức',
 };
 
 interface Slot {
@@ -73,7 +73,7 @@ export class SkillBar {
       hide: me.hiding,
       fly: me.flying,
       strike: combat.striking,
-      focus: me.sense.focusing,
+      scan: me.sense.waving,
       soul: me.spirit !== undefined,
     };
     for (const slot of this.slots) {
@@ -95,7 +95,7 @@ export class SkillBar {
         // Tên dài xuống hai dòng thì thu hình lại cho vừa nút.
         button.classList.toggle('long', label.textContent!.length > 12);
       }
-      const usable = !locked && !isGrounded(skill.id, me) && !isAway(skill.id, me) && !(skill.id === 'soul' && !me.spirit && me.soulBlock) && !(skill.id === 'focus' && me.sense.blocked) && !(art && me.mana < manaCost(art, me));
+      const usable = !locked && !isGrounded(skill.id, me) && !isAway(skill.id, me) && !(skill.id === 'soul' && !me.spirit && me.soulBlock) && !(skill.id === 'scan' && !me.sense.ready) && !(art && me.mana < manaCost(art, me));
       this.set(button, 'aria-pressed', String(active[skill.id] ?? false));
       this.set(button, 'aria-disabled', String(!usable));
       // Đổi pháp bảo giữa chừng thì số giây còn lại có thể dài hơn lượt hồi của món mới.

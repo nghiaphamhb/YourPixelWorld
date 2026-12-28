@@ -15,6 +15,9 @@ const SHINING = PILL.map((row, j) => ({ 0: 's..........s', 1: '.s..dddd..s.', 10
 /** Dấu 4×4 in giữa viên đan, để phân biệt được mà không cần nhìn màu. */
 const MARKS: Record<PillId, string[]> = {
   'mend-pill': ['.mm.', 'mmmm', 'mmmm', '.mm.'],
+  'mana-pill': ['..m.', '.mm.', 'mmmm', '.mm.'],
+  'rage-pill': ['m..m', '.mm.', '.mm.', 'm..m'],
+  'iron-pill': ['mmmm', 'mmmm', 'mmmm', '.mm.'],
   'qi-pill': ['mmm.', '...m', 'm..m', '.mm.'],
   'sense-pill': ['.mm.', 'm..m', 'm..m', '.mm.'],
   'life-pill': ['..mm', '.mmm', 'mmm.', 'm...'],
@@ -44,6 +47,9 @@ export const ITEM_SPRITES: Record<ItemId, ItemSprite> = {
     rows: ['..........aa', '.........aab', '........aab.', '.......aab..', '......aab...', '.....aab....', 'g...aab.....', 'gg.aab......', '.ggab.......', '..ggg.......', '.kk.gg......', 'jk..........'],
   },
   'mend-pill': pill('mend-pill', PILL, 'd9604a', '8c2f2a', 'fff3c4'),
+  'mana-pill': pill('mana-pill', PILL, '3f6fd0', '27408a', 'd8f6ff'),
+  'rage-pill': pill('rage-pill', PILL, 'e07a2f', '8a3d14', '5a1420'),
+  'iron-pill': pill('iron-pill', PILL, '9aa3ad', '565e6b', 'fff3c4'),
   'qi-pill': pill('qi-pill', PILL, '3aa6a0', '1f5f6a', 'd8f6ff'),
   'sense-pill': pill('sense-pill', PILL, '9a68e0', '5a35a0', 'fff3c4'),
   'life-pill': pill('life-pill', PILL, '6fb84f', '3f7d3a', 'fff3c4'),

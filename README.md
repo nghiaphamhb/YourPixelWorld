@@ -18,9 +18,9 @@ Từ đó là một cuộc chạy đua với tuổi già. Ngồi lì trong làng
 
 ## Bạn chỉ biết những gì thần thức chạm tới
 
-![Quét thần thức về một phía](docs/than-thuc.jpg)
+![Sóng thần thức toả ra, yêu thú bị quét trúng hiện viền](docs/than-thuc.jpg)
 
-Ngoài tầm thần thức là bóng tối. Lên Trúc Cơ, bạn dồn được thần thức thành cánh quạt quét rất xa về một phía. Yêu thú hiện viền đỏ, còn sau lưng thì bạn gần như mù.
+Ngoài tầm thần thức là bóng tối. Vào Luyện Khí, bạn phóng được một làn sóng thần thức ra xa gấp hai lần rưỡi. Yêu thú, tu sĩ, linh thảo bị quét trúng giữ dấu 20 giây, màu dấu cho biết nó yếu hay mạnh hơn bạn.
 
 ## Đánh trượt là trượt
 
@@ -76,7 +76,7 @@ Rồi mở http://localhost:5173.
 |---|---|
 | Nhấp chuột | Đi, nói chuyện, hái thuốc, khoá mục tiêu |
 | `Q` / giữ `W` / `Space` | Đánh / đỡ / nhảy né |
-| Giữ `E` | Quét thần thức |
+| `E` | Quét thần thức |
 | `1` `2` `3` / `4` | Kỹ năng công pháp / đòn pháp bảo |
 | `F` / `T` | Phi hành / thuấn di |
 | `Z` / `X` | Thiền định, đột phá / liễm tức |

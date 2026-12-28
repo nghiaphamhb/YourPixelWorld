@@ -8,7 +8,7 @@ import { trophyBonus, type BossId, type Trophies } from './bosses.ts';
 import type { Character } from './character.ts';
 import { nextStage, realmOf, stageById, STAGES, type Stage, type Stats } from './cultivation.ts';
 import type { SpiritRoot } from './origins.ts';
-import { BOOSTS, itemById, LIFE_PILLS, LIFE_YEARS, toleranceOf, TOLERANCES, type Bag, type BoostId, type DulledId, type ItemId, type Tolerance, type TonicId, type TreasureId } from './items.ts';
+import { BOOSTS, itemById, LIFE_PILLS, LIFE_YEARS, RIVALS, toleranceOf, TOLERANCES, type Bag, type BoostId, type DulledId, type ItemId, type Tolerance, type TonicId, type TreasureId } from './items.ts';
 import type { Point } from './navigator.ts';
 import { MOST_SIN, SIN, SIN_FADE, type RoverKind } from './rovers.ts';
 import { CORE_LEVEL, GRADE_LEVELS, lockReason, SOUL_LEVEL } from './skills.ts';
@@ -76,7 +76,7 @@ export interface Ground {
 
 export type RefineFailure = 'none' | 'no-technique' | 'mortal' | 'peak' | 'weak';
 
-export type PillFailure = 'none' | 'mortal' | 'peak' | 'full-health' | 'active' | 'no-effect' | 'dulled';
+export type PillFailure = 'none' | 'mortal' | 'peak' | 'full-health' | 'active' | 'full-mana' | 'clash' | 'no-effect' | 'dulled';
 
 /** Một viên đan đang có tác dụng: còn bao lâu (ngày hay giây, xem BOOSTS) và mạnh bao nhiêu. */
 export interface Boost {
@@ -102,7 +102,7 @@ export type SoulFailure = 'locked' | 'flying' | 'busy' | 'energy';
 
 export type MeditationBlock = 'dead' | 'no-technique' | 'peak' | 'bottleneck' | 'no-qi';
 
-export type CultivatorEvent = 'advanced' | 'bottleneck' | 'peaked' | 'broke-through' | 'founded' | 'core-formed' | 'soul-formed' | 'soul-startled' | 'soul-drained' | 'soul-escaped' | 'reborn' | 'break-failed' | 'sense-drained' | 'mana-drained' | 'flight-drained' | 'tonic-ended' | 'brew-spoiled' | 'forge-spoiled' | 'natal-grown' | 'aging' | 'died';
+export type CultivatorEvent = 'advanced' | 'bottleneck' | 'peaked' | 'broke-through' | 'founded' | 'core-formed' | 'soul-formed' | 'soul-startled' | 'soul-drained' | 'soul-escaped' | 'reborn' | 'break-failed' | 'mana-drained' | 'flight-drained' | 'tonic-ended' | 'brew-spoiled' | 'forge-spoiled' | 'natal-grown' | 'aging' | 'died';
 
 export class Cultivator {
   name: string;
@@ -267,7 +267,7 @@ export class Cultivator {
 
   /** Sát thương một đòn đánh thường. */
   get attackPower(): number {
-    return (6 + this.current.level * 2) * (this.art?.attack ?? 1) * this.root.attack * (1 + trophyBonus(this.trophies, 'might'));
+    return (6 + this.current.level * 2) * (this.art?.attack ?? 1) * this.root.attack * (1 + trophyBonus(this.trophies, 'might')) * (1 + this.boostOf('rage-pill'));
   }
 
   /** Sức đánh khi đòn do pháp bảo tung ra. */
@@ -391,7 +391,6 @@ export class Cultivator {
   /** Đáp xuống; dưới chân là nước hay nhà thì bay tới chỗ đứng được gần nhất rồi mới đáp. */
   land(): void {
     if (!this.flying) return;
-    this.sense.release();
     this.body.walkTo(this.body.ground);
     this.descending = true;
   }
@@ -532,7 +531,6 @@ export class Cultivator {
   meditate(): boolean {
     if (this.flying || this.meditationBlock) return false;
     this.body.stop();
-    this.sense.release();
     this.veiled = false;
     this.shielded = false;
     this.rise();
@@ -598,7 +596,6 @@ export class Cultivator {
   /** Thuấn di về phía to. Trả về false nếu không có chỗ hiện ra. */
   blink(to: Point): boolean {
     if (this.dead || this.soul || this.descending || !this.body.blink(to, BLINK_LENGTH)) return false;
-    this.sense.release();
     this.shielded = false;
     this.stopMeditating();
     this.eyeMoved = true;
@@ -625,13 +622,9 @@ export class Cultivator {
     return true;
   }
 
-  /** Tập trung thần thức về một hướng; phải đứng yên và thôi thiền. */
-  focus(angle: number): boolean {
-    if (this.dead || this.descending || this.soul || lockReason('focus', this) || !this.sense.focus(angle)) return false;
-    this.body.stop();
-    this.shielded = false;
-    this.stopMeditating();
-    return true;
+  /** Phóng một làn sóng thần thức; đang đi, bay hay ngồi thiền đều được, không ngắt việc đang làm. */
+  scan(): boolean {
+    return !this.dead && !this.soul && !lockReason('scan', this) && this.sense.pulse();
   }
 
   /** Giơ hoặc hạ thế phòng thủ; đang đỡ thì đứng yên. */
@@ -639,7 +632,6 @@ export class Cultivator {
     if (on && (this.dead || this.flying || this.soul)) return;
     if (on) {
       this.halt();
-      this.sense.release();
       this.rise();
     }
     this.shielded = on;
@@ -692,8 +684,15 @@ export class Cultivator {
         if (!this.potency(id)) return 'dulled';
         this.boosts[id] = { left: BOOSTS[id].lasts, power: this.absorb(id) };
         break;
+      case 'mana-pill':
+        if (this.mana >= this.maxMana) return 'full-mana';
+        this.mana = Math.min(this.maxMana, this.mana + this.maxMana * this.absorb(id));
+        break;
       case 'sense-pill':
+      case 'rage-pill':
+      case 'iron-pill':
         if (this.boosts[id]) return 'active';
+        if (RIVALS[id] && this.boosts[RIVALS[id]]) return 'clash';
         this.boosts[id] = { left: BOOSTS[id].lasts, power: this.absorb(id) };
         this.applyPosture();
         break;
@@ -865,7 +864,7 @@ export class Cultivator {
 
   /** Trúng đòn: thiền thì bị ngắt, đang đỡ thì chịu ít hơn. Trả về sát thương thật. */
   takeHit(damage: number): number {
-    const amount = Math.min(this.health, damage * (this.shielded ? GUARDED_DAMAGE : 1) * (1 - trophyBonus(this.trophies, 'armor')));
+    const amount = Math.min(this.health, damage * (this.shielded ? GUARDED_DAMAGE : 1) * (1 - trophyBonus(this.trophies, 'armor')) * (1 - this.boostOf('iron-pill')));
     this.health -= amount;
     if (this.soul && this.health > 0) this.pending.push('soul-startled');
     this.stopMeditating();
@@ -897,7 +896,6 @@ export class Cultivator {
 
   dash(to: Point, length: number): boolean {
     if (this.dead || this.flying || !this.body.dash(to, length)) return false;
-    this.sense.release();
     this.shielded = false;
     this.stopMeditating();
     return true;
@@ -906,7 +904,6 @@ export class Cultivator {
   /** Nhảy lên để né đòn; đang đi thì vẫn đi tiếp. Đang đỡ thì không nhảy được. */
   jump(): boolean {
     if (this.dead || this.flying || this.shielded || !this.body.jump()) return false;
-    this.sense.release();
     this.stopMeditating();
     return true;
   }
@@ -933,7 +930,6 @@ export class Cultivator {
   }
 
   private expose(): void {
-    this.sense.release();
     this.setHiding(false);
     this.stopMeditating();
   }
@@ -945,7 +941,6 @@ export class Cultivator {
     // Cạn linh lực thì không đổi hướng được nữa, phải đáp đã.
     if (this.descending && this.mana <= 0) return this.body.destination ?? this.body;
     this.descending = false;
-    this.sense.release();
     this.shielded = false;
     this.stopMeditating();
     return this.body.walkTo(target);
@@ -977,7 +972,7 @@ export class Cultivator {
     this.attempt?.update(seconds);
     this.exposure = Math.max(0, this.exposure - seconds);
     this.recover(seconds);
-    if (this.wear('sense-pill', seconds)) events.push('tonic-ended');
+    for (const id of ['sense-pill', 'rage-pill', 'iron-pill'] as const) if (this.wear(id, seconds)) events.push('tonic-ended');
     if (this.feign) {
       this.feign = Math.max(0, this.feign - seconds);
       if (!this.feign) this.applyPosture();
@@ -1024,23 +1019,19 @@ export class Cultivator {
       events.push('aging');
     }
 
-    const wasFocusing = this.sense.focusing;
     const visionChanged = this.sense.update(seconds) || this.eyeMoved || this.lastMultiplier !== this.sense.multiplier;
     this.eyeMoved = false;
     this.lastMultiplier = this.sense.multiplier;
-    if (wasFocusing && this.sense.blocked === 'exhausted') events.push('sense-drained');
     if (this.soul && !this.escape && this.sense.blocked === 'exhausted') {
       this.stopMeditating();
       events.push('soul-drained');
     }
-    if (this.sense.focusing) this.body.facingLeft = Math.cos(this.sense.angle) < 0;
 
     if (this.escape) this.flee(this.escape, seconds, events);
     else if (this.dead) {
       this.shielded = false;
       this.body.stop();
       this.touchDown();
-      this.sense.release();
       this.stopMeditating();
       this.setHiding(false);
       if (this.current.level >= SOUL_LEVEL && this.age < this.lifespan) {

@@ -10,6 +10,7 @@ import { lockReason } from '../src/sim/skills.ts';
 import { beastSprite } from '../src/render/beastSprites.ts';
 import { POSES } from '../src/render/beasts/brush.ts';
 import { rollLoot, SPECIES, type SpeciesId } from '../src/sim/species.ts';
+import { Scan } from '../src/sim/scan.ts';
 import { SpiritSense } from '../src/sim/spiritSense.ts';
 import { techniqueById } from '../src/sim/techniques.ts';
 import { RESPAWN_DAYS, Wilds } from '../src/sim/wilds.ts';
@@ -27,10 +28,12 @@ function meet(id: SpeciesId, distance: number, technique = 'truong-thanh', stage
   me.health = me.maxHealth;
   const beast = new Beast(speciesOf(id), 'thu', { x: 1000 + distance, y: 1000 }, 0, () => true, chief);
   const combat = new Combat(me, () => [beast, ...beast.images]);
+  const scan = new Scan();
   const run = (seconds: number, each = () => {}) => {
     for (let t = 0; t < seconds * 60; t++) {
       each();
       me.update(1 / 60);
+      scan.update(1 / 60, me, combat.targets, []);
       combat.update(1 / 60);
     }
   };
@@ -225,7 +228,7 @@ test('Huyễn Hồ tạo ảo ảnh: đánh trúng thì tan, quét thần thức
   run(1 / 60);
   expect(beast.images).toEqual([second]);
   expect(beast.health).toBe(beast.maxHealth);
-  expect(me.focus(Math.atan2(second.y - 1000, second.x - 1000))).toBe(true);
+  expect(me.scan()).toBe(true);
   run(0.6);
   expect(beast.images).toEqual([]);
   expect(beast.dazed).toBeGreaterThan(0);

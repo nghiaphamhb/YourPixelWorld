@@ -32,6 +32,7 @@ Phép đo này chỉ dùng đòn thường, đánh từng con (riêng loài có 
 | Xuất khiếu, thoát xác, thuấn di | `src/sim/soul.ts` |
 | Đòn pháp bảo, tốc độ bay | `src/sim/treasures.ts`; sức đòn ở đầu `src/sim/combat.ts` |
 | Cơ hội và cái giá đột phá | `GATES`, `MINOR_REALMS` trong `src/sim/breakthrough.ts` |
+| Bậc vừa sức của từng yêu thú, để sóng thần thức tô màu | `stage` trong `src/sim/species.ts` |
 | Sức từng viên đan, nhờn thuốc | `TOLERANCES` trong `src/sim/items.ts` |
 | Giá mua, giá bán | `src/sim/market.ts` |
 

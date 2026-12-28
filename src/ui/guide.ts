@@ -57,7 +57,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Xung quan', text: 'Vận khí một lúc rồi bấm Space khi vạch trắng nằm trong vùng vàng, ba lần như vậy. Mỗi lần trúng cộng thêm cơ hội.' },
       { title: 'Động tĩnh', text: 'Đang đột phá thì yêu thú nhận ra từ rất xa. Bị đánh trúng, bước đi đóng bảng hay tải lại trang là thất bại, nên dọn sạch xung quanh trước.' },
       { title: 'Thất bại', text: 'Lùi một tầng và tu vi về 0, phải ngồi tích lại từ đó; bình cảnh đã qua thì không phải phá lại. Phá bình cảnh hỏng còn mất nửa khí huyết. Đột phá Trúc Cơ hỏng thì chỉ còn 10% khí huyết và già đi 3 tuổi; kết Kim Đan hỏng thì già đi 10 tuổi, kết anh hỏng thì già đi 30 tuổi. Phải có 80% khí huyết mới thử lại được.' },
-      { title: 'Đột phá Trúc Cơ', text: 'Đầy tu vi ở Luyện Khí tầng 10 thì thử được, nhưng không có Trúc Cơ Đan thì chưa tới một nửa cơ hội. Thành công thì sống tới 200 năm, mở Quét thần thức và ngự được pháp bảo để phi hành và đánh.' },
+      { title: 'Đột phá Trúc Cơ', text: 'Đầy tu vi ở Luyện Khí tầng 10 thì thử được, nhưng không có Trúc Cơ Đan thì chưa tới một nửa cơ hội. Thành công thì sống tới 200 năm, ngự được pháp bảo để phi hành và đánh.' },
       { title: 'Kết Kim Đan', text: 'Đầy tu vi ở Trúc Cơ tầng 10 thì thử được. Ngưng Đan Hoàn cộng nhiều cơ hội nhất, muốn luyện phải có yêu đan thượng phẩm, chắc nhất là ở Ma Viêm Thú. Thành công thì sống tới 400 năm, tự ngự không mà bay và luyện được pháp bảo bản mệnh.' },
       { title: 'Kết Nguyên Anh', text: 'Đầy tu vi ở Kim Đan tầng 10, và pháp bảo bản mệnh phải đạt cấp 3. Tu vi đầy rồi vẫn ngồi thiền để ôn dưỡng tiếp được. Kết Anh Đan cộng nhiều cơ hội nhất, muốn luyện phải có yêu đan cực phẩm của Băng Giao trên vùng băng tuyết phía bắc. Thành công thì sống tới 800 năm.' },
     ],
@@ -68,7 +68,9 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Tầm nhìn', text: 'Chỉ thấy được trong phạm vi thần thức; tu vi và thần hồn càng cao càng xa. Bản đồ nhỏ nhớ những nơi đã đi qua.' },
       { title: 'Ngày và đêm', text: 'Một ngày đêm dài 8 phút, ngồi thiền thì trôi nhanh hơn. Đêm chỉ tối trời, không làm thần thức hẹp lại hay yêu thú mạnh lên.' },
       { title: 'Thu hẹp', text: 'Thiền định và liễm tức làm thần thức hẹp lại, nên hãy chọn chỗ an toàn để ngồi.' },
-      { title: 'Quét thần thức', text: 'Mở khi đạt Trúc Cơ: giữ E để dồn thần thức thành hình cánh quạt, nhìn rất xa về một phía. Yêu thú, người và vật tác động được trong vùng quét hiện viền đỏ, kể cả khi bị cây che.' },
+      { title: 'Quét thần thức', text: 'Mở khi vào Luyện Khí: ấn E là một làn sóng toả ra xa gấp 2,5 lần tầm nhìn, đang đi, bay hay ngồi thiền đều dùng được. Mỗi lần tốn 25 thần thức. Yêu thú, tu sĩ, linh thảo bị quét trúng giữ dấu 20 giây, hiện cả trên bản đồ nhỏ; ở ngoài màn hình thì có mũi tên chỉ về.' },
+      { title: 'Màu của dấu', text: 'Xanh lá là yếu hơn bạn, vàng là ngang sức, đỏ là mạnh hơn, xanh ngọc là linh thảo. Người và yêu thú hơn kém chưa tới ba bậc thì tính là ngang sức.' },
+      { title: 'Sóng làm lộ', text: 'Sa Hạt đang chui dưới cát bị quét trúng thì phải trồi lên, ảo ảnh của Huyễn Hồ thì tan. Từ Kim Đan, yêu thú kém bạn một cảnh giới còn choáng 1 giây; boss và tu sĩ thì không.' },
     ],
   },
   {
@@ -131,11 +133,12 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   {
     heading: 'Luyện đan',
     entries: [
-      { title: 'Nhờn thuốc', text: 'Uống liền nhiều viên cùng loại thì viên sau yếu hơn viên trước. Hồi Huyết Đan hồi 50, 40, 30, 20 rồi 10% khí huyết, cứ một phút không uống thì bớt một nấc. Dưỡng Thần Đan thêm 25, 20, 15 rồi 10% thần thức, hết tác dụng rồi cứ ba phút bớt một nấc. Tụ Khí Đan thêm 50, 40, 30, 20 rồi 10% tốc độ, mỗi cảnh giới chỉ 5 viên. Túi đồ (B) ghi viên tới còn được bao nhiêu.' },
+      { title: 'Nhờn thuốc', text: 'Uống liền nhiều viên cùng loại thì viên sau yếu hơn viên trước. Hồi Huyết Đan hồi 50, 40, 30, 20 rồi 10% khí huyết, cứ một phút không uống thì bớt một nấc. Dưỡng Thần Đan thêm 25, 20, 15 rồi 10% thần thức, hết tác dụng rồi cứ ba phút bớt một nấc. Tụ Khí Đan thêm 50, 40, 30, 20 rồi 10% tốc độ, mỗi cảnh giới chỉ 5 viên. Hồi Linh Đan hồi 40, 30, 20 rồi 10% linh lực, mỗi phút bớt một nấc. Cuồng Huyết Đan thêm 25, 20, 15 rồi 10% sức đánh, Kim Cương Đan bớt 20, 15, 10 rồi 5% sát thương, hết tác dụng rồi cứ hai phút bớt một nấc. Túi đồ (B) ghi viên tới còn được bao nhiêu.' },
       { title: 'Hái linh thảo', text: 'Linh thảo có viền sáng nhạt, mọc rải rác ngoài đồng, mỗi loại đất một loài. Nhấp vào cây là nhân vật tự đi tới hái. Hái rồi vài năm sau mới mọc lại.' },
       { title: 'Nhóm lò', text: 'Từ Luyện Khí tầng 1, ấn L ở bất cứ đâu, hoặc bấm Luyện đan trong Túi đồ, để chọn đan phương. Bấm ra ngoài bảng để cất lò. Nguyên liệu và linh lực mất ngay khi nhóm lò.' },
       { title: 'Thêm lửa', text: 'Mỗi mẻ thêm lửa 3 lần. Bấm khi vạch trắng nằm trong vùng vàng, trúng mấy lần được mấy viên. Ngộ tính càng cao thì vùng vàng càng rộng.' },
       { title: 'Hỏng đan', text: 'Trượt cả 3 lần, đóng bảng hay bị đánh giữa chừng là mất cả mẻ. Lửa đang cháy thì nhấp xuống đất không bước đi, để khỏi lỡ tay. Hãy chọn chỗ không có yêu thú.' },
+      { title: 'Đan khi đánh nhau', text: 'Cuồng Huyết Đan thêm sức đánh, Kim Cương Đan bớt sát thương phải chịu, mỗi viên có tác dụng 1 phút. Hai loại khắc nhau, viên này tan hết mới uống được viên kia. Hồi Linh Đan hồi ngay linh lực. Kim Cương Đan luyện bằng da thú.' },
       { title: 'Uống đan', text: 'Mở Túi đồ (B), chọn viên đan, bấm Uống. Đang đánh nhau thì ấn R để uống nhanh Hồi Huyết Đan.' },
     ],
   },
@@ -187,7 +190,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   {
     heading: 'Phím tắt',
     entries: [
-      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, giữ E quét thần thức, Space nhảy, 1, 2, 3 kỹ năng công pháp, 4 đòn pháp bảo, F phi hành, T thuấn di, Z thiền định và đột phá, X liễm tức, V xuất khiếu. Thuấn di, Hoả Đạn, Phong Bộ, Ngự Kiếm, Cuồng Phong, Trấn Áp, Lôi Trận, Khai Đồ, Chiếu Nguyệt và các đòn bản mệnh của chúng hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt. Đang khoá mục tiêu thì đòn đánh hướng về nó; bấm nút Phong Bộ hay Thuấn di lúc đứng yên thì lùi xa nó.' },
+      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, E quét thần thức, Space nhảy, 1, 2, 3 kỹ năng công pháp, 4 đòn pháp bảo, F phi hành, T thuấn di, Z thiền định và đột phá, X liễm tức, V xuất khiếu. Thuấn di, Hoả Đạn, Phong Bộ, Ngự Kiếm, Cuồng Phong, Trấn Áp, Lôi Trận, Khai Đồ, Chiếu Nguyệt và các đòn bản mệnh của chúng hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt. Đang khoá mục tiêu thì đòn đánh hướng về nó; bấm nút Phong Bộ hay Thuấn di lúc đứng yên thì lùi xa nó.' },
       { title: 'Khác', text: 'C mở bảng nhân vật, B mở túi đồ, L luyện đan và luyện bản mệnh, R uống Hồi Huyết Đan, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
     ],
   },

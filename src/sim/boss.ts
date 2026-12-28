@@ -6,6 +6,7 @@
 import type { Beast } from './beast.ts';
 import type { BossDesign } from './bosses.ts';
 import type { Blow, Effect, Foe, Landing, Omen, Pool, Target, Zone } from './combat.ts';
+import { stageById, STAGES } from './cultivation.ts';
 import type { Point } from './navigator.ts';
 import type { Pillar } from './pillar.ts';
 
@@ -79,6 +80,7 @@ export abstract class Boss<Move extends string = string> implements Target {
   readonly height: number;
   readonly lethal = true;
   readonly mighty = true;
+  readonly rank: number;
   readonly lair: Point;
   x: number;
   y: number;
@@ -126,6 +128,7 @@ export abstract class Boss<Move extends string = string> implements Target {
   constructor(design: BossDesign, lair: Point, canStand: (x: number, y: number) => boolean) {
     this.design = design;
     this.name = design.name;
+    this.rank = STAGES.indexOf(stageById(design.stage));
     this.maxHealth = this.health = design.health;
     this.girth = design.girth;
     this.height = design.height;

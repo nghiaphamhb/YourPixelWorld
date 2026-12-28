@@ -1,9 +1,8 @@
 import { Application } from 'pixi.js';
-import { attachFocusControls } from './input/focusControls.ts';
 import { attachControls } from './input/controls.ts';
 import { attachHold } from './input/holdControls.ts';
 import { attachHotkeys } from './input/hotkeys.ts';
-import { Camera } from './render/camera.ts';
+import { Camera, comfortableZoom } from './render/camera.ts';
 import { CharacterView } from './render/characterView.ts';
 import { ActorPool } from './render/actorPool.ts';
 import { MountView } from './render/mountView.ts';
@@ -15,12 +14,12 @@ import { RoverView } from './render/roverView.ts';
 import { PoolView } from './render/poolView.ts';
 import { RiftView } from './render/riftView.ts';
 import { HerbView } from './render/herbView.ts';
+import { MARK_COLORS, ScanView } from './render/scanView.ts';
 import { CombatView } from './render/combatView.ts';
 import { relicViews } from './render/relicView.ts';
 import { SoulRelicScene } from './render/soulRelicScene.ts';
 import { SoulRelicView } from './render/soulRelicView.ts';
 import { ChunkLayer } from './render/chunkLayer.ts';
-import { comfortableZoom, FocusView } from './render/focusView.ts';
 import { Fog } from './render/fog.ts';
 import { loadOverview, MapView } from './render/mapView.ts';
 import { NamePlate } from './render/namePlate.ts';
@@ -36,7 +35,8 @@ import { applySave, readSave, writeSave } from './sim/saveGame.ts';
 import { TIERS } from './sim/cultivation.ts';
 import { CORE_LEVEL, FOUNDATION_LEVEL, SKILLS, SOUL_LEVEL, canBreak, isAway, isGrounded, lockReason, type SkillId } from './sim/skills.ts';
 import { ESCAPE_SECONDS, REBIRTH_YEARS } from './sim/soul.ts';
-import { SpiritSense, VISIBLE } from './sim/spiritSense.ts';
+import { Scan } from './sim/scan.ts';
+import { SpiritSense, VISIBLE, WAVE_COST } from './sim/spiritSense.ts';
 import { TrainingDummy } from './sim/trainingDummy.ts';
 import type { Beast } from './sim/beast.ts';
 import type { Boss, Rift } from './sim/boss.ts';
@@ -102,7 +102,7 @@ const GRAB_SCREEN = 20;
 const GRAB_TOUCH = 32;
 /** Chạm lại trong chừng này mili giây là chạm đúp, không phải muốn bỏ khoá. */
 const DOUBLE_TAP = 450;
-/** Đang tập trung thì viền gợn sóng, cứ chừng này giây mở sương lại một lần. */
+/** Sóng thần thức đang lan thì cứ chừng này giây mở sương lại một lần. */
 const WAVE_SECONDS = 0.1;
 /** Tự lưu sau mỗi chừng này giây. */
 const SAVE_SECONDS = 5;
@@ -197,7 +197,12 @@ async function start(): Promise<void> {
   const fog = new Fog(exploration, sense, eye);
   const mapView = new MapView(app, map, overview, chunks, fog, camera, (site) => known.has(site));
   const canSee = (p: { x: number; y: number }) => sense.clarityAt(p.x - eye.x, p.y - eye.y) > VISIBLE;
-  mapView.isScanned = (at) => sense.focusing && at !== player && canSee(at);
+  const scan = new Scan();
+  mapView.markOf = (thing) => {
+    const mark = scan.marks.get(thing);
+    return mark && MARK_COLORS[mark.kind];
+  };
+  mapView.addActor(new ScanView(scan));
   const isCovered = (x: number, y: number, footY: number) => chunks.isCovered(x, y, footY);
   const elder = new Character({ x: home.x + ELDER.dx, y: home.y + ELDER.dy }, navigator, () => 1);
   const bazaar = sites.find((s) => s.id === MARKET_SITE);
@@ -275,6 +280,7 @@ async function start(): Promise<void> {
     fog.canvas,
     camera,
     eye,
+    () => [...scan.marks].map(([{ x, y }, { kind }]) => ({ x, y, color: MARK_COLORS[kind] })),
     () => {
       following = false;
       refresh();
@@ -507,7 +513,6 @@ async function start(): Promise<void> {
       location.reload();
     },
   });
-  const focusView = new FocusView();
   const artFailures: Record<ArtFailure, string> = {
     locked: 'Kỹ năng này chưa mở',
     cooldown: 'Kỹ năng chưa hồi xong',
@@ -537,7 +542,9 @@ async function start(): Promise<void> {
     mortal: 'Phàm nhân uống vào không chịu nổi, phải vào Luyện Khí đã',
     peak: 'Tu vi đã đầy, uống cũng phí',
     'full-health': 'Khí huyết đang đầy',
+    'full-mana': 'Linh lực đang đầy',
     active: 'Viên trước còn tác dụng',
+    clash: 'Cuồng Huyết Đan và Kim Cương Đan khắc nhau, chờ viên trước tan hết đã',
     'no-effect': 'Đã uống đủ 3 viên, uống nữa không có tác dụng',
     dulled: 'Đã uống 5 viên trong cảnh giới này, lên cảnh giới mới thì mới có tác dụng lại',
   };
@@ -649,7 +656,7 @@ async function start(): Promise<void> {
   let wrath = 0;
   let wrathTint: readonly [number, number, number] = [1, 1, 1];
   const meetBosses = () => {
-    for (const boss of dens.update([player, eye], me.ageDays, sense.reach)) {
+    for (const boss of dens.update([player, eye], me.ageDays, sense.span)) {
       const { design } = boss;
       me.battles++;
       const relic = rollRelic(design, me.bag, Math.random);
@@ -685,7 +692,7 @@ async function start(): Promise<void> {
   };
   const toll = new TollPanel(payToll);
   const meetRovers = (seconds: number) => {
-    for (const rover of roads.update(seconds, [player, eye], STAGES.indexOf(me.stage), sense.reach, me.sin)) {
+    for (const rover of roads.update(seconds, [player, eye], STAGES.indexOf(me.stage), sense.span, me.sin)) {
       const { stones, items } = rollSpoils(rover.design, Math.random);
       const before = me.sin;
       const sin = me.stain(rover.design.kind);
@@ -707,7 +714,7 @@ async function start(): Promise<void> {
   /** Những loài và boss đã báo mẹo trong lần chơi này. */
   const met = new Set<string>();
   const meetBeasts = () => {
-    for (const beast of wilds.update(player, me.ageDays, sense.reach, me.spirit)) {
+    for (const beast of wilds.update(player, me.ageDays, sense.span, me.spirit)) {
       me.battles++;
       const loot = rollLoot(beast.species, Math.random, beast.chief);
       loot.forEach((id, i) => {
@@ -762,6 +769,10 @@ async function start(): Promise<void> {
         breaking.toggle(false);
         hud.showNotice('Nguyên anh đã rời xác, nhấp chỗ muốn bay tới. Dùng lại Xuất khiếu để về ngay');
       }
+      return refresh();
+    }
+    if (id === 'scan') {
+      if (!me.scan() && !sense.waving) hud.showNotice(`Thần thức chưa đủ, quét một lần tốn ${WAVE_COST}`);
       return refresh();
     }
     if (isGrounded(id, me)) return hud.showNotice(me.soaring ? 'Đang ngự không, chỉ ra được đòn pháp bảo và thuấn di. Ấn F để đáp' : 'Đang phi hành, ấn F để đáp xuống đã');
@@ -832,26 +843,10 @@ async function start(): Promise<void> {
       refresh();
     },
   );
-  attachFocusControls(view, skills.button('focus'), {
-    onFocus(angle) {
-      if (me.dead || isLocked('focus')) return;
-      if (me.spirit) return useSkill('focus');
-      errand = undefined;
-      if (!me.focus(angle ?? (player.facingLeft ? Math.PI : 0))) {
-        // Đang đáp xuống cũng không quét được, nhưng không phải vì cạn.
-        if (sense.blocked === 'exhausted') hud.showNotice('Thần thức đã cạn, chờ hồi lại');
-        return;
-      }
-      following = true;
-      refresh();
-    },
-    onAim: (angle) => sense.aimAt(angle),
-    onRelease: () => sense.release(),
-  });
   /** Chiếu hiệu ứng lên cảnh giới mới, xong mới hiện bảng chúc mừng để không che mất. */
   const ascend = (kind: GreatGate, text: string, title?: string) => ascent.celebrate(kind, () => hud.showAscension(text, title));
   const report: Record<CultivatorEvent, () => void> = {
-    advanced: () => hud.showNotice(me.stage.level === 1 ? 'Dẫn khí thành công! Đã vào Luyện Khí, mở Thiền định, Liễm tức và kỹ năng công pháp' : `Tu vi tăng tiến: ${me.stage.name}`),
+    advanced: () => hud.showNotice(me.stage.level === 1 ? 'Dẫn khí thành công! Đã vào Luyện Khí, mở Thiền định, Liễm tức, Quét thần thức (E) và kỹ năng công pháp' : `Tu vi tăng tiến: ${me.stage.name}`),
     peaked: () => hud.showNotice('Nguyên Anh đại viên mãn! Con đường sau Nguyên Anh chưa có trong bản này'),
     bottleneck: () => hud.showNotice(me.gate === 'major' ? 'Luyện Khí đại viên mãn, đã sẵn sàng đột phá Trúc Cơ. Ấn Z để xem cơ hội' : me.gate === 'core' ? 'Trúc Cơ viên mãn, đã sẵn sàng kết Kim Đan. Ấn Z để xem cơ hội' : me.gate === 'soul' ? (me.breakBlock === 'natal' ? 'Kim Đan viên mãn, nhưng muốn kết anh thì pháp bảo bản mệnh phải đạt cấp 3' : 'Kim Đan viên mãn, đã sẵn sàng kết Nguyên Anh. Ấn Z để xem cơ hội') : 'Chạm bình cảnh! Ngồi thêm cũng vô ích, ấn Z để đột phá'),
     'broke-through'() {
@@ -860,7 +855,7 @@ async function start(): Promise<void> {
       save(true);
     },
     founded() {
-      ascend('major', `${me.name} Trúc Cơ năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Đã mở Quét thần thức: giữ E để nhìn thật xa về một phía. ${me.treasure ? 'Ấn F để ngự pháp bảo phi hành' : 'Có pháp bảo thì phi hành được, hãy tìm mua ở Phường thị Bến Đá'}. Thần thức đã đủ mạnh để đọc phần chữ ẩn trong sách: cứ ngồi thiền tu tiếp, phía trước là Kim Đan.`);
+      ascend('major', `${me.name} Trúc Cơ năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. ${me.treasure ? 'Ấn F để ngự pháp bảo phi hành' : 'Có pháp bảo thì phi hành được, hãy tìm mua ở Phường thị Bến Đá'}. Thần thức đã đủ mạnh để đọc phần chữ ẩn trong sách: cứ ngồi thiền tu tiếp, phía trước là Kim Đan.`);
       save(true);
     },
     'core-formed'() {
@@ -898,7 +893,6 @@ async function start(): Promise<void> {
       hud.showNotice(`Đột phá thất bại, tu vi lùi về ${me.stage.name.replace(/ \(.*/, '')}. ${me.failures <= 3 ? 'Nhưng bạn đã hiểu ra đôi điều, lần sau cơ hội +10%' : 'Hãy dưỡng thương rồi thử lại'}`);
       save(true);
     },
-    'sense-drained': () => hud.showNotice('Thần thức đã cạn'),
     'tonic-ended': () => hud.showNotice('Đan dược đã hết tác dụng'),
     aging: () => hud.showNotice(`Thọ nguyên chỉ còn ${Math.ceil(me.lifespan - me.age)} năm. ${me.stage.level >= SOUL_LEVEL ? 'Diên Thọ Đan' : me.stage.level >= CORE_LEVEL ? 'Kết Nguyên Anh hoặc Diên Thọ Đan' : me.stage.level >= FOUNDATION_LEVEL ? 'Kết Kim Đan hoặc Diên Thọ Đan' : 'Đột phá Trúc Cơ hoặc Diên Thọ Đan'} mới giúp sống thêm được`),
     'brew-spoiled': () => hud.showNotice('Bỏ dở giữa chừng, mẻ đan hỏng mất'),
@@ -935,16 +929,17 @@ async function start(): Promise<void> {
     const { visionChanged, events } = me.update(seconds);
     if (!me.dead || me.fleeing) meetBeasts();
     meetRovers(seconds);
-    garden.update(eye, me.ageDays, sense.reach);
+    garden.update(eye, me.ageDays, sense.span);
     plants.sync(garden.herbs);
     if (!dialogue.open) speaker = undefined;
-    townsfolk.update(seconds, eye, speaker ?? (errand instanceof Character ? errand : undefined), sense.reach);
+    townsfolk.update(seconds, eye, speaker ?? (errand instanceof Character ? errand : undefined), sense.span);
     crowd.sync(townsfolk.near);
     crowdNames.sync(townsfolk.near);
     const [aimX, aimY] = combat.shining && steered && pointer ? camera.toWorld(...pointer) : [];
     combat.aim = aimX === undefined || aimY === undefined ? undefined : { x: aimX, y: aimY };
+    scan.update(seconds, me, combat.targets, garden.herbs);
     combat.update(seconds);
-    const animating = townsfolk.near.some((f) => f.moving && canSee(f.who)) || ascent.busy || me.trial !== undefined || combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || relics.busy || wrath > 0 || wilds.beasts.some(canSee) || dens.targets.some(canSee) || roads.rovers.some((r) => r.moving && canSee(r)) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
+    const animating = scan.marks.size > 0 || townsfolk.near.some((f) => f.moving && canSee(f.who)) || ascent.busy || me.trial !== undefined || combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || relics.busy || wrath > 0 || wilds.beasts.some(canSee) || dens.targets.some(canSee) || roads.rovers.some((r) => r.moving && canSee(r)) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
     combatView.tick(seconds);
     relics.tick(seconds);
     runErrand();
@@ -952,8 +947,8 @@ async function start(): Promise<void> {
     if (me.dead) ascent.cancel();
     ascent.tick(seconds, me.trial);
     sinceReveal += seconds;
-    const waved = sense.focusing && sinceReveal >= WAVE_SECONDS;
-    if (visionChanged || waved || (walking && me.eye.travelled - revealedAt >= REVEAL_STEP)) explore();
+    // Sóng đang lan thì khung hình nào vùng nhìn cũng đổi, mở sương thưa hơn cho nhẹ.
+    if ((visionChanged && (!sense.waving || sinceReveal >= WAVE_SECONDS)) || (walking && me.eye.travelled - revealedAt >= REVEAL_STEP)) explore();
     return { walking, visionChanged, animating };
   };
   const autosave = (seconds: number) => {
@@ -1023,10 +1018,9 @@ async function start(): Promise<void> {
     toll.update(me, mugger());
     hud.showBoss(me.dead ? undefined : dens.fighting);
     hud.offerFollow(!following);
-    const leading = focusView.update(camera, sense, eye);
     raise(seconds);
-    if (!dirty && raised === 0 && !walking && !leading && !visionChanged && !me.meditating && !animating) return;
-    if (following && !leading) camera.centerOn(eye.x, eye.y + raised / camera.zoom);
+    if (!dirty && raised === 0 && !walking && !visionChanged && !me.meditating && !animating) return;
+    if (following) camera.centerOn(eye.x, eye.y + raised / camera.zoom);
     dirty = false;
     if (ascent.busy) ascent.draw(stillness.matches);
     if (relics.busy) relics.draw(stillness.matches);
@@ -1034,7 +1028,7 @@ async function start(): Promise<void> {
     minimap.update();
   });
   if (opening) hud.showNotice(opening);
-  else if (isLayoutNew() && loaded && me.technique && matchMedia('(hover: hover)').matches) hud.showNotice('Phím đã đổi chỗ: 1 2 3 kỹ năng công pháp, 4 đòn pháp bảo, Z thiền định và đột phá, X liễm tức, V xuất khiếu');
+  else if (isLayoutNew() && loaded && me.technique && matchMedia('(hover: hover)').matches) hud.showNotice('Phím E nay chỉ cần bấm một cái: sóng thần thức toả ra quanh người, đánh dấu yêu thú, tu sĩ và linh thảo trong 20 giây');
   else if (saveBroken) hud.showNotice('Không đọc được bản lưu cũ, bắt đầu lại từ đầu');
   else if (loaded && me.technique) hud.showNotice(`Chào mừng trở lại, ${me.name}`);
   else hud.showNotice('Ông lão trong làng có chuyện muốn nói với bạn');

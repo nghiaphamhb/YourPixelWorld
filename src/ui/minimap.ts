@@ -12,8 +12,11 @@ export class Minimap {
   private readonly player: Position;
   private readonly background: HTMLCanvasElement;
   private readonly fog: HTMLCanvasElement;
+  /** Những chỗ còn dấu thần thức, và màu của dấu. */
+  private readonly spots: () => { x: number; y: number; color: string }[];
 
-  constructor(canvas: HTMLCanvasElement, overview: CanvasImageSource, fog: HTMLCanvasElement, camera: Camera, player: Position, onJump: () => void) {
+  constructor(canvas: HTMLCanvasElement, overview: CanvasImageSource, fog: HTMLCanvasElement, camera: Camera, player: Position, spots: Minimap['spots'], onJump: () => void) {
+    this.spots = spots;
     this.canvas = canvas;
     this.camera = camera;
     this.fog = fog;
@@ -51,6 +54,10 @@ export class Minimap {
     const h = camera.viewHeight / camera.zoom;
     ctx.drawImage(this.background, 0, 0);
     ctx.drawImage(this.fog, 0, 0, canvas.width, canvas.height);
+    for (const { x, y, color } of this.spots()) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x * scale - 1, y * scale - 1, 2, 2);
+    }
     ctx.fillStyle = '#160d08';
     ctx.fillRect(this.player.x * scale - 3.5, this.player.y * scale - 3.5, 7, 7);
     ctx.fillStyle = '#f0c060';

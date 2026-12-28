@@ -7,7 +7,6 @@
 import { STAGES } from './cultivation.ts';
 import type { Cultivator } from './cultivator.ts';
 import type { Point } from './navigator.ts';
-import { VISIBLE } from './spiritSense.ts';
 import type { ArtId } from './techniques.ts';
 import { NATAL_POWER, natalLevel, type StrikeId } from './treasures.ts';
 import { BLINK_LENGTH } from './soul.ts';
@@ -63,8 +62,6 @@ export interface Foe extends Point {
   facingLeft?: boolean;
   /** Thứ tự bậc tu vi trong STAGES, để tu sĩ khác lượng sức. */
   rank?: number;
-  /** Thần thức đang quét trúng chỗ này. */
-  scans?(at: Point): boolean;
 }
 
 /** Thứ có thể bị đánh. (x, y) là chân. */
@@ -92,6 +89,8 @@ export interface Target extends Point {
   readonly phantom?: boolean;
   /** Hiện thay cho khí huyết khi khoá một người không gây sự. */
   readonly title?: string;
+  /** Mạnh ngang bậc tu vi thứ mấy trong STAGES; không có thì thần thức không đánh dấu. */
+  readonly rank?: number;
   /** Đang choáng, số giây còn lại. */
   readonly dazed?: number;
   readonly omen?: Omen;
@@ -112,6 +111,8 @@ export interface Target extends Point {
   /** Bị xô đi một quãng, và choáng chừng daze giây. */
   shove?(dx: number, dy: number, daze: number): void;
   onLanding?(landing: Landing, amount: number): void;
+  /** Bị sóng thần thức quét trúng; stun là người quét hơn hẳn một cảnh giới. */
+  exposed?(stun: boolean): void;
   /** Phần tự hoạt động: đuổi, đánh, hồi phục. Trả về đòn vừa giáng xuống người chơi. */
   update(seconds: number, foe: Foe): Blow | undefined;
 }
@@ -808,12 +809,10 @@ export class Combat {
     this.flames = Math.max(0, this.flames - seconds);
     if (this.decoy && (this.decoy.left -= seconds) <= 0) this.decoy = undefined;
     this.recovery = Math.max(0, this.recovery - seconds);
-    const { eye } = me;
-    const scans = (at: Point) => me.sense.focusing && me.sense.clarityAt(at.x - eye.x, at.y - eye.y) > VISIBLE;
     const rank = STAGES.indexOf(me.stage);
     for (const t of this.targets) {
       const { x, y, facingLeft } = me.body;
-      const blow = t.update(seconds * this.paceOf(t), { x, y, facingLeft, stealth: me.dead ? 0 : me.stealth, aloft: me.flying, rank, lure: this.decoy, scans });
+      const blow = t.update(seconds * this.paceOf(t), { x, y, facingLeft, stealth: me.dead ? 0 : me.stealth, aloft: me.flying, rank, lure: this.decoy });
       if (blow && !me.dead) this.suffer(blow, t);
       if (t.signs?.length) this.effects.push(...t.signs.splice(0));
     }
