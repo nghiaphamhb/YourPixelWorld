@@ -772,7 +772,7 @@ async function start(): Promise<void> {
   };
   const struggle = new StrugglePanel(wrest);
   const meetRovers = (seconds: number) => {
-    for (const rover of roads.update(seconds, [player, eye], STAGES.indexOf(me.stage), sense.span, me.sin)) {
+    for (const rover of roads.update(seconds, [player, eye], STAGES.indexOf(me.stage), sense.span, me.sin, me.stealth)) {
       const { stones, items } = rollSpoils(rover.design, Math.random);
       const before = me.sin;
       const sin = me.stain(rover.design.kind);

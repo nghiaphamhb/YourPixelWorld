@@ -11,7 +11,7 @@ import { densOf } from '../src/sim/dens.ts';
 import { Navigator, type Point } from '../src/sim/navigator.ts';
 import { POOR_ROOT } from '../src/sim/origins.ts';
 import { Roads, walkways } from '../src/sim/roads.ts';
-import { HAIL_SECONDS, Rover } from '../src/sim/rover.ts';
+import { HAIL_SECONDS, Rover, SEARCH_SECONDS } from '../src/sim/rover.ts';
 import { HUNTED_FROM, LINES, meetRover, realmOf, rollSpoils, ROVER_LOOKS, ROVER_ROBES, SIN, tollOf, type RoverKind } from '../src/sim/rovers.ts';
 import { SpiritSense } from '../src/sim/spiritSense.ts';
 import { hash2 } from '../src/world/noise.ts';
@@ -429,4 +429,47 @@ test('người chơi ở nơi yên ổn thì người truy sát chờ, không v�
   run(20);
   expect(me.health).toBe(me.maxHealth);
   expect(Math.hypot(rover.x - me.body.x, rover.y - me.body.y)).toBeGreaterThan(500);
+});
+
+test('liễm tức thì người truy sát mất dấu rồi bỏ về, dù người chơi đứng yên; bỏ liễm tức họ cũng không quay lại', () => {
+  for (const hideAt of [500, 300, 150]) {
+    const { me, body, rover, run } = meet('hunter', { gap: 0, away: 600 });
+    const apart = () => Math.hypot(rover.x - body.x, rover.y - body.y);
+    run(20, () => {
+      if (!me.hiding && !rover.retired && apart() <= hideAt) expect(me.setHiding(true)).toBe(true);
+      me.mana = me.maxMana;
+    });
+    expect([me.hiding, me.health], String(hideAt)).toEqual([true, me.maxHealth]);
+    run(SEARCH_SECONDS);
+    expect([rover.retired, rover.peaceful], String(hideAt)).toEqual([true, true]);
+    me.setHiding(false);
+    run(10);
+    expect(me.health, String(hideAt)).toBe(me.maxHealth);
+  }
+});
+
+test('liễm tức mà để người truy sát đi sát bên cạnh, hoặc tự tới bắt chuyện, thì vẫn lộ', () => {
+  const near = meet('hunter', { gap: 0, away: 30 });
+  near.me.setHiding(true);
+  near.run(8);
+  expect(near.me.health).toBeLessThan(near.me.maxHealth);
+  const { me, rover, run } = meet('hunter', { gap: 0, away: 600 });
+  rover.retired = true;
+  run(1);
+  rover.tell();
+  run(15);
+  expect(me.health).toBeLessThan(me.maxHealth);
+});
+
+test('đang giấu khí tức thì không có người truy sát mới; người đã bỏ về thì khuất mắt là đi hẳn', () => {
+  const roads = new Roads({ ...wild, havens: [], routes: [] }, dice(11));
+  const spot = { x: 2000, y: 1600 };
+  const hunters = () => roads.rovers.filter((r) => r.design.kind === 'hunter');
+  for (let t = 0; t < 300; t += 0.5) roads.update(0.5, [spot], 10, 200, 100, 0.35);
+  expect(hunters()).toHaveLength(0);
+  for (let t = 0; t < 60; t += 0.5) roads.update(0.5, [spot], 10, 200, 100);
+  expect(hunters()).toHaveLength(1);
+  hunters()[0].retired = true;
+  roads.update(0.5, [spot], 10, 200, 100);
+  expect(hunters()).toHaveLength(0);
 });

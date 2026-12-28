@@ -527,7 +527,7 @@ export const FOLK: FolkDesign[] = [
     site: PILLARS, name: 'Bạch Mi thượng nhân', role: 'ẩn sĩ Nguyên Anh', at: [392, -258], facingLeft: true,
     talk: ({ stage: { level } }) => [
       level >= SOUL_LEVEL
-        ? ['Thuấn di được hai mươi mét, nghe thì ngắn. Thoát chết thường chỉ cần có thế.']
+        ? ['Thuấn di được sáu mươi mét, nghe thì ngắn. Thoát chết thường chỉ cần có thế.']
         : ['Ngươi muốn hỏi đường lên Nguyên Anh? Đường nào cũng đi qua chỗ ngồi thiền.'],
       ['Có người hỏi ta sau Nguyên Anh là gì. Ta mà biết thì đã không ngồi ở cửa động này.'],
     ],
