@@ -1,7 +1,7 @@
 /**
  * Khung chung của mọi boss: nằm một chỗ cố định, đánh theo bài, đòn nào cũng báo vùng trúng trên mặt đất.
  * Còn nửa máu thì sang giai đoạn hai. Người ra khỏi vòng đấu thì nó về chỗ và hồi đầy máu.
- * Mỗi con một lớp riêng viết bài đánh của nó (`wolfKing.ts`, `toadKing.ts`, `apeKing.ts`, `stoneKing.ts`).
+ * Mỗi con một lớp riêng viết bài đánh của nó (`wolfKing.ts`, `toadKing.ts`, `apeKing.ts`, `stoneKing.ts`, `voidBeast.ts`).
  */
 import type { Beast } from './beast.ts';
 import type { BossDesign } from './bosses.ts';
@@ -27,6 +27,8 @@ export const FOLLOW_THROUGH = 0.35;
 const POOL_BEAT = 0.5;
 const POOL_POWER = 0.15;
 const POOL_VENOM = 2;
+/** Chân chạm vào khe nứt trong chừng này thì lọt qua khe kia. */
+const RIFT_RADIUS = 12;
 /** Viền của vòng lửa dày chừng này. */
 const WAVE_WIDTH = 14;
 
@@ -50,6 +52,14 @@ interface Falling extends Zone {
   power: number;
   /** Trụ bắn ra nó; trụ vỡ trước thì thôi. */
   from?: Pillar;
+}
+
+/** Khe nứt hư không, còn mở left giây; bước vào thì ra ở khe cùng cặp. */
+export interface Rift extends Point {
+  left: number;
+  /** Cặp thứ mấy, để tô cùng màu. */
+  pair: number;
+  twin?: Rift;
 }
 
 /** Vòng lửa đang lan ra trên mặt đất; mỗi vòng chỉ chạm người một lần, đúng lúc mép ngoài quét tới. */
@@ -89,6 +99,8 @@ export abstract class Boss<Move extends string = string> implements Target {
   pack: Beast[] = [];
   /** Trụ trận dựng quanh bãi; vỡ rồi thì còn nằm lại một lúc. */
   pillars: Pillar[] = [];
+  /** Khe nứt đang mở trên sân. */
+  rifts: Rift[] = [];
   /** Vũng độc còn đọng trên đất. */
   pools: Pool[] = [];
   /** Chân cách đất bao nhiêu pixel, và cao nhất tới đâu. */
@@ -107,6 +119,8 @@ export abstract class Boss<Move extends string = string> implements Target {
   private falling: Falling[] = [];
   private waves: Wave[] = [];
   private soak = 0;
+  /** Người đang đứng trên một khe nứt; phải bước ra rồi vào lại mới lọt qua lần nữa. */
+  private crossing = false;
   protected readonly canStand: (x: number, y: number) => boolean;
 
   constructor(design: BossDesign, lair: Point, canStand: (x: number, y: number) => boolean) {
@@ -137,6 +151,11 @@ export abstract class Boss<Move extends string = string> implements Target {
   /** Đang nằm ngủ ở chỗ của mình. */
   get asleep(): boolean {
     return this.mood === 'sleep';
+  }
+
+  /** Không có mặt trên sân, chẳng ai đánh tới. */
+  get hidden(): boolean {
+    return false;
   }
 
   get lunging(): boolean {
@@ -240,12 +259,14 @@ export abstract class Boss<Move extends string = string> implements Target {
     this.tick(seconds, prey);
     const falls = this.fall(seconds, foe) + this.spread(seconds, foe);
     const soaked = this.steep(seconds, foe);
+    const warp = this.cross(seconds, foe);
     let struck: number | Blow = 0;
     if (this.dazed > 0) this.dazed = Math.max(0, this.dazed - seconds);
     else struck = this.advance(seconds, foe, prey);
     const blow: Blow = typeof struck === 'number' ? { damage: struck } : struck;
     const direct = blow.damage + falls;
-    if (!soaked) return direct ? { ...blow, damage: direct } : undefined;
+    if (warp) blow.warp = warp;
+    if (!soaked) return direct || warp ? { ...blow, damage: direct } : undefined;
     return { ...blow, damage: direct + this.design.damage * POOL_POWER, venom: POOL_VENOM, seeps: !direct };
   }
 
@@ -334,13 +355,23 @@ export abstract class Boss<Move extends string = string> implements Target {
     return true;
   }
 
+  /** Khe nứt khép dần. Trả về chỗ người bị đưa tới nếu vừa bước vào một khe. */
+  private cross(seconds: number, foe: Foe): Point | undefined {
+    for (const rift of this.rifts) rift.left -= seconds;
+    this.rifts = this.rifts.filter((rift) => rift.left > 0);
+    const rift = this.rifts.find((r) => this.catches({ kind: 'ring', x: r.x, y: r.y, radius: RIFT_RADIUS }, foe));
+    const entered = rift !== undefined && !this.crossing;
+    this.crossing = rift !== undefined;
+    return entered && rift.twin ? { x: rift.twin.x, y: rift.twin.y } : undefined;
+  }
+
   private wake(): void {
     this.alarm = ALARM_SECONDS;
     this.turn = 0;
     this.rouse();
   }
 
-  /** Dừng mọi việc đang làm; lũ gọi tới tan đi, trụ sụp, vòng lửa tắt, vũng độc khô hết. */
+  /** Dừng mọi việc đang làm; lũ gọi tới tan đi, trụ sụp, vòng lửa tắt, khe nứt khép, vũng độc khô hết. */
   protected halt(): void {
     for (const b of this.pack) if (!b.down) this.signs.push({ kind: 'dust', x: b.x, y: b.y });
     for (const p of this.pillars) if (!p.down) this.signs.push({ kind: 'dust', x: p.x, y: p.y });
@@ -349,6 +380,8 @@ export abstract class Boss<Move extends string = string> implements Target {
     this.falling = [];
     this.waves = [];
     this.pools = [];
+    this.rifts = [];
+    this.crossing = false;
     this.lost = this.rest = this.dazed = this.striking = this.lift = 0;
   }
 

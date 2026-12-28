@@ -26,6 +26,8 @@ export interface Blow {
   web?: number;
   /** Kéo người về phía kẻ đánh chừng này pixel; đỡ hoặc nhảy được thì không bị kéo. */
   drag?: number;
+  /** Lọt vào khe nứt: người hiện ra ở chỗ này. Tự nó không gây đau, nhảy qua khe thì không lọt. */
+  warp?: Point;
   /** Độc ngấm từ dưới đất lên chứ không phải bị đánh: không phản đòn lại. */
   seeps?: boolean;
 }
@@ -39,8 +41,8 @@ export interface Pool extends Point {
 /** Đòn giáng xuống người chơi rồi ra sao. */
 export type Landing = 'hit' | 'guarded' | 'dodged';
 
-/** Chỗ đòn sắp giáng xuống: một đường thẳng, một vòng tròn, hoặc một vòng lửa đang lan, chỉ có viền dày width tính từ mép ngoài vào. */
-export type Omen = { kind: 'lane'; x: number; y: number; dx: number; dy: number; width: number } | { kind: 'ring'; x: number; y: number; radius: number } | { kind: 'wave'; x: number; y: number; radius: number; width: number };
+/** Chỗ đòn sắp giáng xuống: một đường thẳng, một vòng tròn, hoặc một vòng lửa đang lan, chỉ có viền dày width tính từ mép ngoài vào. band là cả một dải rộng như thế giáng cùng lúc, đứng trong lòng nó thì yên. */
+export type Omen = { kind: 'lane'; x: number; y: number; dx: number; dy: number; width: number } | { kind: 'ring'; x: number; y: number; radius: number } | { kind: 'wave'; x: number; y: number; radius: number; width: number } | { kind: 'band'; x: number; y: number; radius: number; width: number };
 
 /** Một vùng sắp trúng đòn: còn bao nhiêu phần thời gian, từ 1 về 0, riêng vòng lửa là còn lan được bao xa; falls là thứ rơi từ trên xuống. */
 export interface Zone {
@@ -110,8 +112,9 @@ export type Effect =
   | { kind: 'breath'; x: number; y: number; dx: number; dy: number; frost?: boolean }
   | { kind: 'gust'; x: number; y: number; dx: number; dy: number }
   | { kind: 'note'; x: number; y: number; text: string }
-  | { kind: 'burst' | 'blast' | 'ascend' | 'vines' | 'dust' | 'dodged' | 'blink' | 'howl' | 'nova' | 'shard' | 'splash' | 'ward' | 'spire'; x: number; y: number }
-  | { kind: 'tongue' | 'fissure' | 'beam'; x: number; y: number; dx: number; dy: number }
+  | { kind: 'burst' | 'blast' | 'ascend' | 'vines' | 'dust' | 'dodged' | 'blink' | 'howl' | 'nova' | 'shard' | 'splash' | 'ward' | 'spire' | 'rend'; x: number; y: number }
+  | { kind: 'tongue' | 'fissure' | 'beam' | 'gaze'; x: number; y: number; dx: number; dy: number }
+  | { kind: 'collapse'; x: number; y: number; reach: number; hollow: number }
   | { kind: 'quake'; x: number; y: number; reach: number; matter?: 'venom' | 'fire' };
 
 export interface Bolt extends Point {
@@ -511,6 +514,8 @@ export class Combat {
   private suffer(blow: Blow, from: Target): void {
     const { me } = this;
     const here = { x: me.body.x, y: me.body.y };
+    if (blow.warp && me.body.lift < DODGE_LIFT && me.warp(blow.warp)) this.effects.push({ kind: 'blink', ...here }, { kind: 'blink', x: me.body.x, y: me.body.y });
+    if (blow.warp && !blow.damage) return;
     if (blow.web) this.effects.push({ kind: 'web', x: from.x, y: from.y - from.height * 0.5, dx: here.x - from.x, dy: here.y - me.body.lift - HAND - from.y + from.height * 0.5 });
     if (blow.sky && !blow.dive) this.effects.push({ kind: 'breath', x: from.x, y: from.y - from.height * 0.7, dx: here.x - from.x, dy: here.y - me.body.altitude - HAND - from.y + from.height * 0.7, frost: blow.frost });
     if (me.body.lift + (blow.sky && me.flying ? 0 : me.body.altitude) >= DODGE_LIFT) {

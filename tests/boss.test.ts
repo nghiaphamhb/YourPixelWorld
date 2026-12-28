@@ -22,6 +22,7 @@ const king = BOSSES.find((b) => b.id === 'wolf-king')!;
 const toad = BOSSES.find((b) => b.id === 'toad-king')!;
 const ape = BOSSES.find((b) => b.id === 'ape-king')!;
 const golem = BOSSES.find((b) => b.id === 'stone-king')!;
+const rifter = BOSSES.find((b) => b.id === 'void-beast')!;
 
 /** Người ở (2000, 1600), boss nằm cách một quãng về bên phải. */
 function meet(distance: number, stage = 'luyen-khi-10', design = king) {
@@ -443,6 +444,128 @@ test('Trấn Thành Thạch Tâm làm mọi đòn nhẹ đi 5%', () => {
   expect(me.takeHit(100)).toBe(100);
   expect(me.triumph(golem.id)).toBe(true);
   expect(me.takeHit(100)).toBeCloseTo(95);
+});
+
+/** Chờ tới lúc ready đúng, người vẫn đầy máu. */
+function until(fight: ReturnType<typeof meet>, ready: () => boolean): void {
+  for (let t = 0; t < 3600 && !ready(); t++) fight.run(1 / 60, () => (fight.me.health = fight.me.maxHealth));
+  expect(ready()).toBe(true);
+}
+
+test('Hư Không Thú biến mất thì không đánh trúng được, rồi hiện ra đúng chỗ người vừa đứng; bước đi kịp thì nó choáng', () => {
+  for (const way of ['step', 'stand'] as const) {
+    const fight = meet(120, 'kim-dan-8', rifter);
+    const { me, body, boss, combat, run } = fight;
+    until(fight, () => !!boss.hidden);
+    body.stop();
+    const spot = { x: boss.zones[0].omen.x, y: boss.zones[0].omen.y };
+    expect(Math.hypot(spot.x - body.x, spot.y - body.y)).toBeLessThan(3);
+    combat.lock.release();
+    expect(combat.lock.seize()).toBeUndefined();
+    boss.rifts = [];
+    me.health = me.maxHealth;
+    if (way === 'step') me.walkTo({ x: body.x - 90, y: body.y });
+    run(1.2);
+    expect(boss.hidden).toBe(false);
+    // Hiện ra rồi thì nó có thể đã lừ lừ bước vài pixel.
+    expect(Math.hypot(boss.x - spot.x, boss.y - spot.y)).toBeLessThan(10);
+    expect(me.health < me.maxHealth).toBe(way === 'stand');
+    expect(boss.dazed > 0).toBe(way === 'step');
+  }
+});
+
+test('khe nứt đưa người sang khe cùng cặp một lần, nhảy qua thì không lọt, sắp khép thì báo rồi nổ', () => {
+  const fight = meet(120, 'kim-dan-8', rifter);
+  const { me, body, boss, run } = fight;
+  until(fight, () => boss.rifts.length > 0);
+  expect(boss.rifts.length).toBe(2);
+  const [one, other] = boss.rifts;
+  expect(one.twin).toBe(other);
+  expect(Math.hypot(one.x - body.x, one.y - body.y)).toBeGreaterThan(50);
+  const put = (at: { x: number; y: number }) => {
+    body.stop();
+    body.x = at.x;
+    body.y = at.y;
+  };
+  put({ x: one.x, y: one.y + 30 });
+  boss.dazed = 60;
+  me.jump();
+  run(0.15);
+  expect(body.lift).toBeGreaterThan(5);
+  put(one);
+  run(1 / 60);
+  expect(Math.hypot(body.x - one.x, body.y - one.y)).toBeLessThan(2);
+  put({ x: one.x, y: one.y + 40 });
+  run(1);
+  put(one);
+  run(1 / 60);
+  expect([body.x, body.y]).toEqual([other.x, other.y]);
+  // Đứng yên trên khe kia thì không bị đưa ngược lại.
+  run(1);
+  expect(Math.hypot(body.x - other.x, body.y - other.y)).toBeLessThan(2);
+  put({ x: boss.lair.x, y: boss.lair.y + 200 });
+  until(fight, () => boss.zones.some((z) => covers(z.omen, one) && covers(z.omen, { x: one.x + 40, y: one.y })));
+  expect(one.left).toBeGreaterThan(1.2);
+  put({ x: other.x + 25, y: other.y });
+  me.health = me.maxHealth;
+  run(1.6);
+  expect(me.health).toBeLessThan(me.maxHealth);
+  expect(boss.rifts.length).toBe(0);
+});
+
+test('hư không sụp: đứng sát nó hoặc ra khỏi vòng thì yên, đứng giữa thì trúng', () => {
+  for (const [away, safe] of [[30, true], [120, false], [210, true]] as const) {
+    const fight = meet(120, 'kim-dan-8', rifter);
+    const { me, body, boss, run } = fight;
+    until(fight, () => boss.zones.some((z) => z.omen.kind === 'band'));
+    boss.rifts = [];
+    body.stop();
+    me.health = me.maxHealth;
+    run(1.8, () => {
+      body.x = boss.x - away;
+      body.y = boss.y;
+    });
+    expect(me.health === me.maxHealth).toBe(safe);
+  }
+});
+
+test('Hư Không Thú còn nửa máu thì phóng ba tia, mở hai cặp khe và biến mất ba lần liền', () => {
+  const fight = meet(120, 'nguyen-anh-10', rifter);
+  const { me, boss, run } = fight;
+  run(3);
+  boss.hurt(boss.maxHealth * 0.55);
+  until(fight, () => boss.enraged);
+  let [lanes, rifts, gone, longest, was] = [0, 0, 0, 0, false];
+  let quiet = 0;
+  run(60, () => {
+    me.health = me.maxHealth;
+    boss.dazed = 0;
+    lanes = Math.max(lanes, boss.zones.filter((z) => z.omen.kind === 'lane').length);
+    rifts = Math.max(rifts, boss.rifts.length);
+    quiet = boss.hidden ? 0 : quiet + 1 / 60;
+    if (quiet > 0.6) gone = 0;
+    if (boss.hidden && !was) longest = Math.max(longest, ++gone);
+    was = !!boss.hidden;
+  });
+  expect([lanes, rifts, longest]).toEqual([3, 4, 3]);
+});
+
+test('Kim Đan tầng 8 chạy thẳng ra khỏi vòng đấu của Hư Không Thú thì sống sót, khe khép hết', () => {
+  const { me, body, boss, run } = meet(120, 'kim-dan-8', rifter);
+  run(4);
+  me.health = me.maxHealth;
+  for (let t = 0; t < 900 && boss.hostile; t++) run(1 / 60, () => !body.destination && me.walkTo({ x: boss.lair.x - 700, y: 1600 }));
+  expect([boss.hostile, boss.hidden, boss.rifts.length, boss.zones.length]).toEqual([false, false, 0, 0]);
+  expect(me.dead).toBe(false);
+});
+
+test('Hư Không Nhãn làm thần thức xa thêm 8%', () => {
+  const { me } = meet(300, 'kim-dan-8', rifter);
+  me.update(1 / 60);
+  const plain = me.sense.multiplier;
+  expect(me.triumph(rifter.id)).toBe(true);
+  me.update(1 / 60);
+  expect(me.sense.multiplier / plain).toBeCloseTo(1.08, 5);
 });
 
 test('boss không bị hất, không bị hút, không bị thu vào hồ lô', () => {

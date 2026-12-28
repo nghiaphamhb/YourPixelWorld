@@ -34,6 +34,8 @@ export class BeastView implements PooledView {
 
   private readonly beast: Creature;
   private readonly winged: boolean;
+  /** Boss ẩn mình là biến mất hẳn, còn yêu thú thì chui dưới đất, vẫn thấy đụn cát. */
+  private readonly vanishes: boolean;
   private readonly isCovered: CoverTest;
   private readonly sprite: BeastSprite;
   private readonly canvas = document.createElement('canvas');
@@ -54,6 +56,7 @@ export class BeastView implements PooledView {
     const isPillar = beast instanceof Pillar;
     this.sprite = isBoss ? bossSprite(beast.design.id) : isPillar ? pillarSprite() : beastSprite(beast.species.id, beast.chief);
     this.winged = !isBoss && !isPillar && WINGED.has(beast.species.id);
+    this.vanishes = isBoss;
     this.unready = isBoss ? [...POSES] : [];
     const rows = this.sprite.rows('stand');
     this.canvas.width = rows[0].length;
@@ -70,7 +73,7 @@ export class BeastView implements PooledView {
     if (ahead) sprite.rows(ahead);
     const [sx, sy] = camera.toScreen(beast.x, beast.y);
     const margin = canvas.width * camera.zoom;
-    body.visible = sx > -margin && sy > -margin && sx < camera.viewWidth + margin && sy < camera.viewHeight + margin;
+    body.visible = sx > -margin && sy > -margin && sx < camera.viewWidth + margin && sy < camera.viewHeight + margin && !(this.vanishes && beast.hidden);
     this.shape = undefined;
     if (!body.visible) return;
     const { facingLeft } = beast;
