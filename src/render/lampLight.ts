@@ -3,10 +3,13 @@ import { Container, Sprite, Texture } from 'pixi.js';
 import type { Building } from '../world/buildings.ts';
 import type { Camera } from './camera.ts';
 
-/** Bán kính quầng, độ cao tâm quầng so với chân, độ sáng, và màu nếu không phải màu lửa. */
 const WARM = 0xffb85c;
 const COLD = 0x78c8ff;
-const GLOWS: Partial<Record<Building['kind'], [radius: number, lift: number, strength: number, tint?: number]>> = {
+/** Bán kính quầng, độ cao tâm quầng so với chân, độ sáng, và màu nếu không phải màu lửa. */
+type Glow = [radius: number, lift: number, strength: number, tint?: number];
+/** Sạp treo đầy đèn lồng sáng hơn sạp thường. */
+const LANTERN_STALL: Glow = [60, 26, 0.45];
+const GLOWS: Partial<Record<Building['kind'], Glow>> = {
   lantern: [44, 12, 0.5],
   house: [46, 8, 0.36],
   pagoda: [78, 16, 0.36],
@@ -17,6 +20,9 @@ const GLOWS: Partial<Record<Building['kind'], [radius: number, lift: number, str
   cave: [52, 14, 0.45],
   crystal: [56, 22, 0.5, COLD],
   sword: [80, 60, 0.3, COLD],
+  campfire: [70, 10, 0.5],
+  shrine: [36, 14, 0.4],
+  resthouse: [56, 34, 0.4],
 };
 /** Quầng cũng có pixel: vẽ nhỏ rồi phóng to. */
 const PIXELS = 32;
@@ -45,8 +51,8 @@ export class LampLight {
 
   constructor(buildings: Building[]) {
     const texture = haloTexture();
-    for (const { kind, x, y } of buildings) {
-      const glow = GLOWS[kind];
+    for (const { kind, x, y, goods } of buildings) {
+      const glow = goods === 'lanterns' ? LANTERN_STALL : GLOWS[kind];
       if (!glow) continue;
       const [radius, lift, strength, tint = WARM] = glow;
       const sprite = new Sprite({ texture, anchor: 0.5, blendMode: 'add', alpha: strength, tint });

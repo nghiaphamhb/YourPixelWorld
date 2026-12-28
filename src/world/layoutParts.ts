@@ -12,11 +12,19 @@ export type BuildingKind =
   | 'house' | 'pagoda' | 'wall' | 'gate' | 'stall' | 'well' | 'lantern'
   | 'haystack' | 'pillar' | 'portal' | 'crate' | 'ship'
   | 'hall' | 'pavilion' | 'cauldron' | 'ledge' | 'screen' | 'lion' | 'stele' | 'rack' | 'target' | 'pond' | 'banner' | 'planter'
-  | 'gatehouse' | 'sword' | 'blade' | 'spire' | 'cave' | 'crystal';
+  | 'gatehouse' | 'sword' | 'blade' | 'spire' | 'cave' | 'crystal'
+  // Cảnh sinh hoạt ở làng và phường thị, xem towns.ts
+  | 'fence' | 'scarecrow' | 'clothesline' | 'trellis' | 'teatable'
+  // Cảnh vật ngoài địa danh, xem scenery.ts
+  | 'railing' | 'signpost' | 'shrine' | 'resthouse' | 'cart' | 'campfire' | 'ashes' | 'log'
+  | 'ruinwall' | 'ruingate' | 'column' | 'turtle' | 'tomb' | 'grave' | 'cavern' | 'ancient-tree';
+
+/** Hàng bày trên sạp, chỉ để nhìn. */
+export type Goods = 'cloth' | 'pots' | 'buns' | 'greens' | 'lanterns';
 
 export interface Building {
   kind: BuildingKind;
-  /** Giữa chân tường phía trước. */
+  /** Giữa chân tường phía trước. Riêng lan can là chân cọc gần hơn, w và d là độ lệch tới cọc kia. */
   x: number;
   y: number;
   /** Phần chạm đất: rộng w, sâu d về phía sau. */
@@ -24,12 +32,18 @@ export interface Building {
   d: number;
   /** Màu mái; cột và tường đổi theo. */
   roof?: 'brown' | 'red' | 'slate' | 'teal' | 'ice' | 'gold' | 'indigo';
+  /** Hình lật ngược trái phải. */
+  flip?: boolean;
+  /** Màu đá của phế tích và bia cổ; mặc định là xám. */
+  stone?: 'grey' | 'sand';
+  /** Hàng trên sạp; không có thì là quầy của người bán thật. */
+  goods?: Goods;
 }
 
 export interface GroundPatch extends Rect {
-  kind: 'dirt' | 'paving' | 'field' | 'ruins' | 'pier' | 'stairs' | 'emblem' | 'herbs' | 'frozen' | 'moon' | 'swords' | 'array' | 'mire';
-  /** Màu đá, cho sân lát và bậc thềm. */
-  tone?: 'plain' | 'ice' | 'dark' | 'royal';
+  kind: 'dirt' | 'paving' | 'paddy' | 'rice' | 'garden' | 'trays' | 'mat' | 'ruins' | 'pier' | 'stairs' | 'emblem' | 'herbs' | 'frozen' | 'moon' | 'swords' | 'array' | 'mire' | 'flagstones';
+  /** Màu đá, cho sân lát, bậc thềm và sân phế tích. */
+  tone?: 'plain' | 'ice' | 'dark' | 'royal' | 'sand';
 }
 
 export interface SiteLayout {

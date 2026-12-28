@@ -63,26 +63,28 @@ export function drawPlant(c: MapCanvas, x: number, y: number, p: Plant): void {
 
 const ROOF = { teal: '2f6f6a', slate: '5d6a78', red: '9c4a35', brown: '8c4a35', ice: '8fb8d6', gold: 'cf9a34', indigo: '3f4f86' };
 const WALLS: Partial<Record<keyof typeof ROOF, string>> = { ice: '7fa8cc', indigo: '8d95a5' };
-const TONES = { plain: 'c9c2b0', ice: 'cddde9', dark: '9ea3a8', royal: 'd9c9a0' };
+const TONES = { plain: 'c9c2b0', ice: 'cddde9', dark: '9ea3a8', royal: 'd9c9a0', sand: 'd8b67c' };
 
 type Kind = Building['kind'];
 type Patch = SiteLayout['patches'][number]['kind'];
 
 const GROUND: Partial<Record<Patch, string>> = {
   stairs: 'dcd6c6', emblem: '5f9c96', frozen: '7fb6dc', moon: '4a6ea4', swords: '8f99b0', array: '5d8a8c',
-  dirt: 'cdb07c', herbs: '6fae7a', field: '7fb84a', ruins: '6d6874', mire: '84774f', pier: '8a5a38',
+  dirt: 'cdb07c', herbs: '6fae7a', paddy: '74adb2', rice: 'd9ac3e', garden: '6f8a45', ruins: '6d6874', mire: '84774f', pier: '8a5a38', flagstones: '8f9a78',
 };
 const ROUND = new Set<Patch>(['frozen', 'moon', 'swords', 'array', 'ruins', 'mire']);
 const PROPS: Partial<Record<Kind, [w: number, h: number, color: string]>> = {
   ledge: [0, 1, 'a39e90'], screen: [0, 1, ROOF.teal], pond: [0, 3, '4a93cf'], cauldron: [2, 2, '8a6a3a'], well: [1, 1, '5d6a78'],
   crystal: [1, 3, 'a5e2f2'], stall: [3, 2, 'c9513d'], haystack: [2, 1, 'd9b45a'], pillar: [1, 2, '5a5560'], planter: [1, 1, '3f8a5c'],
+  trellis: [3, 2, '5c9c3c'], teatable: [3, 1, 'dcb678'],
+  ruinwall: [0, 2, '87827b'], ruingate: [3, 3, '87827b'], column: [2, 1, 'a8a39a'], turtle: [1, 3, '87827b'], tomb: [2, 1, '625e5a'], shrine: [2, 2, 'a8483a'], cart: [3, 1, '8a5a38'],
 };
 
 /** Vẽ một địa danh thu nhỏ, đúng theo bố cục khi xem gần. Mỗi ô là 2 mét nên nhà chỉ còn vài pixel. */
 export function layoutSprite(c: MapCanvas, x: number, y: number, { buildings, patches }: SiteLayout): void {
   const cells = (v: number) => Math.round(v / DETAIL);
   for (const p of patches) {
-    const color = p.kind === 'paving' ? TONES[p.tone ?? 'plain'] : GROUND[p.kind];
+    const color = p.kind === 'paving' || p.tone === 'sand' ? TONES[p.tone ?? 'plain'] : GROUND[p.kind];
     if (!color) continue;
     if (ROUND.has(p.kind)) {
       const [rx, ry] = [p.w / DETAIL / 2, p.h / DETAIL / 2];
@@ -97,14 +99,14 @@ export function layoutSprite(c: MapCanvas, x: number, y: number, { buildings, pa
     const by = y + cells(b.y);
     const w = Math.max(1, cells(b.w));
     const left = bx - (w >> 1);
-    const roof = ROOF[b.roof ?? (b.kind === 'house' ? 'brown' : 'teal')];
+    const roof = ROOF[b.roof ?? (b.kind === 'house' || b.kind === 'resthouse' ? 'brown' : 'teal')];
     const wall = WALLS[b.roof ?? 'teal'] ?? 'c9513d';
     const tier = (at: number, width: number, height: number, side: string) => {
       const from = bx - (width >> 1);
       c.objectRect(from, at - height + 1, width, height, side);
       c.objectRect(from - 1, at - height - 1, width + 2, 2, roof);
     };
-    if (b.kind === 'house') tier(by, w, 1, 'ead9b2');
+    if (b.kind === 'house' || b.kind === 'resthouse') tier(by, w, 1, 'ead9b2');
     else if (b.kind === 'pagoda') {
       for (let i = 0; i < 3; i++) tier(by - i * 3, 5 - i * 2 || 1, 1, wall);
       c.objectRect(bx, by - 10, 1, 1, 'ffd25e');
@@ -135,10 +137,15 @@ export function layoutSprite(c: MapCanvas, x: number, y: number, { buildings, pa
         c.objectRect(bx, by - k, reach, 1, '686d72');
       }
       c.objectRect(bx - 1, by - 14, 3, 1, '4f9560');
-    } else if (b.kind === 'cave') {
+    } else if (b.kind === 'cave' || b.kind === 'cavern') {
       c.objectRect(left, by - 2, w, 1, '6f9a58');
       c.objectRect(left, by - 1, w, 2, '858a8d');
-      c.objectRect(bx, by, 1, 1, '4b3122');
+      c.objectRect(bx, by, 1, 1, b.kind === 'cave' ? '4b3122' : '17141c');
+    } else if (b.kind === 'ancient-tree') {
+      c.objectRect(bx, by - 3, 2, 4, '6b4a34');
+      c.objectRect(bx - 3, by - 7, 8, 4, '2f6a30');
+      c.objectRect(bx - 3, by - 8, 7, 4, '4f9440');
+      c.objectRect(bx - 1, by - 9, 4, 1, '4f9440');
     } else if (b.kind === 'portal') {
       c.objectRect(bx - 3, by - 5, 7, 6, '5a5560');
       c.objectRect(bx - 2, by - 4, 5, 5, '1c1526');

@@ -10,6 +10,7 @@ import { buildingStamp, LIGHTS } from './buildingStamps.ts';
 import { LAMP_LIVE, LAVA_LIVE, RIVER_LIVE, SEA_LIVE, SPIRIT_LIVE, STILL, SWAY_MAX } from './live.ts';
 import { FLORA, VARIANTS, type Flora } from './plants.ts';
 import { hex, NONE, tint, type Stamp } from './stamp.ts';
+import { sheetOf } from './townStamps.ts';
 
 export interface Picture {
   width: number;
@@ -66,9 +67,12 @@ interface Item {
 }
 
 /** Màu đá lát của từng nơi. */
-const PAVING = { plain: 'c9c2b0', ice: 'cddde9', dark: '9ea3a8', royal: 'd9c9a0' };
+const PAVING = { plain: 'c9c2b0', ice: 'cddde9', dark: '9ea3a8', royal: 'd9c9a0', sand: 'd8b67c' };
 
-const roofless = new Set<Building['kind']>(['ship', 'pond', 'ledge']);
+/** Không có bóng đổ. */
+const SHADELESS = new Set<Building['kind']>(['ship', 'pond', 'ledge', 'railing', 'campfire', 'ashes', 'cavern', 'fence']);
+/** Chân không phẳng như tường nhà nên bóng tròn. */
+const ROUND = new Set<Building['kind']>(['log', 'cart', 'tomb', 'grave', 'ancient-tree', 'scarecrow']);
 
 export class DetailPainter {
   private readonly map: WorldMap;
@@ -255,6 +259,7 @@ export class DetailPainter {
 
   private paintPatch(picture: Picture, left: number, top: number, r: GroundPatch): void {
     const { width, height } = picture;
+    const sheet = sheetOf(r);
     const x1 = Math.min(width, r.x + r.w - left);
     const y1 = Math.min(height, r.y + r.h - top);
     for (let y = Math.max(0, r.y - top); y < y1; y++) {
@@ -267,7 +272,10 @@ export class DetailPainter {
         const edge = Math.min(u, v, r.w - 1 - u, r.h - 1 - v);
         const speck = hash2(wx, wy, 31);
         let color: number;
-        if (r.kind === 'dirt') {
+        if (sheet) {
+          color = sheet.get(u, v);
+          if (color === NONE) continue;
+        } else if (r.kind === 'dirt') {
           // Mép đất nện ăn nham nhở vào cỏ.
           if (edge < this.noise.value(wx / 10, wy / 10) * 18) continue;
           color = tint(hex('cdb07c'), speck > 0.92 ? 12 : speck < 0.08 ? -14 : this.noise.value(wx / 9, wy / 9) > 0.6 ? -7 : 0);
@@ -277,13 +285,6 @@ export class DetailPainter {
           const joint = v % 9 === 8 || (u + (row & 1) * 8) % 16 === 15;
           color = tint(hex(PAVING[r.tone ?? 'plain']), joint ? -34 : Math.floor(hash2(column, row, 33) * 16) - 8);
           if (edge === 0) color = tint(hex(PAVING[r.tone ?? 'plain']), -58);
-        } else if (r.kind === 'field') {
-          const furrow = v % 6;
-          color = tint(hex('8f6a42'), furrow < 2 ? -20 : 0);
-          if (furrow >= 2 && furrow < 5 && (u + 1) % 5 < 3 && hash2(Math.floor(u / 5), Math.floor(v / 6), 34) > 0.12) {
-            color = furrow === 2 ? hex('a6d05a') : (u + 1) % 5 === 1 ? hex('5c9c3c') : hex('7fb84a');
-          }
-          if (edge === 0) color = hex('5c3e2a');
         } else if (r.kind === 'stairs') {
           const step = v % 6;
           color = tint(hex(PAVING[r.tone ?? 'plain']), step === 0 ? 22 : step === 5 ? -46 : step === 4 ? -22 : hash2(Math.floor(u / 12), Math.floor(v / 6), 37) > 0.6 ? -8 : 0);
@@ -367,6 +368,14 @@ export class DetailPainter {
         } else if (r.kind === 'pier') {
           color = tint(hex('9a6a42'), v % 5 === 4 ? -36 : Math.floor(hash2(0, Math.floor(v / 5), 35) * 18) - 9);
           if (u === 0 || u === r.w - 1) color = v % 14 < 3 ? hex('3a2618') : hex('5a3b26');
+        } else if (r.kind === 'flagstones') {
+          // Sân đá cổ: càng ra mép càng mất nhiều tấm, cỏ mọc lấn vào khe.
+          const row = Math.floor(v / 12);
+          const slip = u + (row & 1) * 9;
+          const column = Math.floor(slip / 18);
+          const inner = Math.min(u / r.w, 1 - u / r.w, v / r.h, 1 - v / r.h) * 3.2;
+          if (hash2(column + r.x, row + r.y, 90) > inner + 0.32 || v % 12 === 11 || slip % 18 === 17 || hash2(wx >> 1, wy >> 1, 91) > 0.95) continue;
+          color = tint(hex(r.tone === 'sand' ? 'c9a46a' : 'a09b90'), Math.floor(hash2(column + r.x, row + r.y, 93) * 18) - 9 + (v % 12 === 0 ? 10 : 0));
         } else {
           // Sân đá tròn nứt nẻ, vòng phù văn tím.
           const d = Math.hypot((u - r.w / 2) / (r.w / 2), (v - r.h / 2) / (r.h / 2));
@@ -419,7 +428,7 @@ export class DetailPainter {
         ({ b, stamp }) =>
           b.x + stamp.width > left && b.x - stamp.width < left + width && b.y + 12 > top && b.y - stamp.height < top + height,
       )
-      .map(({ b, stamp }) => ({ x: Math.floor(b.x), y: b.y, stamp, shadow: roofless.has(b.kind) ? 0 : b.w / 2, flat: b.w > 9, plant: false }));
+      .map(({ b, stamp }) => ({ x: Math.floor(b.x), y: b.y, stamp, shadow: SHADELESS.has(b.kind) ? 0 : b.w / 2, flat: b.w > 9 && !ROUND.has(b.kind), plant: false }));
   }
 
   /** Bóng ngả sang phải. Vật có chân phẳng thì bóng là dải, cây thì bóng tròn. */

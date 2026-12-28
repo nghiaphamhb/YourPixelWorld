@@ -47,6 +47,10 @@ export const PEOPLE: Record<string, Spec> = {
   'Lão Khương': { hair: 'bun', hc: white, orn: '8a5a38', beard: 'long', wrinkle: true, skin: 'e6bd94', shut: true, smile: true, fit: 'robe', c: '9a7450', in: 'e8d9b8', sash: 'c9b27a', item: 'crooked' },
   'Bà Lục': { hair: 'bun', hc: '6a5a60', orn: '6fae5a', lash: true, wrinkle: true, smile: true, fit: 'apron', c: '6aa35a', in: 'f3ecd6', sash: '43763f', item: 'herb', ic: 'f0a5c4' },
   'Thạch Tam': { hair: 'short', hc: '2a2026', hat: 'band', hatc: 'c9513d', beard: 'full', heavy: true, skin: 'd9a273', fit: 'apron', c: 'ead9b2', in: '8a5a34', sash: '5f3c22', stout: true, item: 'hammer' },
+  'Lê Điền': { hair: 'short', hat: 'straw', hatc: 'd9b45a', skin: 'c98f62', beard: 'stubble', smile: true, fit: 'short', c: '7d8f5e', sash: '5a4630', pants: '6b5a44', item: 'pole' },
+  'Thím Hạnh': { hair: 'bun', orn: '8a5a38', lash: true, smile: true, skin: 'e0b088', fit: 'apron', c: '6f86a8', in: 'e8d9b8', sash: 'e8d9b8', item: 'basket' },
+  'Cu Tí': { hair: 'topknot', orn: 'd8432f', smile: true, child: true, fit: 'short', c: '7fae9a', sash: '8a5a38', pants: '5f6a58', item: 'twig' },
+  'Ngô Quý': { hair: 'topknot', hat: 'scarf', hatc: 'e8d9b8', beard: 'mustache', smile: true, stout: true, fit: 'apron', c: 'a8604a', in: 'f3ecd6', sash: 'e8d9b8', pants: '5a4a3a', item: 'cloth' },
 
   // Vân Ẩn Tông
   'Tạ Cương': { hair: 'topknot', orn: 'e0b04c', heavy: true, fit: 'robe', c: JADE, trim: '2f6f6a', sash: '2f6f6a', item: 'spear' },

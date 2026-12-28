@@ -14,8 +14,11 @@ import { heroSprite, LOOKS, PEOPLE, ROBES, ROVERS, roverSprite, spriteOf } from 
 import { buildingStamp } from '../src/render/detail/buildingStamps.ts';
 import { FLORA } from '../src/render/detail/plants.ts';
 import { hex, NONE, Stamp } from '../src/render/detail/stamp.ts';
+import { MARKET_SITE } from '../src/sim/market.ts';
 import { siteLayout } from '../src/world/buildings.ts';
 import { ESTATES } from '../src/world/estates.ts';
+import { DETAIL } from '../src/world/map.ts';
+import { scenery } from '../src/world/scenery.ts';
 import { flatten, MapCanvas } from './build-map/canvas.ts';
 import { biomes } from './build-map/design.ts';
 import { drawPlant, FLORA as OVERVIEW_FLORA, layoutSprite } from './build-map/sprites.ts';
@@ -36,8 +39,10 @@ const flora = Object.entries(FLORA);
 const buildings = new Map(
   (['village', 'sect', 'city', 'ruin', 'port'] as const)
     .flatMap((type) => siteLayout(type, 2).buildings)
+    .concat(siteLayout('city', 2, MARKET_SITE).buildings)
     .concat(Object.values(ESTATES).flatMap((layout) => layout().buildings))
-    .map((b) => [`${b.kind} ${b.kind === 'wall' ? b.w > b.d : b.w} ${b.roof}`, buildingStamp(b)]),
+    .concat(scenery(DETAIL).buildings, { kind: 'railing', x: 0, y: 0, w: 14, d: 6 })
+    .map((b) => [`${b.kind} ${b.kind === 'wall' ? b.w > b.d : b.w} ${b.roof} ${b.stone} ${b.flip} ${b.goods} ${b.kind === 'fence' && b.d > b.w}`, buildingStamp(b)]),
 );
 const stampOf = (rows: string[], colors: Record<string, string>) => {
   const s = new Stamp(rows[0].length, rows.length);
@@ -67,7 +72,7 @@ const people = [
 ];
 
 const ROW = 100;
-const near = new MapCanvas(1300, flora.length * ROW + 2700);
+const near = new MapCanvas(1300, flora.length * ROW + 3460);
 near.groundRect(0, 0, near.width, near.height, '86ba4d');
 flora.forEach(([key, { plants }], i) => {
   near.groundRect(0, i * ROW, near.width, ROW, biomes.find((b) => b.key === key)!.color);

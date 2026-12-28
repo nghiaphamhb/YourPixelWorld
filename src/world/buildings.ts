@@ -5,6 +5,7 @@
  */
 import type { SiteType } from './map.ts';
 import { ESTATES } from './estates.ts';
+import { bazaar, village } from './towns.ts';
 import { around, crate, house, lantern, pillar, prop, type Building, type GroundPatch, type Rect, type SiteLayout } from './layoutParts.ts';
 
 export { extentOf } from './layoutParts.ts';
@@ -79,26 +80,7 @@ export function siteLayout(type: SiteType, size: number, id = ''): SiteLayout {
   if (hasOwnLayout(id)) return ESTATES[id]();
   switch (type) {
     case 'village':
-      return {
-        buildings: [
-          house(-108, -36, 'brown'),
-          house(-4, -76, 'brown', 72),
-          house(104, -44, 'brown'),
-          house(-112, 84, 'brown'),
-          house(118, 76, 'brown'),
-          prop('well', 52, 8, 24, 12),
-          prop('haystack', -58, 6, 24, 10),
-          prop('haystack', 172, 0, 24, 10),
-          crate(150, -40),
-          crate(164, -36),
-        ],
-        patches: [
-          { kind: 'dirt', ...around(94, -62, 68) },
-          { kind: 'field', x: -234, y: -46, w: 72, h: 84 },
-          { kind: 'field', x: -234, y: 62, w: 80, h: 84 },
-        ],
-        clearings: [around(236, -150, 190)],
-      };
+      return village();
     case 'sect':
       return {
         buildings: [
@@ -120,7 +102,7 @@ export function siteLayout(type: SiteType, size: number, id = ''): SiteLayout {
         clearings: [around(208, -190, 200)],
       };
     case 'city':
-      return city(size);
+      return id === 'phuong-thi-ben-da' ? bazaar(city(size)) : city(size);
     case 'ruin':
       return {
         buildings: [
@@ -147,7 +129,7 @@ export function siteLayout(type: SiteType, size: number, id = ''): SiteLayout {
 /** Những phần của công trình chặn người đi. Cổng chỉ chặn ở hai cột. */
 export function solidParts({ kind, x, y, w, d }: Building): Rect[] {
   const base: Rect = { x: x - w / 2, y: y - d + 1, w, h: d };
-  if (kind === 'ship') return [];
+  if (kind === 'ship' || kind === 'railing' || kind === 'ashes' || kind === 'log') return [];
   if (kind === 'gate') return [{ ...base, w: 10 }, { ...base, x: base.x + w - 10, w: 10 }];
   // Cổng thành đi qua vòm rộng 64 ở giữa.
   if (kind === 'gatehouse') return [{ ...base, w: w / 2 - 32 }, { ...base, x: x + 32, w: w / 2 - 32 }];
@@ -155,5 +137,7 @@ export function solidParts({ kind, x, y, w, d }: Building): Rect[] {
   if (kind === 'pavilion') {
     return [base.x, base.x + w - 6].flatMap((px) => [base.y, base.y + d - 6].map((py) => ({ x: px, y: py, w: 6, h: 6 })));
   }
+  // Đình nghỉ chân: ghế và bàn choán phần trong, dưới mái phía trước chỉ có hai cột.
+  if (kind === 'resthouse') return [{ ...base, h: d - 12 }, { x: base.x, y: y - 5, w: 6, h: 6 }, { x: base.x + w - 6, y: y - 5, w: 6, h: 6 }];
   return [base];
 }

@@ -26,6 +26,7 @@ export interface FolkDesign {
   talk(me: Cultivator): string[][];
 }
 
+const VILLAGE = 'lang-thanh-thach';
 const SECT = 'van-an-tong';
 const MARKET = 'phuong-thi-ben-da';
 const CAPITAL = 'thien-do';
@@ -34,6 +35,33 @@ const PALACE = 'han-nguyet-cung';
 const PILLARS = 'thien-tru-son';
 
 export const FOLK: FolkDesign[] = [
+  // ---- Làng Thanh Thạch
+  {
+    site: VILLAGE, name: 'Lê Điền', role: 'nông dân', at: [-268, 47], stroll: [[-164, 47]], pace: 0.5,
+    talk: ({ technique }) => [
+      technique
+        ? ['Đi ngang ruộng cứ tự nhiên, giẫm lên mạ ta cấy lại. Người trong làng tu được tiên, ta cũng nở mày nở mặt.']
+        : ['Muốn học phép tiên thì tìm Lão Khương, căn nhà lớn phía bắc ấy. Ta thì chỉ biết cấy lúa.'],
+      ['Lợn rừng nanh sắt mà mò tới thì khổ. Nó húc thẳng một mạch, bước sang bên là nó hụt.'],
+      ['Con bù nhìn mặc áo cũ của ta đấy. Quạ chẳng sợ, chỉ có Cu Tí sợ.'],
+    ],
+  },
+  {
+    site: VILLAGE, name: 'Thím Hạnh', role: 'đang phơi áo quần', at: [210, 148],
+    talk: () => [
+      ['Cọc gỗ giữa làng ai cũng đánh được, đánh mãi chẳng hỏng. Ra đó tập cho quen tay rồi hẵng ra khỏi làng.'],
+      ['Tối trời thì tìm chỗ có ánh lửa mà đi: lửa trại, miếu nhỏ, đình nghỉ chân, đêm nào cũng sáng đèn.'],
+      ['Chợ Bến Đá ở phía đông nam, cứ theo đường mòn trước nhà mà đi. Vải tấm này ta mua của Ngô Quý ở đó.'],
+    ],
+  },
+  {
+    site: VILLAGE, name: 'Cu Tí', role: 'trẻ con trong làng', at: [6, 24], stroll: [[-4, 112], [28, 84]], pace: 1.1,
+    talk: ({ technique }) => [
+      technique ? ['Tí cũng có kiếm nè! Kiếm gỗ thôi. Mai mốt Tí lớn, mình đấu nhé?'] : ['Lớn lên Tí sẽ làm tiên nhân. Lão Khương bảo muốn vậy thì phải biết chữ đã.'],
+      ['Mẹ dặn gặp sói thì nhìn cho kỹ, nó lấy đà rồi mới cắn. Tí chưa gặp con nào hết.'],
+    ],
+  },
+
   // ---- Vân Ẩn Tông
   {
     site: SECT, name: 'Tạ Cương', role: 'đệ tử gác sơn môn', at: [-44, 372],
@@ -140,7 +168,7 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: MARKET, name: 'Phạm Thất Nương', role: 'bà chủ quán trà', at: [82, -38], facingLeft: true,
+    site: MARKET, name: 'Phạm Thất Nương', role: 'bà chủ quán trà', at: [72, -38], facingLeft: true,
     talk: ({ stones }) => [
       ['Khách ngồi đâu cũng được, trà không lấy tiền. Tin tức thì phải tự nghe lấy.', 'Bà Lục bên kia thu mua đủ loại linh thảo, đan dược. Thạch Tam thì chỉ mê yêu đan với da thú.'],
       stones < 50
@@ -149,7 +177,7 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: MARKET, name: 'Quách Lãng', role: 'tán tu', at: [-82, -38],
+    site: MARKET, name: 'Quách Lãng', role: 'tán tu', at: [-58, -34],
     talk: ({ stage: { level } }) => [
       level < 4
         ? ['Mới vào nghề hả? Gặp gấu thì đi chỗ khác. Ta nói thật đấy, vết sẹo này là vì không chịu đi.']
@@ -160,7 +188,7 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: MARKET, name: 'Mù Thất', role: 'thầy bói', at: [160, -18], facingLeft: true,
+    site: MARKET, name: 'Mù Thất', role: 'thầy bói', at: [182, -24], facingLeft: true,
     talk: ({ root, lifespan, age }) => [
       root.heavenly
         ? [`Để già sờ xương tay nào… Hệ ${root.element} thuần một mạch! Đừng nói với ai ngoài chợ này.`]
@@ -169,7 +197,7 @@ export const FOLK: FolkDesign[] = [
     ],
   },
   {
-    site: MARKET, name: 'Trương Phúc', role: 'lái buôn', at: [-196, 0], stroll: [[196, 0]], pace: 0.55,
+    site: MARKET, name: 'Trương Phúc', role: 'lái buôn', at: [-140, -10], stroll: [[84, -10]], pace: 0.55,
     talk: () => [
       ['Hàng ta từ Cảng Vọng Hải chở lên, đường men núi phía đông nam. Chuyến nào cũng thiếu vài người.'],
       ['Kinh đô Thiên Đô ở tận miền đông, qua cả sa mạc. Thành ấy to gấp mấy lần chợ này.'],
@@ -187,6 +215,17 @@ export const FOLK: FolkDesign[] = [
     talk: () => [
       ['Thạch Tam có bán phi kiếm. Chưa Trúc Cơ thì mua về cũng chỉ để ngắm, nhưng ta vẫn ngày nào cũng ra ngắm.'],
       ['Phá Chướng Đan ở quầy Bà Lục mỗi chuyến chỉ có một viên. Tới chậm là hết.'],
+    ],
+  },
+
+  {
+    site: MARKET, name: 'Ngô Quý', role: 'người bán vải', at: [-88, -104],
+    talk: ({ stones }) => [
+      ['Linh thảo, đan dược thì hỏi Bà Lục. Da thú, yêu đan, pháp bảo thì hỏi Thạch Tam. Mấy sạp còn lại chỉ bán đồ cho người phàm thôi.'],
+      ['Sạp đèn lồng bên dưới phải đợi trời tối mới đẹp. Ai đi chợ đêm cũng đứng lại ngó.'],
+      stones < 50
+        ? ['Vải này bán bằng tiền đồng, chẳng ai lấy linh thạch. Có viên nào thì để dành mà mua đan.']
+        : ['Túi rủng rỉnh thế kia thì coi chừng kiếp tu trên đường lớn. Chúng nó chặn người ta đòi linh thạch đấy.'],
     ],
   },
 

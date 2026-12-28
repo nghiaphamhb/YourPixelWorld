@@ -4,18 +4,13 @@
  */
 import type { Building } from '../../world/buildings.ts';
 import { hash2 } from '../../world/noise.ts';
+import { FLAME, GOLD, LAMP, LAMP_TOP, PLASTER, RED, ROOF, roof, STONE, STONE_DARK, STONE_LIGHT, WOOD, WOOD_LIGHT, WOOD_PALE } from './buildingParts.ts';
+import { ancientTree, cavern, fallenColumn, grave, ruinGate, ruinWall, tomb, turtle } from './wildStamps.ts';
+import { ashes, campfire, cart, logSeat, railing, restHouse, shrine, signpost } from './roadsideStamps.ts';
 import { hex, Stamp, tint } from './stamp.ts';
+import { clothesline, fence, fenceSide, scarecrow, stand, teaTable, trellis } from './townStamps.ts';
 
-const ROOF = { brown: hex('8c4a35'), red: hex('a8483a'), slate: hex('5d6a78'), teal: hex('2f6f6a'), ice: hex('8fb8d6'), gold: hex('cf9a34'), indigo: hex('3f4f86') };
 export type RoofColor = keyof typeof ROOF;
-const PLASTER = hex('ead9b2');
-const WOOD = hex('4b3122');
-const WOOD_LIGHT = hex('8a5a38');
-const WOOD_PALE = hex('b98352');
-const STONE = hex('9a9c9a');
-const STONE_LIGHT = hex('b4b6b2');
-const STONE_DARK = hex('6a6d6c');
-const RED = hex('c9513d');
 /** Màu cột và tường đi với màu mái; không có ở đây thì cột đỏ, tường vàng nhạt. */
 interface Skin { post: number; wall: number }
 const PLAIN: Skin = { post: RED, wall: PLASTER };
@@ -23,48 +18,10 @@ const SKINS: Partial<Record<RoofColor, Skin>> = {
   ice: { post: hex('5f8fbe'), wall: hex('e6f0f7') },
   indigo: { post: hex('56627a'), wall: hex('dfe2e6') },
 };
-const GOLD = hex('ffd25e');
-const LAMP = hex('ffd98a');
-const LAMP_TOP = hex('ffe9b0');
-const FLAME = hex('fff0b8');
 /** Xoáy tím và phù văn của cổng đá cũng tự phát sáng. */
 const PORTAL = ['f3dcff', 'e6b8ff', 'b765ec', '8636c4', '532086', 'd79bff'].map(hex);
 /** Màu tự phát sáng lúc trời tối: cửa sổ, lòng đèn, cổng đá. Đừng dùng cho thứ khác trong nhà cửa. */
 export const LIGHTS = new Set([LAMP, LAMP_TOP, FLAME, ...PORTAL]);
-
-/** Mái ngói hai đầu cong lên. eave là hàng mép dưới, half là nửa bề rộng ở mép. */
-function roof(s: Stamp, cx: number, eave: number, half: number, height: number, color: number): void {
-  const SLOPE = 0.55;
-  for (let k = 0; k < height; k++) {
-    const y = eave - k;
-    // Mép mái võng: gần diềm xoè rộng hơn đường thẳng.
-    const inset = Math.round(k * SLOPE + Math.sin((k / height) * Math.PI) * 2);
-    for (let x = cx - half + inset; x <= cx + half - inset; x++) {
-      const side = (x - cx) / half;
-      let c = side < -0.4 ? tint(color, 14) : side > 0.5 ? tint(color, -14) : color;
-      const groove = (x - cx + 400) % 4;
-      if (groove === 0) c = tint(c, -24);
-      else if (groove === 1) c = tint(c, 12);
-      if (k % 5 === 4) c = tint(c, -10);
-      if (k === 0) c = tint(color, -48);
-      else if (k === 1) c = groove < 2 ? tint(color, 34) : tint(color, -30); // đầu ngói
-      s.put(x, y, c);
-    }
-  }
-  const ridge = half - Math.round(height * SLOPE);
-  const top = eave - height;
-  s.rect(cx - ridge - 1, top - 1, ridge * 2 + 3, 2, tint(color, 34));
-  s.rect(cx - ridge - 1, top - 2, ridge * 2 + 3, 1, tint(color, 58));
-  for (const side of [-1, 1]) {
-    const end = cx + side * (ridge + 2);
-    s.rect(Math.min(end, end + side), top - 4, 2, 5, tint(color, 58));
-    // Đầu đao cong dần lên
-    [[0, 1], [1, 1], [2, 2], [3, 3], [4, 5]].forEach(([dx, dy]) => {
-      s.put(cx + side * (half + dx), eave - dy, tint(color, 28));
-      s.put(cx + side * (half + dx), eave - dy + 1, tint(color, -30));
-    });
-  }
-}
 
 /** Cửa sổ song gỗ 11×10. */
 function lattice(s: Stamp, x: number, y: number): void {
@@ -963,10 +920,10 @@ function crystal(w: number): Stamp {
 
 const cache = new Map<string, Stamp>();
 
-export function buildingStamp({ kind, w, d, roof: roofColor = kind === 'house' ? 'brown' : 'teal' }: Building): Stamp {
+export function buildingStamp({ kind, w, d, flip = false, stone = 'grey', goods, roof: roofColor = kind === 'house' ? 'brown' : 'teal' }: Building): Stamp {
   const color = ROOF[roofColor];
   const skin = SKINS[roofColor] ?? PLAIN;
-  const key = `${kind}|${w}|${d}|${roofColor}`;
+  const key = `${kind}|${w}|${d}|${roofColor}|${flip}|${stone}|${goods}`;
   let s = cache.get(key);
   if (!s) {
     s =
@@ -974,7 +931,7 @@ export function buildingStamp({ kind, w, d, roof: roofColor = kind === 'house' ?
       : kind === 'pagoda' ? pagoda(w, color, skin)
       : kind === 'wall' ? wall(w, d)
       : kind === 'gate' ? gate(w, color, skin)
-      : kind === 'stall' ? stall(w)
+      : kind === 'stall' ? (goods ? stand(goods, w) : stall(w))
       : kind === 'well' ? well(w)
       : kind === 'lantern' ? lantern()
       : kind === 'haystack' ? haystack(w)
@@ -999,6 +956,27 @@ export function buildingStamp({ kind, w, d, roof: roofColor = kind === 'house' ?
       : kind === 'pond' ? pond(w, d)
       : kind === 'banner' ? banner(color)
       : kind === 'planter' ? planter(w)
+      : kind === 'fence' ? (d > w ? fenceSide(d) : fence(w))
+      : kind === 'scarecrow' ? scarecrow()
+      : kind === 'clothesline' ? clothesline()
+      : kind === 'trellis' ? trellis()
+      : kind === 'teatable' ? teaTable()
+      : kind === 'railing' ? railing(flip ? -w : w, -d)
+      : kind === 'signpost' ? signpost()
+      : kind === 'shrine' ? shrine()
+      : kind === 'resthouse' ? restHouse(w, d)
+      : kind === 'cart' ? cart()
+      : kind === 'campfire' ? campfire()
+      : kind === 'ashes' ? ashes()
+      : kind === 'log' ? logSeat()
+      : kind === 'ruinwall' ? ruinWall(stone, flip)
+      : kind === 'ruingate' ? ruinGate(stone)
+      : kind === 'column' ? fallenColumn(stone)
+      : kind === 'turtle' ? turtle(stone)
+      : kind === 'tomb' ? tomb()
+      : kind === 'grave' ? grave()
+      : kind === 'cavern' ? cavern()
+      : kind === 'ancient-tree' ? ancientTree()
       : ship(w);
     cache.set(key, s);
   }
