@@ -12,7 +12,7 @@ interface GateRule {
   /** Linh khí khá và dồi dào. */
   fairQi: number;
   richQi: number;
-  /** Mỗi yêu thú đã hạ, và tối đa. */
+  /** Mỗi yêu thú hay kiếp tu đã hạ, và tối đa. */
   battle: number;
   battleMax: number;
   /** Mỗi lần thất bại trước đó, và tối đa. */
@@ -55,7 +55,7 @@ export function breakFactors(me: Cultivator, kind: GateKind, usePill: boolean): 
     { label: 'Tích luỹ bản thân', percent: rule.base },
     ...(me.root.odds ? [{ label: 'Tạp linh căn, hệ nào cũng cảm ứng được', percent: me.root.odds }] : []),
     { label: `Linh khí ở đây ${rich ? 'dồi dào' : me.qi >= 1.5 ? 'khá' : 'loãng'}`, percent: rich ? rule.richQi : me.qi >= 1.5 ? rule.fairQi : 0 },
-    { label: `Thực chiến, đã hạ ${me.battles} yêu thú`, percent: Math.min(rule.battleMax, me.battles * rule.battle) },
+    { label: `Thực chiến, đã hạ ${me.battles} kẻ địch`, percent: Math.min(rule.battleMax, me.battles * rule.battle) },
     { label: `Cảm ngộ sau ${me.failures} lần thất bại`, percent: Math.min(rule.insightMax, me.failures * rule.insight) },
     { label: itemById(rule.pill).name, percent: usePill ? rule.pillOdds : 0 },
   ];

@@ -10,6 +10,7 @@ import { nextStage, stageById, type Stage, type Stats } from './cultivation.ts';
 import type { SpiritRoot } from './origins.ts';
 import { itemById, LIFE_PILLS, LIFE_YEARS, MEND_SHARE, QI_BOOST, QI_BOOST_DAYS, SENSE_BOOST, SENSE_BOOST_SECONDS, type Bag, type ItemId, type TonicId } from './items.ts';
 import type { Point } from './navigator.ts';
+import { MOST_SIN, SIN, SIN_FADE, type RoverKind } from './rovers.ts';
 import { CORE_LEVEL, lockReason, SOUL_LEVEL } from './skills.ts';
 import { BLINK_LENGTH, ESCAPE_SECONDS, ESCAPE_SPEED, HAVEN_QI, LEAST_YEARS, REBIRTH_HEALTH, REBIRTH_STAGE, REBIRTH_YEARS, SOUL_DRAIN, SOUL_ENERGY, SOUL_RANGE, SOUL_SPEED } from './soul.ts';
 import type { SpiritSense } from './spiritSense.ts';
@@ -116,9 +117,11 @@ export class Cultivator {
   senseBoost = 0;
   /** Số Diên Thọ Đan đã uống. */
   lifePills = 0;
-  /** Số yêu thú đã hạ và số lần đột phá hỏng kể từ lần đột phá thành công gần nhất. */
+  /** Số yêu thú, kiếp tu đã hạ và số lần đột phá hỏng kể từ lần đột phá thành công gần nhất. */
   battles = 0;
   failures = 0;
+  /** Sát nghiệp, từ 0 tới MOST_SIN: giết người vô tội thì tăng, năm tháng trôi thì tan dần. */
+  sin = 0;
   /** Boss đã hạ; lần đầu thì được thưởng vĩnh viễn. */
   readonly trophies: Trophies = {};
   /** Pháp bảo bản mệnh; luyện thành rồi thì không đổi được. */
@@ -820,6 +823,12 @@ export class Cultivator {
     return this.body.walkTo(target);
   }
 
+  /** Vừa giết một người: vô tội thì mang thêm sát nghiệp. Trả về số thêm vào. */
+  stain(kind: RoverKind): number {
+    this.sin = Math.min(MOST_SIN, this.sin + SIN[kind]);
+    return SIN[kind];
+  }
+
   /** visionChanged là true nếu vùng nhìn thấy vừa thay đổi. */
   update(seconds: number): { visionChanged: boolean; events: CultivatorEvent[] } {
     const events = this.pending;
@@ -830,6 +839,7 @@ export class Cultivator {
 
     const days = seconds * (this.sitting ? MEDITATION_DAYS_PER_SECOND : DAYS_PER_SECOND);
     this.ageDays += days;
+    this.sin = Math.max(0, this.sin - (days / DAYS_PER_YEAR) * SIN_FADE);
     if (this.venom > 0) {
       this.health = Math.max(0, this.health - this.maxHealth * VENOM_DAMAGE * Math.min(seconds, this.venom));
       this.venom = Math.max(0, this.venom - seconds);

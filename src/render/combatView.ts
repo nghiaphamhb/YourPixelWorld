@@ -14,6 +14,7 @@ const EFFECT_SECONDS = 0.7;
 const NOTE_SECONDS = 1.8;
 const SLASH_SECONDS = 0.18;
 const TONGUE_SECONDS = 0.4;
+const DART_SECONDS = 0.22;
 /** Hồn thú xuất hiện khi còn chừng này phần thời gian báo trước, tới giữa đường đúng lúc đòn giáng, rồi chạy nốt nửa sau trong chừng này giây. */
 const HERD_SHOWS = 0.32;
 const HERD_SECONDS = 0.5;
@@ -149,7 +150,7 @@ export class CombatView implements ActorView {
       const [sx, sy] = camera.toScreen(t.x, t.y - t.height - 4);
       if (t === locked) this.drawLock(camera, t, sx, sy);
       // Boss có thanh máu lớn ở đầu màn hình rồi.
-      if (!t.mighty && (t === locked || t.health < t.maxHealth)) {
+      if (!t.mighty && ((t === locked && !t.peaceful) || t.health < t.maxHealth)) {
         shapes.rect(sx - 17, sy - 3, 34, 6).fill('#0c1828');
         shapes.rect(sx - 16, sy - 2, (32 * t.health) / t.maxHealth, 4).fill('#d9604a');
       }
@@ -324,6 +325,12 @@ export class CombatView implements ActorView {
       if (effect.kind === 'collapse') this.drawCollapse(dot, effect, age);
       if (effect.kind === 'spire') this.drawSpire(dot, effect, age);
       if (effect.kind === 'tongue') this.drawTongue(dot, effect, age);
+      if (effect.kind === 'dart' && age < DART_SECONDS) {
+        // Kiếm của tu sĩ khác vụt hết đường báo.
+        const length = Math.hypot(effect.dx, effect.dy) || 1;
+        const along = age / DART_SECONDS;
+        this.drawBlade(dot, { x: x + effect.dx * along, y: y - 6 + effect.dy * along, dx: effect.dx / length, dy: effect.dy / length }, '#ff9a8a');
+      }
       if (effect.kind === 'burst' || effect.kind === 'heal' || effect.kind === 'dust') {
         const colors = { burst: ['#ff7a26', '#ffe9b0'], heal: ['#74d3b0', '#d8ffe0'], dust: ['#c3cedb', '#8d93a3'] }[effect.kind];
         const t = age / EFFECT_SECONDS;
@@ -425,7 +432,7 @@ export class CombatView implements ActorView {
       }
       this.shapes.stroke({ color, width });
     }
-    const text = `${t.name} ${Math.ceil(t.health)}/${t.maxHealth}`;
+    const text = t.peaceful && t.title ? t.title : `${t.name} ${Math.ceil(t.health)}/${t.maxHealth}`;
     if (this.lockLabel.text !== text) this.lockLabel.text = text;
     this.lockLabel.position.set(sx, sy - 4);
   }

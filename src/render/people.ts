@@ -123,6 +123,46 @@ export const PEOPLE: Record<string, Spec> = {
   'Linh Nhi': { hair: 'braid', orn: 'ff9ab8', hat: 'flowers', lash: true, smile: true, fit: 'dress', c: 'f0c4a0', trim: 'fff0dc', sash: '6fae5a', item: 'basket', ic: 'ff9ab8' },
 };
 
+/** Tu sĩ qua đường, tra theo `look` trong `rovers.ts`. Tán tu thì áo đổi theo ROVER_TONES, hạng khác có màu riêng để nhìn là biết. */
+export const ROVERS: Record<string, Spec> = {
+  hiker: { hair: 'topknot', orn: '8a5a38', skin: 'e6b98c', fit: 'short', c: '', sash: '5c3e2a', pants: '5a5048', back: 'pack' },
+  swordsman: { hair: 'pony', orn: 'c9b27a', heavy: true, fit: 'coat', c: '', in: 'e8d9b8', trim: 'c9b27a', sash: '3a3040', back: 'sword' },
+  scholar: { hair: 'topknot', hat: 'scholar', hatc: '4a4a5a', smile: true, fit: 'robe', c: '', trim: 'f3ecd6', sash: '4a4a5a', item: 'fan', ic: 'e8d9b8' },
+  uncle: { hair: 'short', hc: '4a4048', beard: 'full', skin: 'dba77c', fit: 'coat', c: '', in: '6b5238', trim: 'a8946a', sash: '4b3122', stout: true, back: 'gourd' },
+  herbalist: { hair: 'braid', orn: '6fae5a', lash: true, smile: true, fit: 'dress', c: '', trim: 'f3ecd6', sash: '6b5238', back: 'basket' },
+  swordswoman: { hair: 'pony', orn: 'eda3c2', lash: true, heavy: true, fit: 'dress', c: '', trim: 'dfe3ea', sash: '3a3040', back: 'twin' },
+  veiled: { hair: 'long', orn: 'c8d0d8', lash: true, hat: 'straw', hatc: 'c9b27a', fit: 'dress', c: '', trim: 'e8d9b8', sash: '5c3e2a', back: 'sword' },
+  // Kiếp tu: áo tối, đai đỏ.
+  hooded: { hair: 'long', hat: 'hood', hatc: '34303c', eye: 'd8432f', beard: 'stubble', skin: 'd8b8a0', fit: 'cape', c: '34303c', in: '221e28', trim: '6a2a2a', sash: '8c2a2a', item: 'sword' },
+  scarred: { hair: 'wild', hat: 'band', hatc: '8c2a2a', scar: true, heavy: true, beard: 'stubble', skin: 'cf9a6c', fit: 'short', c: '3a3440', sash: '8c2a2a', pants: '26222c', back: 'greatsword' },
+  masked: { hair: 'short', hat: 'blind', hatc: '8c2a2a', skin: 'dcc0a8', fit: 'robe', c: '2c2a38', trim: '6a2a2a', sash: '8c2a2a', back: 'twin' },
+  brute: { hair: 'bald', hc: '2a2026', beard: 'full', heavy: true, scar: true, skin: 'c98f60', fit: 'coat', c: '40303a', in: '6a4a34', trim: '8c2a2a', sash: '8c2a2a', stout: true, item: 'sword' },
+  // Thương nhân ăn mặc sang, đeo gánh hàng; hộ vệ giáp nâu, khăn vàng.
+  trader: { hair: 'topknot', hat: 'official', hatc: '5c3a6a', beard: 'mustache', smile: true, stout: true, fit: 'robe', c: '8a4a9a', trim: 'f0c060', sash: 'c98a30', back: 'pack' },
+  tradeswoman: { hair: 'coiffure', orn: 'f0c060', lash: true, smile: true, fit: 'dress', c: 'c4607a', trim: 'f0c060', sash: '8a3a5a', back: 'basket' },
+  escort: { hair: 'topknot', hat: 'band', hatc: 'e0b040', heavy: true, fit: 'armor', c: '7a5636', trim: 'e0b040', sash: 'e0b040', item: 'sword' },
+  spearman: { hair: 'short', hat: 'helmet', hatc: '8a6a48', beard: 'goatee', fit: 'armor', c: '6a4c34', trim: 'e0b040', sash: 'e0b040', item: 'spear' },
+  // Người truy sát: áo xanh thẫm viền bạc.
+  justiciar: { hair: 'topknot', hat: 'guan', hatc: 'dfe3ea', heavy: true, beard: 'goatee', fit: 'coat', c: '24507a', in: 'dfe3ea', trim: 'dfe3ea', sash: '9fc4e0', back: 'greatsword' },
+  avenger: { hair: 'pony', orn: 'dfe3ea', lash: true, heavy: true, fit: 'coat', c: '2a5a72', in: 'f4f6fa', trim: 'dfe3ea', sash: 'dfe3ea', back: 'twin' },
+  // Cao nhân
+  greybeard: { hair: 'topknot', hc: white, orn: '9a97a3', beard: 'long', wrinkle: true, shut: true, fit: 'daoist', c: 'a8a6b2', trim: 'dfe3ea', sash: '6a6878', item: 'crooked' },
+  whitelady: { hair: 'crane', hc: 'c8ccd8', orn: '8cd4f4', lash: true, blush: false, shut: true, mark: '6cc0ec', fit: 'dress', c: 'f4f6fa', trim: 'b8d4ea', sash: '9fc4e0', item: 'whisk' },
+  drunkard: { hair: 'wild', hc: grey, hat: 'straw', hatc: 'b8944a', beard: 'full', smile: true, shut: true, blush: true, skin: 'eab08c', fit: 'cape', c: '7a7462', in: 'c9b27a', trim: '5c5444', sash: '4b3122', back: 'gourd' },
+};
+/** Màu áo tán tu, nhạt và cũ hơn áo người chơi; số màu là ROVER_ROBES. */
+export const ROVER_TONES = ['8a9a78', '9a8264', '6f8494', 'a8806a', '87789a'];
+
+const wanderers = new Map<string, CharacterSprite>();
+export function roverSprite(look: string, robe: number): CharacterSprite {
+  const spec = ROVERS[look];
+  if (!spec) throw new Error(`Chưa có hình cho tu sĩ "${look}"`);
+  const key = spec.c ? look : `${look}${robe}`;
+  let sprite = wanderers.get(key);
+  if (!sprite) wanderers.set(key, (sprite = personSprite(spec.c ? spec : { ...spec, c: ROVER_TONES[robe] })));
+  return sprite;
+}
+
 const drawn = new Map<string, CharacterSprite>();
 /** Hình của một người theo tên; chỉ vẽ khi cần tới lần đầu. */
 export function spriteOf(name: string): CharacterSprite {

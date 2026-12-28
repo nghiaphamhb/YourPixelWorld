@@ -4,6 +4,7 @@
  * Riêng Kiếm Vũ thì bóng kiếm tự tìm yêu thú.
  * Không biết gì về hình ảnh; phần vẽ đọc `effects` sau mỗi lần cập nhật.
  */
+import { STAGES } from './cultivation.ts';
 import type { Cultivator } from './cultivator.ts';
 import type { Point } from './navigator.ts';
 import { VISIBLE } from './spiritSense.ts';
@@ -60,6 +61,8 @@ export interface Foe extends Point {
   /** Bóng giả đang thu hút kẻ địch. */
   lure?: Point;
   facingLeft?: boolean;
+  /** Thứ tự bậc tu vi trong STAGES, để tu sĩ khác lượng sức. */
+  rank?: number;
   /** Thần thức đang quét trúng chỗ này. */
   scans?(at: Point): boolean;
 }
@@ -83,6 +86,10 @@ export interface Target extends Point {
   readonly bound: number;
   /** Đang ở chỗ không đánh tới được. */
   readonly hidden?: boolean;
+  /** Không gây sự với ai: không tự khoá, đòn bay lạc cũng không trúng, muốn đánh thì phải cố ý. */
+  readonly peaceful?: boolean;
+  /** Hiện thay cho khí huyết khi khoá một người không gây sự. */
+  readonly title?: string;
   /** Đang choáng, số giây còn lại. */
   readonly dazed?: number;
   readonly omen?: Omen;
@@ -115,7 +122,7 @@ export type Effect =
   | { kind: 'gust'; x: number; y: number; dx: number; dy: number }
   | { kind: 'note'; x: number; y: number; text: string }
   | { kind: 'burst' | 'blast' | 'ascend' | 'vines' | 'dust' | 'dodged' | 'blink' | 'howl' | 'nova' | 'shard' | 'splash' | 'ward' | 'spire' | 'rend'; x: number; y: number }
-  | { kind: 'tongue' | 'fissure' | 'beam' | 'gaze' | 'whip' | 'herd' | 'gleam'; x: number; y: number; dx: number; dy: number }
+  | { kind: 'tongue' | 'fissure' | 'beam' | 'gaze' | 'dart' | 'whip' | 'herd' | 'gleam'; x: number; y: number; dx: number; dy: number }
   | { kind: 'collapse'; x: number; y: number; reach: number; hollow: number; matter?: 'jade' }
   | { kind: 'quake'; x: number; y: number; reach: number; matter?: 'venom' | 'fire' | 'jade' };
 
@@ -279,9 +286,24 @@ export class Combat {
     return this.targetsNow();
   }
 
-  /** Người chơi bấm đánh: khoá kẻ gần nhất nếu chưa khoá ai, bước tới rồi chém. Quanh đây không có ai thì chém vào không khí. */
-  press(): void {
-    if (this.me.guarding) return;
+  /** Những gì đòn của người chơi chạm tới được: người không gây sự thì đòn bỏ qua, trừ khi đã quyết ra tay. */
+  private get prey(): Target[] {
+    return this.targets.filter((t) => isOpen(t) && this.lock.harms(t));
+  }
+
+  /**
+   * Người chơi bấm đánh: khoá kẻ gần nhất nếu chưa khoá ai, bước tới rồi chém. Quanh đây không có ai thì chém vào không khí.
+   * Đang khoá một người không gây sự thì lần đầu chưa đánh, chỉ trả về người đó để hỏi lại; ấn lần nữa mới ra tay.
+   */
+  press(): Target | undefined {
+    if (this.me.guarding) return undefined;
+    const spared = this.lock.confirm();
+    if (spared) return spared;
+    this.strikeOut();
+    return undefined;
+  }
+
+  private strikeOut(): void {
     if (this.lock.seize()) this.lock.engage(() => this.attack());
     else this.attack();
   }
@@ -470,7 +492,7 @@ export class Combat {
 
   /** Mục tiêu còn đứng trong bán kính range quanh một chỗ, mặc định là quanh người chơi. */
   private within(range: number, from: Point = this.me.body): Target[] {
-    return this.targets.filter((t) => isOpen(t) && apart(t, from) <= range + t.girth);
+    return this.prey.filter((t) => apart(t, from) <= range + t.girth);
   }
 
   update(seconds: number): void {
@@ -481,9 +503,10 @@ export class Combat {
     this.recovery = Math.max(0, this.recovery - seconds);
     const { eye } = me;
     const scans = (at: Point) => me.sense.focusing && me.sense.clarityAt(at.x - eye.x, at.y - eye.y) > VISIBLE;
+    const rank = STAGES.indexOf(me.stage);
     for (const t of this.targets) {
       const { x, y, facingLeft } = me.body;
-      const blow = t.update(seconds, { x, y, facingLeft, stealth: me.dead ? 0 : me.stealth, aloft: me.flying, lure: this.decoy, scans });
+      const blow = t.update(seconds, { x, y, facingLeft, stealth: me.dead ? 0 : me.stealth, aloft: me.flying, rank, lure: this.decoy, scans });
       if (blow && !me.dead) this.suffer(blow, t);
       if (t.signs?.length) this.effects.push(...t.signs.splice(0));
     }
@@ -542,8 +565,8 @@ export class Combat {
   private inFront(): Target | undefined {
     const { body } = this.me;
     const ahead = (t: Target) => (body.facingLeft ? body.x - t.x : t.x - body.x);
-    return this.targets
-      .filter((t) => isOpen(t) && ahead(t) >= -OVERLAP - t.girth && ahead(t) <= REACH + t.girth && Math.abs(t.y - body.y) <= SWEEP)
+    return this.prey
+      .filter((t) => ahead(t) >= -OVERLAP - t.girth && ahead(t) <= REACH + t.girth && Math.abs(t.y - body.y) <= SWEEP)
       .sort((a, b) => Number(b === this.lock.target) - Number(a === this.lock.target) || apart(a, body) - apart(b, body))[0];
   }
 
@@ -572,8 +595,8 @@ export class Combat {
       } else if ((blade.left -= step) <= 0) blade.struck.clear();
       blade.x += blade.dx * step;
       blade.y += blade.dy * step;
-      for (const t of this.targets) {
-        if (!isOpen(t) || blade.struck.has(t) || apart(blade, { x: t.x, y: t.y - t.height / 2 }) > BLADE_RADIUS + t.girth) continue;
+      for (const t of this.prey) {
+        if (blade.struck.has(t) || apart(blade, { x: t.x, y: t.y - t.height / 2 }) > BLADE_RADIUS + t.girth) continue;
         blade.struck.add(t);
         this.strike(t, blade.damage);
       }
@@ -656,7 +679,7 @@ export class Combat {
       for (let i = 0; i < steps && !hit; i++) {
         b.x += (b.dx * distance) / steps;
         b.y += (b.dy * distance) / steps;
-        hit = this.targets.find((t) => isOpen(t) && apart(b, { x: t.x, y: t.y - t.height / 2 }) <= BOLT_RADIUS + t.girth);
+        hit = this.prey.find((t) => apart(b, { x: t.x, y: t.y - t.height / 2 }) <= BOLT_RADIUS + t.girth);
       }
       b.left -= distance;
       if (!hit && b.left > 0) continue;

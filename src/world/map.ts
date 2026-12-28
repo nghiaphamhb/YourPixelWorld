@@ -89,6 +89,8 @@ export class WorldMap {
   readonly sites: Site[];
   readonly regions: MapData['regions'];
   readonly roads: Segment[];
+  /** Vẫn những con đường đó, mỗi đường là một dãy điểm từ đầu tới cuối. */
+  readonly routes: { x: number; y: number }[][];
   readonly buildings: Building[] = [];
   readonly patches: GroundPatch[] = [];
   readonly clearings: Rect[] = [];
@@ -117,6 +119,7 @@ export class WorldMap {
     this.biomeIds = biomeIds;
     this.sites = data.sites.map(toWorld);
     this.regions = data.regions.map(toWorld);
+    this.routes = data.roads.map((points) => points.map(([x, y]) => ({ x: x * DETAIL, y: y * DETAIL })));
     this.roads = data.roads.flatMap((points) =>
       points.slice(1).map(([bx, by], i) => ({
         ax: points[i][0] * DETAIL,
