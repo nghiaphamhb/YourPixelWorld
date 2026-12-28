@@ -1,10 +1,10 @@
-/** Viền đỏ quanh những thứ tác động được mà thần thức vừa quét trúng. Vẽ trên màn hình nên cây che vẫn thấy. */
+/** Viền màu quanh những thứ còn dấu thần thức. Vẽ trên màn hình nên cây hay bóng tối che vẫn thấy. */
 import type { Graphics } from 'pixi.js';
 import type { Camera } from './camera.ts';
 
 /** Hình đang hiện của một thứ: các hàng pixel, `.` là trong suốt, và góc trên trái trong thế giới. */
 export interface Shape {
-  /** Chân của nó, để xét có nằm trong thần thức không. */
+  /** Chính nó, để tra xem có dấu thần thức không. */
   at: { x: number; y: number };
   rows: string[];
   flipped: boolean;
@@ -12,8 +12,7 @@ export interface Shape {
   top: number;
 }
 
-const COLOR = '#ff3b30';
-/** Bề dày viền tối thiểu trên màn hình; khi quét, khung nhìn lùi xa nên một pixel hình là quá mảnh. */
+/** Bề dày viền tối thiểu trên màn hình; khung nhìn lùi xa thì một pixel hình là quá mảnh. */
 const MIN_THICKNESS = 2;
 
 const cache = new WeakMap<string[], Map<number, [number, number][]>>();
@@ -45,10 +44,10 @@ export function outlineCells(rows: string[], thickness: number): [number, number
   return cells;
 }
 
-export function drawOutline(g: Graphics, { rows, flipped, left, top }: Shape, camera: Camera): void {
+export function drawOutline(g: Graphics, { rows, flipped, left, top }: Shape, camera: Camera, color: string): void {
   const { zoom } = camera;
   for (const [i, j] of outlineCells(rows, Math.max(1, Math.ceil(MIN_THICKNESS / zoom)))) {
     g.rect(...camera.toScreen(left + (flipped ? rows[0].length - 1 - i : i), top + j), zoom, zoom);
   }
-  g.fill(COLOR);
+  g.fill(color);
 }

@@ -10,6 +10,9 @@ export interface Recipe {
 
 export const RECIPES: Recipe[] = [
   { pill: 'mend-pill', needs: [{ item: 'blood-herb', count: 2 }], mana: 15 },
+  { pill: 'mana-pill', needs: [{ item: 'blood-herb', count: 1 }, { item: 'qi-flower', count: 1 }], mana: 15 },
+  { pill: 'rage-pill', needs: [{ item: 'blood-herb', count: 2 }, { item: 'core-low', count: 1 }], mana: 25 },
+  { pill: 'iron-pill', needs: [{ item: 'blood-herb', count: 1 }, { item: 'pelt', count: 3 }], mana: 25 },
   { pill: 'qi-pill', needs: [{ item: 'qi-flower', count: 2 }, { item: 'core-low', count: 1 }], mana: 25 },
   { pill: 'sense-pill', needs: [{ item: 'night-flower', count: 2 }], mana: 20 },
   { pill: 'gate-pill', needs: [{ item: 'qi-flower', count: 1 }, { item: 'night-flower', count: 1 }, { item: 'core-low', count: 1 }], mana: 25 },

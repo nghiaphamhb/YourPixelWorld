@@ -23,7 +23,7 @@ function describeDose(me: Cultivator, id: ItemId): string {
   const until = clears === 'stage' ? 'lên tầng mới thì hết nhờn' : clears === 'realm' ? 'lên cảnh giới mới thì hết nhờn' : `cứ ${clears === 60 ? 'một phút' : `${clears / 60} phút`} không uống thì bớt một nấc`;
   const power = me.potency(id as DulledId);
   const share = `${Math.round(power * 100)}%`;
-  const next = !power ? 'uống nữa không có tác dụng' : id === 'mend-pill' ? `viên tới chỉ hồi ${share}` : itemById(id).cultivation ? `viên tới chỉ được ${me.yieldOf(id)} tu vi` : `viên tới chỉ thêm ${share}`;
+  const next = !power ? 'uống nữa không có tác dụng' : id === 'mend-pill' || id === 'mana-pill' ? `viên tới chỉ hồi ${share}` : id === 'iron-pill' ? `viên tới chỉ bớt ${share}` : itemById(id).cultivation ? `viên tới chỉ được ${me.yieldOf(id)} tu vi` : `viên tới chỉ thêm ${share}`;
   return ` Đang nhờn thuốc: ${next}, ${until}.`;
 }
 

@@ -49,6 +49,8 @@ export interface BossDesign {
   /** Vài dòng cho cẩm nang. */
   home: string;
   level: string;
+  /** Mã bậc tu vi ứng với level. */
+  stage: string;
   guide: string;
 }
 
@@ -66,7 +68,7 @@ export const BOSSES: BossDesign[] = [
     aura: ['#e0405a', '#ff9a8a'], gloom: [0.7, 0.46, 0.54],
     warning: 'Rừng đỏ bỗng im phăng phắc. Có thứ gì rất lớn đang nằm phía trước…',
     tip: 'Bước ra khỏi vùng đỏ là né được. Nó lao hụt thì choáng, hãy chém lúc đó.',
-    home: 'bãi trống phía nam Cấm địa Huyết Nguyệt', level: 'Luyện Khí tầng 10',
+    home: 'bãi trống phía nam Cấm địa Huyết Nguyệt', level: 'Luyện Khí tầng 10', stage: 'luyen-khi-10',
     guide: 'Cắn trước mặt, lao thẳng, tru gọi sói rừng. Còn nửa máu thì trăng máu lên: nó lao ba lần liền và mảnh trăng rơi xuống chỗ bạn đứng, phải bước đi liên tục.',
   },
   {
@@ -77,7 +79,7 @@ export const BOSSES: BossDesign[] = [
     aura: ['#7fd03a', '#e0ff8a'], gloom: [0.56, 0.68, 0.48],
     warning: 'Bãi đầm im tiếng côn trùng, mùi tanh xộc lên. Có thứ gì rất lớn đang nằm phía trước…',
     tip: 'Vũng độc đọng lại rất lâu, đừng để nó dồn bạn vào giữa. Nó nhảy đè hụt thì choáng, hãy chém lúc đó.',
-    home: 'bãi bùn khô giữa đầm lầy, phía nam Vạn Độc Trạch', level: 'Trúc Cơ tầng 5',
+    home: 'bãi bùn khô giữa đầm lầy, phía nam Vạn Độc Trạch', level: 'Trúc Cơ tầng 5', stage: 'truc-co-5',
     guide: 'Phóng lưỡi kéo bạn lại rồi dậm đất, nhảy lên đè xuống chỗ bạn đứng, phun độc thành vũng đọng trên đất nên chỗ đứng hẹp dần. Còn nửa máu thì độc bắn ra cả một vòng, nó nhảy ba cú liền và vũng độc lâu khô hơn.',
   },
   {
@@ -89,7 +91,7 @@ export const BOSSES: BossDesign[] = [
     aura: ['#f0702a', '#ffd25e'], gloom: [0.74, 0.5, 0.44],
     warning: 'Mặt đất rung lên từng nhịp, hơi nóng phả vào mặt. Có thứ gì rất lớn đang nằm phía trước…',
     tip: 'Nó dậm đất thì vòng lửa lan ra, chạy không kịp: nhảy (Space) đúng lúc lửa tới chân. Qua được vòng cuối thì nó hụt hơi, hãy chém lúc đó.',
-    home: 'ma thổ phía tây cổng Ma Uyên', level: 'Kim Đan tầng 2',
+    home: 'ma thổ phía tây cổng Ma Uyên', level: 'Kim Đan tầng 2', stage: 'kim-dan-2',
     guide: 'Đấm trước mặt, nứt đất phun lửa theo đường thẳng, ném đá, và dậm đất cho vòng lửa lan ra khắp bãi: phải nhảy qua, hoặc đỡ. Không dính cả chuỗi dậm thì nó hụt hơi, đứng yên cho bạn chém. Còn nửa máu thì đất nổ tung quanh nó, nó dậm ba cú liền, đấm và nứt đất hai lần liền.',
   },
   {
@@ -101,7 +103,7 @@ export const BOSSES: BossDesign[] = [
     aura: ['#2ab0b0', '#c8fff4'], gloom: [0.62, 0.66, 0.6],
     warning: 'Cát dưới chân run lên, những nét trận văn cũ sáng dần. Có thứ gì rất lớn đang nằm phía trước…',
     tip: 'Còn trụ trận nào đứng thì nó không hề hấn gì: phá hết trụ trước, nó sẽ khựng lại cho bạn chém. Dụ nó nện trúng trụ thì trụ cũng nứt.',
-    home: 'bãi cát phía nam Cổ thành Lâu Sa', level: 'Kim Đan tầng 5',
+    home: 'bãi cát phía nam Cổ thành Lâu Sa', level: 'Kim Đan tầng 5', stage: 'kim-dan-5',
     guide: 'Dựng ba trụ trận quanh bãi: còn trụ nào đứng thì đánh nó không ăn thua, mà trụ còn bắn tia vào bạn. Phá hết trụ thì nó khựng lại, rồi đánh tay không một lúc trước khi dựng trận mới. Nó đấm trước mặt, dậm đất, gọi cột đá trồi lên thành hàng. Còn nửa máu thì có bốn trụ, hai trụ bắn cùng lúc, cột đá xoè ra ba hàng.',
   },
   {
@@ -113,7 +115,7 @@ export const BOSSES: BossDesign[] = [
     aura: ['#a04be0', '#e6b8ff'], gloom: [0.6, 0.5, 0.78],
     warning: 'Không khí gợn lên như mặt nước, tiếng chim im bặt. Có thứ gì rất lớn đang nằm phía trước…',
     tip: 'Nó biến mất thì sẽ hiện ra đúng chỗ bạn vừa đứng: bước đi ngay, hụt cả lượt là nó choáng. Vòng đỏ rộng mà rỗng giữa thì chạy vào sát nó.',
-    home: 'khoảng rừng trống phía nam Cổ trận truyền tống', level: 'Kim Đan tầng 8',
+    home: 'khoảng rừng trống phía nam Cổ trận truyền tống', level: 'Kim Đan tầng 8', stage: 'kim-dan-8',
     guide: 'Quật xúc tu trước mặt, phóng tia từ mắt, chui vào hư không rồi hiện ra đúng chỗ bạn vừa đứng. Nó làm hư không sụp cả một vòng rộng, chỉ đứng sát nó mới yên. Nó còn xé từng cặp khe nứt: bước vào khe này thì ra ở khe kia, dùng để thoát thân được, nhưng khe khép lại thì nổ. Còn nửa máu thì nó biến mất ba lần liền, phóng ba tia, mở hai cặp khe.',
   },
   {
@@ -125,7 +127,7 @@ export const BOSSES: BossDesign[] = [
     aura: ['#4fe0c0', '#ffd25e'], gloom: [0.6, 0.66, 0.6], turns: [2 / 3, 1 / 3], flame: 'jade',
     warning: 'Cả hòn đảo im lặng, không một tiếng chim thú. Chúa tể của muôn loài đang nằm phía trước…',
     tip: 'Hồn thú chạy ngang sân luôn chừa một hàng trống ngay cạnh bạn: bước sang đó. Bốn đuôi quất hụt cả thì nó mắc đuôi, hãy chém lúc đó.',
-    home: 'trảng cỏ ven biển phía nam Đảo Vạn Thú', level: 'Nguyên Anh tầng 8',
+    home: 'trảng cỏ ven biển phía nam Đảo Vạn Thú', level: 'Nguyên Anh tầng 8', stage: 'nguyen-anh-8',
     guide: 'Trận khó nhất, có ba giai đoạn. Lúc đầu nó vồ trước mặt, quất bốn đuôi lần lượt, và gọi hồn thú chạy ngang sân thành hàng, chỉ chừa một hàng trống. Còn hai phần ba máu thì nó dậm đất cho vòng ngọc hoả lan ra, phải nhảy qua hoặc đỡ, và nhả yêu đan ra sân: đập vỡ kịp thì nó choáng, không kịp thì nó nuốt lại mà hồi máu. Còn một phần ba máu thì ngọc hoả rơi xuống chỗ bạn, và uy áp dồn hai nhịp: ra xa, rồi chạy ngay vào sát nó.',
   },
 ];

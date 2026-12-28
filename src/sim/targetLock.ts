@@ -133,10 +133,9 @@ export class TargetLock {
     const { held, me } = this;
     if (!held) return;
     const { body } = me;
-    // Đang quét thần thức thì vùng nhìn hẹp lại một phía, không vì thế mà mất dấu.
-    if (held.down || me.dead || me.spirit || !this.targetsNow().includes(held) || (!me.sense.focusing && !this.sees(held))) return this.release();
+    if (held.down || me.dead || me.spirit || !this.targetsNow().includes(held) || !this.sees(held)) return this.release();
     this.pursue(seconds, held);
-    if (!body.destination && !body.dashing && !body.lying && !me.meditating && !me.sense.focusing) this.face();
+    if (!body.destination && !body.dashing && !body.lying && !me.meditating) this.face();
   }
 
   private pursue(seconds: number, held: Target): void {

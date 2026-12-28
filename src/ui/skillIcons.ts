@@ -2,7 +2,7 @@
 import type { ArtId } from '../sim/techniques.ts';
 import type { StrikeId } from '../sim/treasures.ts';
 
-export type IconId = 'attack' | 'guard' | 'jump' | 'focus' | 'meditate' | 'hide' | 'locked' | 'breakthrough' | 'fly' | 'soul' | 'blink' | ArtId | StrikeId;
+export type IconId = 'attack' | 'guard' | 'jump' | 'scan' | 'meditate' | 'hide' | 'locked' | 'breakthrough' | 'fly' | 'soul' | 'blink' | ArtId | StrikeId;
 
 interface Icon {
   colors: Record<string, string>;
@@ -58,7 +58,7 @@ export const ICONS: Record<IconId, Icon> = {
     colors: { a: '#e8eef5', b: '#8d93a3', r: '#c9513d', g: '#e0b04c', k: '#241d2e' },
     rows: ['.....a......', '....aab.....', '....aab.....', '....aab.....', '....aab.....', '....aab.....', '....aab.....', '..ggggggg...', 'r....k....r.', '.r...k...r..', '..r.rkr.r...', '...rr.rr....'],
   },
-  focus: {
+  scan: {
     colors: { a: '#8cf2e0', b: '#f3ecd6', c: '#2f6f6a', d: '#16283f' },
     rows: ['............', '............', '....aaaa....', '..aabbbbaa..', '.abbbccbbba.', 'abbbcddcbbba', 'abbbcddcbbba', '.abbbccbbba.', '..aabbbbaa..', '....aaaa....', '............', '............'],
   },

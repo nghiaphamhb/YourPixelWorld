@@ -1,5 +1,10 @@
 /** Khung nhìn: (x, y) là điểm bản đồ ở giữa màn hình, zoom là số pixel màn hình trên một pixel bản đồ. */
 export const MAX_ZOOM = 10;
+/** Zoom vừa mắt khi thần thức là 240; thần thức rộng hơn thì lùi ra. */
+const NEAR_ZOOM = 3;
+const NEAR_RANGE = 240;
+
+export const comfortableZoom = (range: number) => Math.min(NEAR_ZOOM, NEAR_ZOOM * Math.sqrt(NEAR_RANGE / range));
 
 export class Camera {
   x: number;

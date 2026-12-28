@@ -14,7 +14,7 @@ export interface ActorView {
   /** Đặt zIndex bằng toạ độ y của chân, để ai đứng dưới thì che người đứng trên. */
   readonly body: Container;
   readonly marks: Container;
-  /** Hình đang hiện, để viền đỏ khi quét thần thức; bỏ trống nếu lúc này không tác động được. */
+  /** Hình đang hiện, để viền khi có dấu thần thức; bỏ trống nếu lúc này không thấy được. */
   readonly shape?: Shape;
   update(camera: Camera): void;
 }
@@ -78,8 +78,8 @@ export class MapView {
   selected: Site | undefined;
   /** Phần đáy màn hình bị thanh kỹ năng che, tính bằng pixel màn hình. */
   bottomInset = 0;
-  /** Thứ đứng ở đây có được viền đỏ không. */
-  isScanned: (at: Shape['at']) => boolean = () => false;
+  /** Màu dấu thần thức của một thứ; không có dấu thì undefined. */
+  markOf: (thing: Shape['at']) => string | undefined = () => undefined;
 
   /** Trời tối lại vì thiên kiếp hay tâm ma: màu nhân thêm vào mặt đất, và phủ tới đâu (0 tới 1). */
   readonly gloom: { amount: number; tint: readonly [number, number, number] } = { amount: 0, tint: [1, 1, 1] };
@@ -184,7 +184,8 @@ export class MapView {
     this.outlines.clear();
     for (const v of this.views) {
       v.update(camera);
-      if (v.shape && this.isScanned(v.shape.at)) drawOutline(this.outlines, v.shape, camera);
+      const color = v.shape && this.markOf(v.shape.at);
+      if (v.shape && color) drawOutline(this.outlines, v.shape, camera, color);
     }
     for (const { x, y, label } of this.regions) {
       label.visible = camera.zoom < REGION_NAME_ZOOM;

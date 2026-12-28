@@ -110,7 +110,7 @@ test('hết thọ nguyên thì chết, và không làm được gì nữa', () =
   c.ageDays = 119.9 * 365;
   c.meditate();
   expect(run(c, 10)).toEqual(['died']);
-  expect([c.meditating, c.meditate(), c.setHiding(true), c.focus(0)]).toEqual([false, false, false, false]);
+  expect([c.meditating, c.meditate(), c.setHiding(true), c.scan()]).toEqual([false, false, false, false]);
   c.walkTo({ x: 1500, y: 1000 });
   run(c, 1);
   expect(c.body.x).toBe(1000);
@@ -195,12 +195,14 @@ test('mỗi lúc một việc: đi, thiền, đỡ đòn và liễm tức thay n
   expect(c.meditate()).toBe(false);
 });
 
-test('tập trung thần thức chỉ mở khi đạt Trúc Cơ', () => {
-  expect(hero('luyen-khi-10').focus(0)).toBe(false);
-  const c = hero('truc-co-1');
+test('quét thần thức mở từ Luyện Khí, đang đi hay ngồi thiền đều dùng được mà không bị ngắt', () => {
+  expect(hero('pham-nhan').scan()).toBe(false);
+  const c = hero('luyen-khi-1');
   c.walkTo({ x: 1500, y: 1000 });
-  expect(c.focus(0)).toBe(true);
-  expect(c.body.destination).toBeUndefined();
+  expect([c.scan(), c.body.destination !== undefined]).toEqual([true, true]);
+  const sitter = hero('luyen-khi-1');
+  sitter.meditate();
+  expect([sitter.scan(), sitter.meditating]).toEqual([true, true]);
 });
 
 test('phàm nhân chưa có công pháp thì không tu luyện được; có rồi thì dẫn khí vào Luyện Khí ở bất cứ đâu', () => {

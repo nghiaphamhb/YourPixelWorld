@@ -4,7 +4,7 @@ import type { Art } from './techniques.ts';
 import { BLINK, type BlinkMove } from './soul.ts';
 import { ALOFT_COST, TREASURES, type Grade, type Strike } from './treasures.ts';
 
-export type SkillId = 'attack' | 'guard' | 'jump' | 'meditate' | 'hide' | 'art1' | 'art2' | 'art3' | 'focus' | 'fly' | 'strike' | 'blink' | 'soul';
+export type SkillId = 'attack' | 'guard' | 'jump' | 'meditate' | 'hide' | 'art1' | 'art2' | 'art3' | 'scan' | 'fly' | 'strike' | 'blink' | 'soul';
 
 export interface Skill {
   id: SkillId;
@@ -20,7 +20,7 @@ export interface Skill {
 export const SKILLS: Skill[] = [
   { id: 'attack', name: 'Đánh', code: 'KeyQ', key: 'Q', description: 'Khoá kẻ địch gần nhất, bước tới rồi chém một nhát. Quanh đây không có ai thì chém vào không khí.' },
   { id: 'guard', name: 'Phòng thủ', code: 'KeyW', key: 'W', hold: true, description: 'Giữ để đỡ: chỉ chịu 30% sát thương, nhưng phải đứng yên và không đánh được.' },
-  { id: 'focus', name: 'Quét thần thức', code: 'KeyE', key: 'E', hold: true, description: 'Giữ để dồn thần thức về một phía, thấy rất xa nhưng quanh người chỉ còn sát thân. Yêu thú và người bị quét trúng hiện viền đỏ.' },
+  { id: 'scan', name: 'Quét thần thức', code: 'KeyE', key: 'E', description: 'Phóng một làn sóng ra xa gấp 2,5 lần tầm nhìn, tốn 25 thần thức. Yêu thú, tu sĩ, linh thảo bị quét trúng giữ dấu 20 giây: xanh lá là yếu hơn mình, vàng là ngang sức, đỏ là mạnh hơn. Đang đi hay bay đều dùng được.' },
   { id: 'fly', name: 'Phi hành', code: 'KeyF', key: 'F', description: 'Bay lên, đi thẳng qua sông biển, nhà cửa và yêu thú. Bay thì tốn linh lực, không chém hay thiền được. Trúc Cơ phải nhờ pháp bảo, Kim Đan thì tự ngự không và vẫn ra đòn pháp bảo được. Bấm lần nữa để đáp.' },
   { id: 'jump', name: 'Nhảy', code: 'Space', key: 'Space', description: 'Bật lên khỏi mặt đất. Đang trên không thì đòn đánh quét trượt. Chạm đất phải nghỉ một chút mới nhảy tiếp.' },
   { id: 'meditate', name: 'Thiền định', code: 'KeyZ', key: 'Z', description: 'Ngồi xuống hấp thu linh khí để tăng tu vi. Thời gian trôi nhanh, thần thức thu hẹp. Bước đi là ngừng.' },
@@ -55,7 +55,7 @@ export const moveOf = (id: SkillId, me: Cultivator): Move | undefined => (id ===
 export const manaCost = (move: Move, me: Cultivator): number => move.mana * (!me.flying ? 1 : move === me.strike ? (me.treasure?.aloft ?? ALOFT_COST) : ALOFT_COST);
 
 /** Đang bay nên không dùng được ô này. Ngự không thì tay rảnh, vẫn ra đòn pháp bảo và thuấn di được. */
-export const isGrounded = (id: SkillId, me: Cultivator): boolean => me.flying && id !== 'fly' && id !== 'focus' && !((id === 'strike' || id === 'blink') && me.soaring);
+export const isGrounded = (id: SkillId, me: Cultivator): boolean => me.flying && id !== 'fly' && id !== 'scan' && !((id === 'strike' || id === 'blink') && me.soaring);
 
 /** Nguyên anh đang ở ngoài nên không dùng được ô này; chỉ còn gọi nó về. */
 export const isAway = (id: SkillId, me: Cultivator): boolean => me.spirit !== undefined && id !== 'soul';
@@ -92,7 +92,7 @@ export function lockReason(id: SkillId, me: Cultivator): string | undefined {
     case 'soul':
     case 'blink':
       return level >= SOUL_LEVEL ? undefined : 'Mở khi kết Nguyên Anh';
-    case 'focus':
-      return level >= FOUNDATION_LEVEL ? undefined : 'Mở khi đạt Trúc Cơ';
+    case 'scan':
+      return level >= QI_LEVEL ? undefined : 'Mở khi vào Luyện Khí';
   }
 }
