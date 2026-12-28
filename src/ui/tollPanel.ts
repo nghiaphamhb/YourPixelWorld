@@ -1,0 +1,30 @@
+/** Bảng nhỏ khi bị kiếp tu chặn đường: ai chặn, đòi bao nhiêu, còn bao lâu để quyết. */
+import type { Cultivator } from '../sim/cultivator.ts';
+import type { Rover } from '../sim/rover.ts';
+import { element } from './hud.ts';
+
+export class TollPanel {
+  private readonly panel = element('#toll');
+  private readonly title = element('#toll b');
+  private readonly note = element('#toll small');
+  private readonly pay = element<HTMLButtonElement>('#toll-pay');
+  private readonly clock = element('#toll .meter');
+
+  constructor(onPay: () => void) {
+    this.pay.addEventListener('click', onPay);
+  }
+
+  update(me: Cultivator, robber: Rover | undefined): void {
+    this.panel.hidden = !robber;
+    if (!robber) return;
+    const toll = robber.toll(me.stones);
+    const write = (to: HTMLElement, text: string) => {
+      if (to.textContent !== text) to.textContent = text;
+    };
+    write(this.title, robber.title);
+    this.pay.hidden = toll === undefined;
+    if (toll !== undefined) write(this.pay, `Nộp ${toll} linh thạch (G)`);
+    write(this.note, toll === undefined ? 'Bạn không có linh thạch để nộp: đánh, chạy, hoặc giấu khí tức.' : robber.patience ? 'Hoặc đánh, chạy, giấu khí tức.' : 'Nó ra tay rồi, nhưng vẫn chịu nhận linh thạch chừng nào bạn chưa đánh trả.');
+    this.clock.style.setProperty('--fill', `${robber.patience * 100}%`);
+  }
+}

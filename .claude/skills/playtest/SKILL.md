@@ -13,7 +13,7 @@ Test tự động không nhìn thấy màn hình. Chỉ nói "đã chạy tốt"
 - Có trình duyệt trong app: `preview_start` với tên `game` (cấu hình ở `.claude/launch.json`).
 - Không có: chạy `npm run dev` ở nền, rồi nhờ người dùng mở http://localhost:5173.
 
-Bản dev có biến `window.game` gồm `{ app, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, garden, market, bazaar }` để đọc trạng thái. Toạ độ ở đây là pixel thế giới, bằng 16 lần số trong `data/`; lấy địa danh từ `game.map.sites`.
+Bản dev có biến `window.game` gồm `{ app, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, garden, market, bazaar }` để đọc trạng thái. Toạ độ ở đây là pixel thế giới, bằng 16 lần số trong `data/`; lấy địa danh từ `game.map.sites`.
 
 ## Danh sách thử
 
@@ -44,6 +44,7 @@ Luôn thử phần vừa sửa. Nếu sửa điều khiển hoặc khung nhìn, 
 22. Thế giới động: `game.mapView.sky.time` là giờ trong ngày (0,3 trưa, 0,63 hoàng hôn, 0,8 đêm); xem đèn ở `van-an-tong`, nước ở `cang-vong-hai`, cổng đá ở `ma-uyen`.
 23. Tài khoản: `preview_start` với `server` và `two-devices`, rồi mở `http://localhost:5174` và `http://127.0.0.1:5174` như hai máy; nút Đăng nhập thử ở cuối bảng nhân vật. Chơi máy này, mở máy kia phải thấy đúng nhân vật; máy cũ báo thôi lưu; chết thì máy kia cũng mất.
 24. Boss: Huyết Nguyệt Lang Vương nằm ở (9120, 12360), `game.dens.bosses[0]`. Phải hiện ra từ xa: đặt người ở (9120, 12900) một khung hình rồi mới lại gần, vì nó không xuất hiện trong vòng 260 pixel. `hurt(520)` là sang giai đoạn hai. Xem thanh máu lớn, vùng đỏ, trăng máu, chạy ra xa thì nó về chỗ, và bảng Trảm yêu khi hạ lần đầu. Bách Độc Thiềm Vương nằm ở (3888, 15116), đi vào từ (3343, 15116): xem thêm lưỡi, cú nhảy, vũng độc (`pools`) và trời xanh rêu ở giai đoạn hai. Ma Uyên Cự Viên nằm ở (2316, 6084), đi vào từ (2256, 6684): xem thêm vòng lửa (`zones` loại `wave`), nhảy qua vòng cuối bằng Space thì nó phải choáng, và `hurt(1600)` là sang giai đoạn hai. Trấn Thành Thạch Khôi nằm ở (18020, 8100), đi vào từ (18020, 8700): xem thêm trụ trận (`pillars`), màn che và thanh máu xám khi còn trụ, tia từ trụ, cột đá; phá hết trụ thì nó phải choáng, rồi `hurt(1200)` mới ăn và sang giai đoạn hai với bốn trụ.
+25. Tu sĩ qua đường: `game.roads.place('robber', 5, [{ x: game.player.x + 80, y: game.player.y }])` đặt một kiếp tu cạnh người chơi (`'drifter'` là tán tu, `'elder'` là cao nhân; số là bậc người chơi). Kiếp tu chỉ cướp khi `design.rank` lớn hơn bậc người chơi và không ở gần nơi có người. Xem câu nói trên đầu, bảng đòi linh thạch, phím G, đường kiếm đỏ; tán tu thì nhấp để bắt chuyện, ấn Q một lần chỉ được hỏi lại. Thương nhân: `game.roads.placeCaravan(5, [{ x, y }])`. Người truy sát: đặt `game.me.sin = 40`, đứng ngoài hoang chừng 45 giây; `game.roads.isCalm(game.player)` là true thì họ không tới (giữa đường 1 là khuôn viên Vân Ẩn Tông). Muốn xem họ tự đến thì đi dọc `game.map.routes[1]`, chừng 20 giây gặp một người.
 
 Người dùng có thể đang mở game ở `localhost`, và trang tự nạp lại khi code mới sửa được một nửa. `save` trong `main.ts` đã từ chối ghi bản lưu đọc không được; sửa xong vẫn nên xem trong localStorage có khoá `.broken` không.
 

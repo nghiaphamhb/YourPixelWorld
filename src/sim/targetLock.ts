@@ -36,6 +36,8 @@ const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 export class TargetLock {
   private held: Target | undefined;
   private chase: Chase | undefined;
+  /** Đã quyết ra tay với kẻ đang khoá dù nó không gây sự. */
+  private sworn = false;
   private readonly me: Cultivator;
   private readonly targetsNow: () => Target[];
 
@@ -54,20 +56,47 @@ export class TargetLock {
   }
 
   hold(target: Target): void {
-    if (this.held !== target) this.chase = undefined;
+    if (this.held !== target) {
+      this.chase = undefined;
+      this.sworn = false;
+    }
     this.held = target;
   }
 
   release(): void {
     this.held = this.chase = undefined;
+    this.sworn = false;
+  }
+
+  /** Đòn của người chơi có được trúng t không. */
+  harms(t: Target): boolean {
+    return !t.peaceful || (this.sworn && t === this.held);
+  }
+
+  /** Sắp đánh người không gây sự đang khoá: có kẻ địch ở gần thì đổi sang nó, không thì trả về người đó để hỏi lại. Lần sau thì cứ đánh. */
+  confirm(): Target | undefined {
+    const { held } = this;
+    if (!held || this.harms(held)) return undefined;
+    const foe = this.nearestFoe();
+    if (foe) {
+      this.hold(foe);
+      return undefined;
+    }
+    this.sworn = true;
+    return held;
+  }
+
+  private nearestFoe(): Target | undefined {
+    const { body } = this.me;
+    return this.targetsNow()
+      .filter((t) => !t.down && !t.hidden && !t.peaceful && apart(t, body) <= SEIZE_RANGE && this.sees(t))
+      .sort((a, b) => Number(!!a.ward) - Number(!!b.ward) || apart(a, body) - apart(b, body))[0];
   }
 
   /** Khoá kẻ gần nhất đang nhìn thấy, kẻ có trận che thì xếp sau; giữ nguyên nếu đã khoá. */
   seize(): Target | undefined {
     if (this.held) return this.held;
-    const { body } = this.me;
-    const near = this.targetsNow().filter((t) => !t.down && !t.hidden && apart(t, body) <= SEIZE_RANGE && this.sees(t));
-    const nearest = near.sort((a, b) => Number(!!a.ward) - Number(!!b.ward) || apart(a, body) - apart(b, body))[0];
+    const nearest = this.nearestFoe();
     if (nearest) this.hold(nearest);
     return nearest;
   }

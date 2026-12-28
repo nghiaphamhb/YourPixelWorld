@@ -12,6 +12,8 @@ import { nextStage, stageById, STAGES, type Stage } from '../src/sim/cultivation
 import { POOR_ROOT, rootById } from '../src/sim/origins.ts';
 import { Cultivator } from '../src/sim/cultivator.ts';
 import { Navigator, type Point } from '../src/sim/navigator.ts';
+import { Rover } from '../src/sim/rover.ts';
+import { meetRover, rollSpoils } from '../src/sim/rovers.ts';
 import { SPECIES, type Species } from '../src/sim/species.ts';
 import { SpiritSense } from '../src/sim/spiritSense.ts';
 import { REACH } from '../src/sim/targetLock.ts';
@@ -211,6 +213,65 @@ function measureBosses(): void {
   }
 }
 
+/** Dãy số giả ngẫu nhiên, để lần đo nào cũng ra như nhau. */
+const dice = (seed: number) => {
+  let n = 0;
+  return () => hash2(seed, n++, 77);
+};
+
+/** Đấu với kiếp tu, mỗi người hơn mình một số bậc trong gaps, bằng đòn thường; hộ vệ và người truy sát đánh y như vậy. guards là biết giữ W khi nó sắp ra đòn, và bước ra khỏi đường kiếm. */
+function fightRovers(rank: number, gaps: number[], technique: Technique, guards: boolean): string {
+  const me = hero(STAGES[rank], technique);
+  const { body } = me;
+  const foes = gaps.map((gap, i) => {
+    const theirs = Math.min(STAGES.length - 1, rank + gap);
+    const design = { ...meetRover('robber', rank, dice(1)), rank: theirs, level: STAGES[theirs].level };
+    return new Rover(design, [{ x: 1080 + i * 30, y: 1000 }], 0, 1, { navigator: flat, costAt: () => 1, isCalm: () => false }, dice(2 + i));
+  });
+  const combat = new Combat(me, () => foes);
+  for (const foe of foes) foe.hurt(1);
+  let time = 0;
+  for (; time < LONGEST_FIGHT && !me.dead && foes.some((f) => !f.down); time += STEP) {
+    const danger = guards && foes.some((f) => f.threat > 0 && f.threat < 0.4);
+    const lane = foes.map((f) => f.omen).find((o) => o?.kind === 'lane' && covers(o, body));
+    if (danger !== me.guarding) me.setGuard(danger);
+    if (!me.guarding && body.swinging <= 0) {
+      if (guards && lane) me.walkTo({ x: body.x, y: body.y + 30 });
+      else combat.press();
+    }
+    me.update(STEP);
+    combat.update(STEP);
+    combat.effects = [];
+  }
+  const left = foes.reduce((sum, f) => sum + f.health, 0) / foes.reduce((sum, f) => sum + f.maxHealth, 0);
+  return me.dead ? `chết, địch còn ${Math.round(left * 100)}%` : `${left ? 'hoà ' : ''}${Math.round((me.health / me.maxHealth) * 100)}% ${Math.round(time)}s`;
+}
+
+/** Đo riêng tu sĩ qua đường: npm run balance -- tu-si */
+function measureRovers(): void {
+  const ranks = [3, 6, 10, 14, 20, 25, 30, 35, 40];
+  console.log('\nĐẤU KIẾP TU, NGƯỜI TRUY SÁT, HỘ VỆ bằng đòn thường: máu còn lại và số giây');
+  for (const technique of TECHNIQUES) {
+    for (const guards of [false, true]) {
+      for (const gaps of [[1], [3], [0, 1]]) {
+        const cells = ranks.map((rank) => `${STAGES[rank].id}: ${fightRovers(rank, gaps, technique, guards)}`);
+        console.log(`  ${`${technique.name}, ${guards ? 'biết đỡ' : 'lao vào chém'}, ${gaps.length > 1 ? 'hai hộ vệ' : `hơn ${gaps[0]} bậc`}`.padEnd(46)}${cells.map((c) => c.padEnd(36)).join('')}`);
+      }
+    }
+  }
+  console.log('\nĐỒ RƠI, linh thạch trung bình');
+  for (const kind of ['drifter', 'robber', 'merchant', 'guard'] as const) {
+    console.log(`  ${kind}: ` + ranks.map((rank) => {
+      const all = Array.from({ length: 200 }, (_, i) => rollSpoils(meetRover(kind, rank, dice(i)), dice(i + 500)).stones);
+      return `${STAGES[rank].id} ${Math.round(all.reduce((a, b) => a + b) / all.length)}`;
+    }).join(', '));
+  }
+}
+
+if (process.argv.includes('tu-si')) {
+  measureRovers();
+  process.exit();
+}
 if (process.argv.includes('boss')) {
   measureBosses();
   process.exit();

@@ -11,6 +11,8 @@ import { BOSS_RESPAWN_DAYS, BOSSES } from '../sim/bosses.ts';
 import { WALK_SPEED } from '../sim/character.ts';
 import { HERBS } from '../sim/herbs.ts';
 import { itemById, ITEMS } from '../sim/items.ts';
+import { HAIL_SECONDS } from '../sim/rover.ts';
+import { HUNTED_FROM, SIN, SIN_FADE } from '../sim/rovers.ts';
 import { SPECIES } from '../sim/species.ts';
 import { MERCHANTS } from '../sim/market.ts';
 import { TREASURES } from '../sim/treasures.ts';
@@ -50,7 +52,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     heading: 'Đột phá',
     entries: [
       { title: 'Bình cảnh', text: 'Đầy tu vi ở tầng 3, 6, 9 của mọi cảnh giới thì ngồi thiền không lên được nữa. Đầy tầng 10 thì tới cửa ải lên cảnh giới sau. Ô Thiền định đổi thành Đột phá, bấm vào để xem cơ hội và cái giá.' },
-      { title: 'Tăng cơ hội', text: 'Chọn nơi linh khí dồi dào, hạ yêu thú để có thực chiến, dùng Phá Chướng Đan. Mỗi lần thất bại cũng cho 10% cảm ngộ, tối đa 30%.' },
+      { title: 'Tăng cơ hội', text: 'Chọn nơi linh khí dồi dào, hạ yêu thú hay kiếp tu để có thực chiến, dùng Phá Chướng Đan. Mỗi lần thất bại cũng cho 10% cảm ngộ, tối đa 30%.' },
       { title: 'Xung quan', text: 'Vận khí một lúc rồi bấm Space khi vạch trắng nằm trong vùng vàng, ba lần như vậy. Mỗi lần trúng cộng thêm cơ hội.' },
       { title: 'Động tĩnh', text: 'Đang đột phá thì yêu thú nhận ra từ rất xa. Bị đánh trúng, bước đi hay đóng bảng là thất bại, nên dọn sạch xung quanh trước.' },
       { title: 'Thất bại', text: 'Phá bình cảnh hỏng thì mất 30% tu vi của tầng và nửa khí huyết. Đột phá Trúc Cơ hỏng thì chỉ còn 10% khí huyết và già đi 3 tuổi; kết Kim Đan hỏng thì già đi 10 tuổi, kết anh hỏng thì già đi 30 tuổi. Phải có 80% khí huyết mới thử lại được.' },
@@ -92,6 +94,21 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Lẻn qua', text: 'Liễm tức thì yêu thú chỉ nhận ra bạn khi ở rất gần, khoảng một phần ba bình thường.' },
       { title: 'Dọn chỗ ngồi thiền', text: 'Đang thiền thì nhìn rất gần, dễ bị đánh bất ngờ. Hãy hạ yêu thú quanh đó trước: tổ bị dọn thì khoảng 2 năm mới có con khác, và không con nào tới khi bạn còn ở ngay đó.' },
       { title: 'Yêu đan', text: 'Mở Túi đồ (B), chọn yêu đan, bấm Luyện hoá để đổi thành tu vi. Mỗi viên làm mất 15% khí huyết.' },
+    ],
+  },
+  {
+    heading: 'Tu sĩ qua đường',
+    entries: [
+      { title: 'Gặp trên đường', text: 'Đi dọc các con đường lớn thì gặp tu sĩ khác, ở linh địa thì có người ngồi thiền. Nhấp vào họ để xem tên, cảnh giới và bắt chuyện. Ai hơn bạn từ 6 bậc trở lên thì không nhìn thấu.' },
+      { title: 'Tán tu', text: 'Áo nhạt màu, không gây sự với ai. Bị đánh thì họ đánh trả, yếu máu thì bỏ chạy.' },
+      { title: 'Kiếp tu', text: `Áo đen, đai đỏ. Thấy mình hơn bậc bạn thì chặn đường, hô một câu rồi ${HAIL_SECONDS} giây sau mới ra tay. Ấn G để nộp chừng ba phần mười linh thạch cho yên chuyện, hoặc chạy (bạn nhanh hơn một chút), liễm tức, đánh. Đã đánh nó rồi thì nó không nhận tiền nữa. Bạn mạnh hơn, ngang bậc, hoặc chưa tới Luyện Khí tầng 3 thì nó để yên.` },
+      { title: 'Cao nhân', text: 'Tóc bạc, đi một mình, không để ý tới ai. Đánh họ thì bị giáng trả một đòn rất nặng vào chỗ có vòng đỏ. Lần đầu họ tha mạng, lần sau thì không.' },
+      { title: 'Thương nhân', text: 'Áo tím hoặc hồng, có hai hộ vệ mặc giáp đi kèm. Đụng vào một người là cả nhóm biết: thương nhân bỏ chạy, hai hộ vệ cùng xông vào, khó hơn một kiếp tu nhiều. Hàng họ mang thì đáng giá.' },
+      { title: 'Sát nghiệp', text: `Giết người vô tội thì mang sát nghiệp: tán tu, hộ vệ ${SIN.drifter}, thương nhân ${SIN.merchant}, cao nhân ${SIN.elder}. Giết kiếp tu hay người truy sát thì không. Xem ở bảng nhân vật (C). Mỗi năm tuổi tan bớt ${SIN_FADE}, ngồi thiền thì năm tháng trôi nhanh.` },
+      { title: 'Người truy sát', text: `Áo xanh viền trắng. Sát nghiệp từ ${HUNTED_FROM} trở lên thì cứ một lúc lại có người lần theo bạn, dù bạn không ở trên đường; càng nặng càng dày, và kiếp tu cũng tới nhiều hơn. Họ không nhận linh thạch. Liễm tức thì họ chỉ tìm tới chỗ cũ, vào gần làng hay tông môn thì họ chờ bên ngoài.` },
+      { title: 'Họ đánh ra sao', text: 'Giống bạn: chém, đỡ, lướt ra xa, và phóng kiếm theo đường đỏ. Ăn hai nhát liền thì họ giơ kiếm đỡ một lúc, chờ họ hạ kiếm rồi hãy đánh tiếp.' },
+      { title: 'Lỡ tay', text: 'Đòn của bạn bỏ qua người không gây sự. Muốn đánh họ thì phải khoá rồi ấn đánh hai lần. Hạ được thì có linh thạch, có khi thêm đan dược, linh thảo.' },
+      { title: 'Chỗ yên ổn', text: 'Gần làng, tông môn, phường thị và thành thị thì kiếp tu và người truy sát không ra tay; chạy về đó thì họ bỏ cuộc, trừ khi bạn đã đánh trả.' },
     ],
   },
   {

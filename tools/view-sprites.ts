@@ -10,7 +10,7 @@ import { SPECIES } from '../src/sim/species.ts';
 import { TREASURE_SPRITES } from '../src/render/treasureSprites.ts';
 import { ITEM_SPRITES } from '../src/render/itemSprites.ts';
 import { DUMMY_SPRITE, SOUL_SPRITE } from '../src/render/characterSprites.ts';
-import { heroSprite, LOOKS, PEOPLE, ROBES, spriteOf } from '../src/render/people.ts';
+import { heroSprite, LOOKS, PEOPLE, ROBES, ROVERS, roverSprite, spriteOf } from '../src/render/people.ts';
 import { buildingStamp } from '../src/render/detail/buildingStamps.ts';
 import { FLORA } from '../src/render/detail/plants.ts';
 import { hex, NONE, Stamp } from '../src/render/detail/stamp.ts';
@@ -51,6 +51,7 @@ const people = [
     return [s.idle, s.walk[0], s.walk[2], s.sit, s.guard, ...s.strike].map((rows) => stampOf(rows, s.colors)).concat(ROBES.slice(1).map((robe) => heroSprite(look.id, robe.id)).map((o) => stampOf(o.idle, o.colors)));
   }),
   ...Object.keys(PEOPLE).map(spriteOf).map((s) => stampOf(s.idle, s.colors)),
+  ...Object.keys(ROVERS).map((look, i) => roverSprite(look, i % 5)).flatMap((s) => [s.idle, s.sit, s.guard, ...s.strike].map((rows) => stampOf(rows, s.colors))),
   stampOf(DUMMY_SPRITE.rows, DUMMY_SPRITE.colors),
   stampOf(SOUL_SPRITE.rows, SOUL_SPRITE.colors),
   ...Object.values(TREASURE_SPRITES).map((t) => stampOf(t.rows, t.colors)),

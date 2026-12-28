@@ -1,0 +1,629 @@
+/**
+ * Một tu sĩ ngoài đường: đi đường lớn, nghỉ chân, ngồi thiền ở linh địa, và đánh nhau giống người chơi: chém, đỡ, né, phóng kiếm.
+ * Tán tu bị đánh mới đánh trả, yếu máu thì chạy. Kiếp tu thấy mình mạnh hơn thì chặn đường, hô một câu rồi mới ra tay.
+ * Cao nhân lờ đi, ai đánh thì giáng trả một đòn rất nặng.
+ * Thương nhân bị đánh thì bỏ chạy, hộ vệ đánh thay. Người truy sát lần theo người chơi, thấy là đánh, không nhận tiền.
+ */
+import { covers } from './boss.ts';
+import { Character, SWING_SECONDS } from './character.ts';
+import type { Blow, Effect, Foe, Omen, Target } from './combat.ts';
+import type { Navigator, Point } from './navigator.ts';
+import { LINES, realmOf, roverDamage, roverHealth, tollOf, WORTH_ROBBING, type RoverDesign } from './rovers.ts';
+
+type Mood = 'travel' | 'hail' | 'fight' | 'windup' | 'flee';
+/** Đòn đang lấy đà: chém, phóng kiếm, hay cao nhân giáng xuống. */
+type Move = 'slash' | 'throw' | 'smite';
+
+/** Đường đi và những gì cần biết về chỗ đứng. */
+export interface Terrain {
+  navigator: Navigator;
+  costAt(x: number, y: number): number;
+  /** Gần làng, tông môn, phường thị: không ai gây sự trước. */
+  isCalm(p: Point): boolean;
+}
+
+/** Kiếp tu nhận ra con mồi ở chừng này, đứng cách chừng TALK mà hô, và chờ HAIL_SECONDS. */
+const SIGHT = 120;
+const TALK = 46;
+export const HAIL_SECONDS = 5;
+/** Người truy sát thì chỉ nói chừng này giây rồi đánh. */
+const HUNT_HAIL = 2;
+/** Con mồi ra xa quá chừng này thì mất dấu; chạy xa chỗ bắt đầu quá LEASH cũng thôi. */
+const LOSE = 260;
+const LEASH = 520;
+/** Mất dấu hoặc được trả tiền rồi thì chừng này giây sau mới nghĩ tới chuyện cướp nữa. */
+const COOL_OFF = 60;
+const STROLL_PACE = 0.75;
+/** Chậm hơn người chơi một chút, để còn chạy thoát hoặc đuổi kịp được. */
+const FIGHT_PACE = 0.88;
+const FLEE_PACE = 0.85;
+const FLEE_HEALTH = 0.3;
+const FLED = 320;
+const REPLAN_SECONDS = 0.2;
+
+const REACH = 28;
+const LEVEL = 7;
+/** Đòn vẫn trúng nếu người chỉ lùi thêm chừng này. */
+const LUNGE = 6;
+const SLASH_WINDUP = 0.6;
+const SLASH_REST = 1;
+/** Phóng kiếm: từ bao xa tới bao xa, bề rộng đường bay, báo trước và chờ bao lâu mới phóng tiếp. */
+const THROW_FROM = 60;
+const THROW_RANGE = 170;
+const THROW_WIDTH = 9;
+const THROW_WINDUP = 0.9;
+const THROW_EVERY = 5;
+const THROW_POWER = 1.3;
+/** Đòn chốt hướng khi chỉ còn chừng này giây. */
+const AIM_LOCK = 0.35;
+const SMITE_WINDUP = 1;
+const SMITE_RADIUS = 34;
+const SMITE_POWER = 3.5;
+const SMITE_RANGE = 320;
+/** Ăn liền chừng này nhát thì giơ kiếm đỡ một lúc. */
+const GUARD_AFTER = 2;
+const GUARD_SECONDS = 1.1;
+const GUARD_EVERY = 4;
+const GUARDED = 0.3;
+/** Hai nhát cách nhau quá chừng này thì không tính là liền. */
+const COMBO_SECONDS = 1.8;
+/** Ăn một đòn mất hơn chừng này phần khí huyết thì lướt ra xa. */
+const HEAVY = 0.14;
+const DODGE_LENGTH = 60;
+const DODGE_EVERY = 7;
+const HEALING = 0.05;
+const SPEECH_SECONDS = 3.5;
+const CHAT_RANGE = 55;
+/** Hộ vệ đi cách chủ chừng này thì thôi bước, xa hơn STRAY thì rảo chân. */
+const ESCORT_GAP = 10;
+const STRAY = 45;
+/** Mỗi chặng đi qua chừng này điểm của đường. */
+const LEG = 4;
+
+const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
+export class Rover implements Target {
+  readonly design: RoverDesign;
+  readonly body: Character;
+  readonly girth = 6;
+  readonly height = 24;
+  readonly maxHealth: number;
+  health: number;
+  alarm = 0;
+  dazed = 0;
+  /** Số giây đã nằm xuống. */
+  fallen = 0;
+  /** Đã tính là bị hạ. */
+  counted = false;
+  signs: Effect[] = [];
+  /** Câu đang nói, hiện trên đầu. */
+  speech: { text: string; left: number } | undefined;
+
+  /** Những người đi cùng: một người bị đánh là cả nhóm biết. */
+  private mates: readonly Rover[] = [];
+  /** Người mình đi theo hộ vệ, và chỗ đứng so với người đó. */
+  private charge: { master: Rover; dx: number; dy: number } | undefined;
+  /** Chỗ người truy sát biết là người chơi đã đứng. */
+  private trail: Point | undefined;
+
+  private mood: Mood = 'travel';
+  private move: Move = 'slash';
+  private timer = 0;
+  private span = 1;
+  private rest = 0;
+  private replan = 0;
+  private guard = 0;
+  private guardRest = 0;
+  private dodgeRest = 0;
+  private throwRest = 0.5;
+  private combo = 0;
+  private sinceHit = Infinity;
+  /** Đã bị người chơi đánh trong lần chạm trán này. */
+  private struck = false;
+  private coolOff = 0;
+  private smites = 0;
+  /** Đứng lại chờ người chơi tới nói chuyện. */
+  private waiting = 0;
+  private chatted = false;
+  private told = 0;
+  /** Chỗ bắt đầu giao đấu, chỗ đòn sẽ giáng xuống, chỗ thấy người chơi lần cuối và bậc của người đó. */
+  private stand: Point;
+  private mark: Point = { x: 0, y: 0 };
+  private seen: Point;
+  private seenRank = 0;
+  /** Các điểm của con đường đang đi; chỉ có một điểm là người ngồi thiền ở đó. */
+  private path: readonly Point[];
+  private at: number;
+  private way: 1 | -1;
+  private pause = 0;
+  private lost = false;
+  private readonly terrain: Terrain;
+  private readonly random: () => number;
+
+  constructor(design: RoverDesign, path: readonly Point[], at: number, way: 1 | -1, terrain: Terrain, random: () => number) {
+    this.design = design;
+    this.path = path;
+    this.at = at;
+    this.way = way;
+    this.terrain = terrain;
+    this.random = random;
+    this.body = new Character(path[at], terrain.navigator, terrain.costAt);
+    this.stand = this.seen = { ...path[at] };
+    this.told = Math.floor(random() * 10);
+    this.health = this.maxHealth = roverHealth(design);
+  }
+
+  get x(): number {
+    return this.body.x;
+  }
+
+  get y(): number {
+    return this.body.y;
+  }
+
+  get name(): string {
+    return this.design.name;
+  }
+
+  /** Tên và cảnh giới, theo mắt người chơi. */
+  get title(): string {
+    return `${this.name}, ${realmOf(this.design, this.seenRank)}`;
+  }
+
+  get down(): boolean {
+    return this.health <= 0;
+  }
+
+  /** Không gây sự với ai: đòn của người chơi bỏ qua, trừ khi cố ý. */
+  get peaceful(): boolean {
+    return !this.down && this.mood === 'travel' && this.design.kind !== 'hunter';
+  }
+
+  get hostile(): boolean {
+    return !this.down && !this.peaceful && this.mood !== 'flee';
+  }
+
+  /** Còn chịu nhận linh thạch rồi cho qua: chưa ai đánh nó. */
+  get bargains(): boolean {
+    return this.design.kind === 'robber' && this.hostile && !this.struck;
+  }
+
+  /** Phần thời gian chờ nộp linh thạch còn lại, từ 1 về 0. */
+  get patience(): number {
+    return this.mood === 'hail' ? this.timer / HAIL_SECONDS : 0;
+  }
+
+  /** Đòn đầu của cao nhân chỉ để dạy cho một bài học. */
+  get lethal(): boolean {
+    return this.design.kind !== 'elder' || this.smites > 1;
+  }
+
+  get bound(): number {
+    return this.body.rooted;
+  }
+
+  get threat(): number {
+    return this.mood === 'windup' ? this.timer / this.span : 0;
+  }
+
+  get omen(): Omen | undefined {
+    if (this.mood !== 'windup') return undefined;
+    const { x, y } = this.mark;
+    if (this.move === 'smite') return { kind: 'ring', x, y, radius: SMITE_RADIUS };
+    return this.move === 'throw' ? { kind: 'lane', x: this.x, y: this.y, dx: x - this.x, dy: y - this.y, width: THROW_WIDTH } : undefined;
+  }
+
+  /** Còn cử động nên phải vẽ lại. */
+  get moving(): boolean {
+    return this.body.destination !== undefined || this.body.sitting || this.speech !== undefined || !this.peaceful;
+  }
+
+  say(lines: readonly string[]): void {
+    this.speech = { text: lines[Math.floor(this.random() * lines.length)], left: SPEECH_SECONDS };
+  }
+
+  /** Người chơi đang tìm tới: tán tu đứng lại chờ, cao nhân thì không. */
+  await(seconds: number): void {
+    if (this.peaceful && this.design.kind !== 'elder') this.waiting = Math.max(this.waiting, seconds);
+  }
+
+  /** Người chơi tới bắt chuyện. */
+  tell(): void {
+    if (!this.peaceful) return;
+    const lines = LINES[this.design.kind];
+    this.speech = { text: lines[this.told++ % lines.length], left: SPEECH_SECONDS };
+    this.chatted = true;
+    this.await(SPEECH_SECONDS);
+  }
+
+  /** Nhận hộ vệ: họ đi theo mình, và ai bị đánh thì cả nhóm cùng biết. */
+  hire(guards: readonly Rover[]): void {
+    const party = [this, ...guards];
+    for (const one of party) one.mates = party.filter((other) => other !== one);
+    guards.forEach((g, i) => (g.charge = { master: this, dx: i % 2 ? 30 : -30, dy: i % 2 ? 12 : -12 }));
+  }
+
+  /** Người đi cùng vừa bị đánh. */
+  private rally(): void {
+    if (this.down || this.mood !== 'travel') return;
+    this.resist();
+    this.struck = true;
+  }
+
+  /** Bị gây sự: thương nhân thì chạy, người khác thì đánh. */
+  private resist(): void {
+    if (this.design.kind === 'merchant') this.run(LINES.help);
+    else {
+      if (this.design.kind === 'guard') this.say(LINES.defend);
+      else if (this.mood === 'travel' && this.design.kind !== 'hunter') this.say(LINES.wronged);
+      this.engage();
+    }
+  }
+
+  private run(cry: readonly string[]): void {
+    this.mood = 'flee';
+    this.guard = this.replan = 0;
+    this.say(cry);
+  }
+
+  /** Số linh thạch nó đòi; undefined là người chơi không có gì để nộp, hoặc nó hết muốn thương lượng. */
+  toll(stones: number): number | undefined {
+    return this.bargains ? tollOf(this.design, stones) : undefined;
+  }
+
+  /** Nhận linh thạch rồi cho qua. Trả về số đã nhận. */
+  settle(me: { stones: number }): number {
+    const price = this.toll(me.stones);
+    if (!price) return 0;
+    me.stones -= price;
+    this.calm();
+    this.say(LINES.paid);
+    return price;
+  }
+
+  hurt(amount: number): number {
+    if (this.down) return 0;
+    const dealt = this.guard > 0 ? amount * GUARDED : amount;
+    this.health = Math.max(0, this.health - dealt);
+    for (const mate of this.mates) mate.rally();
+    if (this.down) {
+      this.body.stop();
+      this.body.sitting = this.body.guarding = false;
+      this.body.lying = true;
+      this.speech = undefined;
+      return dealt;
+    }
+    if (this.design.kind === 'elder') {
+      if (this.mood !== 'windup') this.prepare('smite', this.seen, SMITE_WINDUP);
+      return dealt;
+    }
+    if (this.mood === 'travel' || this.mood === 'hail') this.resist();
+    this.struck = true;
+    this.combo = this.sinceHit < COMBO_SECONDS ? this.combo + 1 : 1;
+    this.sinceHit = 0;
+    if (this.mood !== 'fight') return dealt;
+    if (dealt > this.maxHealth * HEAVY && !this.dodgeRest && !this.bound && !this.dazed) this.sidestep();
+    else if (this.combo >= GUARD_AFTER && !this.guardRest && !this.dazed) {
+      this.guard = GUARD_SECONDS;
+      this.guardRest = GUARD_EVERY;
+      this.body.stop();
+    }
+    return dealt;
+  }
+
+  bind(seconds: number): void {
+    if (this.design.kind !== 'elder') this.body.rooted = Math.max(this.body.rooted, seconds);
+  }
+
+  shove(dx: number, dy: number, daze: number): void {
+    if (this.down || this.design.kind === 'elder') return;
+    this.dazed = Math.max(this.dazed, daze);
+    this.guard = 0;
+    if (this.mood === 'windup') this.mood = 'fight';
+    this.body.stop();
+    const steps = Math.ceil(Math.hypot(dx, dy) / 3);
+    for (let i = 0; i < steps; i++) {
+      const [x, y] = [this.x + dx / steps, this.y + dy / steps];
+      if (!this.terrain.costAt(x, y)) return;
+      this.body.x = x;
+      this.body.y = y;
+    }
+  }
+
+  update(seconds: number, foe: Foe): Blow | undefined {
+    if (this.down) {
+      this.fallen += seconds;
+      return undefined;
+    }
+    this.tick(seconds);
+    this.seenRank = foe.rank ?? 0;
+    const prey: Point = foe.lure ?? foe;
+    this.seen = { x: prey.x, y: prey.y };
+    const blow = this.dazed > 0 ? undefined : this.act(seconds, foe, prey);
+    this.body.guarding = this.guard > 0;
+    this.body.pace = this.mood === 'travel' ? (this.hurried ? 1 : STROLL_PACE) : this.mood === 'flee' ? FLEE_PACE : FIGHT_PACE;
+    this.body.sitting = this.mood === 'travel' && this.settled && !this.waiting;
+    this.body.update(seconds);
+    // Giơ kiếm chờ sẵn cho tới lúc đòn tới.
+    if (this.mood === 'windup') this.body.swinging = SWING_SECONDS;
+    return blow;
+  }
+
+  private tick(seconds: number): void {
+    const wane = (v: number) => Math.max(0, v - seconds);
+    this.alarm = wane(this.alarm);
+    this.dazed = wane(this.dazed);
+    this.rest = wane(this.rest);
+    this.replan = wane(this.replan);
+    this.guard = wane(this.guard);
+    this.guardRest = wane(this.guardRest);
+    this.dodgeRest = wane(this.dodgeRest);
+    this.throwRest = wane(this.throwRest);
+    this.coolOff = wane(this.coolOff);
+    this.waiting = wane(this.waiting);
+    this.sinceHit += seconds;
+    if (this.speech && (this.speech.left -= seconds) <= 0) this.speech = undefined;
+  }
+
+  private act(seconds: number, foe: Foe, prey: Point): Blow | undefined {
+    const distance = apart(this, prey);
+    const stealth = foe.lure ? 1 : foe.stealth;
+    switch (this.mood) {
+      case 'travel':
+        this.health = Math.min(this.maxHealth, this.health + this.maxHealth * HEALING * seconds);
+        if (this.covets(foe, distance, stealth)) this.hail();
+        else if (this.stalking) this.stalk(foe, stealth);
+        else this.wander(seconds, foe, distance, stealth);
+        return undefined;
+      case 'hail':
+        this.timer -= seconds;
+        if (this.isLost(prey, distance, stealth)) this.giveUp(stealth);
+        else if (this.timer <= 0 || distance > SIGHT * 1.25) {
+          if (this.design.kind === 'robber') this.say(LINES.assault);
+          this.engage();
+        } else if (distance > TALK) this.walk(prey);
+        else {
+          this.body.stop();
+          this.face(prey);
+        }
+        return undefined;
+      case 'fight':
+        if (this.isLost(prey, distance, stealth)) this.giveUp(stealth);
+        else if (this.design.kind === 'drifter' && this.health < this.maxHealth * FLEE_HEALTH) {
+          this.run(LINES.flee);
+        } else this.press(prey, distance, foe.aloft ?? false);
+        return undefined;
+      case 'windup':
+        if (!stealth && this.move !== 'smite') {
+          this.giveUp(stealth);
+          return undefined;
+        }
+        this.timer -= seconds;
+        if (this.timer > AIM_LOCK) this.aim(prey);
+        return this.timer > 0 ? undefined : this.release(foe, distance);
+      case 'flee':
+        if (distance > FLED) {
+          this.calm();
+          // Người đang ngồi thiền thì tìm chỗ khác, không về cạnh kẻ vừa đánh mình.
+          if (this.path.length === 1) this.path = [{ x: this.x, y: this.y }];
+        } else if (!this.replan) {
+          this.replan = REPLAN_SECONDS * 2;
+          const away = distance || 1;
+          this.body.walkTo({ x: this.x + ((this.x - prey.x) / away) * 160, y: this.y + ((this.y - prey.y) / away) * 160 });
+        }
+        return undefined;
+    }
+  }
+
+  /** Kiếp tu nhắm tới người yếu hơn mình, người truy sát thì ai cũng nhắm; phải còn thấy được, và không ở gần nơi có người. */
+  private covets(foe: Foe, distance: number, stealth: number): boolean {
+    const rank = foe.rank ?? 0;
+    const { kind } = this.design;
+    if ((kind !== 'robber' && kind !== 'hunter') || this.coolOff > 0 || foe.aloft || foe.lure) return false;
+    return (kind === 'hunter' || (rank >= WORTH_ROBBING && this.design.rank > rank)) && distance <= SIGHT * stealth && !this.terrain.isCalm(foe) && !this.terrain.isCalm(this);
+  }
+
+  private hail(): void {
+    this.mood = 'hail';
+    this.timer = this.design.kind === 'hunter' ? HUNT_HAIL : HAIL_SECONDS;
+    this.alarm = 0.9;
+    this.struck = false;
+    this.stand = { x: this.x, y: this.y };
+    this.say(this.design.kind === 'hunter' ? LINES.hunter : LINES.hail);
+  }
+
+  private engage(): void {
+    this.mood = 'fight';
+    this.rest = 0.5;
+    this.replan = this.waiting = 0;
+    this.stand = { x: this.x, y: this.y };
+    this.body.stop();
+  }
+
+  /** Mất dấu, đuổi quá xa, hoặc con mồi đã chạy được về nơi có người. Bị đánh thì ở đâu cũng đánh trả. */
+  private isLost(prey: Point, distance: number, stealth: number): boolean {
+    return distance > LOSE * stealth || !stealth || apart(this, this.stand) > LEASH || (!this.struck && this.terrain.isCalm(prey));
+  }
+
+  private giveUp(stealth: number): void {
+    // Con mồi chết hoặc giả chết trước mắt thì không có gì để hỏi.
+    if (stealth) this.say(LINES.lost);
+    this.calm();
+  }
+
+  /** Thôi gây sự, quay lại đường cũ. */
+  private calm(): void {
+    this.mood = 'travel';
+    this.coolOff = COOL_OFF;
+    this.guard = this.combo = 0;
+    this.struck = false;
+    this.chatted = this.lost = true;
+    this.pause = 0;
+    this.body.stop();
+  }
+
+  private face(p: Point): void {
+    if (Math.abs(p.x - this.x) > 1) this.body.facingLeft = p.x < this.x;
+  }
+
+  /** Đi tới một chỗ, không tìm đường lại quá dày. */
+  private walk(to: Point): void {
+    if (this.replan) return;
+    this.replan = REPLAN_SECONDS;
+    this.body.walkTo(to);
+  }
+
+  /** Đang giao đấu: ở xa thì phóng kiếm, không thì áp sát rồi chém. Đang đỡ thì đứng yên. */
+  private press(prey: Point, distance: number, aloft: boolean): void {
+    if (this.guard > 0 || this.body.dashing) return this.guard > 0 ? this.face(prey) : undefined;
+    if (!this.rest && !this.throwRest && distance >= (aloft ? 0 : THROW_FROM) && distance <= THROW_RANGE) return this.prepare('throw', prey, THROW_WINDUP);
+    if (aloft) {
+      if (distance > THROW_RANGE * 0.7) this.walk(prey);
+      else this.body.stop();
+      return;
+    }
+    const close = Math.abs(prey.x - this.x) <= REACH && Math.abs(prey.y - this.y) <= LEVEL;
+    if (!close) {
+      const side = this.x < prey.x ? -1 : 1;
+      return this.walk({ x: prey.x + side * (REACH - 6), y: prey.y });
+    }
+    this.body.stop();
+    this.face(prey);
+    if (!this.rest) this.prepare('slash', prey, SLASH_WINDUP);
+  }
+
+  private prepare(move: Move, prey: Point, seconds: number): void {
+    this.mood = 'windup';
+    this.move = move;
+    this.timer = this.span = seconds;
+    this.guard = 0;
+    this.body.stop();
+    this.aim(prey);
+  }
+
+  private aim(prey: Point): void {
+    this.face(prey);
+    if (this.move !== 'throw') {
+      this.mark = { x: prey.x, y: prey.y };
+      return;
+    }
+    const away = apart(this, prey) || 1;
+    this.mark = { x: this.x + ((prey.x - this.x) / away) * THROW_RANGE, y: this.y + ((prey.y - this.y) / away) * THROW_RANGE };
+  }
+
+  /** Hết quãng lấy đà: đòn tới. */
+  private release(foe: Foe, distance: number): Blow | undefined {
+    const damage = roverDamage(this.design);
+    const { omen } = this;
+    this.mood = 'fight';
+    const caught = !foe.lure && omen !== undefined && covers(omen, foe);
+    switch (this.move) {
+      case 'slash':
+        this.rest = SLASH_REST;
+        this.signs.push({ kind: 'slash', x: this.x, y: this.y, left: this.body.facingLeft });
+        return !foe.lure && !foe.aloft && distance <= REACH + LUNGE ? { damage } : undefined;
+      case 'throw':
+        this.rest = SLASH_REST * 0.7;
+        this.throwRest = THROW_EVERY;
+        if (omen?.kind === 'lane') this.signs.push({ kind: 'dart', x: omen.x, y: omen.y, dx: omen.dx, dy: omen.dy });
+        return caught ? { damage: damage * THROW_POWER, sky: true, dive: true } : undefined;
+      case 'smite':
+        this.smites++;
+        this.calm();
+        this.say(this.smites > 1 ? LINES.smite : LINES.spare);
+        this.signs.push({ kind: 'quake', ...this.mark, reach: SMITE_RADIUS });
+        return caught && distance <= SMITE_RANGE ? { damage: damage * SMITE_POWER, sky: true, dive: true } : undefined;
+    }
+  }
+
+  /** Lướt ra xa kẻ vừa đánh, rồi phóng kiếm lại. */
+  private sidestep(): void {
+    const away = apart(this, this.seen) || 1;
+    const to = { x: this.x + ((this.x - this.seen.x) / away || 1) * DODGE_LENGTH, y: this.y + ((this.y - this.seen.y) / away) * DODGE_LENGTH };
+    const from = { x: this.x, y: this.y };
+    if (!this.body.dash(to, DODGE_LENGTH)) return;
+    this.signs.push({ kind: 'dust', ...from });
+    this.dodgeRest = DODGE_EVERY;
+    this.throwRest = 0;
+    this.rest = 0.3;
+  }
+
+  /** Ngồi thiền một chỗ, và đang ở đúng chỗ đó. */
+  private get settled(): boolean {
+    return this.path.length === 1 && !this.stalking && apart(this, this.path[0]) < 4;
+  }
+
+  /** Đang lần theo người chơi. */
+  private get stalking(): boolean {
+    return this.design.kind === 'hunter' && !this.coolOff;
+  }
+
+  /** Còn chủ để đi theo. */
+  private get master(): Rover | undefined {
+    return this.charge?.master.down ? undefined : this.charge?.master;
+  }
+
+  /** Hộ vệ tụt lại, hoặc người truy sát đang đuổi theo dấu. */
+  private get hurried(): boolean {
+    return this.stalking || (this.master !== undefined && apart(this, this.master) > STRAY);
+  }
+
+  /** Đi tới chỗ biết người chơi đã đứng; giấu khí tức thì họ chỉ tìm tới chỗ cũ. Người chơi ở nơi yên ổn thì họ chờ bên ngoài. */
+  private stalk(foe: Foe, stealth: number): void {
+    if (stealth >= 1) this.trail = { x: foe.x, y: foe.y };
+    if (!this.trail || this.terrain.isCalm(this.trail)) this.body.stop();
+    else if (!this.replan) {
+      this.replan = 1;
+      this.body.walkTo(this.trail);
+    }
+  }
+
+  /** Đi tiếp đường của mình, thỉnh thoảng nghỉ chân. */
+  private wander(seconds: number, foe: Foe, distance: number, stealth: number): void {
+    const { body } = this;
+    if (distance < CHAT_RANGE * stealth && !this.chatted && !foe.aloft && this.design.kind !== 'elder') {
+      // Không phải ai cũng muốn bắt chuyện.
+      this.chatted = true;
+      if (this.random() < 0.5 && !this.settled) this.say(LINES[this.design.kind]);
+    }
+    if (this.waiting > 0) {
+      body.stop();
+      this.face(foe);
+      return;
+    }
+    const { master } = this;
+    if (master) {
+      const spot = { x: master.x + this.charge!.dx, y: master.y + this.charge!.dy };
+      if (apart(this, spot) > ESCORT_GAP) this.walk(spot);
+      else if (!master.body.destination) this.body.stop();
+      return;
+    }
+    if (body.destination) return;
+    this.pause -= seconds;
+    if (this.pause > 0) return;
+    if (this.lost) {
+      // Vừa đánh nhau hay bỏ chạy xong: quay lại chỗ gần nhất trên đường.
+      this.lost = false;
+      this.at = this.path.reduce((best, p, i) => (apart(p, this) < apart(this.path[best], this) ? i : best), 0);
+      body.walkTo(this.path[this.at]);
+      return;
+    }
+    if (this.path.length === 1) {
+      if (!this.settled) body.walkTo(this.path[0]);
+      this.pause = 1;
+      return;
+    }
+    if (!this.path[this.at + this.way]) {
+      this.way = this.way === 1 ? -1 : 1;
+      this.pause = 4 + this.random() * 6;
+      return;
+    }
+    if (this.random() < 0.12) {
+      this.pause = 3 + this.random() * 5;
+      return;
+    }
+    this.at = Math.max(0, Math.min(this.path.length - 1, this.at + this.way * LEG));
+    const to = this.path[this.at];
+    if (apart(body.walkTo(to), to) > 40) this.way = this.way === 1 ? -1 : 1;
+  }
+}

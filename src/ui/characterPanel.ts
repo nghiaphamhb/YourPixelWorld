@@ -4,6 +4,7 @@ import { heroSprite } from '../render/people.ts';
 import { BOSSES } from '../sim/bosses.ts';
 import { DAYS_PER_YEAR, type Cultivator } from '../sim/cultivator.ts';
 import { itemById } from '../sim/items.ts';
+import { HUNTED_FROM, MOST_SIN } from '../sim/rovers.ts';
 import { CORE_LEVEL } from '../sim/skills.ts';
 import { MAX_ENERGY } from '../sim/spiritSense.ts';
 import { NURTURE_MARKS, natalLevel } from '../sim/treasures.ts';
@@ -115,6 +116,7 @@ export class CharacterPanel {
 
     this.text('lifespan', `${Math.floor(me.age)} / ${me.lifespan} tuổi`);
     this.text('origin', me.origin);
+    this.text('sin', !me.sin ? 'Không' : `${Math.ceil(me.sin)}/${MOST_SIN}, ${me.sin < HUNTED_FROM ? 'chưa ai để ý' : 'đang bị truy sát'}`);
     this.text('trophies', BOSSES.filter((b) => b.id in me.trophies).map((b) => `${b.trophy.name}, ${b.trophy.text}`).join('; ') || 'Chưa có');
     this.text('root', `${me.root.name}. ${me.root.gains.join(', ')}`);
     this.text('technique', me.technique?.name ?? 'Chưa có');

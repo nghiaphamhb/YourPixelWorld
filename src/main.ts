@@ -11,6 +11,7 @@ import { AscentScene, type GreatGate } from './render/ascentScene.ts';
 import { AscentView } from './render/ascentView.ts';
 import { SoulView } from './render/soulView.ts';
 import { BeastView } from './render/beastView.ts';
+import { RoverView } from './render/roverView.ts';
 import { PoolView } from './render/poolView.ts';
 import { HerbView } from './render/herbView.ts';
 import { CombatView } from './render/combatView.ts';
@@ -22,7 +23,7 @@ import { NamePlate } from './render/namePlate.ts';
 import { canSitAway, LONGEST_STEP, sitAway } from './sim/away.ts';
 import { Character } from './sim/character.ts';
 import { Combat, type ArtFailure, type ArtSlot, type Pool, type Target } from './sim/combat.ts';
-import { stageById } from './sim/cultivation.ts';
+import { STAGES, stageById } from './sim/cultivation.ts';
 import { Cultivator, type Identity, type PillFailure, type RefineFailure, type CultivatorEvent, type SoulFailure } from './sim/cultivator.ts';
 import { Exploration } from './sim/exploration.ts';
 import { Navigator } from './sim/navigator.ts';
@@ -43,6 +44,9 @@ import { Market, MARKET_SITE, MERCHANTS } from './sim/market.ts';
 import { isTreasure, NATAL_TOP, natalLevel } from './sim/treasures.ts';
 import { rollLoot } from './sim/species.ts';
 import { Wilds, type Land } from './sim/wilds.ts';
+import { Roads } from './sim/roads.ts';
+import { Rover } from './sim/rover.ts';
+import { HUNTED_FROM, rollSpoils } from './sim/rovers.ts';
 import { Townsfolk, type Folk } from './sim/folk.ts';
 import { heroSprite, spriteOf } from './render/people.ts';
 import { bookStory, DUMMY, ELDER, elderAdvice } from './sim/village.ts';
@@ -66,6 +70,7 @@ import { element, Hud } from './ui/hud.ts';
 import { Minimap } from './ui/minimap.ts';
 import { SkillBar } from './ui/skillBar.ts';
 import { TechniqueBook } from './ui/techniqueBook.ts';
+import { TollPanel } from './ui/tollPanel.ts';
 import { loadMapFiles, WorldMap, type Site } from './world/map.ts';
 
 const START_SITE = 'lang-thanh-thach';
@@ -81,6 +86,9 @@ const REVEAL_STEP = 12;
 const TALK_REACH = 30;
 /** Đi xa quầy chừng này pixel thì thôi mua bán. */
 const TRADE_REACH = 60;
+/** Tán tu thấy người tìm tới thì đứng chờ chừng này giây, miễn là đang ở trong chừng này pixel. */
+const HALT_SECONDS = 6;
+const HALT_REACH = 320;
 const PICK_REACH = 12;
 /** Nhấp cách người hay cọc gỗ chừng này pixel bản đồ, hoặc màn hình, là trúng. */
 const GRAB_WORLD = 12;
@@ -228,9 +236,11 @@ async function start(): Promise<void> {
   const wilds = new Wilds(land, loaded?.slain);
   const garden = new Garden({ ...land, canStand: (x, y) => land.canStand(x, y) && !map.isPaved(x, y) }, loaded?.picked);
   const dens = new Dens(homes, land.canStand, me.trophies);
-  const combat = new Combat(me, () => [dummy, ...wilds.beasts, ...dens.targets]);
+  const roads = new Roads({ navigator, costAt: (x, y) => map.moveCostAt(x, y), biomeAt: land.biomeAt, routes: map.routes, havens: map.havens, dens: land.dens }, Math.random);
+  const combat = new Combat(me, () => [dummy, ...wilds.beasts, ...dens.targets, ...roads.rovers]);
   const puddles = new ActorPool(mapView, (pool: Pool) => new PoolView(pool));
   const herd = new ActorPool(mapView, (beast: Beast | Boss | Pillar) => new BeastView(beast, isCovered));
+  const travellers = new ActorPool(mapView, (rover: Rover) => new RoverView(rover, isCovered, canSee));
   const plants = new ActorPool(mapView, (herb: Herb) => new HerbView(herb, isCovered));
   const hero = heroSprite(me.look, me.robe);
   const combatView = new CombatView(combat, dummy, player, hero, canSee);
@@ -304,12 +314,19 @@ async function start(): Promise<void> {
   const targetAt = (x: number, y: number, grab?: number) =>
     combat.targets.filter((t) => !t.down && (isNear(t, x, y, grab) || (canSee(t) && Math.abs(t.x - x) < t.girth && y < t.y && y > t.y - t.height))).sort((a, b) => Math.hypot(a.x - x, a.y - 8 - y) - Math.hypot(b.x - x, b.y - 8 - y))[0];
   let lockedAt = 0;
+  /** Người qua đường mà người chơi đang tìm tới để bắt chuyện. */
+  let hailed: Rover | undefined;
+  const callOut = (rover: Rover) => {
+    hailed = rover;
+    if (Math.hypot(rover.x - player.x, rover.y - player.y) < HALT_REACH) rover.await(HALT_SECONDS);
+  };
   /** Nhấp vào kẻ địch: khoá rồi đi tới; nhấp lại kẻ đang khoá thì bỏ khoá. */
   const pickTarget = (target: Target) => {
     const { lock } = combat;
     if (lock.target !== target) {
       lock.hold(target);
       lockedAt = performance.now();
+      if (target instanceof Rover) callOut(target);
       lock.engage();
     } else if (performance.now() - lockedAt > DOUBLE_TAP) {
       if (lock.chasing) player.stop();
@@ -428,6 +445,7 @@ async function start(): Promise<void> {
       const herb = local || target ? undefined : herbAt(wx, wy);
       view.style.cursor = local || target || herb ? 'pointer' : '';
       if (local) return hud.showBiome(local.label);
+      if (target?.peaceful) return hud.showBiome('Tu sĩ qua đường (nhấp để bắt chuyện)');
       if (target) return hud.showBiome(`${target.name} (${combat.lock.target === target ? 'nhấp để bỏ khoá' : 'nhấp để khoá'})`);
       if (herb) return hud.showBiome(`${herb.name} (nhấp để hái)`);
       const biome = map.biomeAt(wx, wy);
@@ -635,6 +653,38 @@ async function start(): Promise<void> {
       }
     }
   };
+  /** Kiếp tu đang đòi linh thạch mà người chơi nhìn thấy. */
+  const mugger = () => (me.dead ? undefined : roads.rovers.find((r) => r.bargains && canSee(r)));
+  const payToll = () => {
+    const robber = mugger();
+    const paid = robber?.settle(me);
+    if (!paid) return;
+    if (combat.lock.target === robber) combat.lock.release();
+    hud.showNotice(`Đã nộp ${paid} linh thạch cho ${robber!.name}`);
+    save();
+    refresh();
+  };
+  const toll = new TollPanel(payToll);
+  const meetRovers = (seconds: number) => {
+    for (const rover of roads.update(seconds, [player, eye], STAGES.indexOf(me.stage), sense.reach, me.sin)) {
+      const { stones, items } = rollSpoils(rover.design, Math.random);
+      const before = me.sin;
+      const sin = me.stain(rover.design.kind);
+      // Giết người vô tội không tính là thực chiến.
+      if (!sin) me.battles++;
+      else if (before < HUNTED_FROM && me.sin >= HUNTED_FROM) hud.showNotice('Sát nghiệp đã nặng. Từ giờ có người truy sát bạn, kiếp tu cũng tìm tới nhiều hơn');
+      me.stones += stones;
+      for (const id of items) me.take(id);
+      [`+${stones} linh thạch`, ...items.map((id) => `+1 ${itemById(id).name}`), ...(sin ? [`+${sin} sát nghiệp`] : [])].forEach((text, i) => combat.effects.push({ kind: 'note', x: rover.x, y: rover.y - i * 8, text }));
+      save();
+    }
+    travellers.sync(roads.rovers);
+    if (hailed && (!hailed.peaceful || combat.lock.target !== hailed)) hailed = undefined;
+    if (hailed && Math.hypot(hailed.x - player.x, hailed.y - player.y) < TALK_REACH + 12) {
+      hailed.tell();
+      hailed = undefined;
+    }
+  };
   /** Những loài và boss đã báo mẹo trong lần chơi này. */
   const met = new Set<string>();
   const meetBeasts = () => {
@@ -701,7 +751,8 @@ async function start(): Promise<void> {
     }
     errand = undefined;
     if (id === 'attack') {
-      combat.press();
+      const spared = combat.press();
+      if (spared) hud.showNotice(`${spared.name} không gây sự với bạn. Ấn đánh lần nữa nếu thật muốn ra tay`);
     } else if (id === 'meditate') {
       if (canBreak(me)) {
         dialogue.close();
@@ -730,6 +781,7 @@ async function start(): Promise<void> {
     ...Object.fromEntries(SKILLS.filter((s) => !s.hold).map((s) => [s.code, () => useSkill(s.id, true)])),
     Space: () => (me.brew || me.forge ? stoke() : me.trial ? push() : useSkill('jump')),
     KeyL: openAlchemy,
+    KeyG: payToll,
     KeyR: () => useItem('mend-pill'),
     KeyC: () => toggleSheet(),
     KeyB: toggleBag,
@@ -861,6 +913,7 @@ async function start(): Promise<void> {
     const walking = me.eye.destination !== undefined || player.dashing;
     const { visionChanged, events } = me.update(seconds);
     if (!me.dead || me.fleeing) meetBeasts();
+    meetRovers(seconds);
     garden.update(eye, me.ageDays, sense.reach);
     plants.sync(garden.herbs);
     if (!dialogue.open) speaker = undefined;
@@ -868,7 +921,7 @@ async function start(): Promise<void> {
     crowd.sync(townsfolk.near);
     crowdNames.sync(townsfolk.near);
     combat.update(seconds);
-    const animating = townsfolk.near.some((f) => f.moving && canSee(f.who)) || ascent.busy || me.trial !== undefined || combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || wrath > 0 || wilds.beasts.some(canSee) || dens.targets.some(canSee) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
+    const animating = townsfolk.near.some((f) => f.moving && canSee(f.who)) || ascent.busy || me.trial !== undefined || combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || wrath > 0 || wilds.beasts.some(canSee) || dens.targets.some(canSee) || roads.rovers.some((r) => r.moving && canSee(r)) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
     combatView.tick(seconds);
     runErrand();
     for (const event of events) report[event]();
@@ -889,7 +942,7 @@ async function start(): Promise<void> {
   let ranAt = performance.now();
   /** Tuổi và đồng hồ lúc trình duyệt thôi vẽ; chỉ có khi lúc đó đang ngồi thiền. */
   let left: { ageDays: number; at: number } | undefined;
-  const hunted = () => [...wilds.beasts, ...dens.targets].some((b) => b.alarm);
+  const hunted = () => [...wilds.beasts, ...dens.targets, ...roads.rovers].some((b) => b.alarm);
   // Không hỏi document.hidden: có nơi cửa sổ bị che, trình duyệt thôi vẽ mà vẫn báo là đang hiện.
   const catchUp = () => {
     const now = performance.now();
@@ -904,7 +957,7 @@ async function start(): Promise<void> {
     if (me.dead || performance.now() - at < 5000) return;
     const sat = `Lúc bạn vắng mặt, nhân vật đã ngồi thiền ${((me.ageDays - ageDays) / 365).toLocaleString('vi', { maximumFractionDigits: 1 })} năm`;
     if (canSitAway(me, hunted())) hud.showNotice(sat);
-    else hud.showNotice(`${sat}, rồi dừng lại vì ${hunted() ? 'có yêu thú phát hiện ra bạn' : me.gate ? 'đã chạm bình cảnh' : me.peaked ? 'tu vi đã viên mãn' : me.lifespan - me.age <= 10 ? 'thọ nguyên sắp cạn' : 'bị ngắt giữa chừng'}`);
+    else hud.showNotice(`${sat}, rồi dừng lại vì ${hunted() ? 'có kẻ phát hiện ra bạn' : me.gate ? 'đã chạm bình cảnh' : me.peaked ? 'tu vi đã viên mãn' : me.lifespan - me.age <= 10 ? 'thọ nguyên sắp cạn' : 'bị ngắt giữa chừng'}`);
   };
   /** Lúc đột phá thì khung nhìn đẩy nhân vật lên chừng này pixel màn hình, để bảng không che mất thiên kiếp. */
   let raised = 0;
@@ -943,6 +996,7 @@ async function start(): Promise<void> {
     dev?.update();
     autosave(seconds);
     skills.update(me, combat);
+    toll.update(me, mugger());
     hud.showBoss(me.dead ? undefined : dens.fighting);
     hud.offerFollow(!following);
     const leading = focusView.update(camera, sense, eye);
@@ -972,7 +1026,7 @@ async function start(): Promise<void> {
       camera.centerOn(player.x, player.y, comfortableZoom(sense.range));
       refresh();
     });
-    Object.assign(window, { game: { app, ascent, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, garden, market, bazaar, townsfolk } });
+    Object.assign(window, { game: { app, ascent, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, garden, market, bazaar, townsfolk } });
   }
 }
 

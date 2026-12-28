@@ -45,6 +45,7 @@ Nước chảy, cây lay trong gió, đốm linh khí bay lên ở linh địa. 
 - **Tìm linh địa** mà ngồi thiền. Chỗ tốt nhanh gấp bốn lần ở làng.
 - **Hái linh thảo, luyện đan.** Thêm lửa ba lần, trúng mấy lần được mấy viên.
 - **Săn yêu thú** lấy yêu đan và da thú, mang ra phường thị đổi linh thạch. Mười ba loài, loài nào cũng có cách đánh riêng: heo húc thẳng, nhện phun tơ, hồ ly phân thân, báo chớp ra sau lưng. Gặp con đầu đàn thì liệu sức.
+- **Coi chừng người lạ.** Trên đường lớn có tán tu đi ngang, có kiếp tu áo đen chặn đường đòi linh thạch: nộp, chạy, giấu khí tức hay đánh là tuỳ bạn. Thương nhân mang nhiều đồ quý nhưng có hộ vệ, và giết người vô tội thì mang sát nghiệp, sẽ có người truy sát tới. Gặp người tóc bạc mà không nhìn thấu cảnh giới thì đừng chọc vào.
 - **Đánh boss.** Huyết Nguyệt Lang Vương nằm ở Cấm địa Huyết Nguyệt: đòn nào cũng báo vùng đỏ trên đất, còn nửa máu thì trăng máu lên và nó đổi cách đánh. Lên Trúc Cơ thì tới Vạn Độc Trạch gặp Bách Độc Thiềm Vương, con cóc khổng lồ để lại vũng độc làm chỗ đứng hẹp dần. Kết đan rồi thì tới Ma Uyên gặp Ma Uyên Cự Viên: nó dậm đất, vòng lửa lan ra khắp bãi, phải nhảy qua đúng lúc. Ở Cổ thành Lâu Sa có Trấn Thành Thạch Khôi, còn trụ trận nào đứng thì đánh nó không ăn thua. Thua thì chạy được, thắng lần đầu thì có thưởng vĩnh viễn.
 - **Phá bình cảnh.** Bảng đột phá nói rõ từng phần cơ hội, nhưng lúc xung quan thì tay bạn tự quyết. Động tĩnh lớn, yêu thú ở xa cũng kéo tới.
 - **Trúc Cơ rồi thì bay.** Phi Kiếm, Phong Phiến hay Vân Hồ Lô, món nào cũng cưỡi gió được và có một đòn riêng.
@@ -81,12 +82,13 @@ Rồi mở http://localhost:5173.
 | `V` | Nguyên anh xuất khiếu |
 | `L` / `R` | Luyện đan, luyện bản mệnh / uống Hồi Huyết Đan |
 | `C` / `B` | Bảng nhân vật / túi đồ |
+| `G` | Nộp linh thạch khi bị kiếp tu chặn đường |
 
 Chơi được trên điện thoại bằng các nút trên màn hình. Mọi thứ còn lại nằm trong nút **Hướng dẫn**.
 
 ## Đang ở đâu
 
-Game đang phát triển. Bản này chơi trọn được từ phàm nhân tới Nguyên Anh. Chưa có đường tu luyện sau Nguyên Anh, tông môn để gia nhập, hay những tu sĩ khác cùng tranh đoạt; đó là hướng đi tiếp theo.
+Game đang phát triển. Bản này chơi trọn được từ phàm nhân tới Nguyên Anh. Chưa có đường tu luyện sau Nguyên Anh, tông môn để gia nhập, hay những tu sĩ khác tự tu luyện và cùng tranh đoạt; đó là hướng đi tiếp theo.
 
 ## Dành cho người viết code
 
