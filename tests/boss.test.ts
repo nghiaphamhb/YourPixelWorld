@@ -21,6 +21,7 @@ const navigator = new Navigator(4000, 3200, () => 1);
 const king = BOSSES.find((b) => b.id === 'wolf-king')!;
 const toad = BOSSES.find((b) => b.id === 'toad-king')!;
 const ape = BOSSES.find((b) => b.id === 'ape-king')!;
+const golem = BOSSES.find((b) => b.id === 'stone-king')!;
 
 /** Người ở (2000, 1600), boss nằm cách một quãng về bên phải. */
 function meet(distance: number, stage = 'luyen-khi-10', design = king) {
@@ -31,7 +32,7 @@ function meet(distance: number, stage = 'luyen-khi-10', design = king) {
   me.health = me.maxHealth;
   me.mana = me.maxMana;
   const boss = createBoss(design, { x: 2000 + distance, y: 1600 }, () => true);
-  const combat = new Combat(me, () => [boss, ...boss.pack]);
+  const combat = new Combat(me, () => [boss, ...boss.pack, ...boss.pillars]);
   const run = (seconds: number, each = () => {}) => {
     for (let t = 0; t < seconds * 60; t++) {
       each();
@@ -54,6 +55,8 @@ test.each(BOSSES)('$name chỉ đánh trúng người đứng trong vùng đã b
   run(150, () => {
     // Đi vòng vòng, lúc đứng lúc bước, để vừa trúng vừa trượt.
     if (step++ % 50 === 0) me.walkTo({ x: 2060 + Math.cos(step) * 70, y: 1600 + Math.sin(step * 1.7) * 70 });
+    // Có trận che thì phải phá trụ rồi mới đánh vào được.
+    if (step === 3000) for (const p of boss.pillars) p.hurt(1e6);
     if (step === 3000) boss.hurt(boss.maxHealth * 0.2);
     for (const e of combat.effects) {
       if (e.kind !== 'hurt' || combat.lastFoe !== design.name) continue;
@@ -316,6 +319,130 @@ test('Cự Viên Cốt thêm 5% khí huyết tối đa, chỉ một lần', () =
   const after = me.maxHealth;
   expect(me.triumph(ape.id)).toBe(false);
   expect(me.maxHealth).toBe(after);
+});
+
+/** Đánh thức Thạch Khôi và đợi nó dựng xong trụ; người đứng ngoài tầm mọi đòn. */
+function awaitPillars(fight: ReturnType<typeof meet>): void {
+  const { me, boss, run } = fight;
+  for (let t = 0; t < 1800 && !boss.ward; t++) run(1 / 60, () => (me.health = me.maxHealth));
+  expect(boss.ward?.length).toBeGreaterThan(0);
+}
+
+test('còn trụ trận thì đánh Thạch Khôi không ăn thua; phá hết trụ thì nó choáng, rồi một lúc sau dựng trận mới', () => {
+  const fight = meet(120, 'nguyen-anh-10', golem);
+  const { me, boss, run } = fight;
+  awaitPillars(fight);
+  expect(boss.pillars.length).toBe(3);
+  const full = boss.health;
+  expect([boss.hurt(500), boss.health]).toEqual([0, full]);
+  boss.pillars[0].hurt(1e6);
+  boss.pillars[1].hurt(1e6);
+  expect([boss.ward?.length, boss.hurt(500)]).toEqual([1, 0]);
+  boss.pillars[2].hurt(1e6);
+  run(0.1);
+  expect(boss.ward).toBeUndefined();
+  expect(boss.dazed).toBeGreaterThan(3);
+  expect(boss.threat).toBe(0);
+  expect(boss.hurt(100)).toBe(100);
+  let open = 0;
+  for (let t = 0; t < 2400 && !boss.ward; t++) {
+    open += 1 / 60;
+    run(1 / 60, () => (me.health = me.maxHealth));
+  }
+  expect(open).toBeGreaterThan(18);
+  expect(open).toBeLessThan(32);
+  expect([boss.pillars.length, boss.enraged]).toEqual([3, false]);
+});
+
+test('Thạch Khôi còn nửa máu thì dựng bốn trụ, hai trụ bắn cùng lúc', () => {
+  const fight = meet(120, 'nguyen-anh-10', golem);
+  const { me, boss, run } = fight;
+  awaitPillars(fight);
+  for (const p of boss.pillars) p.hurt(1e6);
+  run(0.1);
+  boss.hurt(boss.maxHealth * 0.6);
+  expect(boss.ward).toBeUndefined();
+  awaitPillars(fight);
+  expect([boss.enraged, boss.pillars.length]).toEqual([true, 4]);
+  let most = 0;
+  run(4, () => {
+    me.health = me.maxHealth;
+    most = Math.max(most, boss.zones.filter((z) => z.omen.kind === 'lane').length);
+  });
+  expect(most).toBe(2);
+});
+
+test('tia trận: bước ngang thì thoát, đứng yên thì trúng, trụ vỡ trước khi bắn thì tia tắt', () => {
+  for (const way of ['step', 'stand', 'break'] as const) {
+    const fight = meet(130, 'kim-dan-5', golem);
+    const { me, body, boss, run } = fight;
+    awaitPillars(fight);
+    const beam = () => boss.zones.find((z) => z.omen.kind === 'lane');
+    for (let t = 0; t < 600 && !beam(); t++) {
+      body.x = boss.lair.x - 220;
+      body.y = boss.lair.y;
+      run(1 / 60, () => (me.health = me.maxHealth));
+    }
+    const { omen } = beam()!;
+    // Chỉ xét tia, không để boss ra đòn chen vào.
+    boss.dazed = 5;
+    me.health = me.maxHealth;
+    body.stop();
+    if (way === 'step' && omen.kind === 'lane') {
+      const length = Math.hypot(omen.dx, omen.dy);
+      me.walkTo({ x: body.x - (omen.dy / length) * 40, y: body.y + (omen.dx / length) * 40 });
+    }
+    if (way === 'break') boss.pillars.find((p) => p.x === omen.x && p.y === omen.y)!.hurt(1e6);
+    run(1.4);
+    expect(me.health < me.maxHealth - 10, way).toBe(way === 'stand');
+  }
+});
+
+test('cú nện của Thạch Khôi làm nứt trụ của chính nó', () => {
+  const fight = meet(120, 'nguyen-anh-10', golem);
+  const { boss, run } = fight;
+  awaitPillars(fight);
+  awaitMove(fight, 'smash');
+  const { omen } = boss.zones[0];
+  const [pillar, other] = boss.pillars;
+  Object.assign(pillar, { x: omen.x, y: omen.y, health: pillar.maxHealth });
+  Object.assign(other, { x: omen.x + 200, health: other.maxHealth });
+  run(1.1);
+  expect(pillar.health).toBeCloseTo(pillar.maxHealth * 0.6);
+  expect(other.health).toBe(other.maxHealth);
+});
+
+test('bấm đánh mà chưa khoá ai thì khoá trụ trước, không khoá con đang có trận che', () => {
+  const fight = meet(120, 'nguyen-anh-10', golem);
+  const { body, boss, combat } = fight;
+  awaitPillars(fight);
+  const [pillar] = boss.pillars;
+  for (const p of boss.pillars) Object.assign(p, { x: body.x + 400 });
+  Object.assign(pillar, { x: body.x + 60, y: body.y });
+  boss.x = body.x + 30;
+  boss.y = body.y;
+  expect(combat.lock.seize()).toBe(pillar);
+  combat.lock.release();
+  for (const p of boss.pillars) p.hurt(1e6);
+  expect(combat.lock.seize()).toBe(boss);
+});
+
+test('Kim Đan tầng 5 chạy thẳng ra khỏi vòng đấu của Thạch Khôi thì sống sót, trụ sụp hết', () => {
+  const { me, boss, run } = meet(100, 'kim-dan-5', golem);
+  run(3);
+  expect([boss.hostile, boss.pillars.length]).toEqual([true, 3]);
+  me.walkTo({ x: 1100, y: 1600 });
+  run(10);
+  expect([me.dead, boss.hostile, boss.pillars.length, boss.zones.length]).toEqual([false, false, 0, 0]);
+  run(10);
+  expect(boss.health).toBe(boss.maxHealth);
+});
+
+test('Trấn Thành Thạch Tâm làm mọi đòn nhẹ đi 5%', () => {
+  const { me } = meet(1000, 'kim-dan-5');
+  expect(me.takeHit(100)).toBe(100);
+  expect(me.triumph(golem.id)).toBe(true);
+  expect(me.takeHit(100)).toBeCloseTo(95);
 });
 
 test('boss không bị hất, không bị hút, không bị thu vào hồ lô', () => {

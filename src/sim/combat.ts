@@ -87,6 +87,8 @@ export interface Target extends Point {
   /** Boss: không bị xô, hút hay thu vào hồ lô, và có thể giáng nhiều vùng cùng lúc. */
   readonly mighty?: boolean;
   readonly zones?: readonly Zone[];
+  /** Những trụ đang che cho nó; còn trụ nào thì đánh nó không ăn thua. */
+  readonly ward?: readonly Point[];
   /** Hai màu tàn lửa bốc quanh boss đã nổi giận. */
   readonly aura?: readonly [string, string];
   /** Những gì vừa xảy ra với nó mà cần vẽ; Combat lấy đi. */
@@ -108,8 +110,8 @@ export type Effect =
   | { kind: 'breath'; x: number; y: number; dx: number; dy: number; frost?: boolean }
   | { kind: 'gust'; x: number; y: number; dx: number; dy: number }
   | { kind: 'note'; x: number; y: number; text: string }
-  | { kind: 'burst' | 'blast' | 'ascend' | 'vines' | 'dust' | 'dodged' | 'blink' | 'howl' | 'nova' | 'shard' | 'splash'; x: number; y: number }
-  | { kind: 'tongue' | 'fissure'; x: number; y: number; dx: number; dy: number }
+  | { kind: 'burst' | 'blast' | 'ascend' | 'vines' | 'dust' | 'dodged' | 'blink' | 'howl' | 'nova' | 'shard' | 'splash' | 'ward' | 'spire'; x: number; y: number }
+  | { kind: 'tongue' | 'fissure' | 'beam'; x: number; y: number; dx: number; dy: number }
   | { kind: 'quake'; x: number; y: number; reach: number; matter?: 'venom' | 'fire' };
 
 export interface Bolt extends Point {

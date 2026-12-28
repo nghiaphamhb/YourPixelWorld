@@ -104,7 +104,9 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
   const me = hero(stage, technique);
   const { body } = me;
   const boss = createBoss(design, { x: 1100, y: 1000 }, () => true);
-  const combat = new Combat(me, () => [boss, ...boss.pack]);
+  const combat = new Combat(me, () => [boss, ...boss.pack, ...boss.pillars]);
+  /** Nhiều vùng đỏ cùng lúc thì phải tìm chỗ trống, chứ không chỉ bước ra khỏi một vùng. */
+  const crowded = () => boss.pools.length > 0 || design.id === 'stone-king';
   const dodges = style === 'né được hai phần ba' || style === 'né mọi vùng đỏ';
   /** Chỗ sẽ dính đòn hoặc dính độc. */
   const unsafe = (p: Point, margin = 0) => boss.zones.some((z) => z.omen.kind !== 'wave' && covers(z.omen, p)) || boss.pools.some((pool) => covers({ kind: 'ring', ...pool, radius: pool.radius + margin }, p));
@@ -146,7 +148,7 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
     }
     const poisoned = dodges && boss.pools.some((pool) => covers({ kind: 'ring', ...pool }, body));
     if (!danger && !poisoned) haven = undefined;
-    if (boss.pools.length && (danger || (poisoned && !inside.length))) {
+    if (crowded() && (danger || (poisoned && !inside.length))) {
       const spot = refuge();
       if (spot && (poisoned || inside.some((z) => z.left < 0.75))) me.walkTo(spot);
     } else if (danger) {
@@ -163,7 +165,10 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
         me.walkTo(best);
       }
     } else if (!me.guarding && body.swinging <= 0) {
-      const foe = wolves.find((w) => Math.hypot(w.x - body.x, w.y - body.y) < 40) ?? boss;
+      const pillar = boss.pillars.filter((p) => !p.down).sort((a, b) => Math.hypot(a.x - body.x, a.y - body.y) - Math.hypot(b.x - body.x, b.y - body.y))[0];
+      const foe = pillar ?? wolves.find((w) => Math.hypot(w.x - body.x, w.y - body.y) < 40) ?? boss;
+      if (pillar) combat.lock.hold(pillar);
+      else combat.lock.release();
       const dx = foe.x - body.x;
       if (Math.abs(dx) < REACH + foe.girth - 2 && Math.abs(foe.y - body.y) < 9) {
         body.stop();
@@ -171,9 +176,9 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
         combat.attack();
       } else {
         const sides = [-1, 1].map((side) => ({ x: foe.x + side * Math.sign(dx || 1) * (REACH + foe.girth - 10), y: foe.y }));
-        const spot = dodges ? sides.slice(0, boss.pools.length ? 2 : 1).find((p) => !unsafe(p)) : sides[0];
+        const spot = dodges ? sides.slice(0, crowded() ? 2 : 1).find((p) => !unsafe(p)) : sides[0];
         /** Bước tới mà đường đi vướng vùng đỏ hay vũng độc thì đứng chờ. */
-        const clear = (p: Point) => !boss.pools.length || ![12, 24, 36].some((far) => {
+        const clear = (p: Point) => !crowded() || ![12, 24, 36].some((far) => {
           const away = Math.hypot(p.x - body.x, p.y - body.y) || 1;
           return far < away + 12 && unsafe({ x: body.x + ((p.x - body.x) / away) * Math.min(far, away), y: body.y + ((p.y - body.y) / away) * Math.min(far, away) });
         });
@@ -190,7 +195,7 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
 }
 
 /** Đo ở những bậc quanh sức của từng boss. */
-const BOSS_STAGES: Record<BossId, number[]> = { 'wolf-king': [7, 9, 10, 11, 14], 'toad-king': [11, 13, 15, 17, 20], 'ape-king': [17, 20, 22, 24, 27] };
+const BOSS_STAGES: Record<BossId, number[]> = { 'wolf-king': [7, 9, 10, 11, 14], 'toad-king': [11, 13, 15, 17, 20], 'ape-king': [17, 20, 22, 24, 27], 'stone-king': [21, 23, 25, 27, 30] };
 
 /** Đo riêng boss: npm run balance -- boss, thêm mã boss thì chỉ đo con đó. */
 function measureBosses(): void {

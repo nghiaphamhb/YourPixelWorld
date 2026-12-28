@@ -3,6 +3,7 @@ import { CHIEF, type SpeciesId } from '../sim/species.ts';
 import { hex, mix, NONE, type Drawing, type Pose } from './beasts/brush.ts';
 import type { BossId } from '../sim/bosses.ts';
 import { apeKing } from './beasts/ape.ts';
+import { pillar, stoneKing } from './beasts/golem.ts';
 import { wolfKing } from './beasts/bosses.ts';
 import { bat, crab, eagle, mound, scorpion, snake, spider, wyrm } from './beasts/crawlers.ts';
 import { toadKing } from './beasts/toad.ts';
@@ -19,7 +20,7 @@ export interface BeastSprite {
 
 const DRAWINGS: Record<SpeciesId, Drawing> = { wolf, snake, bear, fiend, wyrm, boar, spider, crab, bat, scorpion, eagle, fox, leopard };
 
-const BOSS_DRAWINGS: Record<BossId, Drawing> = { 'wolf-king': wolfKing, 'toad-king': toadKing, 'ape-king': apeKing };
+const BOSS_DRAWINGS: Record<BossId, Drawing> = { 'wolf-king': wolfKing, 'toad-king': toadKing, 'ape-king': apeKing, 'stone-king': stoneKing };
 
 /** Con đầu đàn ngả sang màu riêng: màu, độ đậm. */
 const CHIEF_TINTS: Record<SpeciesId, [string, number]> = {
@@ -80,6 +81,9 @@ export const beastSprite = (id: SpeciesId, chief = false): BeastSprite =>
   remember(`${id}|${chief}`, () => (chief ? spriteOf(DRAWINGS[id], CHIEF.size, CHIEF_TINTS[id]) : spriteOf(DRAWINGS[id])));
 
 export const bossSprite = (id: BossId): BeastSprite => remember(`boss|${id}`, () => spriteOf(BOSS_DRAWINGS[id]));
+
+/** Trụ trận của Thạch Khôi. */
+export const pillarSprite = (): BeastSprite => remember('pillar', () => spriteOf(pillar));
 
 /** Đụn cát thay cho con vật đang chui dưới đất. */
 export const moundSprite = (): BeastSprite => remember('mound', () => spriteOf(mound));

@@ -1,13 +1,14 @@
 /** Các boss: ở đâu, mạnh tới đâu, rơi gì và thưởng gì. Cách đánh của từng con ở file riêng, như `wolfKing.ts`. Khoảng cách tính bằng pixel thế giới. */
 import type { ItemId } from './items.ts';
 
-export type BossId = 'wolf-king' | 'toad-king' | 'ape-king';
+export type BossId = 'wolf-king' | 'toad-king' | 'ape-king' | 'stone-king';
 
-/** pace là phần tốc độ đi được cộng thêm, antidote là phần thời gian trúng độc được bớt, vigor là phần khí huyết tối đa được cộng thêm. */
+/** pace là phần tốc độ đi được cộng thêm, antidote là phần thời gian trúng độc được bớt, vigor là phần khí huyết tối đa được cộng thêm, armor là phần sát thương được bớt. */
 export interface TrophyBonus {
   pace?: number;
   antidote?: number;
   vigor?: number;
+  armor?: number;
 }
 
 export interface BossDesign {
@@ -82,6 +83,17 @@ export const BOSSES: BossDesign[] = [
     tip: 'Nó dậm đất thì vòng lửa lan ra, chạy không kịp: nhảy (Space) đúng lúc lửa tới chân. Qua được vòng cuối thì nó hụt hơi, hãy chém lúc đó.',
     home: 'ma thổ phía tây cổng Ma Uyên', level: 'Kim Đan tầng 2',
     guide: 'Đấm trước mặt, nứt đất phun lửa theo đường thẳng, ném đá, và dậm đất cho vòng lửa lan ra khắp bãi: phải nhảy qua, hoặc đỡ. Không dính cả chuỗi dậm thì nó hụt hơi, đứng yên cho bạn chém. Còn nửa máu thì đất nổ tung quanh nó, nó dậm ba cú liền, đấm và nứt đất hai lần liền.',
+  },
+  {
+    id: 'stone-king', name: 'Trấn Thành Thạch Khôi', site: 'co-thanh-lau-sa', dx: -60, dy: 420,
+    health: 2200, damage: 52, speed: 46, sight: 140, arena: 440, girth: 26, height: 76,
+    loot: [{ item: 'core-top', count: 4 }, { item: 'core-high', count: 4 }],
+    trophy: { name: 'Trấn Thành Thạch Tâm', text: 'mọi đòn đánh trúng đều nhẹ đi 5%', armor: 0.05 },
+    aura: ['#2ab0b0', '#c8fff4'], gloom: [0.62, 0.66, 0.6],
+    warning: 'Cát dưới chân run lên, những nét trận văn cũ sáng dần. Có thứ gì rất lớn đang nằm phía trước…',
+    tip: 'Còn trụ trận nào đứng thì nó không hề hấn gì: phá hết trụ trước, nó sẽ khựng lại cho bạn chém. Dụ nó nện trúng trụ thì trụ cũng nứt.',
+    home: 'bãi cát phía nam Cổ thành Lâu Sa', level: 'Kim Đan tầng 5',
+    guide: 'Dựng ba trụ trận quanh bãi: còn trụ nào đứng thì đánh nó không ăn thua, mà trụ còn bắn tia vào bạn. Phá hết trụ thì nó khựng lại, rồi đánh tay không một lúc trước khi dựng trận mới. Nó đấm trước mặt, dậm đất, gọi cột đá trồi lên thành hàng. Còn nửa máu thì có bốn trụ, hai trụ bắn cùng lúc, cột đá xoè ra ba hàng.',
   },
 ];
 

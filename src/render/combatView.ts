@@ -14,7 +14,9 @@ const NOTE_SECONDS = 1.8;
 const SLASH_SECONDS = 0.18;
 const TONGUE_SECONDS = 0.4;
 const LOCK_COLOR = '#ffcf6b';
-const LABEL_COLOR: Partial<Record<Effect['kind'], string>> = { hit: '#ffffff', hurt: '#ff8a70', blocked: '#9fc4ff', heal: '#9df0a0', dodged: '#ffe9b0', note: '#ffcf6b' };
+const LABEL_COLOR: Partial<Record<Effect['kind'], string>> = { hit: '#ffffff', hurt: '#ff8a70', blocked: '#9fc4ff', heal: '#9df0a0', dodged: '#ffe9b0', note: '#ffcf6b', ward: '#8cf2e0' };
+/** Dấu hiệu chỉ có chữ, không có số. */
+const WORDS: Partial<Record<Effect['kind'], string>> = { dodged: 'Né', ward: 'Trận che' };
 /** Chém vào giáp cứng: số xám, để biết là chưa đúng lúc. */
 const DULLED_COLOR = '#a9b4c2';
 const OMEN_COLOR = '#ff6b4a';
@@ -86,9 +88,9 @@ export class CombatView implements ActorView {
   tick(seconds: number): void {
     for (const effect of this.combat.effects) {
       const entry: (typeof this.live)[number] = { effect, age: 0 };
-      if ('amount' in effect || effect.kind === 'dodged' || effect.kind === 'note') {
+      if ('amount' in effect || effect.kind in WORDS || effect.kind === 'note') {
         entry.label = new Text({
-          text: 'amount' in effect ? `${effect.kind === 'heal' ? '+' : ''}${Math.round(effect.amount)}` : effect.kind === 'note' ? effect.text : 'Né',
+          text: 'amount' in effect ? `${effect.kind === 'heal' ? '+' : ''}${Math.round(effect.amount)}` : effect.kind === 'note' ? effect.text : WORDS[effect.kind],
           style: { fontFamily: 'system-ui, sans-serif', fontSize: 16, fontWeight: '700', fill: 'dulled' in effect && effect.dulled ? DULLED_COLOR : (LABEL_COLOR[effect.kind] ?? '#ffffff'), stroke: { color: '#16283f', width: 4, join: 'round' } },
         });
         entry.label.anchor.set(0.5);
@@ -152,6 +154,7 @@ export class CombatView implements ActorView {
         shapes.circle(cx, cy, (11 + 14 * t.threat) * camera.zoom).stroke({ color: '#ff6b4a', width: 3, alpha: 1 - t.threat * 0.6 });
       }
       if (t.aura) this.drawEmbers(dot, t, t.aura);
+      if (t.ward) this.drawWard(dot, t, t.ward);
       if (t.bound > 0) this.drawVines(dot, t, 1);
       if (t.dazed) this.drawStars(dot, t, t.dazed);
     }
@@ -300,6 +303,8 @@ export class CombatView implements ActorView {
         }
       }
       if (effect.kind === 'fissure') this.drawFissure(dot, effect, age);
+      if (effect.kind === 'beam') this.drawBeam(dot, effect, age);
+      if (effect.kind === 'spire') this.drawSpire(dot, effect, age);
       if (effect.kind === 'tongue') this.drawTongue(dot, effect, age);
       if (effect.kind === 'burst' || effect.kind === 'heal' || effect.kind === 'dust') {
         const colors = { burst: ['#ff7a26', '#ffe9b0'], heal: ['#74d3b0', '#d8ffe0'], dust: ['#c3cedb', '#8d93a3'] }[effect.kind];
@@ -476,6 +481,65 @@ export class CombatView implements ActorView {
       dot(px, py, '#2a1c2a', 1 - life * 0.5, 3);
       const tall = Math.sin(life * Math.PI) * (6 + ((i * 5) % 7));
       for (let j = 0; j < tall; j++) dot(px + Math.sin(j + i) * 1.2, py - j * 2, j < tall * 0.3 ? '#fff3c4' : j < tall * 0.6 ? '#ffb14a' : j < tall * 0.85 ? '#ff7a26' : '#a83ad0', 1 - life * 0.6, 2);
+    }
+  }
+
+  /** Tia trận phụt sát mặt đất từ trụ ra hết đường báo, rồi mảnh dần. */
+  private drawBeam(dot: Dot, { x, y, dx, dy }: { x: number; y: number; dx: number; dy: number }, age: number): void {
+    const t = age / EFFECT_SECONDS;
+    const length = Math.hypot(dx, dy) || 1;
+    const [ux, uy] = [dx / length, dy / length];
+    const half = Math.round(6 * (1 - t));
+    const out = length * Math.min(1, t * 6);
+    for (let s = 0; s < out; s += 2) {
+      for (let w = -half; w <= half; w += 2) dot(x + ux * s - uy * w, y - 4 + uy * s + ux * w, Math.abs(w) < half * 0.4 ? '#ffffff' : Math.abs(w) < half * 0.8 ? '#8cf2e0' : '#2ab0b0', 1 - t * 0.7, 3);
+    }
+    for (let i = 0; i < 24; i++) {
+      const along = ((i * 11) % 24) / 24;
+      if (along * length > out) continue;
+      const side = (((i * 7) % 9) - 4) * (1 + t * 2);
+      dot(x + dx * along - uy * side, y + dy * along + ux * side - t * 16, i % 2 ? '#8cf2e0' : '#ffffff', 1 - t, 2);
+    }
+  }
+
+  /** Cột đá nhọn trồi lên khỏi mặt đất rồi vỡ vụn. */
+  private drawSpire(dot: Dot, { x, y }: { x: number; y: number }, age: number): void {
+    const t = age / EFFECT_SECONDS;
+    const tall = Math.round(30 * Math.min(1, t * 7));
+    const fade = Math.min(1, (1 - t) * 3);
+    for (const [ox, oy, share] of [[-8, -3, 0.6], [8, -2, 0.7], [0, 3, 1]]) {
+      const top = tall * share;
+      // Nhiều cột trồi lên cùng lúc nên vẽ bằng chấm to cho nhẹ máy.
+      for (let j = 0; j < top; j += 2) {
+        const half = Math.ceil((1 - j / top) * 2.5 * share);
+        for (let i = -half; i <= half; i++) dot(x + ox + i * 2, y + oy - j, Math.abs(i) === half ? '#4a3f52' : i < 0 ? '#e4d0a4' : i > half * 0.4 ? '#7d6f66' : '#b39a72', fade, 2);
+      }
+    }
+    for (let i = 0; i < 16; i++) {
+      const angle = (i / 16) * Math.PI * 2;
+      const reach = Math.min(1, t * 2.4) * (14 + (i % 3) * 4);
+      dot(x + Math.cos(angle) * reach, y - Math.sin(Math.min(1, t * 1.8) * Math.PI) * (4 + (i % 4) * 3) + Math.sin(angle) * reach * 0.8, i % 2 ? '#e4d6b0' : '#b09a72', 1 - t, 2);
+    }
+  }
+
+  /** Trận che: màn sáng quanh boss, và những sợi linh quang nối nó với từng trụ còn đứng. */
+  private drawWard(dot: Dot, t: Target, pillars: readonly { x: number; y: number }[]): void {
+    const now = this.still.matches ? 0 : performance.now() / 1000;
+    const [cx, cy] = [t.x, t.y - t.height / 2];
+    for (let i = 0; i < 60; i++) {
+      if (i % 6 === 5) continue;
+      const angle = (i / 60) * Math.PI * 2 + now * 0.5;
+      dot(cx + Math.cos(angle) * (t.girth + 16), cy + Math.sin(angle) * (t.height / 2 + 9), i % 3 ? '#5ef0dc' : '#c8fff4', 0.75, 2);
+    }
+    for (const p of pillars) {
+      const top = p.y - 38;
+      const length = Math.hypot(cx - p.x, cy - top) || 1;
+      // Dừng ở mép màn sáng, không vẽ đè lên người nó.
+      const end = Math.max(0, 1 - (t.girth + 16) / length);
+      for (let s = 0; s < length * end; s += 6) {
+        const along = (s + ((now * 40) % 6)) / length;
+        dot(p.x + (cx - p.x) * along, top + (cy - top) * along - Math.sin(along * Math.PI) * 10, Math.floor(s / 6) % 3 ? '#2ab0b0' : '#c8fff4', 0.8, 2);
+      }
     }
   }
 

@@ -73,17 +73,19 @@ export class Hud {
   }
 
   /** Thanh máu của boss đang giao đấu; không có thì cất đi. */
-  showBoss(boss: { name: string; health: number; maxHealth: number; enraged: boolean } | undefined): void {
+  showBoss(boss: { name: string; health: number; maxHealth: number; enraged: boolean; ward?: readonly unknown[] } | undefined): void {
     const box = element('#boss');
     if (box.hidden === !boss && !boss) return;
     box.hidden = !boss;
     if (!boss) return;
     const percent = Math.ceil((boss.health / boss.maxHealth) * 1000) / 10;
-    const look = `${boss.name}|${percent}|${boss.enraged}`;
+    const pillars = boss.ward?.length ?? 0;
+    const look = `${boss.name}|${percent}|${boss.enraged}|${pillars}`;
     if (look === this.bossShown) return;
     this.bossShown = look;
     box.classList.toggle('enraged', boss.enraged);
-    element('#boss b').textContent = boss.name;
+    box.classList.toggle('warded', pillars > 0);
+    element('#boss b').textContent = pillars ? `${boss.name}, còn ${pillars} trụ trận` : boss.name;
     const meter = element('#boss .meter');
     meter.style.setProperty('--fill', `${percent}%`);
     meter.setAttribute('aria-valuenow', String(Math.round(percent)));
