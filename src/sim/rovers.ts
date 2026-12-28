@@ -137,6 +137,8 @@ export const LINES = {
   hail: ['Đứng lại! Đường này ta mở. Để linh thạch lại rồi đi.', 'Đạo hữu, túi đồ có vẻ nặng. Để ta xách giúp cho.', 'Muốn sống thì nộp linh thạch. Ta đếm tới năm.'],
   /** Người truy sát tìm được kẻ mang sát nghiệp. */
   hunter: ['Tay ngươi dính máu người vô tội. Đền mạng đi!', 'Tìm ngươi lâu rồi. Hôm nay tính sổ.', 'Sát khí nặng thế này thì trốn đi đâu?'],
+  /** Bị nguyên anh nhập vào mà còn chống được. */
+  seized: ['Cút ra khỏi đầu ta!', 'Nguyên… nguyên anh? Đừng hòng!'],
   help: ['Hộ vệ! Hộ vệ đâu!', 'Cứu ta! Có cướp!'],
   defend: ['Bảo vệ chủ nhân!', 'To gan!'],
   assault: ['Rượu mời không uống!', 'Vậy thì ta tự lấy!', 'Không biết điều.'],

@@ -48,7 +48,8 @@ export class CombatView implements ActorView {
   private readonly combat: Combat;
   private readonly dummy: TrainingDummy;
   private readonly player: { x: number; y: number; rooted: number };
-  private readonly hero: CharacterSprite;
+  /** Dáng người chơi, để vẽ ảo ảnh. */
+  hero: CharacterSprite;
   private readonly canSee: (p: { x: number; y: number }) => boolean;
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly shapes = new Graphics();

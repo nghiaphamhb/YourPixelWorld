@@ -20,6 +20,7 @@ Pháp bảo đã có ba lựa chọn cho mỗi cảnh giới Trúc Cơ, Kim Đan
 - Ba pháp bảo Kim Đan: sức đòn, giá 900 linh thạch, cơ hội boss rơi một phần ba. Mới chỉ đo bằng máy (`npm run balance -- phap-bao`).
 - Ba pháp bảo Nguyên Anh: sức đòn, giá 2700 linh thạch, lái chùm sáng bằng chuột và bằng ngón tay, mức chậm trong tranh.
 - Đột phá hỏng lùi một tầng, và mức nhờn thuốc: có quá đau không. Cơ hội mới chỉ tính theo công thức.
+- Đoạt xá: 14 giây có đủ để đuổi kịp một người không, bậc lợi nhất (hơn 3 bậc) có quá hời không.
 - Thuấn di 40 mét có làm Vạn Thú Yêu Hoàng quá dễ né không.
 - Sóng thần thức: ở Kim Đan làm choáng cả đàn 1 giây có quá mạnh không, dấu có rối mắt lúc zoom xa không.
 - Cuồng Huyết Đan, Kim Cương Đan có làm boss quá dễ không. Chưa đo bằng máy.
@@ -27,4 +28,4 @@ Pháp bảo đã có ba lựa chọn cho mỗi cảnh giới Trúc Cơ, Kim Đan
 
 ## Để sau MVP
 
-Gia nhập tông môn, đoạt xá, đường tu luyện sau Nguyên Anh.
+Gia nhập tông môn, đường tu luyện sau Nguyên Anh.

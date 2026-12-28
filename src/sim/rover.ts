@@ -8,7 +8,8 @@ import { covers } from './boss.ts';
 import { Character, SWING_SECONDS } from './character.ts';
 import type { Blow, Effect, Foe, Omen, Target } from './combat.ts';
 import type { Navigator, Point } from './navigator.ts';
-import { LINES, realmOf, roverDamage, roverHealth, tollOf, WORTH_ROBBING, type RoverDesign } from './rovers.ts';
+import { LINES, realmOf, roverDamage, roverHealth, SIN, tollOf, WORTH_ROBBING, type RoverDesign } from './rovers.ts';
+import type { Host } from './soul.ts';
 
 type Mood = 'travel' | 'hail' | 'fight' | 'windup' | 'flee';
 /** Đòn đang lấy đà: chém, phóng kiếm, hay cao nhân giáng xuống. */
@@ -82,7 +83,7 @@ const LEG = 4;
 
 const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
-export class Rover implements Target {
+export class Rover implements Target, Host {
   readonly design: RoverDesign;
   readonly body: Character;
   readonly girth = 6;
@@ -176,6 +177,37 @@ export class Rover implements Target {
 
   get down(): boolean {
     return this.health <= 0;
+  }
+
+  get vigor(): number {
+    return this.health / this.maxHealth;
+  }
+
+  get sin(): number {
+    return SIN[this.design.kind];
+  }
+
+  get look(): string {
+    return this.design.look;
+  }
+
+  get robe(): string {
+    return String(this.design.robe);
+  }
+
+  seize(seconds: number): void {
+    if (!this.dazed) this.say(LINES.seized);
+    this.dazed = Math.max(this.dazed, seconds);
+    this.body.stop();
+  }
+
+  /** Biến mất ngay, không rơi đồ và không tính là bị giết: thân xác nay là của người chơi. */
+  vacate(): void {
+    this.health = 0;
+    this.counted = true;
+    this.fallen = Infinity;
+    this.speech = undefined;
+    this.body.stop();
   }
 
   /** Không gây sự với ai: đòn của người chơi bỏ qua, trừ khi cố ý. */

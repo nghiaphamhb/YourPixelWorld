@@ -5,7 +5,7 @@ import { BOSSES } from '../sim/bosses.ts';
 import { DAYS_PER_YEAR, type Cultivator } from '../sim/cultivator.ts';
 import { itemById } from '../sim/items.ts';
 import { HUNTED_FROM, MOST_SIN } from '../sim/rovers.ts';
-import { CORE_LEVEL } from '../sim/skills.ts';
+import { CORE_LEVEL, SOUL_LEVEL } from '../sim/skills.ts';
 import { MAX_ENERGY } from '../sim/spiritSense.ts';
 import { NURTURE_MARKS, natalLevel } from '../sim/treasures.ts';
 import { element } from './hud.ts';
@@ -52,10 +52,7 @@ export class CharacterPanel {
       const key = el.dataset.field!;
       this.fields.set(key, [...(this.fields.get(key) ?? []), el]);
     }
-    const sprite = heroSprite(me.look, me.robe);
-    const colors = Object.fromEntries(Object.entries(sprite.colors).map(([k, v]) => [k, `#${v}`]));
-    for (const el of document.querySelectorAll('.portrait')) el.append(pixelCanvas(portraitRows(sprite, 18), colors));
-
+    this.drawPortrait(me);
     element('#self .purse').prepend(stoneIcon());
     this.card.addEventListener('click', () => this.toggle());
     element('#sheet-close').addEventListener('click', () => this.toggle(false));
@@ -69,6 +66,12 @@ export class CharacterPanel {
     this.nameInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === 'Escape') this.nameInput.blur();
     });
+  }
+
+  drawPortrait(me: Cultivator): void {
+    const sprite = heroSprite(me.look, me.robe);
+    const colors = Object.fromEntries(Object.entries(sprite.colors).map(([k, v]) => [k, `#${v}`]));
+    for (const el of document.querySelectorAll('#self .portrait, #sheet .portrait')) el.replaceChildren(pixelCanvas(portraitRows(sprite, 18), colors));
   }
 
   /** Phải bấm hai lần, vì xoá là không lấy lại được. */
@@ -116,6 +119,7 @@ export class CharacterPanel {
 
     this.text('lifespan', `${Math.floor(me.age)} / ${me.lifespan} tuổi`);
     this.text('origin', me.origin);
+    this.text('fate', me.possessed ? 'Chết hẳn, vì đã đoạt xá' : me.stage.level >= SOUL_LEVEL ? 'Nguyên anh thoát xác được' : 'Chết hẳn');
     this.text('sin', !me.sin ? 'Không' : `${Math.ceil(me.sin)}/${MOST_SIN}, ${me.sin < HUNTED_FROM ? 'chưa ai để ý' : 'đang bị truy sát'}`);
     this.text('trophies', BOSSES.filter((b) => b.id in me.trophies).map((b) => `${b.trophy.name}, ${b.trophy.text}`).join('; ') || 'Chưa có');
     this.text('root', `${me.root.name}. ${me.root.gains.join(', ')}`);
@@ -150,7 +154,7 @@ export class CharacterPanel {
   }
 
   private describeState(me: Cultivator): string {
-    if (me.fleeing) return 'Mất thân xác, nguyên anh đang tìm linh địa';
+    if (me.fleeing) return 'Mất thân xác, nguyên anh đang tìm chỗ nương thân';
     if (me.dead) return 'Đã toạ hoá';
     const states = [
       me.meditating && 'Đang thiền định',

@@ -14,6 +14,7 @@ import { itemById, ITEMS } from '../sim/items.ts';
 import { HAIL_SECONDS } from '../sim/rover.ts';
 import { HUNTED_FROM, SIN, SIN_FADE } from '../sim/rovers.ts';
 import { GRADE_REALMS } from '../sim/skills.ts';
+import { SEIZE_SIN, SEIZE_SLIP } from '../sim/soul.ts';
 import { SPECIES } from '../sim/species.ts';
 import { MERCHANTS } from '../sim/market.ts';
 import { TREASURES } from '../sim/treasures.ts';
@@ -170,6 +171,8 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Thân xác bỏ lại', text: 'Thân xác ngồi yên, yêu thú vẫn thấy và đánh được. Bị đánh là nguyên anh về ngay. Hãy giấu xác ở chỗ vắng.' },
       { title: 'Thuấn di', text: 'Ấn T là hiện ra ở phía con trỏ, cách tối đa 40 mét, xuyên qua yêu thú, tường và sông hẹp. Tốn 60 linh lực, chờ 12 giây. Đang ngự không cũng dùng được.' },
       { title: 'Thoát xác', text: 'Bị giết thì nguyên anh bay ra, có 14 giây để tới linh địa. Mũi tên xanh chỉ linh địa gần nhất. Tới kịp thì dựng lại thân xác, tu vi lùi về Kim Đan tầng 8, hao 60 năm tuổi thọ. Không kịp là chết hẳn. Hết thọ nguyên thì không thoát được.' },
+      { title: 'Đoạt xá', text: `Đang thoát xác thì nhấp vào một tu sĩ qua đường: nguyên anh đuổi theo, chạm được là chiếm thân xác người đó. Bạn mang tu vi và dáng vẻ của họ, không già thêm; tên, linh căn, công pháp, túi đồ và bản mệnh giữ nguyên. Kẻ mạnh hơn bạn (chữ đỏ) thì chống cự: bấm Space đúng lúc vạch vào vùng vàng, trượt thì mất ${SEIZE_SLIP} giây. Cao nhân thì không nhập được.` },
+      { title: 'Cái giá của đoạt xá', text: `Cả đời chỉ một lần, và từ đó bị giết là chết hẳn, không thoát xác được nữa. Chiếm xác người vô tội thì sát nghiệp nặng hơn cả giết họ: tán tu, hộ vệ ${SIN.drifter + SEIZE_SIN}, thương nhân ${SIN.merchant + SEIZE_SIN}, đủ để bị truy sát ngay. Kiếp tu và người truy sát thì không tính. Chiếm phải thân xác Kim Đan thì phải kết anh lại.` },
       { title: 'Liều ở đâu', text: 'Nguyên anh bay được chừng 500 mét trước khi tan. Phần lớn thế giới có linh địa trong tầm đó, nhưng ở Ma Uyên hay Đảo Vạn Thú thì rất sát, chậm một nhịp là không kịp.' },
       { title: 'Pháp bảo Nguyên Anh', text: 'Thất Tinh Kiếm Hạp, Giang Sơn Đồ, Minh Nguyệt Kính chỉ người có nguyên anh mới dùng được. Thạch Tam ở Khí phường bán, mỗi món 2700 linh thạch. Mỗi lần hạ Vạn Thú Yêu Hoàng có một phần ba cơ hội nhặt được một món còn thiếu.' },
       { title: 'Dùng Kiếm Hạp', text: 'Tung hộp rồi phải chém liền tay: mỗi nhát phóng một thanh kiếm vào kẻ địch cách chừng 24 mét trở lại. Hết 12 giây mà chưa phóng đủ thì kiếm tan, không có đòn kết.' },
