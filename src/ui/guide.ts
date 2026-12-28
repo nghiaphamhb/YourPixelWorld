@@ -12,7 +12,7 @@ import { AUCTIONEER, KNOCKS } from '../sim/auction.ts';
 import { WALK_SPEED } from '../sim/character.ts';
 import { HERBS } from '../sim/herbs.ts';
 import { itemById, ITEMS } from '../sim/items.ts';
-import { HAIL_SECONDS } from '../sim/rover.ts';
+import { HAIL_SECONDS, SEARCH_SECONDS } from '../sim/rover.ts';
 import { HUNTED_FROM, SIN, SIN_FADE } from '../sim/rovers.ts';
 import { GRADE_REALMS } from '../sim/skills.ts';
 import { SEIZE_SIN, SEIZE_SLIP } from '../sim/soul.ts';
@@ -110,7 +110,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Cao nhân', text: 'Tóc bạc, đi một mình, không để ý tới ai. Đánh họ thì bị giáng trả một đòn rất nặng vào chỗ có vòng đỏ. Lần đầu họ tha mạng, lần sau thì không.' },
       { title: 'Thương nhân', text: 'Áo tím hoặc hồng, có hai hộ vệ mặc giáp đi kèm. Đụng vào một người là cả nhóm biết: thương nhân bỏ chạy, hai hộ vệ cùng xông vào, khó hơn một kiếp tu nhiều. Hàng họ mang thì đáng giá.' },
       { title: 'Sát nghiệp', text: `Giết người vô tội thì mang sát nghiệp: tán tu, hộ vệ ${SIN.drifter}, thương nhân ${SIN.merchant}, cao nhân ${SIN.elder}. Giết kiếp tu hay người truy sát thì không. Xem ở bảng nhân vật (C). Mỗi năm tuổi tan bớt ${SIN_FADE}, ngồi thiền thì năm tháng trôi nhanh.` },
-      { title: 'Người truy sát', text: `Áo xanh viền trắng. Sát nghiệp từ ${HUNTED_FROM} trở lên thì cứ một lúc lại có người lần theo bạn, dù bạn không ở trên đường; càng nặng càng dày, và kiếp tu cũng tới nhiều hơn. Họ không nhận linh thạch. Liễm tức thì họ chỉ tìm tới chỗ cũ, vào gần làng hay tông môn thì họ chờ bên ngoài.` },
+      { title: 'Người truy sát', text: `Áo xanh viền trắng. Sát nghiệp từ ${HUNTED_FROM} trở lên thì cứ một lúc lại có người lần theo bạn, dù bạn không ở trên đường; càng nặng càng dày, và kiếp tu cũng tới nhiều hơn. Họ không nhận linh thạch. Liễm tức (X) thì họ mất dấu: chỉ lùng quanh một vùng gần đó chừng ${SEARCH_SECONDS} giây rồi bỏ về, và trong lúc bạn còn liễm tức thì không ai mới lần tới. Đừng để họ đi sát bên cạnh. Vào gần làng hay tông môn thì họ chờ bên ngoài.` },
       { title: 'Họ đánh ra sao', text: 'Giống bạn: chém, đỡ, lướt ra xa, và phóng kiếm theo đường đỏ. Ăn hai nhát liền thì họ giơ kiếm đỡ một lúc, chờ họ hạ kiếm rồi hãy đánh tiếp.' },
       { title: 'Lỡ tay', text: 'Đòn của bạn bỏ qua người không gây sự. Muốn đánh họ thì phải khoá rồi ấn đánh hai lần. Hạ được thì có linh thạch, có khi thêm đan dược, linh thảo.' },
       { title: 'Chỗ yên ổn', text: 'Gần làng, tông môn, phường thị và thành thị thì kiếp tu và người truy sát không ra tay; chạy về đó thì họ bỏ cuộc, trừ khi bạn đã đánh trả.' },
@@ -172,7 +172,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     entries: [
       { title: 'Xuất khiếu', text: 'Ấn V thì nguyên anh rời xác, nhấp chỗ nào nó bay tới đó, rất nhanh, xuyên qua mọi thứ và không ai thấy. Đi xa thân xác nhất là 300 mét. Tốn thần thức suốt lúc ở ngoài, đầy thì được chừng nửa phút. Ấn V lần nữa là về ngay.' },
       { title: 'Thân xác bỏ lại', text: 'Thân xác ngồi yên, yêu thú vẫn thấy và đánh được. Bị đánh là nguyên anh về ngay. Hãy giấu xác ở chỗ vắng.' },
-      { title: 'Thuấn di', text: 'Ấn T là hiện ra ở phía con trỏ, cách tối đa 40 mét, xuyên qua yêu thú, tường và sông hẹp. Tốn 60 linh lực, chờ 12 giây. Đang ngự không cũng dùng được.' },
+      { title: 'Thuấn di', text: 'Ấn T là hiện ra ở phía con trỏ, cách tối đa 60 mét, xuyên qua yêu thú, tường và sông hẹp. Tốn 60 linh lực, chờ 12 giây. Đang ngự không cũng dùng được.' },
       { title: 'Thoát xác', text: 'Bị giết thì nguyên anh bay ra, có 14 giây để tới linh địa. Mũi tên xanh chỉ linh địa gần nhất. Tới kịp thì dựng lại thân xác, tu vi lùi về Kim Đan tầng 8, hao 60 năm tuổi thọ. Không kịp là chết hẳn. Hết thọ nguyên thì không thoát được.' },
       { title: 'Đoạt xá', text: `Đang thoát xác thì nhấp vào một tu sĩ qua đường: nguyên anh đuổi theo, chạm được là chiếm thân xác người đó. Bạn mang tu vi và dáng vẻ của họ, không già thêm; tên, linh căn, công pháp, túi đồ và bản mệnh giữ nguyên. Kẻ mạnh hơn bạn (chữ đỏ) thì chống cự: bấm Space đúng lúc vạch vào vùng vàng, trượt thì mất ${SEIZE_SLIP} giây. Cao nhân thì không nhập được.` },
       { title: 'Cái giá của đoạt xá', text: `Cả đời chỉ một lần, và từ đó bị giết là chết hẳn, không thoát xác được nữa. Chiếm xác người vô tội thì sát nghiệp nặng hơn cả giết họ: tán tu, hộ vệ ${SIN.drifter + SEIZE_SIN}, thương nhân ${SIN.merchant + SEIZE_SIN}, đủ để bị truy sát ngay. Kiếp tu và người truy sát thì không tính. Chiếm phải thân xác Kim Đan thì phải kết anh lại.` },

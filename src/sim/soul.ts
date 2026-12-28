@@ -52,7 +52,9 @@ export const SEIZE_SLIP = 3;
 export const SEIZE_HEALTH = 0.3;
 
 /** Quãng thuấn di xa nhất. */
-export const BLINK_LENGTH = 320;
+export const BLINK_LENGTH = 480;
+/** Không chỉ đâu thì chỉ lùi chừng này, để khỏi văng ra ngoài bãi của boss. */
+export const BLINK_RETREAT = 320;
 
 export interface BlinkMove {
   id: 'blink';

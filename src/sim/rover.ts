@@ -32,6 +32,10 @@ const HUNT_HAIL = 2;
 /** Con mồi ra xa quá chừng này thì mất dấu; chạy xa chỗ bắt đầu quá LEASH cũng thôi. */
 const LOSE = 260;
 const LEASH = 520;
+/** Con mồi giấu khí tức thì người truy sát chỉ đoán được một vùng lệch chừng này, tìm quanh đó SEARCH_SECONDS rồi bỏ về hẳn. */
+const GUESS = [100, 60] as const;
+const SEARCH_ROAM = 45;
+export const SEARCH_SECONDS = 15;
 /** Mất dấu hoặc được trả tiền rồi thì chừng này giây sau mới nghĩ tới chuyện cướp nữa. */
 const COOL_OFF = 60;
 const STROLL_PACE = 0.75;
@@ -104,8 +108,12 @@ export class Rover implements Target, Host {
   private mates: readonly Rover[] = [];
   /** Người mình đi theo hộ vệ, và chỗ đứng so với người đó. */
   private charge: { master: Rover; dx: number; dy: number } | undefined;
-  /** Chỗ người truy sát biết là người chơi đã đứng. */
+  /** Chỗ người truy sát biết là người chơi đang đứng; mất dấu thì là vùng đoán chừng. */
   private trail: Point | undefined;
+  /** Số giây còn tìm quanh vùng đoán chừng; undefined là đang biết rõ. */
+  private search: number | undefined;
+  /** Người truy sát đã thôi tìm, đang bỏ về. */
+  retired = false;
 
   private mood: Mood = 'travel';
   private move: Move = 'slash';
@@ -212,7 +220,7 @@ export class Rover implements Target, Host {
 
   /** Không gây sự với ai: đòn của người chơi bỏ qua, trừ khi cố ý. */
   get peaceful(): boolean {
-    return !this.down && this.mood === 'travel' && this.design.kind !== 'hunter';
+    return !this.down && this.mood === 'travel' && (this.design.kind !== 'hunter' || this.retired);
   }
 
   get hostile(): boolean {
@@ -266,6 +274,11 @@ export class Rover implements Target, Host {
   /** Người chơi tới bắt chuyện. */
   tell(): void {
     if (!this.peaceful) return;
+    if (this.retired) {
+      // Đang bỏ về mà kẻ mình tìm lại tự tới trước mặt.
+      this.retired = false;
+      return;
+    }
     const lines = LINES[this.design.kind];
     this.speech = { text: lines[this.told++ % lines.length], left: SPEECH_SECONDS };
     this.chatted = true;
@@ -408,7 +421,7 @@ export class Rover implements Target, Host {
       case 'travel':
         this.health = Math.min(this.maxHealth, this.health + this.maxHealth * HEALING * seconds);
         if (this.covets(foe, distance, stealth)) this.hail();
-        else if (this.stalking) this.stalk(foe, stealth);
+        else if (this.stalking) this.stalk(seconds, foe, stealth);
         else this.wander(seconds, foe, distance, stealth);
         return undefined;
       case 'hail':
@@ -455,7 +468,7 @@ export class Rover implements Target, Host {
   private covets(foe: Foe, distance: number, stealth: number): boolean {
     const rank = foe.rank ?? 0;
     const { kind } = this.design;
-    if ((kind !== 'robber' && kind !== 'hunter') || this.coolOff > 0 || foe.aloft || foe.lure) return false;
+    if ((kind !== 'robber' && kind !== 'hunter') || this.coolOff > 0 || this.retired || foe.aloft || foe.lure) return false;
     return (kind === 'hunter' || (rank >= WORTH_ROBBING && this.design.rank > rank)) && distance <= SIGHT * stealth && !this.terrain.isCalm(foe) && !this.terrain.isCalm(this);
   }
 
@@ -485,6 +498,12 @@ export class Rover implements Target, Host {
     // Con mồi chết hoặc giả chết trước mắt thì không có gì để hỏi.
     if (stealth) this.say(LINES.lost);
     this.calm();
+    // Người truy sát chưa về ngay, còn lùng quanh đó một lúc.
+    if (this.design.kind === 'hunter' && stealth < 1) {
+      this.coolOff = 0;
+      this.trail = this.seen;
+      this.search = undefined;
+    }
   }
 
   /** Thôi gây sự, quay lại đường cũ. */
@@ -591,7 +610,7 @@ export class Rover implements Target, Host {
 
   /** Đang lần theo người chơi. */
   private get stalking(): boolean {
-    return this.design.kind === 'hunter' && !this.coolOff;
+    return this.design.kind === 'hunter' && !this.coolOff && !this.retired;
   }
 
   /** Còn chủ để đi theo. */
@@ -604,14 +623,41 @@ export class Rover implements Target, Host {
     return this.stalking || (this.master !== undefined && apart(this, this.master) > STRAY);
   }
 
-  /** Đi tới chỗ biết người chơi đã đứng; giấu khí tức thì họ chỉ tìm tới chỗ cũ. Người chơi ở nơi yên ổn thì họ chờ bên ngoài. */
-  private stalk(foe: Foe, stealth: number): void {
-    if (stealth >= 1) this.trail = { x: foe.x, y: foe.y };
-    if (!this.trail || this.terrain.isCalm(this.trail)) this.body.stop();
-    else if (!this.replan) {
-      this.replan = 1;
-      this.body.walkTo(this.trail);
+  /** Lần theo người chơi. Người chơi giấu khí tức thì chỉ lùng quanh một vùng đoán chừng rồi bỏ về; ở nơi yên ổn thì chờ bên ngoài. */
+  private stalk(seconds: number, foe: Foe, stealth: number): void {
+    if (stealth >= 1) {
+      this.trail = { x: foe.x, y: foe.y };
+      this.search = undefined;
+    } else if (this.search === undefined) {
+      this.search = SEARCH_SECONDS;
+      this.trail = this.guess(this.trail ?? this);
+      this.body.stop();
+    } else if ((this.search -= seconds) <= 0) {
+      this.retire();
+      return;
     }
+    if (!this.trail || this.terrain.isCalm(this.trail)) this.body.stop();
+    else if (this.search === undefined ? !this.replan : !this.body.destination) {
+      this.replan = 1;
+      const roam = this.search === undefined ? 0 : SEARCH_ROAM;
+      const angle = this.random() * Math.PI * 2;
+      this.body.walkTo({ x: this.trail.x + Math.cos(angle) * roam, y: this.trail.y + Math.sin(angle) * roam });
+    }
+  }
+
+  /** Đoán chỗ con mồi trốn: lệch về phía mình đang đứng, nên không đi ngang qua đúng chỗ nó nấp. */
+  private guess(from: Point): Point {
+    const angle = Math.atan2(this.y - from.y, this.x - from.x) + (this.random() - 0.5) * 2;
+    const off = GUESS[0] + this.random() * GUESS[1];
+    return { x: from.x + Math.cos(angle) * off, y: from.y + Math.sin(angle) * off };
+  }
+
+  /** Tìm không ra: quay về chỗ cũ, không lần theo nữa. */
+  private retire(): void {
+    this.retired = this.lost = this.chatted = true;
+    this.pause = 0;
+    this.say(LINES.lost);
+    this.body.stop();
   }
 
   /** Đi tiếp đường của mình, thỉnh thoảng nghỉ chân. */

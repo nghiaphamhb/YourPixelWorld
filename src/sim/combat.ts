@@ -9,7 +9,7 @@ import type { Cultivator } from './cultivator.ts';
 import type { Point } from './navigator.ts';
 import type { ArtId } from './techniques.ts';
 import { NATAL_POWER, natalLevel, type StrikeId } from './treasures.ts';
-import { BLINK_LENGTH } from './soul.ts';
+import { BLINK_RETREAT } from './soul.ts';
 import { REACH, SWEEP, TargetLock } from './targetLock.ts';
 import { isAway, isGrounded, lockReason, manaCost, moveOf, type SkillId } from './skills.ts';
 
@@ -585,7 +585,7 @@ export class Combat {
     const prey = this.lock.target;
     const forward = (prey ? prey.x < body.x : body.facingLeft) ? -1 : 1;
     /** Lướt và thuấn di mà không chỉ đâu: tránh xa kẻ đang khoá, không khoá ai thì ra trước mặt. */
-    const away = prey ? this.awayFrom(prey) : { x: body.x + forward * BLINK_LENGTH, y: body.y };
+    const away = prey ? this.awayFrom(prey) : { x: body.x + forward * BLINK_RETREAT, y: body.y };
     /** Thứ bay ra từ tay thì ngắm giữa thân, thứ lướt trên đất thì ngắm chân. */
     const chest = prey ? { x: prey.x, y: prey.y - prey.height / 2 } : aim;
     const foot = prey ?? aim;
@@ -790,7 +790,7 @@ export class Combat {
     const { body } = this.me;
     const distance = apart(p, body);
     const [ux, uy] = distance ? [(body.x - p.x) / distance, (body.y - p.y) / distance] : [body.facingLeft ? 1 : -1, 0];
-    return { x: body.x + ux * BLINK_LENGTH, y: body.y + uy * BLINK_LENGTH };
+    return { x: body.x + ux * BLINK_RETREAT, y: body.y + uy * BLINK_RETREAT };
   }
 
   /** Mục tiêu còn đứng trong bán kính range quanh một chỗ, mặc định là quanh người chơi. */

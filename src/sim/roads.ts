@@ -97,19 +97,20 @@ export class Roads {
   }
 
   /** Thêm bớt người theo chỗ đứng; trả về những người vừa bị hạ. Hành động của từng người do Combat gọi. */
-  update(seconds: number, eyes: readonly Point[], rank: number, reach = 0, sin = 0): Rover[] {
+  update(seconds: number, eyes: readonly Point[], rank: number, reach = 0, sin = 0, stealth = 1): Rover[] {
     const { rovers } = this;
     const away = (p: Point) => Math.min(...eyes.map((e) => apart(e, p)));
     const inner = Math.max(UNSEEN, reach + 60);
     const felled = rovers.filter((r) => r.down && !r.counted);
     for (const r of felled) r.counted = true;
     for (let i = rovers.length - 1; i >= 0; i--) {
-      if (rovers[i].fallen > CORPSE_SECONDS || away(rovers[i]) > inner + BAND + FADE) rovers.splice(i, 1);
+      const far = away(rovers[i]);
+      if (rovers[i].fallen > CORPSE_SECONDS || (rovers[i].retired && !rovers[i].hostile && far > inner) || far > inner + BAND + FADE) rovers.splice(i, 1);
     }
-    const guilt = Math.min(1, sin / MOST_SIN);
-    // Sát nghiệp nặng thì kiếp tu ngửi thấy mà tìm tới, dày gấp ba.
+    // Sát nghiệp nặng thì kiếp tu ngửi thấy mà tìm tới, dày gấp ba; giấu khí tức thì không ai ngửi thấy.
+    const guilt = stealth < 1 ? 0 : Math.min(1, sin / MOST_SIN);
     this.robberWait = Math.max(0, this.robberWait - seconds * (1 + 2 * guilt));
-    this.hunt(seconds, eyes[0], rank, inner, away, sin);
+    if (stealth >= 1) this.hunt(seconds, eyes[0], rank, inner, away, sin);
     this.wait -= seconds;
     if (this.wait <= 0) {
       this.wait = WAIT[0] + this.random() * WAIT[1];
@@ -132,13 +133,13 @@ export class Roads {
     return merchant;
   }
 
-  /** Đủ sát nghiệp thì có người lần theo, đi đâu cũng tìm tới, trừ khi đang ở nơi yên ổn. Mỗi lúc chỉ một người. */
+  /** Đủ sát nghiệp thì có người lần theo, đi đâu cũng tìm tới, trừ khi đang ở nơi yên ổn hoặc giấu khí tức. Mỗi lúc chỉ một người. */
   private hunt(seconds: number, prey: Point, rank: number, inner: number, away: (p: Point) => number, sin: number): void {
     if (sin < HUNTED_FROM) {
       this.huntWait = FIRST_HUNT;
       return;
     }
-    if (this.isCalm(prey) || this.rovers.some((r) => r.design.kind === 'hunter')) return;
+    if (this.isCalm(prey) || this.rovers.some((r) => r.design.kind === 'hunter' && !r.retired)) return;
     this.huntWait -= seconds;
     if (this.huntWait > 0) return;
     const spot = this.findTrailhead(prey, inner, away);

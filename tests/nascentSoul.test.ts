@@ -10,7 +10,7 @@ import { Navigator } from '../src/sim/navigator.ts';
 import { Rover } from '../src/sim/rover.ts';
 import { HUNTED_FROM, SIN, type RoverKind } from '../src/sim/rovers.ts';
 import { applySave, readSave, writeSave } from '../src/sim/saveGame.ts';
-import { BLINK, BLINK_LENGTH, ESCAPE_SECONDS, LEAST_YEARS, REBIRTH_YEARS, SEIZE_SIN, SEIZE_SLIP, SOUL_RANGE, SOUL_SPEED } from '../src/sim/soul.ts';
+import { BLINK, BLINK_LENGTH, BLINK_RETREAT, ESCAPE_SECONDS, LEAST_YEARS, REBIRTH_YEARS, SEIZE_SIN, SEIZE_SLIP, SOUL_RANGE, SOUL_SPEED } from '../src/sim/soul.ts';
 import { SPECIES } from '../src/sim/species.ts';
 import { SpiritSense } from '../src/sim/spiritSense.ts';
 import { techniqueById } from '../src/sim/techniques.ts';
@@ -249,9 +249,15 @@ test('thuấn di xuyên vật cản, tốn linh lực và phải chờ hồi; kh
   expect(body.x).toBeCloseTo(1000 + BLINK_LENGTH);
   expect(me.mana).toBe(mana - BLINK.mana);
   expect(combat.useArt('blink', { x: 2000, y: 5000 })).toBe('cooldown');
-  const blocked = meet({ wall: [1010, 1400] });
+  const blocked = meet({ wall: [1010, 1010 + BLINK_LENGTH] });
   expect(new Combat(blocked.me, () => []).useArt('blink', { x: 2000, y: 5000 })).toBe('no-room');
   expect([blocked.body.x, blocked.me.mana]).toEqual([1000, blocked.me.maxMana]);
+});
+
+test('thuấn di mà không chỉ đâu thì chỉ lùi một quãng ngắn hơn', () => {
+  const { me, body } = meet();
+  expect(new Combat(me, () => []).useArt('blink')).toBeUndefined();
+  expect(Math.abs(body.x - 1000)).toBeCloseTo(BLINK_RETREAT);
 });
 
 test('thuấn di được khi đang ngự không, ở trên cả chỗ không đứng được', () => {
