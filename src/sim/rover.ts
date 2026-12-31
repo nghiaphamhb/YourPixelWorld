@@ -7,6 +7,7 @@
 import { covers } from './boss.ts';
 import { Character, SWING_SECONDS } from './character.ts';
 import type { Blow, Effect, Foe, Omen, Target } from './combat.ts';
+import { STAGES } from './cultivation.ts';
 import type { Navigator, Point } from './navigator.ts';
 import { LINES, realmOf, roverDamage, roverHealth, SIN, tollOf, WORTH_ROBBING, type RoverDesign } from './rovers.ts';
 import type { Host } from './soul.ts';
@@ -92,7 +93,7 @@ export class Rover implements Target, Host {
   readonly body: Character;
   readonly girth = 6;
   readonly height = 24;
-  readonly maxHealth: number;
+  maxHealth: number;
   health: number;
   alarm = 0;
   dazed = 0;
@@ -100,6 +101,8 @@ export class Rover implements Target, Host {
   fallen = 0;
   /** Đã tính là bị hạ. */
   counted = false;
+  /** Vừa nói chuyện với người chơi; nơi gọi đọc xong thì xoá. */
+  greeted = false;
   signs: Effect[] = [];
   /** Câu đang nói, hiện trên đầu. */
   speech: { text: string; left: number } | undefined;
@@ -158,7 +161,7 @@ export class Rover implements Target, Host {
     this.random = random;
     this.body = new Character(path[at], terrain.navigator, terrain.costAt);
     this.stand = this.seen = { ...path[at] };
-    this.told = Math.floor(random() * 10);
+    this.told = design.peer ? 0 : Math.floor(random() * 10);
     this.health = this.maxHealth = roverHealth(design);
   }
 
@@ -279,10 +282,29 @@ export class Rover implements Target, Host {
       this.retired = false;
       return;
     }
-    const lines = LINES[this.design.kind];
-    this.speech = { text: lines[this.told++ % lines.length], left: SPEECH_SECONDS };
+    this.converse();
     this.chatted = true;
     this.await(SPEECH_SECONDS);
+  }
+
+  /** Nói câu kế tiếp. Đồng đạo thì chào trước rồi mới tới chuyện của mình. */
+  private converse(): void {
+    const { peer, kind } = this.design;
+    const lines = peer?.lines ?? LINES[kind];
+    // Nói hết chuyện thì quay lại từ đầu, nhưng không chào lần nữa.
+    if (peer && this.told >= lines.length) this.told = 1;
+    this.speech = { text: lines[this.told++ % lines.length], left: SPEECH_SECONDS };
+    this.greeted = true;
+  }
+
+  /** Đồng đạo lên hoặc lùi tầng ngay lúc đang ở quanh đây: giữ nguyên phần khí huyết. */
+  grow(rank: number): void {
+    const { design, vigor } = this;
+    if (this.down || rank === design.rank) return;
+    if (this.peaceful) this.say(rank > design.rank ? LINES.risen : LINES.fallen);
+    Object.assign(design, { rank, level: STAGES[rank].level });
+    this.maxHealth = roverHealth(design);
+    this.health = this.maxHealth * vigor;
   }
 
   /** Nhận hộ vệ: họ đi theo mình, và ai bị đánh thì cả nhóm cùng biết. */
@@ -666,7 +688,10 @@ export class Rover implements Target, Host {
     if (distance < CHAT_RANGE * stealth && !this.chatted && !foe.aloft && this.design.kind !== 'elder') {
       // Không phải ai cũng muốn bắt chuyện.
       this.chatted = true;
-      if (this.random() < 0.5 && !this.settled) this.say(LINES[this.design.kind]);
+      if (this.random() < 0.5 && !this.settled) {
+        if (this.design.peer) this.converse();
+        else this.say(LINES[this.design.kind]);
+      }
     }
     if (this.waiting > 0) {
       body.stop();

@@ -51,6 +51,7 @@ Nước chảy, cây lay trong gió, đốm linh khí bay lên ở linh địa. 
 - **Phá bình cảnh.** Bảng đột phá nói rõ từng phần cơ hội, nhưng lúc xung quan thì tay bạn tự quyết. Động tĩnh lớn, yêu thú ở xa cũng kéo tới.
 - **Trúc Cơ rồi thì bay.** Phi Kiếm, Phong Phiến hay Vân Hồ Lô, món nào cũng cưỡi gió được và có một đòn riêng.
 - **Kết Kim Đan thì không cần cưỡi gì nữa.** Tự ngự không, đánh từ trên trời xuống, và dùng được ba pháp bảo mới: Trấn Sơn Ấn rơi xuống đè kẻ địch, Lôi Trận Kỳ gọi sét, Thanh Đồng Chung úp quanh người mà đỡ đòn. Muốn có thì hạ boss, hoặc tới lầu đấu giá ở Thiên Đô mà tranh với người khác. Luyện một món thành bản mệnh, rồi sau này dung luyện nó vào món mạnh hơn.
+- **Bạn không tu luyện một mình.** Hai mươi bốn tán tu có tên sống cùng thời với bạn: bạn ngồi thiền mười năm thì họ cũng già đi mười năm, có người kết đan, có người nằm lại. Bắt chuyện một lần, mấy chục năm sau gặp lại họ vẫn nhớ.
 - **Kết Nguyên Anh thì chết chưa phải là hết.** Nguyên anh rời xác đi do thám, thuấn di thoát hiểm, và khi thân xác bị huỷ thì còn 14 giây để bay tới linh địa mà dựng lại, hoặc đoạt xá một tu sĩ qua đường: mang luôn tu vi của người đó, nhưng cả đời chỉ một lần.
 - **Pháp bảo Nguyên Anh đổi cả bầu trời.** Thất Tinh Kiếm Hạp phóng bảy thanh kiếm rồi hợp thành một kiếm sao giáng xuống; Giang Sơn Đồ trải ra thành núi sông có rồng mực, nhốt kẻ địch vào trong; Minh Nguyệt Kính chiếu một chùm trăng đi theo con trỏ.
 
@@ -90,7 +91,7 @@ Chơi được trên điện thoại bằng các nút trên màn hình. Mọi th
 
 ## Đang ở đâu
 
-Game đang phát triển. Bản này chơi trọn được từ phàm nhân tới Nguyên Anh. Chưa có đường tu luyện sau Nguyên Anh, tông môn để gia nhập, hay những tu sĩ khác tự tu luyện và cùng tranh đoạt; đó là hướng đi tiếp theo.
+Game đang phát triển. Bản này chơi trọn được từ phàm nhân tới Nguyên Anh. Chưa có đường tu luyện sau Nguyên Anh hay tông môn để gia nhập; đó là hướng đi tiếp theo.
 
 ## Dành cho người viết code
 

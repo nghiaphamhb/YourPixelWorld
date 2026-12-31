@@ -16,6 +16,8 @@ export interface RoverDesign {
   rank: number;
   /** Thước đo sức mạnh, cùng thang với `level` của bậc tu vi. */
   level: number;
+  /** Đồng đạo (`peers.ts`): mã người, và những câu sẽ nói theo thứ tự thay cho lời chung. */
+  peer?: { id: number; lines: readonly string[] };
 }
 
 const FAMILIES = ['Cao', 'Bùi', 'Thôi', 'Khúc', 'Ngụy', 'Ứng', 'Giản', 'Đàm', 'Hứa', 'Nhan', 'Tất', 'La'];
@@ -89,8 +91,10 @@ export function meetRover(kind: RoverKind, myRank: number, random: () => number,
   return { kind, name, look, robe, rank, level: STAGES[rank].level };
 }
 
-/** Cảnh giới của một người trong mắt người ở bậc mine; phàm nhân thì không nhìn ra ai. */
-export const realmOf = ({ rank }: RoverDesign, mine: number): string => (!mine || rank - mine >= VEILED_GAP ? 'không nhìn thấu' : STAGES[rank].name);
+/** Người ở bậc mine không nhìn thấu được cảnh giới này; phàm nhân thì không nhìn ra ai. */
+export const isVeiled = (rank: number, mine: number): boolean => !mine || rank - mine >= VEILED_GAP;
+/** Cảnh giới của một người trong mắt người ở bậc mine. */
+export const realmOf = ({ rank }: RoverDesign, mine: number): string => (isVeiled(rank, mine) ? 'không nhìn thấu' : STAGES[rank].name);
 
 /** Họ cũng lên tầng, cũng có điểm thuộc tính như người chơi: coi như chia đều cho bốn thứ. Sức đánh của người chơi thêm bao nhiêu thì họ dai thêm bấy nhiêu, và ngược lại. */
 const grown = (rank: number, what: 'attack' | 'health') => {
@@ -152,6 +156,9 @@ export const LINES = {
   paid: ['Biết điều đấy. Đi đi.', 'Sảng khoái! Coi như chưa từng gặp.'],
   lost: ['Đâu rồi? Chạy nhanh thật.', 'Hừ, coi như ngươi gặp may.'],
   wronged: ['Ta với ngươi không thù không oán!', 'Hoá ra ngươi mới là kiếp tu!'],
+  /** Đồng đạo lên tầng hoặc đột phá hỏng ngay trước mắt người chơi. */
+  risen: ['Thông rồi! Lại lên một tầng.', 'Hà… cuối cùng cũng qua được.'],
+  fallen: ['Khụ… hỏng rồi. Lùi mất một tầng.'],
   flee: ['Không đánh nữa! Ta đi!', 'Thù này ta nhớ!'],
   spare: ['Lần này tha. Đừng có lần sau.'],
   smite: ['Không biết sống chết.', 'Ta đã nói rồi.'],

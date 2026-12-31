@@ -13,7 +13,7 @@ Test tự động không nhìn thấy màn hình. Chỉ nói "đã chạy tốt"
 - Có trình duyệt trong app: `preview_start` với tên `game` (cấu hình ở `.claude/launch.json`).
 - Không có: chạy `npm run dev` ở nền, rồi nhờ người dùng mở http://localhost:5173.
 
-Bản dev có biến `window.game` gồm `{ app, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, garden, market, bazaar }` để đọc trạng thái. Toạ độ ở đây là pixel thế giới, bằng 16 lần số trong `data/`; lấy địa danh từ `game.map.sites`.
+Bản dev có biến `window.game` gồm `{ app, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, peers, garden, market, bazaar }` để đọc trạng thái. Toạ độ ở đây là pixel thế giới, bằng 16 lần số trong `data/`; lấy địa danh từ `game.map.sites`.
 
 ## Danh sách thử
 
@@ -36,6 +36,7 @@ Luôn thử phần vừa sửa. Nếu sửa điều khiển hoặc khung nhìn, 
 12. Mở đầu: ván mới hiện màn hình tạo nhân vật, `window.game` chỉ có sau khi bấm "Vào đời" (`#creation-start`); còn điểm chưa chia thì nút này mờ. Vào rồi là phàm nhân, chỉ có Đánh, Phòng thủ và Nhảy. Nhấp ông lão có dấu "!", nghe hết thì sách mở; chọn một thiên, xác nhận, ngồi 20 giây là vào Luyện Khí.
 13. Đánh: nhấp cọc gỗ thì khoá (vòng vàng, tên trên đầu) và đi tới đứng cạnh, nhấp lại thì bỏ khoá; mỗi lần bấm Q là một nhát, đứng xa thì tự bước tới rồi chém. Nhấp xuống đất thì đi mà vẫn giữ khoá. `game.combat.lock` là trạng thái khoá. Vài đòn trúng thì cọc đánh trả: vòng đỏ khép lại thì giữ W để đỡ, hoặc nhảy bằng Space đúng lúc để né (hiện chữ "Né"). Phím 1, 2, 3 là kỹ năng công pháp.
 14. Yêu thú: `game.wilds.beasts` là những con quanh đây; đặt `game.player.x/y` cạnh một con rồi xem nó đuổi (dấu "!" đỏ), báo đòn (vòng đỏ khép lại), và rơi đồ khi bị hạ. Túi đồ (phím B) có nút Luyện hoá khi chọn yêu đan. Tổ của từng loài thì tìm bằng `game.wilds.beasts.filter((b) => b.species.id === 'fox')` khi đã đứng trong vùng đất của nó; xem đủ vệt đỏ trên đất, choáng, tơ trói, ảo ảnh tan khi quét E, và con đầu đàn (`b.chief`). Để máu thấp cho nó đánh thì hiện bảng "Bỏ mạng" và mất bản lưu.
+    Đồng đạo: `game.peers.living` là 24 người. Cho một người hiện ra cạnh mình bằng `game.roads.bring(game.peers.passerby(3, game.roads.peers, Math.random), [{ x, y }])`, nhấp vào thì xưng tên và vào mục Người quen (phím C); cộng `game.me.ageDays += 365 * 5` thì họ sống thêm năm năm và có tin đồn.
 15. Linh thảo: `game.garden.herbs` là những cây quanh đây; đứng gần rồi nhấp vào cây thì đi tới hái. Thêm nguyên liệu nhanh bằng `game.me.take('blood-herb')`. Phím L mở luyện đan, nút Luyện đan trong túi đồ cũng vậy; nhấp bản đồ thì đóng bảng mà không đi. Space thêm lửa (không được nhảy, trúng thì lửa bùng lên); đang luyện mà nhấp bản đồ, bấm L hay Z thì mẻ vẫn còn, bấm × mới hỏng. R uống Hồi Huyết Đan.
 16. Đột phá: chọn tầng 3, 6, 9 hoặc 10 trong bảng Dev, đặt `game.me.progress = game.me.stage.need` rồi bấm phím Z. Bấm Z hay L giữa chừng không được làm hỏng. Đổi bậc bằng ô `#pick-stage`, đừng `import()` `cultivation.ts` rồi gọi `setStage`: vite có thể nạp bản khác và lên tầng sẽ sai.
 17. Phường thị: tâm chợ là `game.bazaar`, hai người bán đứng cách tâm 112 pixel về hai bên. Thêm tiền bằng `game.me.stones = 1000`.

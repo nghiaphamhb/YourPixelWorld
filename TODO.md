@@ -1,14 +1,14 @@
 # Việc còn lại
 
-Ghi ngày 2026-12-29. Làm xong mục nào thì xoá mục đó, và sửa phần "Chưa có" trong `CLAUDE.md`.
+Ghi ngày 2026-12-31. Làm xong mục nào thì xoá mục đó, và sửa phần "Chưa có" trong `CLAUDE.md`.
 
 ## 1. Ý tưởng cảnh vật chưa duyệt
 
 Đứng gần cột chỉ đường thì thấy tên hai nơi nó chỉ (chỉ nơi đã khám phá). Hang, bia, mộ mới chỉ để nhìn.
 
-## 2. NPC tự tu luyện
+## 2. Ân oán với đồng đạo
 
-Phần còn thiếu của MVP. Chưa có thiết kế, cần đề xuất trước.
+Đã duyệt ý, để làm sau khi chơi thử phần đồng đạo: cho đan lúc họ kẹt bình cảnh thì họ nhớ ơn; đánh mà để họ chạy thoát thì họ ghi thù, mạnh hơn mình thì tìm tới.
 
 ## 3. Công pháp theo cảnh giới
 
@@ -28,6 +28,7 @@ Pháp bảo đã có ba lựa chọn cho mỗi cảnh giới Trúc Cơ, Kim Đan
 - Thiên Khung Bảng: NPC lên tầng có quá nhanh so với người chơi không (`server/src/npcs.ts`).
 - Sóng thần thức: ở Kim Đan làm choáng cả đàn 1 giây có quá mạnh không, dấu có rối mắt lúc zoom xa không.
 - Cuồng Huyết Đan, Kim Cương Đan có làm boss quá dễ không. Chưa đo bằng máy.
+- Đồng đạo: có đủ hay gặp lại người quen không (một phần tư tán tu, `PEER_SHARE`), tin đồn có quá thưa hay quá dày không, họ lên tầng có quá nhanh không. Mới chỉ đo bằng máy (`npm run balance -- dong-dao`).
 - Tu sĩ qua đường: kiếp tu, hộ vệ, người truy sát có quá mạnh không, sát nghiệp tan có quá nhanh hay quá chậm không. Sức đấu mới chỉ đo bằng máy (`npm run balance -- tu-si`).
 
 ## Để sau MVP

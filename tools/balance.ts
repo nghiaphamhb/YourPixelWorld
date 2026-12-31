@@ -9,10 +9,11 @@ import { BOSSES, type BossDesign, type BossId } from '../src/sim/bosses.ts';
 import { createBoss } from '../src/sim/dens.ts';
 import { Character } from '../src/sim/character.ts';
 import { Combat, type Zone } from '../src/sim/combat.ts';
-import { nextStage, stageById, STAGES, type Stage } from '../src/sim/cultivation.ts';
+import { nextStage, realmOf, stageById, STAGES, type Stage } from '../src/sim/cultivation.ts';
 import { POOR_ROOT, rootById, ROOTS } from '../src/sim/origins.ts';
 import { Cultivator } from '../src/sim/cultivator.ts';
 import { Navigator, type Point } from '../src/sim/navigator.ts';
+import { Peers } from '../src/sim/peers.ts';
 import { Rover } from '../src/sim/rover.ts';
 import { meetRover, rollSpoils } from '../src/sim/rovers.ts';
 import { SPECIES, type Species } from '../src/sim/species.ts';
@@ -398,6 +399,27 @@ function measureSouls(): void {
   }
 }
 
+/** Đo riêng đồng đạo: npm run balance -- dong-dao. Mốc năm là lúc Tạp linh căn ngồi suốt ở linh địa đầy Luyện Khí, Trúc Cơ, Kim Đan, và về sau. */
+function measurePeers(): void {
+  const worlds = 400;
+  const marks = [17, 45, 82, 120, 160, 300];
+  const all = Array.from({ length: worlds }, (_, i) => new Peers(`do-${i}`, START_AGE * 365));
+  console.log(`\nĐỒNG ĐẠO, trung bình ${worlds} ván: số người ở mỗi cảnh giới, bậc người đứng đầu (kém / giữa / giỏi), tin đồn và người đã thay`);
+  let told = 0;
+  let from = 0;
+  for (const mark of marks) {
+    for (; from < mark; from++) for (const peers of all) told += peers.pass((START_AGE + from + 1) * 365).length;
+    const realms = [0, 1, 2, 3].map((r) => (all.reduce((sum, p) => sum + p.living.filter((x) => realmOf(STAGES[x.rank]) === r).length, 0) / worlds).toFixed(1));
+    const tops = all.map((p) => Math.max(...p.living.map((x) => x.rank))).sort((a, b) => a - b);
+    const gone = all.reduce((sum, p) => sum + p.record().next - p.living.length, 0) / worlds;
+    console.log(`  năm ${String(mark).padEnd(4)} Luyện Khí ${realms[0]}, Trúc Cơ ${realms[1]}, Kim Đan ${realms[2]}, Nguyên Anh ${realms[3]}; ${[0.1, 0.5, 0.9].map((q) => STAGES[tops[Math.floor(q * worlds)]].id).join(' / ')}; ${(told / worlds).toFixed(1)} tin, ${gone.toFixed(1)} người`);
+  }
+}
+
+if (process.argv.includes('dong-dao')) {
+  measurePeers();
+  process.exit();
+}
 if (process.argv.includes('thu-hon')) {
   measureSouls();
   process.exit();

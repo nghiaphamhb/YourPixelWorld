@@ -9,6 +9,7 @@ import type { Picked } from './herbs.ts';
 import { BOOSTS, itemById, TOLERANCES, type Bag, type BoostId, type DulledId, type ItemId, type TreasureId } from './items.ts';
 import type { Trade } from './market.ts';
 import { rootById } from './origins.ts';
+import { isPeersRecord, type PeersRecord } from './peers.ts';
 import { MOST_SIN } from './rovers.ts';
 import { noTraits, spentOn, TRAIT_MOST, TRAITS, type Traits } from './traits.ts';
 import { isTreasure, type Natal } from './treasures.ts';
@@ -17,7 +18,7 @@ import { MAX_ENERGY } from './spiritSense.ts';
 import { techniqueById } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 20;
+const VERSION = 21;
 
 export interface SaveGame {
   version: number;
@@ -79,6 +80,8 @@ export interface SaveGame {
   auction: AuctionRecord;
   /** Hàng đã mua trong năm nay ở phường thị. */
   trade: Trade;
+  /** Đồng đạo; null là chưa có, tạo ra rồi chạy bù tới tuổi hiện tại. */
+  peers: PeersRecord | null;
   explored: { cols: number; rows: number; cells: string };
 }
 
@@ -107,7 +110,7 @@ function unpack(text: string, length: number): Uint8Array {
   return cells;
 }
 
-export function writeSave(me: Cultivator, exploration: Exploration, land: { slain: Slain; picked: Picked; trade: Trade; auction?: AuctionRecord }): string {
+export function writeSave(me: Cultivator, exploration: Exploration, land: { slain: Slain; picked: Picked; trade: Trade; auction?: AuctionRecord; peers?: PeersRecord }): string {
   // Đang bay thì lưu chỗ đáp được, để mở lại không rơi giữa biển.
   const { x, y } = me.flying ? me.body.ground : me.body;
   const save: SaveGame = {
@@ -151,6 +154,7 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     possessed: me.possessed,
     trade: land.trade,
     auction: land.auction ?? NO_AUCTION,
+    peers: land.peers ?? null,
     explored: { cols: exploration.cols, rows: exploration.rows, cells: pack(exploration.clarity) },
   };
   return JSON.stringify(save);
@@ -323,6 +327,11 @@ export function readSave(text: string): SaveGame {
     save.version = 20;
     save.settings = {};
   }
+  // Bản 20 chưa có đồng đạo.
+  if (save?.version === 20) {
+    save.version = 21;
+    save.peers = null;
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
   const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.lifePills, save.battles, save.failures, save.sin, save.stones, save.trade?.year, save.auction?.year];
   const { bone, wit, soul, agility } = save.stats ?? {};
@@ -356,6 +365,7 @@ export function readSave(text: string): SaveGame {
     if (!Array.isArray(list)) throw new Error('Phiên đấu giá bị hỏng');
     list.forEach(worthOf);
   }
+  if (save.peers !== null && !(save.peers && isPeersRecord(save.peers))) throw new Error('Phần đồng đạo bị hỏng');
   unpack(save.explored.cells, save.explored.cols * save.explored.rows);
   return save;
 }

@@ -1,0 +1,59 @@
+/** Mục Người quen và Tin đồn trong bảng nhân vật. Chỉ kể điều người chơi đã thấy hoặc đã nghe. */
+import { portraitRows } from '../render/characterSprites.ts';
+import { roverSprite } from '../render/people.ts';
+import { STAGES } from '../sim/cultivation.ts';
+import { describeRumour, type Departed, type Ending, type Known, type Peer, type Peers } from '../sim/peers.ts';
+import { element } from './hud.ts';
+import { pixelCanvas } from './skillIcons.ts';
+
+/** Nhiều người quen hơn chừng này thì phần còn lại gập lại. */
+const SHOWN = 5;
+const ENDINGS: Record<Ending, string> = { aged: 'Đã toạ hoá', lost: 'Đã bỏ mạng ngoài hoang dã', slain: 'Đã chết dưới tay bạn' };
+
+const ago = (years: number) => (years > 0 ? `${years} năm trước` : 'trong năm nay');
+
+function describe(known: Known, clock: number): string {
+  const realm = known.rank === null ? 'Không nhìn thấu' : STAGES[known.rank].name.replace(/ \(.*/, '');
+  return `${realm}, ${known.heard ? 'nghe đồn' : 'gặp'} ${ago(clock - known.at)}`;
+}
+
+export class PeersList {
+  private readonly sheet = element('#sheet');
+  private readonly count = element('#peers-count');
+  private readonly empty = element('#peers-empty');
+  private readonly near = element('#peers');
+  private readonly rest = element<HTMLDetailsElement>('#peers-rest');
+  private readonly rumours = element('#rumours');
+  private shown = -1;
+
+  update(peers: Peers): void {
+    if (this.sheet.hidden || this.shown === peers.version) return;
+    this.shown = peers.version;
+    const { clock, acquaintances, departed, rumours } = peers;
+    const rows = [
+      ...acquaintances.map((p) => this.row(p, describe(p.known, clock))),
+      ...departed.map((p) => this.row(p, `${ENDINGS[p.ending]}, ${ago(clock - p.at)}`, true)),
+    ];
+    this.count.textContent = rows.length ? `${rows.length} người` : '';
+    this.empty.hidden = rows.length > 0;
+    this.near.replaceChildren(...rows.slice(0, SHOWN));
+    this.rest.hidden = rows.length <= SHOWN;
+    element('#peers-rest summary').textContent = `Xem thêm ${rows.length - SHOWN} người`;
+    element('#peers-rest ul').replaceChildren(...rows.slice(SHOWN));
+    element('#rumours-title').hidden = this.rumours.hidden = !rumours.length;
+    this.rumours.replaceChildren(
+      ...rumours.map((r) => Object.assign(document.createElement('li'), { textContent: `${describeRumour(r)}, ${ago(clock - r.at)}` })),
+    );
+  }
+
+  private row({ name, look, robe }: Peer | Departed, note: string, gone = false): HTMLLIElement {
+    const row = document.createElement('li');
+    const sprite = roverSprite(look, robe);
+    const colors = Object.fromEntries(Object.entries(sprite.colors).map(([k, v]) => [k, `#${v}`]));
+    const words = document.createElement('p');
+    words.append(Object.assign(document.createElement('b'), { textContent: name }), Object.assign(document.createElement('small'), { textContent: note }));
+    row.append(pixelCanvas(portraitRows(sprite, 18), colors), words);
+    row.classList.toggle('gone', gone);
+    return row;
+  }
+}

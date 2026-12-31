@@ -4,7 +4,7 @@
  */
 import type { Point } from './navigator.ts';
 import { Rover, type Terrain } from './rover.ts';
-import { HUNTED_FROM, meetRover, MOST_SIN, type RoverKind } from './rovers.ts';
+import { HUNTED_FROM, meetRover, MOST_SIN, type RoverDesign, type RoverKind } from './rovers.ts';
 
 /** Các điểm trên đường cách nhau chừng này. */
 const STEP = 64;
@@ -32,6 +32,11 @@ const DEN_BERTH = 480;
 const CORPSE_SECONDS = 2;
 /** Phần số người gặp ở linh địa, nếu quanh đây có. */
 const SITTERS = 0.35;
+/** Phần tán tu là đồng đạo của người chơi. */
+export const PEER_SHARE = 0.25;
+
+/** Chọn một đồng đạo cho đi ngang, trừ những người đang ở quanh đây. */
+export type Passerby = (rank: number, present: ReadonlySet<number>, random: () => number) => RoverDesign | undefined;
 
 export interface RoadLand extends Omit<Terrain, 'isCalm'> {
   /** Mỗi con đường là một dãy điểm. */
@@ -80,16 +85,23 @@ export class Roads {
   private readonly terrain: Terrain;
   private readonly paths: Point[][];
   private readonly random: () => number;
+  private readonly passerby: Passerby | undefined;
   private wait: number;
   private robberWait = 0;
   private huntWait = FIRST_HUNT;
 
-  constructor(land: RoadLand, random: () => number) {
+  constructor(land: RoadLand, random: () => number, passerby?: Passerby) {
     this.land = land;
+    this.passerby = passerby;
     this.random = random;
     this.paths = walkways(land);
     this.terrain = { navigator: land.navigator, costAt: land.costAt, isCalm: (p) => this.isCalm(p) };
     this.wait = 1 + random() * 3;
+  }
+
+  /** Mã những đồng đạo đang ở quanh đây. */
+  get peers(): Set<number> {
+    return new Set(this.rovers.flatMap((r) => r.design.peer?.id ?? []));
   }
 
   isCalm(p: Point): boolean {
@@ -121,9 +133,21 @@ export class Roads {
 
   /** Cho một hạng người cụ thể đứng ở một chỗ; để thử và để đo. */
   place(kind: RoverKind, rank: number, path: readonly Point[], at = 0, way: 1 | -1 = 1, sin = 0): Rover {
-    const rover = new Rover(meetRover(kind, rank, this.random, sin), path, at, way, this.terrain, this.random);
+    return this.bring(meetRover(kind, rank, this.random, sin), path, at, way);
+  }
+
+  /** Cho đúng người này đứng ở một chỗ. */
+  bring(design: RoverDesign, path: readonly Point[], at = 0, way: 1 | -1 = 1): Rover {
+    const rover = new Rover(design, path, at, way, this.terrain, this.random);
     this.rovers.push(rover);
     return rover;
+  }
+
+  /** Một tán tu đi ngang, có khi là đồng đạo. */
+  private placeDrifter(rank: number, path: readonly Point[], at = 0, way: 1 | -1 = 1): void {
+    const peer = this.passerby && this.random() < PEER_SHARE ? this.passerby(rank, this.peers, this.random) : undefined;
+    if (peer) this.bring(peer, path, at, way);
+    else this.place('drifter', rank, path, at, way);
   }
 
   /** Thương nhân đi cùng hộ vệ. */
@@ -165,7 +189,8 @@ export class Roads {
     const fits = (p: Point) => away(p) >= inner && away(p) <= inner + BAND;
     const seat = random() < SITTERS ? this.findSeat(eye, inner, fits) : undefined;
     if (seat) {
-      this.place(random() < 0.08 ? 'elder' : 'drifter', rank, [seat]);
+      if (random() < 0.08) this.place('elder', rank, [seat]);
+      else this.placeDrifter(rank, [seat]);
       return;
     }
     const spots = this.paths.flatMap((path) => path.flatMap((p, at) => (fits(p) ? [{ path, at }] : [])));
@@ -181,7 +206,8 @@ export class Roads {
     }
     const kind = roll < 0.03 ? 'elder' : roll < 0.38 + 0.3 * guilt && !this.robberWait ? 'robber' : 'drifter';
     if (kind === 'robber') this.robberWait = ROBBER_WAIT;
-    this.place(kind, rank, path, at, way);
+    if (kind === 'drifter') this.placeDrifter(rank, path, at, way);
+    else this.place(kind, rank, path, at, way);
   }
 
   /** Một chỗ ngồi thiền ở linh địa, ngoài khuôn viên các tông môn. */

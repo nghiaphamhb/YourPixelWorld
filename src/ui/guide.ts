@@ -13,6 +13,7 @@ import { AUCTIONEER, KNOCKS } from '../sim/auction.ts';
 import { WALK_SPEED } from '../sim/character.ts';
 import { HERBS } from '../sim/herbs.ts';
 import { itemById, ITEMS } from '../sim/items.ts';
+import { PEER_COUNT } from '../sim/peers.ts';
 import { HAIL_SECONDS, SEARCH_SECONDS } from '../sim/rover.ts';
 import { HUNTED_FROM, SIN, SIN_FADE } from '../sim/rovers.ts';
 import { GRADE_REALMS } from '../sim/skills.ts';
@@ -108,6 +109,8 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     entries: [
       { title: 'Gặp trên đường', text: 'Đi dọc các con đường lớn thì gặp tu sĩ khác, ở linh địa thì có người ngồi thiền. Nhấp vào họ để xem tên, cảnh giới và bắt chuyện. Ai hơn bạn từ 6 bậc trở lên thì không nhìn thấu.' },
       { title: 'Tán tu', text: 'Áo nhạt màu, không gây sự với ai. Bị đánh thì họ đánh trả, yếu máu thì bỏ chạy.' },
+      { title: 'Đồng đạo', text: `Cùng thời với bạn có ${PEER_COUNT} tán tu cũng đang tu luyện. Tuổi bạn thêm một năm thì họ cũng sống một năm: lên tầng, đột phá, có người hỏng, có người chết. Bắt chuyện rồi thì thành người quen, ghi ở cuối bảng nhân vật (C) với cảnh giới lần cuối bạn gặp hoặc nghe nói. Người quen dễ gặp lại hơn, và tên hiện dưới chân. Giết hay đoạt xá họ là mất hẳn người đó.` },
+      { title: 'Tin đồn', text: 'Mỗi năm có thể nghe một tin: ai đó kết đan, kết anh, toạ hoá hay bỏ mạng. Tin về người quen được kể trước. Vài tin gần nhất nằm cuối bảng nhân vật (C).' },
       { title: 'Kiếp tu', text: `Áo đen, đai đỏ. Thấy mình hơn bậc bạn thì chặn đường, hô một câu rồi ${HAIL_SECONDS} giây sau mới ra tay. Ấn G để nộp chừng ba phần mười linh thạch cho yên chuyện, hoặc chạy (bạn nhanh hơn một chút), liễm tức, đánh. Đã đánh nó rồi thì nó không nhận tiền nữa. Bạn mạnh hơn, ngang bậc, hoặc chưa tới Luyện Khí tầng 3 thì nó để yên.` },
       { title: 'Cao nhân', text: 'Tóc bạc, đi một mình, không để ý tới ai. Đánh họ thì bị giáng trả một đòn rất nặng vào chỗ có vòng đỏ. Lần đầu họ tha mạng, lần sau thì không.' },
       { title: 'Thương nhân', text: 'Áo tím hoặc hồng, có hai hộ vệ mặc giáp đi kèm. Đụng vào một người là cả nhóm biết: thương nhân bỏ chạy, hai hộ vệ cùng xông vào, khó hơn một kiếp tu nhiều. Hàng họ mang thì đáng giá.' },

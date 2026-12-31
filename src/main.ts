@@ -51,6 +51,7 @@ import { Market, MARKET_SITE, MERCHANTS } from './sim/market.ts';
 import { isTreasure, NATAL_TOP, natalLevel } from './sim/treasures.ts';
 import { rollLoot } from './sim/species.ts';
 import { Wilds, type Land } from './sim/wilds.ts';
+import { describeRumour, Peers } from './sim/peers.ts';
 import { Roads } from './sim/roads.ts';
 import { Rover } from './sim/rover.ts';
 import { HUNTED_FROM, rollSpoils } from './sim/rovers.ts';
@@ -74,6 +75,7 @@ import { CreationPanel } from './ui/creationPanel.ts';
 import { Dialogue } from './ui/dialogue.ts';
 import { Guide } from './ui/guide.ts';
 import { NewsPanel } from './ui/newsPanel.ts';
+import { PeersList } from './ui/peersList.ts';
 import { element, Hud } from './ui/hud.ts';
 import { Minimap } from './ui/minimap.ts';
 import { SkillBar } from './ui/skillBar.ts';
@@ -270,12 +272,16 @@ async function start(): Promise<void> {
   const wilds = new Wilds(land, loaded?.slain);
   const garden = new Garden({ ...land, canStand: (x, y) => land.canStand(x, y) && !map.isPaved(x, y) }, loaded?.picked);
   const dens = new Dens(homes, land.canStand, me.trophies);
-  const roads = new Roads({ navigator, costAt: (x, y) => map.moveCostAt(x, y), biomeAt: land.biomeAt, routes: map.routes, havens: map.havens, dens: land.dens }, Math.random);
+  const peers = new Peers(me.hero, me.ageDays, loaded?.peers);
+  const roads = new Roads({ navigator, costAt: (x, y) => map.moveCostAt(x, y), biomeAt: land.biomeAt, routes: map.routes, havens: map.havens, dens: land.dens }, Math.random, (rank, present, random) => peers.passerby(rank, present, random));
+  /** Người đi ngang này là người quen. */
+  const isFamiliar = ({ design }: Rover) => design.peer !== undefined && peers.byId(design.peer.id)?.known !== undefined;
   const combat = new Combat(me, () => [dummy, ...wilds.beasts, ...dens.targets, ...roads.rovers]);
   const puddles = new ActorPool(mapView, (pool: Pool) => new PoolView(pool));
   const rifts = new ActorPool(mapView, (rift: Rift) => new RiftView(rift));
   const herd = new ActorPool(mapView, (beast: Beast | Boss | Pillar) => new BeastView(beast, isCovered, () => combat.isInked(beast)));
   const travellers = new ActorPool(mapView, (rover: Rover) => new RoverView(rover, isCovered, canSee));
+  const travellerNames = new ActorPool(mapView, (rover: Rover) => new NamePlate(rover, () => canSee(rover), rover.name));
   const plants = new ActorPool(mapView, (herb: Herb) => new HerbView(herb, isCovered));
   const combatView = new CombatView(combat, dummy, player, heroSprite(me.look, me.robe), canSee);
   const ascent = new AscentScene();
@@ -505,7 +511,7 @@ async function start(): Promise<void> {
       const herb = local || target ? undefined : herbAt(wx, wy);
       view.style.cursor = local || target || herb ? 'pointer' : '';
       if (local) return hud.showBiome(local.label);
-      if (target?.peaceful) return hud.showBiome('Tu sĩ qua đường (nhấp để bắt chuyện)');
+      if (target?.peaceful) return hud.showBiome(target instanceof Rover && isFamiliar(target) ? `${target.name}, người quen (nhấp để bắt chuyện)` : 'Tu sĩ qua đường (nhấp để bắt chuyện)');
       if (target) return hud.showBiome(`${target.name} (${combat.lock.target === target ? 'nhấp để bỏ khoá' : 'nhấp để khoá'})`);
       if (herb) return hud.showBiome(`${herb.name} (nhấp để hái)`);
       const biome = map.biomeAt(wx, wy);
@@ -516,7 +522,7 @@ async function start(): Promise<void> {
   /** Việc lớn thì gửi lên mạng ngay, không chờ tới lượt. */
   const save = (urgent = false) => {
     if (me.dead && !me.fleeing) return;
-    const text = writeSave(me, exploration, { slain: wilds.remembered(me.ageDays), picked: garden.remembered(me.ageDays), trade: market.remembered(), auction: auction.remembered() });
+    const text = writeSave(me, exploration, { slain: wilds.remembered(me.ageDays), picked: garden.remembered(me.ageDays), trade: market.remembered(), auction: auction.remembered(), peers: peers.record() });
     // Không để một bản lưu đọc không được đè lên bản còn tốt.
     try {
       readSave(text);
@@ -557,6 +563,7 @@ async function start(): Promise<void> {
       location.reload();
     },
   });
+  const circle = new PeersList();
   const artFailures: Record<ArtFailure, string> = {
     locked: 'Kỹ năng này chưa mở',
     cooldown: 'Kỹ năng chưa hồi xong',
@@ -807,6 +814,19 @@ async function start(): Promise<void> {
     refresh();
   };
   const struggle = new StrugglePanel(wrest);
+  /** Đồng đạo sống theo tuổi của người chơi: tu luyện, đột phá, chết, và tin đồn về họ. */
+  const livePeers = () => {
+    // Xem trước khi Roads dọn xác: người bị đoạt xá biến mất ngay.
+    for (const { down, design } of roads.rovers) if (down && design.peer) peers.slay(design.peer.id);
+    const news = peers.pass(me.ageDays, roads.peers);
+    for (const rover of roads.rovers) {
+      const peer = rover.design.peer && peers.byId(rover.design.peer.id);
+      if (peer) rover.grow(peer.rank);
+    }
+    // Đang nguy thì đừng che câu báo khác; tin vẫn còn trong bảng nhân vật.
+    const latest = news.at(-1);
+    if (latest && !hunted()) hud.showNotice(`Nghe đồn ${describeRumour(latest)}`);
+  };
   const meetRovers = (seconds: number) => {
     for (const rover of roads.update(seconds, [player, eye], STAGES.indexOf(me.stage), sense.span, me.sin, me.stealth)) {
       const { stones, items } = rollSpoils(rover.design, Math.random);
@@ -826,6 +846,12 @@ async function start(): Promise<void> {
       hailed.tell();
       hailed = undefined;
     }
+    for (const rover of roads.rovers) {
+      if (!rover.greeted) continue;
+      rover.greeted = false;
+      if (rover.design.peer) peers.meet(rover.design.peer.id, STAGES.indexOf(me.stage));
+    }
+    travellerNames.sync(roads.rovers.filter((r) => !r.down && isFamiliar(r)));
   };
   /** Những loài và boss đã báo mẹo trong lần chơi này. */
   const met = new Set<string>();
@@ -1087,6 +1113,7 @@ async function start(): Promise<void> {
     const walking = me.eye.destination !== undefined || player.dashing;
     const { visionChanged, events } = me.update(seconds);
     if (!me.dead || me.fleeing) meetBeasts();
+    livePeers();
     meetRovers(seconds);
     garden.update(eye, me.ageDays, sense.span);
     plants.sync(garden.herbs);
@@ -1166,6 +1193,7 @@ async function start(): Promise<void> {
     }
     const { walking, visionChanged, animating } = advance(seconds);
     panel.update(me);
+    circle.update(peers);
     bag.update(me);
     alchemy.update(me);
     breaking.update(me);
@@ -1209,7 +1237,7 @@ async function start(): Promise<void> {
       camera.centerOn(player.x, player.y, comfortableZoom(sense.range));
       refresh();
     });
-    Object.assign(window, { game: { app, ascent, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, garden, market, auction, bazaar, townsfolk } });
+    Object.assign(window, { game: { app, ascent, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, peers, garden, market, auction, bazaar, townsfolk } });
   }
 }
 
