@@ -131,6 +131,8 @@ export type Effect =
   | { kind: 'tongue' | 'fissure' | 'beam' | 'gaze' | 'dart' | 'whip' | 'herd' | 'gleam'; x: number; y: number; dx: number; dy: number }
   | { kind: 'lightning' | 'chime' | 'shatter'; x: number; y: number }
   | { kind: 'toll'; x: number; y: number; reach: number }
+  | { kind: 'brand-burst'; x: number; y: number; count: number }
+  | { kind: 'leech'; x: number; y: number }
   | { kind: 'collapse'; x: number; y: number; reach: number; hollow: number; matter?: 'jade' }
   | { kind: 'quake'; x: number; y: number; reach: number; matter?: 'venom' | 'fire' | 'jade' };
 
@@ -303,6 +305,25 @@ export interface Recoil {
   stored: number;
 }
 
+/** Kiếm ấn đang găm trên một kẻ địch. */
+export interface Brand {
+  count: number;
+  /** Số giây nữa thì tan nếu không chém thêm. */
+  left: number;
+}
+
+/** Khôi lỗi của Triệu Khôi. */
+export interface Puppet extends Point {
+  facingLeft: boolean;
+  left: number;
+  /** Còn chịu được mấy đòn. */
+  blocks: number;
+  /** Mấy giây nữa thì chém được tiếp, và đã mấy giây từ nhát vừa rồi. */
+  wait: number;
+  swung: number;
+  travelled: number;
+}
+
 /** Bóng giả của Thế Thân. */
 export interface Decoy extends Point {
   facingLeft: boolean;
@@ -312,7 +333,7 @@ export interface Decoy extends Point {
 export type ArtSlot = Extract<SkillId, 'art1' | 'art2' | 'art3' | 'strike' | 'blink'>;
 /** Vì sao chưa đổi được kỹ năng gắn ở phím. */
 export type AssignFailure = 'fighting' | 'cooldown' | 'unknown';
-export type ArtFailure = 'locked' | 'cooldown' | 'mana' | 'full-health' | 'no-room' | 'no-target' | 'not-hidden' | 'flying' | 'away';
+export type ArtFailure = 'locked' | 'cooldown' | 'mana' | 'full-health' | 'no-room' | 'no-target' | 'not-hidden' | 'flying' | 'away' | 'no-brand' | 'weak' | 'clash';
 
 /** Đứng chồng lên mục tiêu, hơi quá về sau lưng chừng này, vẫn tính là trước mặt. */
 const OVERLAP = 4;
@@ -358,6 +379,24 @@ const VAULT_MARGIN = 8;
 export const RIPOSTE_SECONDS = 3;
 /** Đỡ chuẩn thì kẻ đánh choáng chừng này giây. */
 const PARRY_DAZE = 1;
+/** Kiếm ấn: nổ vì đủ số thì mạnh chừng này và lan quanh kẻ trúng; Dẫn Bạo thì tính theo từng ấn. */
+const BRAND_SECONDS = 10;
+const BRAND_POWER = 1.2;
+const BRAND_RANGE = 24;
+const DETONATE_RANGE = 200;
+const DETONATE_POWER = 0.8;
+export const PUPPET_SECONDS = 15;
+export const PUPPET_BLOCKS = 4;
+/** Một đòn của boss làm nó hỏng bằng mấy đòn thường. */
+const PUPPET_MIGHTY = 2;
+const PUPPET_SPEED = 95;
+const PUPPET_BEAT = 1;
+const PUPPET_POWER = 0.6;
+/** Nó tìm kẻ địch trong chừng này quanh người, và xa người quá PUPPET_LEASH thì hiện về bên cạnh. */
+const PUPPET_SEEK = 150;
+const PUPPET_LEASH = 220;
+/** Kẻ địch cách nó trong chừng này, mà gần nó hơn gần người, thì quay sang nó. */
+const PUPPET_LURE = 90;
 /** Chừng này giây không đánh ai và không ai đánh thì tính là đã yên. */
 const QUIET_SECONDS = 5;
 /** Chân cách đất từ chừng này pixel thì đòn quét qua bên dưới. */
@@ -513,6 +552,9 @@ export class Combat {
   decoy: Decoy | undefined;
   flurry: Flurry | undefined;
   recoil: Recoil | undefined;
+  puppet: Puppet | undefined;
+  /** Kiếm ấn trên từng kẻ địch. */
+  readonly brands = new Map<Target, Brand>();
   /** Số giây còn lại để chém nhát mạnh thêm sau khi né được đòn. */
   riposte = 0;
   blade: Blade | undefined;
@@ -540,6 +582,8 @@ export class Combat {
   private landing: number | undefined;
   /** Đang nhảy vọt qua đầu kẻ địch, đáp xuống là chém. */
   private pouncing = false;
+  /** Những kẻ đang giơ đòn về phía khôi lỗi; hạ đòn xuống là nó trúng. */
+  private readonly menaces = new Set<Target>();
   /** Số giây kể từ lần cuối đánh trúng ai hoặc bị ai đánh. */
   private quiet = Infinity;
 
@@ -575,6 +619,11 @@ export class Combat {
   /** Sát thương một đòn thường, để vẽ Phản Chấn đã tích được nhiều hay ít. */
   get blow(): number {
     return this.me.attackPower;
+  }
+
+  /** Số giây Nhiên Huyết còn cháy, để vẽ. */
+  get burning(): number {
+    return this.me.burning;
   }
 
   /** Những gì đòn của người chơi chạm tới được: người không gây sự thì đòn bỏ qua, trừ khi đã quyết ra tay. */
@@ -717,6 +766,31 @@ export class Combat {
         me.cast(forward);
         this.recoil = { left: RECOIL_SECONDS, stored: 0 };
         return undefined;
+      case 'detonate': {
+        const marked = [...this.brands].filter(([t]) => isOpen(t) && apart(t, here) <= DETONATE_RANGE + t.girth);
+        if (!marked.length) return 'no-brand';
+        me.cast(forward);
+        for (const [t, { count }] of marked) {
+          this.brands.delete(t);
+          this.effects.push({ kind: 'brand-burst', x: t.x, y: t.y - t.height / 2, count });
+          this.strike(t, me.attackPower * DETONATE_POWER * count);
+        }
+        return undefined;
+      }
+      case 'ignite': {
+        const failure = me.ignite();
+        if (failure) return failure;
+        me.cast(forward);
+        this.effects.push({ kind: 'burst', x: here.x, y: here.y - HAND });
+        return undefined;
+      }
+      case 'puppet': {
+        me.cast(forward);
+        this.menaces.clear();
+        this.puppet = { ...this.beside(forward), facingLeft: forward < 0, left: PUPPET_SECONDS, blocks: PUPPET_BLOCKS, wait: 0.5, swung: Infinity, travelled: 0 };
+        this.effects.push({ kind: 'dust', x: this.puppet.x, y: this.puppet.y });
+        return undefined;
+      }
       case 'vault': {
         const beyond = prey && { x: prey.x + forward * (REACH + prey.girth - VAULT_MARGIN), y: prey.y };
         if (!me.vault(beyond ?? aim ?? { x: body.x + forward * VAULT_AHEAD, y: body.y }, VAULT_LENGTH)) return 'no-room';
@@ -900,7 +974,8 @@ export class Combat {
     const rank = STAGES.indexOf(me.stage);
     for (const t of this.targets) {
       const { x, y, facingLeft } = me.body;
-      const blow = t.update(seconds * this.paceOf(t), { x, y, facingLeft, stealth: me.dead ? 0 : me.stealth, aloft: me.flying, rank, lure: this.decoy });
+      const blow = t.update(seconds * this.paceOf(t), { x, y, facingLeft, stealth: me.dead ? 0 : me.stealth, aloft: me.flying, rank, lure: this.lureFor(t) });
+      this.batter(t);
       if (blow && !me.dead) this.suffer(blow, t);
       if (t.signs?.length) this.effects.push(...t.signs.splice(0));
     }
@@ -909,7 +984,8 @@ export class Combat {
     // Ngự pháp bảo bay lên thì nó phải về dưới chân; ngự không thì cứ để nó đánh.
     if (me.dead || (me.flying && !me.soaring)) this.blade = this.gourd = undefined;
     if (me.dead) {
-      this.flurry = this.recoil = undefined;
+      this.flurry = this.recoil = this.puppet = undefined;
+      this.brands.clear();
       this.pouncing = false;
       this.shades.length = 0;
       this.cyclone = this.seal = this.array = this.shell = this.casket = this.painting = this.beam = undefined;
@@ -926,6 +1002,8 @@ export class Combat {
     this.shine(seconds);
     this.slashOn(seconds);
     this.holdRecoil(seconds);
+    this.fadeBrands(seconds);
+    this.movePuppet(seconds);
     if (this.pouncing && !me.body.dashing) {
       this.pouncing = false;
       this.recovery = 0;
@@ -949,9 +1027,97 @@ export class Combat {
     const { me } = this;
     const ahead = this.inFront();
     if (!ahead.length) return;
-    const full = me.attackPower * power * (this.riposte > 0 ? me.riposte : 1);
+    const full = me.attackPower * me.slashShare * power * (this.riposte > 0 ? me.riposte : 1);
     this.riposte = 0;
-    for (const t of me.sweeping ? ahead : ahead.slice(0, 1)) this.strike(t, full);
+    for (const t of me.sweeping ? ahead : ahead.slice(0, 1)) {
+      this.strike(t, full);
+      this.brand(t);
+    }
+  }
+
+  /** Nhát chém vừa trúng để lại một kiếm ấn; đủ số thì nổ, lan sang kẻ đứng sát. */
+  private brand(t: Target): void {
+    const most = this.me.brandsToBurst;
+    if (!most || !isOpen(t)) return;
+    const count = (this.brands.get(t)?.count ?? 0) + 1;
+    if (count < most) {
+      this.brands.set(t, { count, left: BRAND_SECONDS });
+      return;
+    }
+    this.brands.delete(t);
+    this.effects.push({ kind: 'brand-burst', x: t.x, y: t.y - t.height / 2, count });
+    for (const near of this.within(BRAND_RANGE, t)) this.strike(near, this.me.attackPower * BRAND_POWER);
+  }
+
+  private fadeBrands(seconds: number): void {
+    for (const [t, brand] of this.brands) if ((brand.left -= seconds) <= 0 || t.down) this.brands.delete(t);
+  }
+
+  /** Chỗ đứng được ngay cạnh người, ưu tiên phía trước mặt. */
+  private beside(forward: number): Point {
+    const { body } = this.me;
+    const spots = [forward, -forward].map((side) => ({ x: body.x + side * 16, y: body.y }));
+    return spots.find((p) => body.isOpen(p.x, p.y)) ?? { x: body.x, y: body.y };
+  }
+
+  /** Thứ kẻ địch này đang nhầm là người: bóng giả thì lừa được tất cả, khôi lỗi chỉ lừa kẻ ở gần nó hơn. */
+  private lureFor(t: Target): Point | undefined {
+    const { puppet } = this;
+    if (this.decoy || !puppet || t.peaceful) return this.decoy;
+    const away = apart(t, puppet);
+    return away <= PUPPET_LURE + t.girth && away < apart(t, this.me.body) ? puppet : undefined;
+  }
+
+  /** Kẻ đang giơ đòn về phía khôi lỗi mà hạ đòn xuống thì khôi lỗi trúng một đòn. */
+  private batter(t: Target): void {
+    const { puppet, menaces } = this;
+    if (!puppet) return;
+    if (t.down || t.dazed) menaces.delete(t);
+    else if (t.threat > 0) {
+      if (this.lureFor(t) === puppet) menaces.add(t);
+    } else if (menaces.delete(t)) {
+      this.effects.push({ kind: 'dust', x: puppet.x, y: puppet.y - HAND });
+      puppet.blocks -= t.mighty ? PUPPET_MIGHTY : 1;
+    }
+  }
+
+  /** Khôi lỗi đi thẳng tới kẻ đang khoá, không thì kẻ gần nhất, và chém theo nhịp; không có ai thì theo bên người. */
+  private movePuppet(seconds: number): void {
+    const { puppet } = this;
+    if (!puppet) return;
+    const { body } = this.me;
+    puppet.left -= seconds;
+    puppet.wait -= seconds;
+    puppet.swung += seconds;
+    if (puppet.left <= 0 || puppet.blocks <= 0) {
+      this.effects.push({ kind: 'burst', x: puppet.x, y: puppet.y - HAND });
+      this.puppet = undefined;
+      this.menaces.clear();
+      return;
+    }
+    if (apart(puppet, body) > PUPPET_LEASH) Object.assign(puppet, this.beside(body.facingLeft ? -1 : 1));
+    const near = this.within(PUPPET_SEEK).filter((t) => !t.peaceful || t === this.lock.target);
+    const foe = near.find((t) => t === this.lock.target && !t.ward?.length) ?? near.sort((a, b) => Number(!!a.ward?.length) - Number(!!b.ward?.length) || apart(a, puppet) - apart(b, puppet))[0];
+    const reach = foe ? REACH + foe.girth : 0;
+    // Đứng khác phía với người, để kẻ địch bị kẹp giữa.
+    const side = foe && body.x > foe.x ? -1 : 1;
+    const spot = foe ? { x: foe.x + side * (reach - VAULT_MARGIN), y: foe.y } : { x: body.x + (body.facingLeft ? 18 : -18), y: body.y };
+    const away = apart(puppet, spot);
+    if (away > (foe ? 1 : 6)) {
+      const step = Math.min(away, PUPPET_SPEED * seconds);
+      const next = { x: puppet.x + ((spot.x - puppet.x) / away) * step, y: puppet.y + ((spot.y - puppet.y) / away) * step };
+      if (Math.abs(spot.x - puppet.x) > 1) puppet.facingLeft = spot.x < puppet.x;
+      if (body.isOpen(next.x, next.y)) {
+        Object.assign(puppet, next);
+        puppet.travelled += step;
+      }
+    }
+    if (!foe || puppet.wait > 0 || Math.abs(foe.x - puppet.x) > reach || Math.abs(foe.y - puppet.y) > SWEEP) return;
+    puppet.wait = PUPPET_BEAT;
+    puppet.swung = 0;
+    puppet.facingLeft = foe.x < puppet.x;
+    this.effects.push({ kind: 'slash', x: puppet.x, y: puppet.y, left: puppet.facingLeft });
+    this.strike(foe, this.me.attackPower * PUPPET_POWER);
   }
 
   /** Liên Trảm: cứ một nhịp một nhát, giữa hai nhát thì áp sát kẻ đang khoá. Người chơi làm việc khác là thôi. */
@@ -1055,6 +1221,8 @@ export class Combat {
     const amount = target.hurt(full);
     this.quiet = 0;
     if (amount) this.effects.push({ kind: 'hit', x: target.x, y: target.y, amount, dulled: amount < full, keen });
+    // Gỗ đá và ảo ảnh thì không có máu mà hút.
+    if (this.me.leech && !this.me.dead && target.lethal && !target.phantom && this.me.heal(amount * this.me.leech) > 0) this.effects.push({ kind: 'leech', x: target.x, y: target.y - target.height / 2 });
   }
 
   /** Phi kiếm bay ra hết tầm rồi quay về tay; mỗi lượt trúng mỗi mục tiêu một lần. */

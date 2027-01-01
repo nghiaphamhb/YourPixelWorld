@@ -58,6 +58,10 @@ const HAVEN_STEP = 64;
 const HAVEN_SEARCH = 8400;
 /** Phần khí huyết tối đa mất mỗi giây khi trúng độc. */
 const VENOM_DAMAGE = 0.015;
+/** Nhiên Huyết: đốt chừng này phần khí huyết tối đa, được thêm chừng này sức đánh trong mấy giây. */
+const IGNITE_COST = 0.2;
+const IGNITE_POWER = 0.4;
+export const IGNITE_SECONDS = 10;
 /** Luyện hoá yêu đan bị yêu khí phản phệ mất chừng này khí huyết tối đa, và phải còn đủ khoẻ mới làm được. */
 export const CORE_BACKLASH = 0.15;
 const REFINE_HEALTH = 0.3;
@@ -142,6 +146,8 @@ export class Cultivator {
   venom = 0;
   /** Đan dược đang có tác dụng. */
   readonly boosts: Partial<Record<BoostId, Boost>> = {};
+  /** Số giây Nhiên Huyết còn cháy; không lưu. */
+  burning = 0;
   /** Những loại đan đang bị nhờn. */
   readonly doses: Partial<Record<DulledId, Dose>> = {};
   /** Số Diên Thọ Đan đã uống. */
@@ -299,7 +305,7 @@ export class Cultivator {
   }
 
   /** Hệ số của các thiên đang vận được nhân lại với nhau. */
-  private scriptureFactor(key: 'health' | 'pace'): number {
+  private scriptureFactor(key: 'health' | 'pace' | 'slash' | 'healing' | 'recovery'): number {
     return this.activeScriptures.reduce((product, s) => product * (s[key] ?? 1), 1);
   }
 
@@ -310,6 +316,31 @@ export class Cultivator {
   /** Nhát chém có trúng mọi kẻ trước mặt không. */
   get sweeping(): boolean {
     return this.activeScriptures.some((s) => s.sweeps);
+  }
+
+  /** Hệ số sát thương của nhát chém. */
+  get slashShare(): number {
+    return this.scriptureFactor('slash');
+  }
+
+  /** Bao nhiêu kiếm ấn thì nổ; 0 là nhát chém không để lại ấn. */
+  get brandsToBurst(): number {
+    return Math.max(0, ...this.activeScriptures.map((s) => s.brands ?? 0));
+  }
+
+  /** Phần sát thương gây ra được hút thành khí huyết. */
+  get leech(): number {
+    return Math.max(0, ...this.activeScriptures.map((s) => s.leech ?? 0));
+  }
+
+  /** Nhiên Huyết: đốt khí huyết lấy sức đánh. Trả về lý do nếu chưa đốt được. */
+  ignite(): 'weak' | 'clash' | undefined {
+    if (this.boosts['rage-pill']) return 'clash';
+    const cost = this.maxHealth * IGNITE_COST;
+    if (this.health <= cost) return 'weak';
+    this.health -= cost;
+    this.burning = IGNITE_SECONDS;
+    return undefined;
   }
 
   /** Né được đòn thì nhát chém kế tiếp mạnh gấp mấy; 1 là không có gì thêm. */
@@ -420,7 +451,7 @@ export class Cultivator {
 
   /** Sát thương một đòn đánh thường. */
   get attackPower(): number {
-    return (6 + this.current.level * 2) * (this.art?.attack ?? 1) * this.root.attack * (1 + trophyBonus(this.trophies, 'might')) * traitFactor(this.traits, 'attack') * this.soulFactor('attack') * (1 + this.boostOf('rage-pill'));
+    return (6 + this.current.level * 2) * (this.art?.attack ?? 1) * this.root.attack * (1 + trophyBonus(this.trophies, 'might')) * traitFactor(this.traits, 'attack') * this.soulFactor('attack') * (1 + this.boostOf('rage-pill')) * (this.burning ? 1 + IGNITE_POWER : 1);
   }
 
   /** Sức đánh khi đòn do pháp bảo tung ra. */
@@ -970,7 +1001,7 @@ export class Cultivator {
       case 'rage-pill':
       case 'iron-pill':
         if (this.boosts[id]) return 'active';
-        if (RIVALS[id] && this.boosts[RIVALS[id]]) return 'clash';
+        if ((RIVALS[id] && this.boosts[RIVALS[id]]) || (id === 'rage-pill' && this.burning)) return 'clash';
         this.boosts[id] = { left: BOOSTS[id].lasts, power: this.absorb(id) };
         this.applyPosture();
         break;
@@ -1265,13 +1296,14 @@ export class Cultivator {
     this.attempt?.update(seconds);
     this.exposure = Math.max(0, this.exposure - seconds);
     this.raised += seconds;
+    this.burning = this.dead ? 0 : Math.max(0, this.burning - seconds);
     this.recover(seconds);
     for (const id of ['sense-pill', 'rage-pill', 'iron-pill'] as const) if (this.wear(id, seconds)) events.push('tonic-ended');
     if (this.feign) {
       this.feign = Math.max(0, this.feign - seconds);
       if (!this.feign) this.applyPosture();
     }
-    if (!this.dead) this.heal(this.maxHealth * (HEALING_PER_DAY * days + HEALING_PER_SECOND * seconds) * (this.art?.healing ?? 1) * this.root.healing * this.soulFactor('healing'));
+    if (!this.dead) this.heal(this.maxHealth * (HEALING_PER_DAY * days + HEALING_PER_SECOND * seconds) * (this.art?.healing ?? 1) * this.root.healing * this.soulFactor('healing') * this.scriptureFactor('healing'));
     if (this.veiled) {
       this.mana = Math.max(0, this.mana - HIDING_MANA * seconds);
       if (!this.mana) {
@@ -1286,7 +1318,7 @@ export class Cultivator {
       }
       if (this.descending && !this.body.destination) this.touchDown();
     } else {
-      this.mana = Math.min(this.maxMana, this.mana + (this.sitting ? MEDITATION_RECOVERY : MANA_RECOVERY) * seconds);
+      this.mana = Math.min(this.maxMana, this.mana + (this.sitting ? MEDITATION_RECOVERY : MANA_RECOVERY) * this.scriptureFactor('recovery') * seconds);
     }
 
     if (this.sitting) {

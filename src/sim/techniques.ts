@@ -2,10 +2,10 @@
  * Ba công pháp mở đầu trong cuốn sách của tiên nhân, chỉ học được một. Lên cảnh giới mới thì thần thức đọc được phần chữ ẩn:
  * thêm ba thiên nữa, lại chỉ đọc được một. Công pháp mở đầu vẫn giữ nguyên, mỗi thiên thêm một nội công, một kỹ năng và một cái giá.
  */
-import { FOUNDATION_LEVEL } from './skills.ts';
+import { CORE_LEVEL, FOUNDATION_LEVEL } from './skills.ts';
 import type { Grade } from './treasures.ts';
 
-export type ArtId = 'heal' | 'bind' | 'feign' | 'firebolt' | 'flames' | 'blast' | 'dash' | 'decoy' | 'ambush' | 'flurry' | 'recoil' | 'vault';
+export type ArtId = 'heal' | 'bind' | 'feign' | 'firebolt' | 'flames' | 'blast' | 'dash' | 'decoy' | 'ambush' | 'flurry' | 'recoil' | 'vault' | 'detonate' | 'ignite' | 'puppet';
 
 /** Kỹ năng riêng của công pháp, mở dần ở Luyện Khí tầng 1, 4 và 7; của thiên thì mở khi đọc. */
 export interface Art {
@@ -115,6 +115,15 @@ export interface Scripture {
   parry?: number;
   /** Nhảy né được một đòn thì nhát chém trúng kế tiếp mạnh gấp chừng này. */
   riposte?: number;
+  /** Hệ số sát thương của mọi nhát chém, không tính kỹ năng khác và pháp bảo. */
+  slash?: number;
+  /** Mỗi nhát chém trúng để lại một kiếm ấn, đủ chừng này cái thì nổ. */
+  brands?: number;
+  /** Phần sát thương gây ra được hút thành khí huyết. */
+  leech?: number;
+  /** Hệ số tốc độ tự hồi khí huyết, và tự hồi linh lực. */
+  healing?: number;
+  recovery?: number;
   gains: string[];
   costs: string[];
   art: Art;
@@ -153,6 +162,39 @@ export const SCRIPTURES: Scripture[] = [
     gains: ['Nhảy né được đòn thì nhát chém trúng kế tiếp +50%'],
     costs: ['Khí huyết −10%'],
     art: { id: 'vault', level: FOUNDATION_LEVEL, name: 'Vân Tung', description: 'Nhảy vọt qua đầu kẻ đang khoá, đáp sau lưng rồi chém một nhát mạnh gấp 2. Đang trên không thì đòn đánh quét trượt. Không khoá ai thì nhảy về chỗ đang chỉ.', mana: 20, cooldown: 8 },
+  },
+  {
+    id: 'kiem-an',
+    grade: 2,
+    name: 'Kiếm Ấn Quyết',
+    style: 'Tích ấn, nổ dồn',
+    slash: 0.9,
+    brands: 5,
+    gains: ['Mỗi nhát chém trúng để lại một kiếm ấn, đủ 5 ấn thì nổ, mạnh gấp 1,2 đòn thường, lan sang kẻ đứng sát'],
+    costs: ['Nhát chém yếu hơn 10%'],
+    art: { id: 'detonate', level: CORE_LEVEL, name: 'Dẫn Bạo', description: 'Nổ ngay mọi kiếm ấn trong 25 mét, mỗi ấn mạnh bằng 0,8 đòn thường. Ấn để quá 10 giây không chém thêm thì tan.', mana: 35, cooldown: 15 },
+  },
+  {
+    id: 'huyet-luyen',
+    grade: 2,
+    name: 'Huyết Luyện Công',
+    style: 'Hút máu, liều mạng',
+    healing: 0.5,
+    leech: 0.08,
+    gains: ['Hút 8% sát thương gây ra thành khí huyết'],
+    costs: ['Khí huyết tự hồi chậm một nửa'],
+    art: { id: 'ignite', level: CORE_LEVEL, name: 'Nhiên Huyết', description: 'Đốt 20% khí huyết tối đa, sức đánh +40% trong 10 giây. Không dùng cùng Cuồng Huyết Đan được.', mana: 20, cooldown: 30 },
+  },
+  {
+    id: 'khoi-loi',
+    grade: 2,
+    name: 'Khôi Lỗi Thuật',
+    style: 'Có bạn cùng đánh',
+    health: 0.9,
+    recovery: 1.2,
+    gains: ['Linh lực tự hồi nhanh hơn 20%'],
+    costs: ['Khí huyết −10%'],
+    art: { id: 'puppet', level: CORE_LEVEL, name: 'Triệu Khôi', description: 'Gọi khôi lỗi gỗ ra 15 giây. Nó chém kẻ đang khoá, và kẻ địch nào ở gần nó hơn thì quay sang đánh nó. Trúng 4 đòn là vỡ, đòn của boss thì chỉ 2.', mana: 40, cooldown: 35 },
   },
 ];
 

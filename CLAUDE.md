@@ -14,6 +14,8 @@ Người chơi khởi đầu là phàm nhân, gặp Lão Khương trong làng đ
 
 Lên Trúc Cơ thì cuốn sách hiện phần chữ ẩn: ba thiên, đọc được một, không đổi lại. Liệt Phong Kiếm Quyết (chém trúng mọi kẻ trước mặt; Liên Trảm chém liền ba nhát; đỡ chịu 40%), Bàn Thạch Công (giơ đỡ đúng lúc thì không mất máu, kẻ đánh choáng; Phản Chấn tích đòn rồi dội ra; đi chậm 8%), Du Vân Bộ (né được đòn thì nhát kế +50%; Vân Tung nhảy qua đầu, chém sau lưng; khí huyết −10%). Công pháp mở đầu vẫn còn; mang theo được ba kỹ năng, tự gắn vào phím 1, 2, 3 ở bảng nhân vật khi không đánh nhau.
 
+Lên Kim Đan thì sách hiện thêm ba thiên nữa, cũng đọc một, thiên Trúc Cơ vẫn còn. Kiếm Ấn Quyết (nhát chém trúng để lại kiếm ấn, đủ 5 thì nổ; Dẫn Bạo nổ mọi ấn ngay; nhát chém −10%), Huyết Luyện Công (hút 8% sát thương thành khí huyết; Nhiên Huyết đốt 20% khí huyết lấy 40% sức đánh trong 10 giây; tự hồi chậm một nửa), Khôi Lỗi Thuật (linh lực hồi nhanh hơn 20%; Triệu Khôi gọi khôi lỗi gỗ 15 giây, chém cùng và dụ kẻ ở gần nó, trúng 4 đòn thì vỡ, đòn của boss thì 2; khí huyết −10%).
+
 Ra khỏi làng có 13 loài yêu thú, mỗi loài một vùng đất. Sói rừng, rắn độc, gấu núi, Ma Viêm Thú, Băng Giao đánh cận chiến hoặc phun; tám loài kia có cách đánh riêng: Thiết Nha Trư húc thẳng, Độc Chu phun tơ trói, Thiết Giáp Giải có mai cứng, Huyết Bức đi cả đàn và hút máu, Sa Hạt chui dưới cát, Phong Ưng bổ nhào, Huyễn Hồ phân thân, Lôi Báo chớp ra sau lưng. Loài nào thỉnh thoảng cũng có con đầu đàn, to khoẻ hơn và rơi đồ tốt hơn. Chúng lảng vảng, đuổi, ra đòn có báo trước, bị liễm tức qua mặt, và giết được người chơi. Hạ chúng thì nhặt được yêu đan (luyện hoá thành tu vi) và da thú (bán lấy linh thạch) vào túi đồ. Nút Hướng dẫn mở cẩm nang.
 
 Dọc đường lớn có cột chỉ đường, miếu nhỏ, đình nghỉ chân, xe hàng hỏng, lửa trại (có bếp đang cháy, có đống tro), và cầu có lan can. Ngoài hoang dã có phế tích (ở sa mạc thì bằng đá cát), bia cổ, mộ tu sĩ, hang động, cây cổ thụ. Tất cả chỉ để nhìn; thứ to thì phải đi vòng, lửa trại, miếu và đình sáng lên lúc tối.
@@ -58,7 +60,7 @@ Nguyên Anh có thêm ba pháp bảo riêng, đấu giá ở Lạc Chuỳ Lâu h
 
 Nguyên Anh có ba thứ mới. Xuất khiếu (phím V): nguyên anh rời xác bay đi do thám, tốn thần thức, thân xác ngồi lại vẫn bị đánh được. Thuấn di (phím T): hiện ra cách đó 60 mét. Thoát xác: bị giết thì có 14 giây đưa nguyên anh tới linh địa, kịp thì dựng lại thân xác ở Kim Đan tầng 8 và già đi 60 năm, không kịp là chết hẳn; chết già thì không cứu được. Đoạt xá: đang thoát xác mà nhấp vào một tu sĩ qua đường thì chiếm thân xác người đó, mang tu vi và dáng vẻ của họ; kẻ mạnh hơn thì phải giằng co; cả đời một lần, dùng rồi thì bị giết là chết hẳn. Kết Anh Đan cần yêu đan cực phẩm của Băng Giao ở vùng băng phía bắc.
 
-Chưa có: phần chữ ẩn của Kim Đan và Nguyên Anh, đường tu luyện sau Nguyên Anh, tông môn, ân oán với đồng đạo. Việc còn lại và ý tưởng đã duyệt ghi ở `TODO.md`.
+Chưa có: phần chữ ẩn của Nguyên Anh, đường tu luyện sau Nguyên Anh, tông môn, ân oán với đồng đạo. Việc còn lại và ý tưởng đã duyệt ghi ở `TODO.md`.
 
 Dự định cho MVP: từ Luyện Khí tới Nguyên Anh, thọ nguyên có hạn, NPC tự tu luyện.
 
@@ -71,7 +73,7 @@ Dự định cho MVP: từ Luyện Khí tới Nguyên Anh, thọ nguyên có h�
 - `npm run build-map`: sinh lại `public/map/` từ `data/`
 - `npm run view-map -- <mã địa danh | x,y> [rộng]`: xuất ảnh mặt đất chi tiết vào `.preview/`; không có tham số thì ra toàn cảnh
 - `npm run view-sprites`: xuất ảnh mọi hình pixel vào `.preview/`
-- `npm run balance`: đo thời gian tu luyện và sức đấu với từng yêu thú (skill `balance`); thêm `-- phap-bao` thì chỉ đo đòn pháp bảo, `-- tu-si` thì chỉ đo tu sĩ qua đường, `-- dong-dao` thì chỉ đo đồng đạo, `-- thu-hon` thì so Tạp linh căn với Thiên linh căn khi khảm thú hồn, `-- cong-phap` thì so các thiên trong phần chữ ẩn, `-- boss` thì chỉ đo boss, thêm mã boss nữa thì chỉ đo con đó
+- `npm run balance`: đo thời gian tu luyện và sức đấu với từng yêu thú (skill `balance`); thêm `-- phap-bao` thì chỉ đo đòn pháp bảo, `-- tu-si` thì chỉ đo tu sĩ qua đường, `-- dong-dao` thì chỉ đo đồng đạo, `-- thu-hon` thì so Tạp linh căn với Thiên linh căn khi khảm thú hồn, `-- cong-phap` thì so các thiên trong phần chữ ẩn (thêm `1` hay `2` để chỉ đo bậc đó, thêm `du` để đo boss với người đủ hai thiên), `-- boss` thì chỉ đo boss, thêm mã boss nữa thì chỉ đo con đó
 
 Node 24 chạy thẳng file `.ts`, nên import phải ghi đuôi `.ts` và không dùng `enum`, `namespace` hay parameter property.
 
@@ -160,8 +162,11 @@ Gộp vào `main` là GitHub tự kiểm tra rồi đăng game ở https://nghia
 - Loài mạnh thì xem có tổ nào gần Làng Thanh Thạch không (cạnh làng có một đỉnh tuyết), gần quá thì đặt `remote`.
 - Người đứng yên để nói chuyện hay mua bán thì thêm vào `locals` trong `main.ts`; người chỉ để trò chuyện thì khai báo trong `FOLK` (`folk.ts`), hình ở `PEOPLE` (`people.ts`). Họ đi dạo theo đường thẳng, không tìm đường, nên `tests/folk.test.ts` kiểm tra đường không vướng tường; đổi bố cục địa danh thì chạy lại test này. Lời thoại phải đúng luật chơi, sửa luật thì sửa cả lời; tên người và tên tiệm do `NamePlate` vẽ.
 - Công pháp chỉ đổi số qua các trường trong `techniques.ts`. Chữ mô tả `gains`, `costs` viết tay, sửa số thì sửa cả chữ.
-- Phần chữ ẩn là `SCRIPTURES` trong `techniques.ts`, mỗi `grade` ba thiên: nội công là các trường `health`, `pace`, `guard`, `sweeps`, `parry`, `riposte`, kỹ năng là `art`. Thiên đã đọc hỏi `Cultivator.scriptures`, thiên đang có tác dụng hỏi `activeScriptures` (rơi xuống dưới cảnh giới đó thì tạm khoá), cảnh giới còn chưa đọc là `unread`. Không thiên nào đổi tốc độ tu luyện. Bảng sách tự hiện theo `unread`, nên khai báo thiên cho bậc mới là nhân vật cũ được đọc bù; thêm kỹ năng thì thêm hình trong `skillIcons.ts`.
+- Phần chữ ẩn là `SCRIPTURES` trong `techniques.ts`, mỗi `grade` ba thiên: nội công là các trường `health`, `pace`, `guard`, `sweeps`, `parry`, `riposte`, `slash`, `brands`, `leech`, `healing`, `recovery`, kỹ năng là `art`. Thiên đã đọc hỏi `Cultivator.scriptures`, thiên đang có tác dụng hỏi `activeScriptures` (rơi xuống dưới cảnh giới đó thì tạm khoá), cảnh giới còn chưa đọc là `unread`. Không thiên nào đổi tốc độ tu luyện. Bảng sách tự hiện theo `unread`, nên khai báo thiên cho bậc mới là nhân vật cũ được đọc bù; thêm kỹ năng thì thêm hình trong `skillIcons.ts`.
 - Phím 1, 2, 3 ra kỹ năng nào là do `Cultivator.loadout`; đổi thì gọi `Combat.assign` (chặn lúc đánh nhau và lúc chưa hồi), đừng gọi thẳng `assign`. Kỹ năng đang có tác dụng thì tra theo mã kỹ năng chứ không theo phím (`running` trong `skillBar.ts`).
+- Kiếm ấn là `Combat.brands`, chỉ nhát chém (`cut`) để lại. Hút máu tính ở `Combat.strike`, trừ thứ không có máu (`lethal` là false, ảo ảnh). Nhiên Huyết là `Cultivator.burning`, không lưu, khắc với Cuồng Huyết Đan ở cả hai chiều.
+- Khôi lỗi là `Combat.puppet`, không phải `Target`. Kẻ nào bị nó dụ do `lureFor` quyết định cho từng kẻ địch, bóng giả thì dụ tất cả. Nó trúng đòn khi kẻ bị dụ giơ đòn rồi hạ xuống (`batter`, dựa vào `threat`), nên kẻ địch mới phải có `threat` lúc báo đòn. Hình ở `puppetArt.ts`.
+- Máu boss từ Ma Uyên Cự Viên trở lên đo với người đã đọc đủ thiên Trúc Cơ và Kim Đan; thêm thiên Nguyên Anh thì đo lại Vạn Thú Yêu Hoàng.
 - Đỡ chuẩn là `Cultivator.parrying`, chỉ tính khi lần giơ đỡ trước đã cách ít nhất `PARRY_REST`, để nhấp W liên tục không ăn. Vũng độc (`seeps`) không đỡ chuẩn được và không tích vào Phản Chấn.
 - Thêm linh căn hay xuất thân: `ROOTS`, `BACKGROUNDS` trong `origins.ts`; chữ `gains`, `gain` viết tay. Mọi linh căn một nguyên tố là Thiên linh căn (`heavenly`). Đòn do pháp bảo tung ra thì lấy `Cultivator.treasurePower`, không lấy `attackPower`. Kiểu người và màu áo (`LOOKS`, `ROBES` trong `people.ts`) chỉ để vẽ, không đổi chỉ số hay lời thoại. Bản lưu chỉ ghi mã linh căn, mã kiểu người và mã màu áo; xuất thân là quà trao một lần.
 - Các mốc cân bằng dưới đây tính cho Tạp linh căn, Thiên linh căn mất chừng hai phần ba thời gian.

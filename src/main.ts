@@ -395,9 +395,13 @@ async function start(): Promise<void> {
   }, (scripture) => {
     if (!me.study(scripture)) return;
     combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
-    hud.showNotice(`Đã đọc ${scripture.name}. Bấm số để gắn ${scripture.art.name} vào phím`);
     save(true);
-    arts.show();
+    // Người bỏ lỡ nhiều cảnh giới thì đọc tiếp thiên sau, rồi mới chọn kỹ năng.
+    if (readOn()) hud.showNotice(`Đã đọc ${scripture.name}. Sách còn hiện thêm chữ của cảnh giới sau`);
+    else {
+      hud.showNotice(`Đã đọc ${scripture.name}. Bấm số để gắn ${scripture.art.name} vào phím`);
+      arts.show();
+    }
     refresh();
   });
   const assignFailures: Record<AssignFailure, string> = {
@@ -602,6 +606,9 @@ async function start(): Promise<void> {
     'not-hidden': 'Phải đang liễm tức mới dùng được',
     flying: 'Phải đáp xuống mới dùng được',
     away: 'Nguyên anh đang ở ngoài, gọi nó về đã',
+    'no-brand': 'Chưa có kiếm ấn nào ở gần, chém trúng mới để lại ấn',
+    weak: 'Khí huyết quá thấp, đốt nữa là nguy',
+    clash: 'Cuồng Huyết Đan còn tác dụng, chưa đốt khí huyết được',
   };
   const soulFailures: Record<SoulFailure, string> = {
     locked: 'Kỹ năng này chưa mở',
@@ -623,7 +630,7 @@ async function start(): Promise<void> {
     'full-health': 'Khí huyết đang đầy',
     'full-mana': 'Linh lực đang đầy',
     active: 'Viên trước còn tác dụng',
-    clash: 'Cuồng Huyết Đan và Kim Cương Đan khắc nhau, chờ viên trước tan hết đã',
+    clash: 'Đang có thứ khắc với viên này (Cuồng Huyết Đan, Kim Cương Đan hoặc Nhiên Huyết), chờ nó tan hết đã',
     'no-effect': 'Đã uống đủ 3 viên, uống nữa không có tác dụng',
     dulled: 'Đã uống 5 viên trong cảnh giới này, lên cảnh giới mới thì mới có tác dụng lại',
   };
@@ -1057,7 +1064,7 @@ async function start(): Promise<void> {
       save(true);
     },
     'core-formed'() {
-      ascend('core', `${me.name} kết Kim Đan năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Từ nay ấn F là ngự không mà bay, không cần pháp bảo, và ra được đòn pháp bảo từ trên trời. Ấn L để luyện một pháp bảo thành bản mệnh. Kim Đan cũng có mười tầng, phía trước là Nguyên Anh.`, 'Kết đan thành công');
+      ascend('core', `${me.name} kết Kim Đan năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Từ nay ấn F là ngự không mà bay, không cần pháp bảo, và ra được đòn pháp bảo từ trên trời. Ấn L để luyện một pháp bảo thành bản mệnh. Trong sách lại hiện thêm ba thiên, chỉ đọc được một. Kim Đan cũng có mười tầng, phía trước là Nguyên Anh.`, 'Kết đan thành công', readOn);
       save(true);
     },
     'soul-formed'() {

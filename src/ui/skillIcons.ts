@@ -70,6 +70,18 @@ export const ICONS: Record<IconId, Icon> = {
     colors: { a: '#ffffff', b: '#c3cedb', c: '#7b86a8', g: '#ffd25e' },
     rows: ['....gggg....', '..gg....gg..', '.g........g.', '.g........g.', 'g........ggg', 'g.........g.', '............', '..aa........', '.aaaa.aa....', 'aaaaaaaab...', 'bbaabbabbb..', '.ccbbccbc...'],
   },
+  detonate: {
+    colors: { a: '#e8eef5', b: '#8d93a3', w: '#ffffff', g: '#ffd25e', o: '#ff7a26' },
+    rows: ['a....gg....a', 'ba...gg...ab', '.ba.o..o.ab.', '..bao..oab..', '...o.ww.o...', 'gg..wwww..gg', 'gg..wwww..gg', '...o.ww.o...', '..bao..oab..', '.ba.o..o.ab.', 'ba...gg...ab', 'a....gg....a'],
+  },
+  ignite: {
+    colors: { r: '#e0384a', d: '#8f1a2e', y: '#ffd25e', w: '#ffc9c9' },
+    rows: ['.....r......', '.....rr..r..', '..r..rrr.r..', '..rr.rrrrr..', '.rrrrrrrrrr.', '.rrwrryyrrr.', 'rrwrryyyyrrd', 'rrwrryyyyrrd', 'rrrrryyyyrdd', '.rrrrryyrrd.', '..rrrrrrdd..', '....dddd....'],
+  },
+  puppet: {
+    colors: { w: '#c08a4e', l: '#e6c083', d: '#8a5a30', c: '#8cf2e0', r: '#b5432f', s: '#e8eef5' },
+    rows: ['...llwwd...s', '...lwwwd...s', '...wcwcd...s', '...wwwwd...s', '....ddd....s', '..lrrrrrw..s', '.ll.lcwd.w.s', '.w.lcccd.wrr', '.d.lwcwd..d.', '....rrrr....', '...ww.dd....', '...ww.dd....'],
+  },
   scan: {
     colors: { a: '#8cf2e0', b: '#f3ecd6', c: '#2f6f6a', d: '#16283f' },
     rows: ['............', '............', '....aaaa....', '..aabbbbaa..', '.abbbccbbba.', 'abbbcddcbbba', 'abbbcddcbbba', '.abbbccbbba.', '..aabbbbaa..', '....aaaa....', '............', '............'],

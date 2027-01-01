@@ -75,7 +75,7 @@ export class SkillBar {
       soul: me.spirit !== undefined,
     };
     /** Kỹ năng công pháp nào đang có tác dụng, dù nằm ở phím nào. */
-    const running: Partial<Record<string, boolean>> = { flames: combat.flames > 0, decoy: combat.decoy !== undefined, feign: me.feigning, flurry: combat.flurry !== undefined, recoil: combat.recoil !== undefined };
+    const running: Partial<Record<string, boolean>> = { flames: combat.flames > 0, decoy: combat.decoy !== undefined, feign: me.feigning, flurry: combat.flurry !== undefined, recoil: combat.recoil !== undefined, ignite: me.burning > 0, puppet: combat.puppet !== undefined };
     for (const slot of this.slots) {
       const { skill, button, label } = slot;
       const art = moveOf(skill.id, me);

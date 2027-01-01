@@ -61,6 +61,7 @@ function arena(scripture?: string, spots: [number, number][] = [[1030, 1000]], {
   const foes = spots.map(([x, y]) => new Foe(x, y));
   const combat = new Combat(me, () => foes);
   if (scripture) {
+    // Thiên Kim Đan thì đọc thẳng, không cần thiên Trúc Cơ, để đo riêng từng thiên.
     expect(me.study(scriptureById(scripture))).toBe(true);
     expect(me.assign(0, scriptureById(scripture).art.id)).toBe(true);
     me.health = me.maxHealth;
@@ -76,7 +77,7 @@ function arena(scripture?: string, spots: [number, number][] = [[1030, 1000]], {
 }
 
 test('mỗi cảnh giới có ba thiên, mã và kỹ năng không trùng nhau', () => {
-  for (const grade of [1] as const) expect(SCRIPTURES.filter((s) => s.grade === grade)).toHaveLength(3);
+  for (const grade of [1, 2] as const) expect(SCRIPTURES.filter((s) => s.grade === grade)).toHaveLength(3);
   const arts = [...TECHNIQUES.flatMap((t) => t.arts), ...SCRIPTURES.map((s) => s.art)].map((a) => a.id);
   expect(new Set(arts).size).toBe(arts.length);
   expect(new Set(SCRIPTURES.map((s) => s.id)).size).toBe(SCRIPTURES.length);
@@ -287,4 +288,147 @@ test('đỡ chuẩn làm hỏng đòn của yêu thú thật, và cọc gỗ kh�
   }
   expect(parried).toBeGreaterThan(0);
   expect(body.x).toBeCloseTo(1000);
+});
+
+const core = { stage: 'kim-dan-3' };
+/** Chém n nhát, mỗi nhát đợi cho xong. */
+const chop = (a: ReturnType<typeof arena>, n: number) => {
+  for (let i = 0; i < n; i++) {
+    a.combat.attack();
+    a.run(0.55);
+  }
+};
+
+test('Kim Đan đọc thêm một thiên bên cạnh thiên Trúc Cơ; bỏ lỡ thì đọc lần lượt; rơi xuống Trúc Cơ thì chỉ khoá thiên Kim Đan', () => {
+  const { me } = arena(undefined, [], core);
+  expect(me.unread).toBe(1);
+  expect(me.study(scriptureById('du-van'))).toBe(true);
+  expect(me.unread).toBe(2);
+  expect(me.study(scriptureById('kiem-an'))).toBe(true);
+  expect([me.unread, me.arts.length]).toEqual([undefined, 5]);
+  me.assign(0, 'detonate');
+  me.setStage(stageById('truc-co-9'));
+  expect([me.brandsToBurst, me.slashShare, me.riposte]).toEqual([0, 1, 1.5]);
+  expect(lockReason('art1', me)).toContain('Kim Đan');
+});
+
+test('Kiếm Ấn: nhát chém yếu hơn một phần mười, nhát thứ năm nổ lan sang kẻ đứng sát; để lâu thì ấn tan', () => {
+  const a = arena('kiem-an', [[1020, 1000], [1034, 1012], [1200, 1000]], core);
+  chop(a, 4);
+  expect(a.foe.lost / a.me.attackPower).toBeCloseTo(3.6);
+  expect(a.combat.brands.get(a.foe)?.count).toBe(4);
+  chop(a, 1);
+  expect(a.foe.lost / a.me.attackPower).toBeCloseTo(5.7);
+  expect(a.foes.map((f) => f.lost > 0)).toEqual([true, true, false]);
+  expect(a.combat.brands.size).toBe(0);
+  chop(a, 1);
+  a.run(10);
+  expect(a.combat.brands.size).toBe(0);
+});
+
+test('Dẫn Bạo nổ mọi ấn theo số ấn; chưa có ấn thì không mất linh lực; kỹ năng khác không để lại ấn', () => {
+  const a = arena('kiem-an', [[1020, 1000]], core);
+  expect(a.combat.useArt('art1')).toBe('no-brand');
+  expect([a.me.mana, a.combat.cooldowns.art1]).toEqual([a.me.maxMana, 0]);
+  a.combat.useArt('art3');
+  a.run(0.5);
+  expect([a.foe.lost > 0, a.combat.brands.size]).toEqual([true, 0]);
+  chop(a, 3);
+  const before = a.foe.lost;
+  expect(a.combat.useArt('art1')).toBeUndefined();
+  expect((a.foe.lost - before) / a.me.attackPower).toBeCloseTo(2.4);
+  expect(a.combat.brands.size).toBe(0);
+});
+
+test('Huyết Luyện: hút 8% sát thương gây ra, không hút được từ gỗ đá; khí huyết tự hồi chậm một nửa', () => {
+  const a = arena('huyet-luyen', [[1020, 1000]], core);
+  a.me.health = 100;
+  a.combat.attack();
+  a.run(0.2);
+  const drawn = a.me.health - 100;
+  expect(drawn).toBeGreaterThan(a.me.attackPower * 0.08);
+  expect(drawn).toBeLessThan(a.me.attackPower * 0.08 + 2);
+  const rest = (scripture: string | undefined, lethal: boolean) => {
+    const b = arena(scripture, [[1020, 1000]], core);
+    b.foe.lethal = lethal;
+    b.me.health = 100;
+    if (!lethal) b.combat.attack();
+    b.run(5);
+    return b.me.health - 100;
+  };
+  expect(rest('huyet-luyen', true) / rest(undefined, true)).toBeCloseTo(0.5);
+  expect(rest('huyet-luyen', false)).toBeCloseTo(rest('huyet-luyen', true));
+});
+
+test('Nhiên Huyết đốt khí huyết lấy sức đánh 10 giây; yếu quá thì không đốt được, không đi cùng Cuồng Huyết Đan', () => {
+  const a = arena('huyet-luyen', [], core);
+  const plain = a.me.attackPower;
+  expect(a.combat.useArt('art1')).toBeUndefined();
+  expect(a.me.health / a.me.maxHealth).toBeCloseTo(0.8);
+  expect(a.me.attackPower / plain).toBeCloseTo(1.4);
+  a.me.take('rage-pill');
+  expect(a.me.swallow('rage-pill')).toBe('clash');
+  a.run(10.1);
+  expect(a.me.attackPower).toBeCloseTo(plain);
+  expect(a.me.swallow('rage-pill')).toBeUndefined();
+  a.run(25);
+  expect(a.combat.useArt('art1')).toBe('clash');
+  const weak = arena('huyet-luyen', [], core);
+  weak.me.health = weak.me.maxHealth * 0.15;
+  expect(weak.combat.useArt('art1')).toBe('weak');
+  expect([weak.me.health, weak.me.mana]).toEqual([weak.me.maxHealth * 0.15, weak.me.maxMana]);
+});
+
+test('Khôi Lỗi: đi tới chém kẻ đang khoá, hết 15 giây thì tan; linh lực hồi nhanh hơn một phần năm', () => {
+  const a = arena('khoi-loi', [[1060, 1000], [1000, 1040]], core);
+  a.combat.lock.hold(a.foe);
+  expect(a.combat.useArt('art1')).toBeUndefined();
+  a.run(14.5);
+  expect(a.foe.lost / a.me.attackPower).toBeGreaterThan(8);
+  expect(a.foes[1].lost).toBe(0);
+  expect(a.combat.puppet).toBeDefined();
+  a.run(1);
+  expect(a.combat.puppet).toBeUndefined();
+  const refill = (scripture?: string) => {
+    const b = arena(scripture, [], core);
+    b.me.mana = 0;
+    b.run(5);
+    return b.me.mana;
+  };
+  expect(refill('khoi-loi') / refill()).toBeCloseTo(1.2);
+});
+
+test('khôi lỗi dụ kẻ ở gần nó hơn, không dụ kẻ ở gần người hơn hay người không gây sự; trúng bốn đòn là vỡ, đòn của boss tính gấp đôi', () => {
+  const a = arena('khoi-loi', [[1060, 1000], [985, 1000], [1070, 1000]], core);
+  const lures = new Map<Foe, unknown>();
+  for (const f of a.foes) {
+    f.update = ((_: number, foe: { lure?: unknown }) => void lures.set(f, foe.lure)) as never;
+  }
+  Object.assign(a.foes[2], { peaceful: true });
+  a.combat.lock.hold(a.foe);
+  a.combat.useArt('art1');
+  a.run(2);
+  expect(a.foes.map((f) => lures.get(f) !== undefined)).toEqual([true, false, false]);
+  for (let i = 0; i < 3; i++) {
+    expect(a.combat.puppet?.blocks).toBe(4 - i);
+    // Đòn cuối là của boss: còn hai nấc mà một đòn là vỡ.
+    if (i === 2) Object.assign(a.foe, { mighty: true });
+    a.foe.threat = 0.5;
+    a.run(0.1);
+    a.foe.threat = 0;
+    a.run(0.1);
+  }
+  expect(a.combat.puppet).toBeUndefined();
+  expect(a.me.health).toBe(a.me.maxHealth);
+});
+
+test('khôi lỗi không đi xuyên tường, và chết thì nó cùng kiếm ấn tan theo', () => {
+  const a = arena('khoi-loi', [[1080, 1000]], { ...core, wall: 1030 });
+  a.combat.lock.hold(a.foe);
+  a.combat.useArt('art1');
+  a.run(4);
+  expect(a.combat.puppet!.x).toBeLessThan(1030);
+  a.me.takeHit(1e9);
+  a.run(STEP);
+  expect([a.combat.puppet, a.combat.brands.size]).toEqual([undefined, 0]);
 });

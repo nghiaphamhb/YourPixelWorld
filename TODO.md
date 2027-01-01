@@ -12,14 +12,8 @@ Ghi ngày 2026-12-31. Làm xong mục nào thì xoá mục đó, và sửa phầ
 
 ## 3. Công pháp theo cảnh giới
 
-Khung và ba thiên Trúc Cơ đã xong. Còn sáu thiên dưới đây, hướng đã duyệt, số chưa đo. Cùng luật: mỗi cảnh giới đọc một thiên, không đổi tốc độ tu luyện, mỗi thiên mạnh thêm chừng 15%. Làm xong thì đo lại boss từ Ma Uyên Cự Viên trở lên.
+Trúc Cơ và Kim Đan đã xong. Còn ba thiên Nguyên Anh dưới đây, hướng đã duyệt, số chưa đo. Cùng luật: mỗi cảnh giới đọc một thiên, không đổi tốc độ tu luyện, mỗi thiên mạnh thêm chừng 15%. Làm xong thì đo lại Vạn Thú Yêu Hoàng.
 
-Kim Đan:
-- Kiếm Ấn Quyết: mỗi đòn trúng để lại một kiếm ấn, đủ 5 thì nổ; Dẫn Bạo nổ mọi ấn ngay. Sức chém −10%.
-- Huyết Luyện Công: hút 6% sát thương thành khí huyết; Nhiên Huyết đốt 25% khí huyết, sức đánh +40% trong 10 giây, không dùng cùng Cuồng Huyết Đan. Tự hồi khí huyết chậm một nửa.
-- Khôi Lỗi Thuật: linh lực hồi nhanh hơn 20%; Triệu Khôi gọi khôi lỗi 15 giây, vừa đánh vừa dụ địch. Khí huyết −10%.
-
-Nguyên Anh:
 - Pháp Tướng Công: sức đánh +8%; Pháp Tướng hiện 12 giây, chém lại mỗi nhát trên vùng rộng. Kỹ năng khác tốn thêm 20% linh lực.
 - Bất Diệt Thể: đòn chí mạng chừa lại 1 khí huyết, 3 phút một lần, xét trước thoát xác; Niết Bàn đứng yên 3 giây không mất máu, hồi 40%. Sức đánh −10%.
 - Thần Niệm Quyết: thần thức hồi nhanh hơn 50%; Thần Niệm Trảm chém mọi kẻ còn dấu quét, không trượt, tốn thêm thần thức. Linh lực tối đa −15%.
@@ -27,6 +21,7 @@ Nguyên Anh:
 ## 4. Cần người chơi thử
 
 - Ba thiên Trúc Cơ: thiên nào cũng đáng chọn không, đỡ chuẩn (0,3 giây) có dễ quá không, Vân Tung có dễ đáp vào vùng đỏ không. Đo bằng máy (`npm run balance -- cong-phap`) thì Bàn Thạch Công lợi nhất với người hay đỡ, Liệt Phong Kiếm Quyết đánh nhanh nhất nhưng chịu đòn kém, Du Vân Bộ chỉ hơn khi né giỏi.
+- Ba thiên Kim Đan: Kiếm Ấn Quyết có lấn át hai thiên kia không (đo bằng máy thì nó hạ boss nhanh nhất), khôi lỗi vỡ sau 2 đòn của boss có chóng quá không. Bốn boss từ Ma Uyên Cự Viên trở lên đã tăng chừng 11% khí huyết để bù, người bỏ qua các thiên sẽ thấy khó hơn.
 - Điểm thuộc tính: có thứ nào ai cũng dồn vào không, Thân pháp 20 điểm (nhanh hơn 15%) có làm né boss quá dễ không. Boss từ Ma Uyên Cự Viên trở lên và tu sĩ qua đường đã tăng sức theo, mới chỉ đo bằng máy.
 - Thú hồn: săn đủ viên có quá lâu không (một viên cấp 3 bằng 9 viên cấp 1), khảm đủ rồi thì boss có thành quá dễ không, vì sức boss đo với người chưa khảm. Đổi viên làm chủ giữa trận có tiện không.
 - Độ khó của Huyết Nguyệt Lang Vương, Bách Độc Thiềm Vương, Ma Uyên Cự Viên, Trấn Thành Thạch Khôi, Hư Không Thú và Vạn Thú Yêu Hoàng mới chỉ đo bằng máy (`npm run balance -- boss`).

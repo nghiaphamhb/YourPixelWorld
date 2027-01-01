@@ -89,7 +89,7 @@ export const BOSSES: BossDesign[] = [
   },
   {
     id: 'ape-king', name: 'Ma Uyên Cự Viên', site: 'ma-uyen', dx: -340, dy: -140,
-    health: 3200, damage: 47, speed: 56, sight: 140, arena: 440, girth: 26, height: 62,
+    health: 3550, damage: 47, speed: 56, sight: 140, arena: 440, girth: 26, height: 62,
     loot: [{ item: 'core-top', count: 3 }, { item: 'core-high', count: 3 }, { item: 'pelt', count: 4 }, { item: 'beast-soul-hoa-3', count: 1 }],
     element: 'hoa',
     relics: ['mountain-seal'],
@@ -102,7 +102,7 @@ export const BOSSES: BossDesign[] = [
   },
   {
     id: 'stone-king', name: 'Trấn Thành Thạch Khôi', site: 'co-thanh-lau-sa', dx: -60, dy: 420,
-    health: 2400, damage: 57, speed: 46, sight: 140, arena: 440, girth: 26, height: 76,
+    health: 2650, damage: 57, speed: 46, sight: 140, arena: 440, girth: 26, height: 76,
     loot: [{ item: 'core-top', count: 4 }, { item: 'core-high', count: 4 }, { item: 'beast-soul-tho-3', count: 1 }],
     element: 'tho',
     relics: ['bronze-bell'],
@@ -115,7 +115,7 @@ export const BOSSES: BossDesign[] = [
   },
   {
     id: 'void-beast', name: 'Hư Không Thú', site: 'co-tran-truyen-tong', dx: -140, dy: 430,
-    health: 4150, damage: 77, speed: 54, sight: 140, arena: 440, girth: 24, height: 76,
+    health: 4600, damage: 77, speed: 54, sight: 140, arena: 440, girth: 24, height: 76,
     loot: [{ item: 'core-top', count: 5 }, { item: 'core-high', count: 4 }, { item: 'beast-soul-kim-3', count: 1 }],
     element: 'kim',
     relics: ['thunder-flags'],
@@ -128,7 +128,7 @@ export const BOSSES: BossDesign[] = [
   },
   {
     id: 'beast-emperor', name: 'Vạn Thú Yêu Hoàng', site: 'dao-van-thu', dx: -110, dy: 285,
-    health: 7400, damage: 108, speed: 60, sight: 150, arena: 440, girth: 30, height: 78,
+    health: 8200, damage: 108, speed: 60, sight: 150, arena: 440, girth: 30, height: 78,
     loot: [{ item: 'core-top', count: 8 }, { item: 'core-high', count: 6 }, { item: 'ice-lotus', count: 2 }, { item: 'beast-soul-moc-3', count: 1 }, { item: 'beast-soul-hoa-3', count: 1 }, { item: 'beast-soul-tho-3', count: 1 }],
     element: 'moc',
     relics: ['sword-casket', 'river-scroll', 'moon-mirror'],

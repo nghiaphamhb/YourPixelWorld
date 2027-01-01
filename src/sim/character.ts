@@ -170,6 +170,11 @@ export class Character {
     return true;
   }
 
+  /** Chỗ này có đứng được không. */
+  isOpen(x: number, y: number): boolean {
+    return this.costAt(x, y) > 0;
+  }
+
   /** Nhích thẳng một đoạn ngắn trong lúc đang ra đòn; vướng thì đứng lại. */
   nudge(dx: number, dy: number): void {
     if (this.rooted || this.costAt(this.x + dx, this.y + dy) <= 0) return;
