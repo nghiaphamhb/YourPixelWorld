@@ -15,6 +15,7 @@ import { PoolView } from './render/poolView.ts';
 import { RiftView } from './render/riftView.ts';
 import { HerbView } from './render/herbView.ts';
 import { MARK_COLORS, ScanView } from './render/scanView.ts';
+import { ColossusView } from './render/colossusView.ts';
 import { CombatView } from './render/combatView.ts';
 import { relicViews } from './render/relicView.ts';
 import { SoulRelicScene } from './render/soulRelicScene.ts';
@@ -277,7 +278,7 @@ async function start(): Promise<void> {
   const roads = new Roads({ navigator, costAt: (x, y) => map.moveCostAt(x, y), biomeAt: land.biomeAt, routes: map.routes, havens: map.havens, dens: land.dens }, Math.random, (rank, present, random) => peers.passerby(rank, present, random));
   /** Người đi ngang này là người quen. */
   const isFamiliar = ({ design }: Rover) => design.peer !== undefined && peers.byId(design.peer.id)?.known !== undefined;
-  const combat = new Combat(me, () => [dummy, ...wilds.beasts, ...dens.targets, ...roads.rovers]);
+  const combat = new Combat(me, () => [dummy, ...wilds.beasts, ...dens.targets, ...roads.rovers], (t) => scan.marks.has(t));
   const puddles = new ActorPool(mapView, (pool: Pool) => new PoolView(pool));
   const rifts = new ActorPool(mapView, (rift: Rift) => new RiftView(rift));
   const herd = new ActorPool(mapView, (beast: Beast | Boss | Pillar) => new BeastView(beast, isCovered, () => combat.isInked(beast)));
@@ -291,6 +292,7 @@ async function start(): Promise<void> {
   mapView.addActor(self);
   for (const layer of ['back', 'front'] as const) mapView.addActor(new AscentView(ascent, layer, player));
   for (const view of relicViews(combat, player)) mapView.addActor(view);
+  mapView.addActor(new ColossusView(combat, player));
   const relics = new SoulRelicScene(combat, player);
   for (const layer of ['ground', 'front'] as const) mapView.addActor(new SoulRelicView(relics, layer));
   mapView.addActor(new MountView(me));
@@ -609,6 +611,8 @@ async function start(): Promise<void> {
     'no-brand': 'Chưa có kiếm ấn nào ở gần, chém trúng mới để lại ấn',
     weak: 'Khí huyết quá thấp, đốt nữa là nguy',
     clash: 'Cuồng Huyết Đan còn tác dụng, chưa đốt khí huyết được',
+    'no-mark': 'Chưa có kẻ nào còn dấu thần thức trong 40 mét, ấn E quét trước đã',
+    sense: 'Thần thức chưa đủ, chờ hồi lại',
   };
   const soulFailures: Record<SoulFailure, string> = {
     locked: 'Kỹ năng này chưa mở',
@@ -1068,9 +1072,11 @@ async function start(): Promise<void> {
       save(true);
     },
     'soul-formed'() {
-      ascend('soul', `${me.name} kết Nguyên Anh năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Ấn V cho nguyên anh xuất khiếu đi do thám, ấn T để thuấn di. ${me.possessed ? 'Nhưng đã đoạt xá một lần nên thân xác bị huỷ vẫn là chết hẳn.' : 'Từ nay thân xác bị huỷ chưa phải là hết: nguyên anh bay kịp tới linh địa thì dựng lại được, hoặc đoạt xá một tu sĩ qua đường.'} Nguyên Anh vẫn còn mười tầng để tu tiếp.`, 'Kết anh thành công');
+      ascend('soul', `${me.name} kết Nguyên Anh năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Ấn V cho nguyên anh xuất khiếu đi do thám, ấn T để thuấn di. ${me.possessed ? 'Nhưng đã đoạt xá một lần nên thân xác bị huỷ vẫn là chết hẳn.' : 'Từ nay thân xác bị huỷ chưa phải là hết: nguyên anh bay kịp tới linh địa thì dựng lại được, hoặc đoạt xá một tu sĩ qua đường.'} Sách lại hiện ba thiên cuối, chỉ đọc được một. Nguyên Anh vẫn còn mười tầng để tu tiếp.`, 'Kết anh thành công', readOn);
       save(true);
     },
+    'death-defied': () => hud.showNotice('Bất Diệt Thể giữ lại một hơi thở cuối! Ba phút nữa mới cứu được lần nữa'),
+    'deathless-ready': () => hud.showNotice('Bất Diệt Thể đã ngưng tụ lại'),
     'soul-startled': () => hud.showNotice('Thân xác bị đánh! Nguyên anh đã quay về'),
     'soul-drained': () => hud.showNotice('Thần thức đã cạn, nguyên anh quay về thân xác'),
     'soul-escaped'() {

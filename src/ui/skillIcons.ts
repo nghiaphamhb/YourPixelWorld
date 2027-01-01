@@ -82,6 +82,18 @@ export const ICONS: Record<IconId, Icon> = {
     colors: { w: '#c08a4e', l: '#e6c083', d: '#8a5a30', c: '#8cf2e0', r: '#b5432f', s: '#e8eef5' },
     rows: ['...llwwd...s', '...lwwwd...s', '...wcwcd...s', '...wwwwd...s', '....ddd....s', '..lrrrrrw..s', '.ll.lcwd.w.s', '.w.lcccd.wrr', '.d.lwcwd..d.', '....rrrr....', '...ww.dd....', '...ww.dd....'],
   },
+  colossus: {
+    colors: { g: '#ffd25e', y: '#fff3c4', a: '#5e9cf0', b: '#3468cc', f: '#b8e0ff', h: '#2c58b8' },
+    rows: ['..gggg....y.', '.g.hh.g..yg.', 'g.hhhh.g.yg.', 'g.hffh.g.yg.', 'g.ffff.g.yg.', '.g.ff.g.ggg.', '..aaabb.fb..', '.aaaabbbbb..', '.aaaabbb....', '.ffgggb.....', '..aaabb.....', '..a.a.b.....'],
+  },
+  nirvana: {
+    colors: { o: '#ff7a26', y: '#ffd25e', w: '#fff3c4', r: '#a8331c' },
+    rows: ['.....yy.....', '..o..yy..o..', '.....ww.....', '....oyyo....', '.r..yyyy..r.', 'rorroyyorror', 'royooyyooyor', 'royyowwoyyor', '.royywwyyor.', '..royyyyor..', '...rrrrrr...', '............'],
+  },
+  mindblade: {
+    colors: { a: '#8cf2e0', w: '#ffffff', c: '#2f6f6a', g: '#ffd25e', k: '#16283f' },
+    rows: ['.....gg.....', '....gggg....', '.....wa.....', '.....wa.....', '..aaawaaaa..', '.accwwaccca.', 'acckkwakkcca', '.accwwaccca.', '..aaawaaaa..', '.....wa.....', '.....wa.....', '.....w......'],
+  },
   scan: {
     colors: { a: '#8cf2e0', b: '#f3ecd6', c: '#2f6f6a', d: '#16283f' },
     rows: ['............', '............', '....aaaa....', '..aabbbbaa..', '.abbbccbbba.', 'abbbcddcbbba', 'abbbcddcbbba', '.abbbccbbba.', '..aabbbbaa..', '....aaaa....', '............', '............'],

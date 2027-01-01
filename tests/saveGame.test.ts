@@ -127,6 +127,19 @@ test('thiên đã đọc và phím đã gắn còn nguyên sau khi lưu; bản 2
   }
 });
 
+test('lượt cứu mạng của Bất Diệt Thể còn chờ bao lâu thì lưu bấy nhiêu; bản 22 chưa có thì đang sẵn sàng', () => {
+  const { me, exploration } = played();
+  me.deathlessWait = 100;
+  const good = JSON.parse(writeSave(me, exploration, { slain: {}, picked: {}, trade: { year: 0, bought: {} } }));
+  const { deathless, ...old } = good;
+  expect(deathless).toBe(100);
+  const after = world();
+  applySave(readSave(JSON.stringify(good)), after.me, after.exploration, () => true);
+  expect(after.me.deathlessWait).toBe(100);
+  expect(readSave(JSON.stringify({ ...old, version: 22 })).deathless).toBe(0);
+  expect(() => readSave(JSON.stringify(old))).toThrow();
+});
+
 test('bản lưu trước khi chọn được linh căn thì vẫn là Tạp linh căn, áo lam', () => {
   const { me, exploration } = played();
   const good = JSON.parse(writeSave(me, exploration, { slain: {}, picked: {}, trade: { year: 0, bought: {} } }));
@@ -219,7 +232,7 @@ test('bản lưu của thế giới cũ: chỗ đứng và phần đã khám ph�
   old.reveal(3000, 7200, me.sense);
   const text = writeSave(me, old, { slain: { '3,4,0': 10 }, picked: { '1,2': 10 }, trade: { year: 0, bought: {} } });
   const save = readSave(JSON.stringify({ ...JSON.parse(text), version: 10, x: 3000, y: 7200, escape: { x: 3100, y: 7300, left: 5 } }));
-  expect([save.version, save.x, save.y, save.escape]).toEqual([22, 6000, 14400, { x: 6200, y: 14600, left: 5 }]);
+  expect([save.version, save.x, save.y, save.escape]).toEqual([23, 6000, 14400, { x: 6200, y: 14600, left: 5 }]);
   expect([save.slain, save.picked]).toEqual([{}, {}]);
   const after = world();
   applySave({ ...save, escape: null }, after.me, after.exploration, () => true);

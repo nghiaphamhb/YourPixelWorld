@@ -132,7 +132,9 @@ export type Effect =
   | { kind: 'lightning' | 'chime' | 'shatter'; x: number; y: number }
   | { kind: 'toll'; x: number; y: number; reach: number }
   | { kind: 'brand-burst'; x: number; y: number; count: number }
-  | { kind: 'leech'; x: number; y: number }
+  | { kind: 'leech' | 'lotus' | 'defied'; x: number; y: number }
+  | { kind: 'mind-cut'; x: number; y: number; height: number }
+  | { kind: 'giant-slash'; x: number; y: number; left: boolean; reach: number }
   | { kind: 'collapse'; x: number; y: number; reach: number; hollow: number; matter?: 'jade' }
   | { kind: 'quake'; x: number; y: number; reach: number; matter?: 'venom' | 'fire' | 'jade' };
 
@@ -324,6 +326,16 @@ export interface Puppet extends Point {
   travelled: number;
 }
 
+/** Pháp Tướng đang đứng sau lưng người. */
+export interface Colossus {
+  left: number;
+  age: number;
+  /** Mấy giây từ lúc nó vung kiếm lần gần nhất. */
+  swung: number;
+  /** Những nhát đang vung theo, chờ chém xuống. */
+  blows: { wait: number; damage: number; facingLeft: boolean }[];
+}
+
 /** Bóng giả của Thế Thân. */
 export interface Decoy extends Point {
   facingLeft: boolean;
@@ -333,7 +345,7 @@ export interface Decoy extends Point {
 export type ArtSlot = Extract<SkillId, 'art1' | 'art2' | 'art3' | 'strike' | 'blink'>;
 /** Vì sao chưa đổi được kỹ năng gắn ở phím. */
 export type AssignFailure = 'fighting' | 'cooldown' | 'unknown';
-export type ArtFailure = 'locked' | 'cooldown' | 'mana' | 'full-health' | 'no-room' | 'no-target' | 'not-hidden' | 'flying' | 'away' | 'no-brand' | 'weak' | 'clash';
+export type ArtFailure = 'locked' | 'cooldown' | 'mana' | 'full-health' | 'no-room' | 'no-target' | 'not-hidden' | 'flying' | 'away' | 'no-brand' | 'weak' | 'clash' | 'no-mark' | 'sense';
 
 /** Đứng chồng lên mục tiêu, hơi quá về sau lưng chừng này, vẫn tính là trước mặt. */
 const OVERLAP = 4;
@@ -397,6 +409,15 @@ const PUPPET_SEEK = 150;
 const PUPPET_LEASH = 220;
 /** Kẻ địch cách nó trong chừng này, mà gần nó hơn gần người, thì quay sang nó. */
 const PUPPET_LURE = 90;
+export const COLOSSUS_SECONDS = 12;
+/** Nó chém xuống sau nhát của người chừng này giây, lên một vòng bán kính COLOSSUS_REACH có tâm cách người COLOSSUS_AHEAD về phía trước. */
+export const COLOSSUS_BEAT = 0.22;
+const COLOSSUS_REACH = 56;
+const COLOSSUS_AHEAD = 34;
+const COLOSSUS_POWER = 0.4;
+/** Thần Niệm Trảm chém kẻ còn dấu quét trong chừng này quanh người. */
+const MIND_RANGE = 320;
+const MIND_POWER = 3;
 /** Chừng này giây không đánh ai và không ai đánh thì tính là đã yên. */
 const QUIET_SECONDS = 5;
 /** Chân cách đất từ chừng này pixel thì đòn quét qua bên dưới. */
@@ -553,6 +574,7 @@ export class Combat {
   flurry: Flurry | undefined;
   recoil: Recoil | undefined;
   puppet: Puppet | undefined;
+  colossus: Colossus | undefined;
   /** Kiếm ấn trên từng kẻ địch. */
   readonly brands = new Map<Target, Brand>();
   /** Số giây còn lại để chém nhát mạnh thêm sau khi né được đòn. */
@@ -575,6 +597,7 @@ export class Combat {
 
   private readonly me: Cultivator;
   private readonly targetsNow: () => Target[];
+  private readonly isMarked: (t: Target) => boolean;
   private recovery = 0;
   /** Nhát chém đang vung mạnh gấp mấy lần đòn thường. */
   private power = 1;
@@ -587,9 +610,10 @@ export class Combat {
   /** Số giây kể từ lần cuối đánh trúng ai hoặc bị ai đánh. */
   private quiet = Infinity;
 
-  /** targetsNow trả về mọi thứ đánh được lúc này; yêu thú đến rồi đi nên phải hỏi lại mỗi lần. */
-  constructor(me: Cultivator, targetsNow: () => Target[]) {
+  /** targetsNow trả về mọi thứ đánh được lúc này; yêu thú đến rồi đi nên phải hỏi lại mỗi lần. isMarked là còn dấu quét thần thức hay không. */
+  constructor(me: Cultivator, targetsNow: () => Target[], isMarked: (t: Target) => boolean = () => false) {
     this.me = me;
+    this.isMarked = isMarked;
     this.targetsNow = targetsNow;
     this.lock = new TargetLock(me, targetsNow);
   }
@@ -624,6 +648,11 @@ export class Combat {
   /** Số giây Nhiên Huyết còn cháy, để vẽ. */
   get burning(): number {
     return this.me.burning;
+  }
+
+  /** Số giây Niết Bàn còn lại, để vẽ. */
+  get nirvana(): number {
+    return this.me.nirvana;
   }
 
   /** Những gì đòn của người chơi chạm tới được: người không gây sự thì đòn bỏ qua, trừ khi đã quyết ra tay. */
@@ -678,6 +707,8 @@ export class Combat {
     if (this.cooldowns[slot] > 0) return 'cooldown';
     const cost = manaCost(art, me);
     if (me.mana < cost) return 'mana';
+    const sense = ('sense' in art && art.sense) || 0;
+    if (sense && (me.sense.blocked || me.sense.energy < sense)) return 'sense';
     if (((art.id === 'ambush' && me.hiding) || art.id === 'flurry') && this.lock.seize() && !this.lock.inReach()) {
       if (me.guarding) me.setGuard(false);
       // Tới nơi mới chém, lúc đó mới tính linh lực.
@@ -690,6 +721,7 @@ export class Combat {
     const failure = this.perform(art.id, aim);
     if (failure) return failure;
     me.mana -= cost;
+    if (sense) me.sense.spend(sense);
     this.cooldowns[slot] = art.cooldown;
     return undefined;
   }
@@ -789,6 +821,27 @@ export class Combat {
         this.menaces.clear();
         this.puppet = { ...this.beside(forward), facingLeft: forward < 0, left: PUPPET_SECONDS, blocks: PUPPET_BLOCKS, wait: 0.5, swung: Infinity, travelled: 0 };
         this.effects.push({ kind: 'dust', x: this.puppet.x, y: this.puppet.y });
+        return undefined;
+      }
+      case 'colossus':
+        me.cast(forward);
+        this.colossus = { left: COLOSSUS_SECONDS, age: 0, swung: Infinity, blows: [] };
+        this.effects.push({ kind: 'toll', ...here, reach: COLOSSUS_REACH });
+        return undefined;
+      case 'nirvana':
+        if (body.dashing || body.lift > 0) return 'cooldown';
+        // Đang chém dở thì bỏ, kẻo nhát kế làm tắt sen lửa.
+        this.flurry = this.landing = undefined;
+        me.bloom();
+        return undefined;
+      case 'mindblade': {
+        const marked = this.within(MIND_RANGE).filter((t) => this.isMarked(t));
+        if (!marked.length) return 'no-mark';
+        me.cast(forward);
+        for (const t of marked) {
+          this.effects.push({ kind: 'mind-cut', x: t.x, y: t.y, height: t.height });
+          this.strike(t, me.attackPower * MIND_POWER);
+        }
         return undefined;
       }
       case 'vault': {
@@ -984,7 +1037,7 @@ export class Combat {
     // Ngự pháp bảo bay lên thì nó phải về dưới chân; ngự không thì cứ để nó đánh.
     if (me.dead || (me.flying && !me.soaring)) this.blade = this.gourd = undefined;
     if (me.dead) {
-      this.flurry = this.recoil = this.puppet = undefined;
+      this.flurry = this.recoil = this.puppet = this.colossus = undefined;
       this.brands.clear();
       this.pouncing = false;
       this.shades.length = 0;
@@ -1004,6 +1057,7 @@ export class Combat {
     this.holdRecoil(seconds);
     this.fadeBrands(seconds);
     this.movePuppet(seconds);
+    this.moveColossus(seconds);
     if (this.pouncing && !me.body.dashing) {
       this.pouncing = false;
       this.recovery = 0;
@@ -1024,7 +1078,11 @@ export class Combat {
 
   /** Lưỡi kiếm chạm tới: trúng một kẻ trước mặt, hoặc tất cả nếu công pháp cho phép. Né xong mà chém trúng thì mạnh thêm một lần. */
   private cut(power: number): void {
-    const { me } = this;
+    const { me, colossus } = this;
+    if (colossus) {
+      colossus.swung = 0;
+      colossus.blows.push({ wait: COLOSSUS_BEAT, damage: me.attackPower * me.slashShare * power * COLOSSUS_POWER, facingLeft: me.body.facingLeft });
+    }
     const ahead = this.inFront();
     if (!ahead.length) return;
     const full = me.attackPower * me.slashShare * power * (this.riposte > 0 ? me.riposte : 1);
@@ -1120,6 +1178,24 @@ export class Combat {
     this.strike(foe, this.me.attackPower * PUPPET_POWER);
   }
 
+  /** Pháp Tướng chém theo từng nhát của người, muộn hơn một nhịp, trúng mọi kẻ trong vùng rộng trước mặt. */
+  private moveColossus(seconds: number): void {
+    const { colossus } = this;
+    if (!colossus) return;
+    const { x, y } = this.me.body;
+    colossus.left -= seconds;
+    colossus.age += seconds;
+    colossus.swung += seconds;
+    for (const blow of [...colossus.blows]) {
+      if ((blow.wait -= seconds) > 0) continue;
+      colossus.blows.splice(colossus.blows.indexOf(blow), 1);
+      const spot = { x: x + (blow.facingLeft ? -COLOSSUS_AHEAD : COLOSSUS_AHEAD), y };
+      this.effects.push({ kind: 'giant-slash', ...spot, left: blow.facingLeft, reach: COLOSSUS_REACH });
+      for (const t of this.inRing(spot, COLOSSUS_REACH)) this.strike(t, blow.damage);
+    }
+    if (colossus.left <= 0 && !colossus.blows.length) this.colossus = undefined;
+  }
+
   /** Liên Trảm: cứ một nhịp một nhát, giữa hai nhát thì áp sát kẻ đang khoá. Người chơi làm việc khác là thôi. */
   private slashOn(seconds: number): void {
     const { flurry, me, lock } = this;
@@ -1165,7 +1241,7 @@ export class Combat {
   private suffer(blow: Blow, from: Target): void {
     const { me } = this;
     const here = { x: me.body.x, y: me.body.y };
-    if (blow.warp && me.body.lift < DODGE_LIFT && me.warp(blow.warp)) this.effects.push({ kind: 'blink', ...here }, { kind: 'blink', x: me.body.x, y: me.body.y });
+    if (blow.warp && me.body.lift < DODGE_LIFT && !me.nirvana && me.warp(blow.warp)) this.effects.push({ kind: 'blink', ...here }, { kind: 'blink', x: me.body.x, y: me.body.y });
     if (blow.warp && !blow.damage) return;
     if (blow.web) this.effects.push({ kind: 'web', x: from.x, y: from.y - from.height * 0.5, dx: here.x - from.x, dy: here.y - me.body.lift - HAND - from.y + from.height * 0.5 });
     if (blow.sky && !blow.dive) this.effects.push({ kind: 'breath', x: from.x, y: from.y - from.height * 0.7, dx: here.x - from.x, dy: here.y - me.body.altitude - HAND - from.y + from.height * 0.7, frost: blow.frost });
@@ -1194,9 +1270,17 @@ export class Combat {
       if (this.flames) this.strike(from, me.attackPower);
       return;
     }
+    if (me.unharmed) {
+      if (!blow.seeps) {
+        this.effects.push({ kind: 'lotus', ...here });
+        from.onLanding?.('guarded', 0);
+      }
+      return;
+    }
     const guarded = me.guarding;
     this.lastFoe = from.name;
     const amount = me.takeHit(damage);
+    if (me.unharmed) this.effects.push({ kind: 'defied', ...here });
     this.effects.push({ kind: guarded ? 'blocked' : 'hurt', ...here, amount });
     from.onLanding?.(guarded ? 'guarded' : 'hit', amount);
     if (blow.web && !guarded) me.snare(blow.web);

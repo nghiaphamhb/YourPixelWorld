@@ -55,7 +55,7 @@ export type Move = Art | Strike | BlinkMove;
 export const moveOf = (id: SkillId, me: Cultivator): Move | undefined => (id === 'strike' ? me.strike : id === 'blink' ? BLINK : artOf(id, me));
 
 /** Linh lực phải trả cho một đòn lúc này; ra đòn trên không thì tốn hơn. */
-export const manaCost = (move: Move, me: Cultivator): number => move.mana * (!me.flying ? 1 : move === me.strike ? (me.treasure?.aloft ?? ALOFT_COST) : ALOFT_COST);
+export const manaCost = (move: Move, me: Cultivator): number => move.mana * me.tollOf(move.id) * (!me.flying ? 1 : move === me.strike ? (me.treasure?.aloft ?? ALOFT_COST) : ALOFT_COST);
 
 /** Đang bay nên không dùng được ô này. Ngự không thì tay rảnh, vẫn ra đòn pháp bảo và thuấn di được. */
 export const isGrounded = (id: SkillId, me: Cultivator): boolean => me.flying && id !== 'fly' && id !== 'scan' && !((id === 'strike' || id === 'blink') && me.soaring);

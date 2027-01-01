@@ -19,6 +19,7 @@ import { meetRover, rollSpoils } from '../src/sim/rovers.ts';
 import { SPECIES, type Species } from '../src/sim/species.ts';
 import { SpiritSense } from '../src/sim/spiritSense.ts';
 import { REACH } from '../src/sim/targetLock.ts';
+import { Scan } from '../src/sim/scan.ts';
 import { ART_SLOTS, GRADE_LEVELS } from '../src/sim/skills.ts';
 import { SCRIPTURES, TECHNIQUES, type Scripture, type Technique } from '../src/sim/techniques.ts';
 import type { TraitId } from '../src/sim/traits.ts';
@@ -88,10 +89,24 @@ function sit(technique: Technique, qi: number, root = POOR_ROOT): string {
 /** Người chơi chỉ dùng đòn thường; guards là biết giữ W khi yêu thú sắp ra đòn. Loài đi cả đàn thì gặp cả đàn. */
 const parries = (scriptures: Scripture[]) => scriptures.some((s) => s.parry);
 
-/** Kỹ năng Kim Đan có đáng ra lúc này không: nổ khi đã gần đủ ấn, đốt máu khi còn khoẻ. */
+/** Kỹ năng của thiên có đáng ra lúc này không: nổ khi đã gần đủ ấn, đốt máu khi còn khoẻ, Niết Bàn khi đã mất gần nửa máu. */
 function worthwhile({ art }: Scripture, me: Cultivator, combat: Combat, foe: Target): boolean {
   if (art.id === 'detonate') return (combat.brands.get(foe)?.count ?? 0) >= 4;
+  if (art.id === 'nirvana') return me.health < me.maxHealth * 0.55;
   return art.id !== 'ignite' || me.health > me.maxHealth * 0.6;
+}
+
+/** Người có Thần Niệm Trảm thì hết dấu là quét lại. */
+function marking(me: Cultivator): { isMarked: (t: Target) => boolean; update: (targets: Target[]) => void } {
+  const scan = new Scan();
+  return {
+    isMarked: (t) => scan.marks.has(t),
+    update(targets) {
+      if (!me.arts.some((a) => a.id === 'mindblade')) return;
+      if (!scan.marks.size) me.scan();
+      scan.update(STEP, me, targets, []);
+    },
+  };
 }
 
 function fight(species: Species, stage: Stage, technique: Technique, guards: boolean, scriptures: Scripture[] = [], leaps = false): string {
@@ -99,7 +114,8 @@ function fight(species: Species, stage: Stage, technique: Technique, guards: boo
   study(me, scriptures);
   const { body } = me;
   const pack = Array.from({ length: species.flock?.[0] ?? 1 }, (_, i) => new Beast(species, `b${i}`, { x: 1080 + i * 9, y: 1000 }, 0, () => true));
-  const combat = new Combat(me, () => pack.flatMap((b) => [b, ...b.images]));
+  const marks = marking(me);
+  const combat = new Combat(me, () => pack.flatMap((b) => [b, ...b.images]), marks.isMarked);
   /** Người thật chỉ canh chuẩn được chừng một nửa số đòn: nửa kia thì giơ đỡ sớm, hoặc nhảy trượt. */
   let struck = 0;
   let warned = false;
@@ -110,13 +126,13 @@ function fight(species: Species, stage: Stage, technique: Technique, guards: boo
     const alert = pack.some(soon);
     if (alert && !warned) struck++;
     warned = alert;
-    if (leaps && alert && hash2(struck, 3, 2 + luck * 7) > 0.5 && body.lift === 0) me.jump();
-    const danger = guards && alert;
+    if (leaps && alert && !me.nirvana && hash2(struck, 3, 2 + luck * 7) > 0.5 && body.lift === 0) me.jump();
+    const danger = guards && alert && !me.nirvana;
     const beast = pack.filter((b) => !b.down).sort((a, b) => Math.hypot(a.x - body.x, a.y - body.y) - Math.hypot(b.x - body.x, b.y - body.y))[0];
     if (danger !== me.guarding) me.setGuard(danger);
     const near = Math.hypot(beast.x - body.x, beast.y - body.y) < 60;
     if (!me.guarding && near) performed(combat, beast, scriptures, (s) => worthwhile(s, me, combat, beast));
-    if (!me.guarding && body.swinging <= 0 && !combat.flurry && !body.dashing) {
+    if (!me.guarding && !me.nirvana && body.swinging <= 0 && !combat.flurry && !body.dashing) {
       const dx = beast.x - body.x;
       if (Math.abs(dx) < REACH + species.girth - 2 && Math.abs(beast.y - body.y) < 9) {
         body.stop();
@@ -125,6 +141,7 @@ function fight(species: Species, stage: Stage, technique: Technique, guards: boo
       } else me.walkTo({ x: beast.x - Math.sign(dx || 1) * (REACH + species.girth - 10), y: beast.y });
     }
     me.update(STEP);
+    marks.update(combat.targets);
     combat.update(STEP);
     combat.effects = [];
   }
@@ -161,7 +178,8 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
   if (treasure) wield(me, treasure, natal);
   const { body } = me;
   const boss = createBoss(design, { x: 1100, y: 1000 }, () => true);
-  const combat = new Combat(me, () => [boss, ...boss.pack, ...boss.pillars]);
+  const marks = marking(me);
+  const combat = new Combat(me, () => [boss, ...boss.pack, ...boss.pillars], marks.isMarked);
   /** Nhiều vùng đỏ cùng lúc thì phải tìm chỗ trống, chứ không chỉ bước ra khỏi một vùng. */
   const crowded = () => boss.pools.length > 0 || design.id === 'stone-king' || design.id === 'void-beast' || design.id === 'beast-emperor';
   const dodges = style === 'né được hai phần ba' || style === 'né mọi vùng đỏ';
@@ -201,10 +219,10 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
     warned = inside.length > 0;
     const early = parries(scriptures) && hash2(seen, 3, 1 + luck * 7) < 0.5 ? 0.7 : 0.3;
     const soon = inside.some((z) => z.left < early) || waves.some((gap) => gap < 20) || boss.lunging;
-    const guard = style !== 'lao vào chém' && (bitten || (style === 'chỉ biết đỡ' && soon));
+    const guard = !me.nirvana && style !== 'lao vào chém' && (bitten || (style === 'chỉ biết đỡ' && soon));
     if (guard !== me.guarding) me.setGuard(guard);
     const danger = dodges && inside.length > 0 && (style === 'né mọi vùng đỏ' || hash2(seen, 5, luck * 7) > 1 / 3);
-    if (dodges && !me.guarding && body.lift === 0 && waves.some((gap) => gap < 12)) {
+    if (dodges && !me.guarding && !me.nirvana && body.lift === 0 && waves.some((gap) => gap < 12)) {
       // Mỗi vòng cách nhau hơn một giây, nên cứ mỗi giây tính là một vòng.
       const wave = Math.round(time);
       if (!leapt.has(wave)) leapt.set(wave, style === 'né mọi vùng đỏ' || hash2(wave, 9, luck * 7) > 1 / 3);
@@ -212,7 +230,9 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
     }
     const poisoned = dodges && boss.pools.some((pool) => covers({ kind: 'ring', ...pool }, body));
     if (!danger && !poisoned) haven = undefined;
-    if (crowded() && (danger || (poisoned && !inside.length))) {
+    if (me.nirvana) {
+      // Đang ngồi trong sen lửa thì không gì làm mất máu, cứ ngồi cho hết.
+    } else if (crowded() && (danger || (poisoned && !inside.length))) {
       const spot = refuge();
       if (spot && (poisoned || inside.some((z) => z.left < 0.75))) me.walkTo(spot);
     } else if (danger) {
@@ -261,6 +281,7 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
       }
     }
     me.update(STEP);
+    marks.update(combat.targets);
     combat.update(STEP);
     combat.effects = [];
   }
@@ -479,16 +500,16 @@ function measureScriptures(grade: Grade): void {
     if (!wins.length) return `thua, còn ${mean(ends.map((e) => Number(/boss (\d+)%/.exec(e)?.[1] ?? 100)))}%`.padEnd(18);
     return `${wins.length}/${games} ${mean(wins.map((m) => Number(m[1])))}% ${mean(wins.map((m) => Number(m[2])))}s`.padEnd(18);
   };
-  const stages = (grade === 1 ? ['truc-co-1', 'truc-co-5', 'truc-co-9'] : ['kim-dan-1', 'kim-dan-5', 'kim-dan-9']).map(stageById);
+  const stages = { 1: ['truc-co-1', 'truc-co-5', 'truc-co-9'], 2: ['kim-dan-1', 'kim-dan-5', 'kim-dan-9'], 3: ['nguyen-anh-1', 'nguyen-anh-5', 'nguyen-anh-9'] }[grade].map(stageById);
   for (const [manner, guards, leaps] of [['biết đỡ', true, false], ['nhảy trúng một nửa', false, true]] as const) {
     console.log(`\nMỘT CON HAY MỘT ĐÀN, ${manner}: ${stages.map((s) => s.id).join(' | ')}`);
-    for (const id of grade === 1 ? (['bear', 'bat', 'fiend', 'leopard'] as const) : (['bat', 'fiend', 'leopard', 'wyrm'] as const)) {
+    for (const id of ({ 1: ['bear', 'bat', 'fiend', 'leopard'], 2: ['bat', 'fiend', 'leopard', 'wyrm'], 3: ['leopard', 'wyrm'] } as const)[grade]) {
       const species = SPECIES.find((s) => s.id === id)!;
       // Đỡ chuẩn không dùng khi chỉ nhảy, nên khỏi đo.
       for (const scripture of choices) if (!leaps || !scripture?.parry) console.log(`  ${species.name.padEnd(16)}${label(scripture)}${stages.map((s) => cell(() => fight(species, s, TECHNIQUES[0], guards, scripture ? [scripture] : [], leaps))).join('')}`);
     }
   }
-  const dens: [BossId, number[]][] = grade === 1 ? [['toad-king', [15, 17]], ['ape-king', [22, 24]], ['stone-king', [25]]] : [['ape-king', [22, 24]], ['stone-king', [25]], ['void-beast', [28]], ['beast-emperor', [38]]];
+  const dens: [BossId, number[]][] = grade === 1 ? [['toad-king', [15, 17]], ['ape-king', [22, 24]], ['stone-king', [25]]] : grade === 3 ? [['beast-emperor', [34, 38]]] : [['ape-king', [22, 24]], ['stone-king', [25]], ['void-beast', [28]], ['beast-emperor', [38]]];
   for (const [id, at] of dens) {
     const design = BOSSES.find((b) => b.id === id)!;
     console.log(`\n${design.name}: ${at.map((i) => STAGES[i].id).join(' | ')}`);
@@ -498,9 +519,10 @@ function measureScriptures(grade: Grade): void {
   }
 }
 
-/** Boss Kim Đan trở lên với người đã đọc đủ hai thiên: trung bình chín cách ghép, bên cạnh người chưa đọc gì. npm run balance -- cong-phap du */
+/** Boss Kim Đan trở lên với người đã đọc đủ các thiên tới cảnh giới đó: trung bình mọi cách ghép, bên cạnh người chưa đọc gì. npm run balance -- cong-phap du */
 function measurePairs(): void {
   const pairs = SCRIPTURES.filter((a) => a.grade === 1).flatMap((a) => SCRIPTURES.filter((b) => b.grade === 2).map((b) => [a, b]));
+  const triples = pairs.flatMap((pair) => SCRIPTURES.filter((c) => c.grade === 3).map((c) => [...pair, c]));
   const games = 4;
   const tally = (design: BossDesign, stage: Stage, style: Style, choices: Scripture[][]) => {
     const ends: string[] = [];
@@ -510,10 +532,10 @@ function measurePairs(): void {
     const mean = (i: number) => Math.round(wins.reduce((sum, m) => sum + Number(m[i]), 0) / (wins.length || 1));
     return `thắng ${Math.round((wins.length / ends.length) * 100)}%, còn ${mean(1)}% ${mean(2)}s`.padEnd(30);
   };
-  console.log('\nBOSS: chưa đọc thiên nào | đủ hai thiên');
+  console.log('\nBOSS: chưa đọc thiên nào | đủ Trúc Cơ, Kim Đan | đủ cả ba');
   for (const [id, at] of [['ape-king', 22], ['stone-king', 25], ['void-beast', 28], ['beast-emperor', 38]] as const) {
     const design = BOSSES.find((b) => b.id === id)!;
-    for (const style of ['chỉ biết đỡ', 'né được hai phần ba', 'né mọi vùng đỏ'] as const) console.log(`  ${design.name.padEnd(24)}${style.padEnd(22)}${tally(design, STAGES[at], style, [[]])}${tally(design, STAGES[at], style, pairs)}`);
+    for (const style of ['chỉ biết đỡ', 'né được hai phần ba', 'né mọi vùng đỏ'] as const) console.log(`  ${design.name.padEnd(24)}${style.padEnd(22)}${tally(design, STAGES[at], style, [[]])}${tally(design, STAGES[at], style, pairs)}${id === 'beast-emperor' ? tally(design, STAGES[at], style, triples) : ''}`);
   }
 }
 
@@ -522,7 +544,7 @@ if (process.argv.includes('cong-phap')) {
     measurePairs();
     process.exit();
   }
-  for (const grade of [1, 2] as const) if (!['1', '2'].includes(process.argv.at(-1)!) || process.argv.at(-1) === String(grade)) measureScriptures(grade);
+  for (const grade of [1, 2, 3] as const) if (!['1', '2', '3'].includes(process.argv.at(-1)!) || process.argv.at(-1) === String(grade)) measureScriptures(grade);
   process.exit();
 }
 if (process.argv.includes('dong-dao')) {

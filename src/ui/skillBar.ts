@@ -75,7 +75,7 @@ export class SkillBar {
       soul: me.spirit !== undefined,
     };
     /** Kỹ năng công pháp nào đang có tác dụng, dù nằm ở phím nào. */
-    const running: Partial<Record<string, boolean>> = { flames: combat.flames > 0, decoy: combat.decoy !== undefined, feign: me.feigning, flurry: combat.flurry !== undefined, recoil: combat.recoil !== undefined, ignite: me.burning > 0, puppet: combat.puppet !== undefined };
+    const running: Partial<Record<string, boolean>> = { flames: combat.flames > 0, decoy: combat.decoy !== undefined, feign: me.feigning, flurry: combat.flurry !== undefined, recoil: combat.recoil !== undefined, ignite: me.burning > 0, puppet: combat.puppet !== undefined, colossus: combat.colossus !== undefined, nirvana: me.nirvana > 0 };
     for (const slot of this.slots) {
       const { skill, button, label } = slot;
       const art = moveOf(skill.id, me);
@@ -95,7 +95,7 @@ export class SkillBar {
         // Tên dài xuống hai dòng thì thu hình lại cho vừa nút.
         button.classList.toggle('long', label.textContent!.length > 12);
       }
-      const usable = !locked && !isGrounded(skill.id, me) && !isAway(skill.id, me) && !(skill.id === 'soul' && !me.spirit && me.soulBlock) && !(skill.id === 'scan' && !me.sense.ready) && !(art && me.mana < manaCost(art, me));
+      const usable = !locked && !isGrounded(skill.id, me) && !isAway(skill.id, me) && !(skill.id === 'soul' && !me.spirit && me.soulBlock) && !(skill.id === 'scan' && !me.sense.ready) && !(art && me.mana < manaCost(art, me)) && !(art && 'sense' in art && art.sense && me.sense.energy < art.sense);
       this.set(button, 'aria-pressed', String(active[skill.id] ?? (art && running[art.id]) ?? false));
       this.set(button, 'aria-disabled', String(!usable));
       // Đổi pháp bảo giữa chừng thì số giây còn lại có thể dài hơn lượt hồi của món mới.

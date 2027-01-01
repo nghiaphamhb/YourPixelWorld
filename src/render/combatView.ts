@@ -3,6 +3,7 @@ import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { hash2 } from '../world/noise.ts';
 import { elementById } from '../sim/beastSouls.ts';
 import { CYCLONE_RANGE, GOURD_SECONDS, GUST_RANGE, PUPPET_BLOCKS, RECOIL_SECONDS, RIPOSTE_SECONDS, SHELL_REACH, SWALLOW_SECONDS, type Combat, type Effect, type Omen, type Target } from '../sim/combat.ts';
+import { NIRVANA_SECONDS } from '../sim/cultivator.ts';
 import { drawPuppet } from './puppetArt.ts';
 import type { TrainingDummy } from '../sim/trainingDummy.ts';
 import type { Camera } from './camera.ts';
@@ -24,9 +25,9 @@ const HERD_SECONDS = 0.5;
 const JADE = ['#e8fff6', '#4fe0c0', '#2a90b8', '#2a4a90'];
 const FLAME = ['#fff3c4', '#ffc04a', '#ff7a26', '#a83ad0'];
 const LOCK_COLOR = '#ffcf6b';
-const LABEL_COLOR: Partial<Record<Effect['kind'], string>> = { hit: '#ffffff', hurt: '#ff8a70', blocked: '#9fc4ff', heal: '#9df0a0', dodged: '#ffe9b0', parried: '#ffe08a', note: '#ffcf6b', ward: '#8cf2e0', chime: '#b8f0d4', shatter: '#ffe08a' };
+const LABEL_COLOR: Partial<Record<Effect['kind'], string>> = { hit: '#ffffff', hurt: '#ff8a70', blocked: '#9fc4ff', heal: '#9df0a0', dodged: '#ffe9b0', parried: '#ffe08a', note: '#ffcf6b', ward: '#8cf2e0', chime: '#b8f0d4', shatter: '#ffe08a', lotus: '#ffe08a', defied: '#ffd84a' };
 /** Dấu hiệu chỉ có chữ, không có số. */
-const WORDS: Partial<Record<Effect['kind'], string>> = { dodged: 'Né', parried: 'Đỡ chuẩn', ward: 'Trận che', chime: 'Chặn', shatter: 'Chuông vỡ' };
+const WORDS: Partial<Record<Effect['kind'], string>> = { dodged: 'Né', parried: 'Đỡ chuẩn', ward: 'Trận che', chime: 'Chặn', shatter: 'Chuông vỡ', lotus: 'Bất hoại', defied: 'Bất diệt!' };
 /** Chém vào giáp cứng: số xám, để biết là chưa đúng lúc. */
 const DULLED_COLOR = '#a9b4c2';
 /** Đánh trúng hệ mình khắc: số vàng, thêm dấu chấm than. */
@@ -103,7 +104,7 @@ export class CombatView implements ActorView {
   /** Còn gì đang chuyển động để phải vẽ lại không. */
   get busy(): boolean {
     const { combat } = this;
-    return this.live.length > 0 || combat.bolts.length > 0 || combat.flames > 0 || combat.recoil !== undefined || combat.riposte > 0 || combat.puppet !== undefined || combat.brands.size > 0 || combat.burning > 0 || combat.decoy !== undefined || combat.striking || combat.targets.some((t) => t.threat > 0 || t.dazed || t.zones?.length || t.aura || t.health < t.maxHealth) || this.player.rooted > 0;
+    return this.live.length > 0 || combat.bolts.length > 0 || combat.flames > 0 || combat.recoil !== undefined || combat.riposte > 0 || combat.puppet !== undefined || combat.colossus !== undefined || combat.nirvana > 0 || combat.brands.size > 0 || combat.burning > 0 || combat.decoy !== undefined || combat.striking || combat.targets.some((t) => t.threat > 0 || t.dazed || t.zones?.length || t.aura || t.health < t.maxHealth) || this.player.rooted > 0;
   }
 
   tick(seconds: number): void {
@@ -205,6 +206,7 @@ export class CombatView implements ActorView {
     }
 
     this.drawBurning(dot);
+    this.drawNirvana(dot);
     this.drawPuppet(dot);
     this.drawBrands(dot);
     this.drawRecoil(dot);
@@ -365,6 +367,19 @@ export class CombatView implements ActorView {
           dot(x + (this.player.x - x) * at, y + (this.player.y - 10 - y) * at + bend, i ? '#e0384a' : '#ffc9c9', 1, i < 3 ? 2 : 1);
         }
       }
+      if (effect.kind === 'giant-slash') this.drawGiantSlash(dot, effect, age);
+      if (effect.kind === 'mind-cut') this.drawMindCut(dot, effect, age);
+      if (effect.kind === 'lotus' || effect.kind === 'defied') {
+        // Cánh sen lửa bung ra; giữ được mạng thì cả một cột sáng dựng lên.
+        const t = age / EFFECT_SECONDS;
+        const great = effect.kind === 'defied';
+        for (let i = 0; i < (great ? 40 : 18); i++) {
+          const angle = (i / (great ? 40 : 18)) * Math.PI * 2;
+          const reach = 9 + Math.min(1, t * 2.4) * (great ? 34 : 14) * (0.7 + (i % 3) * 0.15);
+          dot(x + Math.cos(angle) * reach, y - 9 + Math.sin(angle) * reach * 0.6, ['#fff3c4', '#ffd25e', '#ff7a26'][i % 3], 1 - t, 2 + (i % 2));
+        }
+        if (great) for (let i = 0; i < 90; i++) dot(x - 8 + ((i * 7) % 17), y - ((i * 13) % 74) * Math.min(1, t * 4), i % 3 ? '#ffe9a8' : '#ffffff', (1 - t) * 0.85, 2);
+      }
       if (effect.kind === 'toll') {
         // Sóng vàng lan sát đất ra hết tầm.
         const t = age / EFFECT_SECONDS;
@@ -397,7 +412,7 @@ export class CombatView implements ActorView {
         }
       }
       if (label) {
-        const [sx, sy] = camera.toScreen(x, y - (effect.kind === 'dodged' || effect.kind === 'note' ? 32 : 20));
+        const [sx, sy] = camera.toScreen(x, y - (effect.kind === 'dodged' || effect.kind === 'note' ? 32 : effect.kind === 'defied' ? 40 : 20));
         // Cao hơn thanh máu và mũi tên trên đầu.
         const lasts = effect.kind === 'note' ? NOTE_SECONDS : EFFECT_SECONDS;
         label.position.set(sx, sy - 18 - (age / lasts) * 24);
@@ -543,6 +558,67 @@ export class CombatView implements ActorView {
       dot(rx - 2, ry - 2, edge, 1, 5);
       dot(rx - 1, ry - 1, body, 1, 3);
       dot(rx - 1, ry - 1, shine, 1, 1);
+    }
+  }
+
+  /** Niết Bàn: ngồi giữa đài sen lửa, tàn lửa bay lên; cánh sen khép dần khi sắp hết. */
+  private drawNirvana(dot: Dot): void {
+    const { nirvana } = this.combat;
+    if (nirvana <= 0) return;
+    const { x, y } = this.player;
+    const open = Math.min(1, (NIRVANA_SECONDS - nirvana) * 4, nirvana * 4);
+    // Cánh ở hai bên vẽ trước, cánh giữa đè lên sau.
+    for (const [side, lean, tall] of [[-17, -8, 13], [17, 8, 13], [-9, -5, 9], [9, 5, 9], [0, 0, 7]]) {
+      for (let j = 0; j < tall * open; j++) {
+        const share = j / tall;
+        const half = Math.round(Math.sin((0.25 + share * 0.75) * Math.PI) * 6);
+        const middle = side * 0.8 + lean * share;
+        for (let i = -half; i <= half; i++) dot(x + Math.round(middle) + i, y + 5 - j, Math.abs(i) === half || j + 1 >= tall * open ? '#a8331c' : share > 0.7 ? '#fff3c4' : share > 0.35 ? '#ffd25e' : '#ff7a26');
+      }
+    }
+    for (let i = 0; i < 22; i++) {
+      const life = this.still.matches ? (i % 6) / 6 : (nirvana * 0.9 + i * 0.37) % 1;
+      const angle = (i / 22) * Math.PI * 2;
+      dot(x + Math.cos(angle) * (10 + (i % 3) * 5), y + Math.sin(angle) * 5 - (1 - life) * 34, ['#ffd25e', '#fff3c4', '#ff7a26'][i % 3], life, 1 + (i % 2));
+    }
+  }
+
+  /** Nhát chém của Pháp Tướng: vành trăng vàng quét ngang mặt đất trước mặt. */
+  private drawGiantSlash(dot: Dot, { x, y, left, reach }: { x: number; y: number; left: boolean; reach: number }, age: number): void {
+    const t = age / EFFECT_SECONDS;
+    const side = left ? -1 : 1;
+    const shown = Math.min(1, t * 5);
+    for (let i = 0; i < 70 * shown; i++) {
+      const along = i / 69;
+      const angle = (along - 0.5) * Math.PI * 1.15;
+      const thick = Math.sin(along * Math.PI) * 15 * (1 - t);
+      for (let w = 0; w <= thick; w += 2) {
+        const far = reach - w;
+        dot(x + side * (Math.cos(angle) * far - 8), y - 4 + Math.sin(angle) * far * 0.8, w < 2 ? '#ffffff' : w < 7 ? '#ffe9a8' : '#ffc04a', Math.min(1, (1 - t) * 1.6), 2);
+      }
+    }
+    for (let i = 0; i < 20; i++) {
+      const angle = (i / 19 - 0.5) * Math.PI;
+      const far = reach * (0.8 + Math.min(1, t * 2) * 0.35);
+      dot(x + side * (Math.cos(angle) * far - 8), y + Math.sin(angle) * far * 0.8 - Math.sin(Math.min(1, t * 1.8) * Math.PI) * (4 + (i % 4) * 3), i % 2 ? '#ffd25e' : '#b09a72', 1 - t, 2);
+    }
+  }
+
+  /** Thần Niệm Trảm: lưỡi kiếm ý màu ngọc hiện trên đầu rồi cắm xuống, để lại một vết nứt sáng. */
+  private drawMindCut(dot: Dot, { x, y, height }: { x: number; y: number; height: number }, age: number): void {
+    const t = age / EFFECT_SECONDS;
+    const fall = Math.min(1, t * 5);
+    const tip = y - (1 - fall) * (height + 26);
+    const alpha = Math.min(1, (1 - t) * 2);
+    for (let i = 0; i < 40; i++) {
+      const half = i < 5 ? i / 2 : i < 31 ? 2.5 : i < 33 ? 6 : 1;
+      for (let w = -Math.floor(half); w <= half; w++) dot(x + w, tip - i, Math.abs(w) + 1 > half && i < 33 ? '#1f6f78' : i > 30 && i < 33 ? '#ffd25e' : w < 0 ? '#ffffff' : '#8cf2e0', alpha);
+    }
+    if (fall < 1) return;
+    for (let i = 0; i < 26; i++) {
+      const angle = (i / 26) * Math.PI * 2;
+      const reach = Math.min(1, (t - 0.2) * 3) * (12 + (i % 4) * 5);
+      dot(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach * 0.5, ['#8cf2e0', '#ffffff', '#2ab0b0'][i % 3], 1 - t, 2);
     }
   }
 

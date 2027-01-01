@@ -6,7 +6,7 @@ import { stageById } from '../src/sim/cultivation.ts';
 import { Cultivator } from '../src/sim/cultivator.ts';
 import { Navigator } from '../src/sim/navigator.ts';
 import { POOR_ROOT } from '../src/sim/origins.ts';
-import { lockReason, moveOf } from '../src/sim/skills.ts';
+import { lockReason, manaCost, moveOf } from '../src/sim/skills.ts';
 import { SPECIES } from '../src/sim/species.ts';
 import { SpiritSense } from '../src/sim/spiritSense.ts';
 import { SCRIPTURES, scriptureById, TECHNIQUES, techniqueById } from '../src/sim/techniques.ts';
@@ -59,7 +59,9 @@ function arena(scripture?: string, spots: [number, number][] = [[1030, 1000]], {
   const me = new Cultivator({ name: 'Thử', origin: 'Làng', age: 30, root: POOR_ROOT, stats: { bone: 10, wit: 10, soul: 10, agility: 10 } }, stageById(stage), body, new SpiritSense(stageById(stage)), () => ({ key: 'grassland', qi: 1 }));
   me.learn(techniqueById('xich-viem'));
   const foes = spots.map(([x, y]) => new Foe(x, y));
-  const combat = new Combat(me, () => foes);
+  /** Những kẻ coi như đã bị thần thức quét trúng. */
+  const marked = new Set<Target>();
+  const combat = new Combat(me, () => foes, (t) => marked.has(t));
   if (scripture) {
     // Thiên Kim Đan thì đọc thẳng, không cần thiên Trúc Cơ, để đo riêng từng thiên.
     expect(me.study(scriptureById(scripture))).toBe(true);
@@ -73,11 +75,11 @@ function arena(scripture?: string, spots: [number, number][] = [[1030, 1000]], {
       combat.update(STEP);
     }
   };
-  return { me, body, foes, foe: foes[0], combat, run };
+  return { me, body, foes, foe: foes[0], combat, run, marked };
 }
 
 test('mỗi cảnh giới có ba thiên, mã và kỹ năng không trùng nhau', () => {
-  for (const grade of [1, 2] as const) expect(SCRIPTURES.filter((s) => s.grade === grade)).toHaveLength(3);
+  for (const grade of [1, 2, 3] as const) expect(SCRIPTURES.filter((s) => s.grade === grade)).toHaveLength(3);
   const arts = [...TECHNIQUES.flatMap((t) => t.arts), ...SCRIPTURES.map((s) => s.art)].map((a) => a.id);
   expect(new Set(arts).size).toBe(arts.length);
   expect(new Set(SCRIPTURES.map((s) => s.id)).size).toBe(SCRIPTURES.length);
@@ -431,4 +433,123 @@ test('khôi lỗi không đi xuyên tường, và chết thì nó cùng kiếm �
   a.me.takeHit(1e9);
   a.run(STEP);
   expect([a.combat.puppet, a.combat.brands.size]).toEqual([undefined, 0]);
+});
+
+const soul = { stage: 'nguyen-anh-5' };
+
+test('Nguyên Anh đọc thêm một thiên; dựng lại thân xác ở Kim Đan thì thiên đó tạm khoá, linh lực và sức đánh về như cũ', () => {
+  const { me } = arena(undefined, [], soul);
+  for (const id of ['liet-phong', 'kiem-an']) expect(me.study(scriptureById(id))).toBe(true);
+  expect(me.unread).toBe(3);
+  const before = me.maxMana;
+  me.mana = before / 2;
+  expect(me.study(scriptureById('than-niem'))).toBe(true);
+  expect([me.maxMana / before, me.mana / me.maxMana, me.unread]).toEqual([expect.closeTo(0.85, 2), expect.closeTo(0.5), undefined]);
+  me.assign(0, 'mindblade');
+  me.setStage(stageById('kim-dan-8'));
+  expect(lockReason('art1', me)).toContain('Nguyên Anh');
+  expect(me.maxMana).toBe(arena(undefined, [], { stage: 'kim-dan-8' }).me.maxMana);
+  expect(me.sense.recovery).toBe(1);
+});
+
+test('Pháp Tướng Công: sức đánh thêm 8%, kỹ năng khác và thuấn di tốn thêm một phần năm, kỹ năng của nó thì không', () => {
+  const [plain, grand] = [arena(undefined, [], soul).me, arena('phap-tuong', [], soul).me];
+  expect(grand.attackPower / plain.attackPower).toBeCloseTo(1.08);
+  const cost = (me: Cultivator, id: 'art1' | 'art2' | 'blink') => manaCost(moveOf(id, me)!, me);
+  expect(cost(grand, 'art2') / cost(plain, 'art2')).toBeCloseTo(1.2);
+  expect(cost(grand, 'blink') / cost(plain, 'blink')).toBeCloseTo(1.2);
+  expect(cost(grand, 'art1')).toBe(scriptureById('phap-tuong').art.mana);
+});
+
+test('Pháp Tướng chém theo từng nhát lên cả vùng trước mặt, kể cả khi người chém hụt; không đụng kẻ sau lưng; 12 giây thì tan', () => {
+  const a = arena('phap-tuong', [[1022, 1000], [1070, 1030], [940, 1000]], soul);
+  a.body.facingLeft = false;
+  expect(a.combat.useArt('art1')).toBeUndefined();
+  a.combat.attack();
+  a.run(0.2);
+  expect(a.foe.lost).toBeCloseTo(a.me.attackPower);
+  expect(a.foes[1].lost).toBe(0);
+  a.run(0.4);
+  expect(a.foes.map((f) => f.lost / a.me.attackPower)).toEqual([expect.closeTo(1.4), expect.closeTo(0.4), 0]);
+  a.foe.x = 1075;
+  a.combat.attack();
+  a.run(0.6);
+  expect(a.foe.lost / a.me.attackPower).toBeCloseTo(1.8);
+  a.run(11);
+  expect(a.combat.colossus).toBeUndefined();
+  const before = a.foes[1].lost;
+  a.combat.attack();
+  a.run(0.6);
+  expect(a.foes[1].lost).toBe(before);
+});
+
+test('Bất Diệt Thể: đòn chí mạng chừa lại một hơi, đòn liền sau không lấy mạng; ba phút sau mới cứu được lần nữa; già thì vẫn chết', () => {
+  const a = arena('bat-diet', undefined, soul);
+  expect(a.me.attackPower / arena(undefined, [], soul).me.attackPower).toBeCloseTo(0.9);
+  const kill = () => {
+    a.foe.next = { damage: 1e9 };
+    a.run(STEP);
+  };
+  kill();
+  expect([a.me.health >= 1, a.me.health < 2, a.me.dead]).toEqual([true, true, false]);
+  a.run(1);
+  kill();
+  expect([a.me.dead, a.me.deathlessWait > 170]).toEqual([false, true]);
+  a.me.health = a.me.maxHealth;
+  a.run(179);
+  expect(a.me.deathlessWait).toBe(0);
+  kill();
+  expect(a.me.dead).toBe(false);
+  a.run(2);
+  kill();
+  expect(a.me.dead).toBe(true);
+  const old = arena('bat-diet', [], soul).me;
+  old.ageDays = (old.lifespan + 1) * 365;
+  old.update(STEP);
+  expect(old.dead).toBe(true);
+});
+
+test('độc cũng không giết được người có Bất Diệt Thể đang sẵn sàng', () => {
+  const { me, run } = arena('bat-diet', [], soul);
+  me.health = 0.5;
+  me.poison(1);
+  run(1);
+  expect([me.dead, me.deathlessWait > 0]).toEqual([false, true]);
+});
+
+test('Niết Bàn: ngồi yên 3 giây không mất máu, không dính độc hay tơ, hồi bốn phần mười; cử động là tắt', () => {
+  const a = arena('bat-diet', undefined, soul);
+  a.me.health = a.me.maxHealth * 0.3;
+  expect(a.combat.useArt('art1')).toBeUndefined();
+  a.run(2.9, () => (a.foe.next = { damage: 1e9, venom: 5, web: 3 }));
+  expect([a.me.deathlessWait, a.me.venom, a.body.rooted, a.body.sitting]).toEqual([0, 0, 0, true]);
+  a.run(0.2);
+  expect(a.me.health / a.me.maxHealth).toBeGreaterThan(0.69);
+  expect(a.me.health / a.me.maxHealth).toBeLessThan(0.74);
+  expect([a.me.nirvana, a.body.sitting]).toEqual([0, false]);
+  let b = a;
+  for (const move of [() => b.me.walkTo({ x: 1100, y: 1000 }), () => b.me.jump(), () => b.combat.attack(), () => b.me.setGuard(true)]) {
+    b = arena('bat-diet', undefined, soul);
+    b.combat.useArt('art1');
+    b.run(0.5);
+    expect(b.me.nirvana).toBeGreaterThan(0);
+    move();
+    expect([b.me.nirvana, b.me.unharmed]).toEqual([0, false]);
+  }
+});
+
+test('Thần Niệm Trảm chém mọi kẻ còn dấu quét trong tầm, tốn thần thức; không có dấu hay cạn thần thức thì không ra đòn', () => {
+  const a = arena('than-niem', [[1040, 1000], [700, 1000], [1100, 1100], [1390, 1000]], soul);
+  const { mana } = a.me;
+  expect(a.combat.useArt('art1')).toBe('no-mark');
+  for (const f of [a.foes[0], a.foes[1], a.foes[3]]) a.marked.add(f);
+  a.me.sense.energy = 10;
+  expect(a.combat.useArt('art1')).toBe('sense');
+  expect(a.me.mana).toBe(mana);
+  a.me.sense.energy = 50;
+  expect(a.combat.useArt('art1')).toBeUndefined();
+  expect(a.foes.map((f) => f.lost / a.me.attackPower)).toEqual([expect.closeTo(3), expect.closeTo(3), 0, 0]);
+  expect(a.me.sense.energy).toBe(35);
+  a.run(2);
+  expect(a.me.sense.energy).toBeCloseTo(50, 0);
 });

@@ -62,6 +62,11 @@ const VENOM_DAMAGE = 0.015;
 const IGNITE_COST = 0.2;
 const IGNITE_POWER = 0.4;
 export const IGNITE_SECONDS = 10;
+/** Niết Bàn: ngồi yên chừng này giây, hồi dần chừng này phần khí huyết tối đa. */
+export const NIRVANA_SECONDS = 3;
+const NIRVANA_HEAL = 0.4;
+/** Bất Diệt Thể vừa cứu mạng thì chừng này giây không mất máu, để đòn liền sau không lấy mạng luôn. */
+const DEATHLESS_GRACE = 1.5;
 /** Luyện hoá yêu đan bị yêu khí phản phệ mất chừng này khí huyết tối đa, và phải còn đủ khoẻ mới làm được. */
 export const CORE_BACKLASH = 0.15;
 const REFINE_HEALTH = 0.3;
@@ -117,7 +122,7 @@ export type SeizeFailure = 'not-fleeing' | 'too-strong';
 
 export type MeditationBlock = 'dead' | 'no-technique' | 'peak' | 'bottleneck' | 'no-qi';
 
-export type CultivatorEvent = 'advanced' | 'bottleneck' | 'peaked' | 'broke-through' | 'founded' | 'core-formed' | 'soul-formed' | 'soul-startled' | 'soul-drained' | 'soul-escaped' | 'soul-resisted' | 'soul-slipped' | 'possessed' | 'reborn' | 'break-failed' | 'mana-drained' | 'flight-drained' | 'tonic-ended' | 'brew-spoiled' | 'forge-spoiled' | 'natal-grown' | 'aging' | 'died';
+export type CultivatorEvent = 'advanced' | 'bottleneck' | 'peaked' | 'broke-through' | 'founded' | 'core-formed' | 'soul-formed' | 'soul-startled' | 'soul-drained' | 'soul-escaped' | 'soul-resisted' | 'soul-slipped' | 'possessed' | 'reborn' | 'break-failed' | 'mana-drained' | 'flight-drained' | 'tonic-ended' | 'brew-spoiled' | 'forge-spoiled' | 'natal-grown' | 'aging' | 'death-defied' | 'deathless-ready' | 'died';
 
 /** Mã của nhân vật tạo từ trước khi mỗi người có mã riêng. */
 export const OLD_HERO = 'cu';
@@ -148,6 +153,11 @@ export class Cultivator {
   readonly boosts: Partial<Record<BoostId, Boost>> = {};
   /** Số giây Nhiên Huyết còn cháy; không lưu. */
   burning = 0;
+  /** Số giây nữa Bất Diệt Thể mới cứu mạng được lần nữa; 0 là đang sẵn sàng. */
+  deathlessWait = 0;
+  /** Số giây còn lại của quãng không mất máu sau khi Bất Diệt Thể cứu mạng, và số giây Niết Bàn còn lại. */
+  private grace = 0;
+  private lotus = 0;
   /** Những loại đan đang bị nhờn. */
   readonly doses: Partial<Record<DulledId, Dose>> = {};
   /** Số Diên Thọ Đan đã uống. */
@@ -305,7 +315,7 @@ export class Cultivator {
   }
 
   /** Hệ số của các thiên đang vận được nhân lại với nhau. */
-  private scriptureFactor(key: 'health' | 'pace' | 'slash' | 'healing' | 'recovery'): number {
+  private scriptureFactor(key: 'health' | 'pace' | 'slash' | 'healing' | 'recovery' | 'attack' | 'mana' | 'focus'): number {
     return this.activeScriptures.reduce((product, s) => product * (s[key] ?? 1), 1);
   }
 
@@ -341,6 +351,49 @@ export class Cultivator {
     this.health -= cost;
     this.burning = IGNITE_SECONDS;
     return undefined;
+  }
+
+  /** Hệ số linh lực phải trả cho một kỹ năng; kỹ năng của chính thiên đó thì không bị tính thêm. */
+  tollOf(id: string): number {
+    return this.activeScriptures.reduce((product, s) => product * (s.art.id === id ? 1 : (s.toll ?? 1)), 1);
+  }
+
+  /** Cứ mấy giây thì Bất Diệt Thể cứu mạng được một lần; 0 là không có. */
+  get deathless(): number {
+    return Math.max(0, ...this.activeScriptures.map((s) => s.deathless ?? 0));
+  }
+
+  /** Số giây Niết Bàn còn lại. */
+  get nirvana(): number {
+    return this.lotus;
+  }
+
+  /** Lúc này không gì làm mất máu được. */
+  get unharmed(): boolean {
+    return this.lotus > 0 || this.grace > 0;
+  }
+
+  /** Niết Bàn: ngồi xuống giữa sen lửa. */
+  bloom(): void {
+    this.halt();
+    this.expose();
+    this.shielded = false;
+    this.lotus = NIRVANA_SECONDS;
+    this.applyPosture();
+  }
+
+  /** Mất chừng này khí huyết. Đòn chí mạng thì Bất Diệt Thể giữ lại một hơi, nếu đang sẵn sàng. Trả về lượng thật sự mất. */
+  private lose(amount: number): number {
+    if (this.unharmed) return 0;
+    const before = this.health;
+    this.health = Math.max(0, before - amount);
+    if (!this.health && before > 0 && this.deathless && !this.deathlessWait) {
+      this.health = Math.min(before, 1);
+      this.deathlessWait = this.deathless;
+      this.grace = DEATHLESS_GRACE;
+      this.pending.push('death-defied');
+    }
+    return before - this.health;
   }
 
   /** Né được đòn thì nhát chém kế tiếp mạnh gấp mấy; 1 là không có gì thêm. */
@@ -446,12 +499,12 @@ export class Cultivator {
 
   /** Phàm nhân chưa có linh lực. */
   get maxMana(): number {
-    return this.current.level ? Math.round((40 + this.current.level * 10) * this.root.mana * traitFactor(this.traits, 'mana') * this.soulFactor('mana')) : 0;
+    return this.current.level ? Math.round((40 + this.current.level * 10) * this.root.mana * traitFactor(this.traits, 'mana') * this.soulFactor('mana') * this.scriptureFactor('mana')) : 0;
   }
 
   /** Sát thương một đòn đánh thường. */
   get attackPower(): number {
-    return (6 + this.current.level * 2) * (this.art?.attack ?? 1) * this.root.attack * (1 + trophyBonus(this.trophies, 'might')) * traitFactor(this.traits, 'attack') * this.soulFactor('attack') * (1 + this.boostOf('rage-pill')) * (this.burning ? 1 + IGNITE_POWER : 1);
+    return (6 + this.current.level * 2) * (this.art?.attack ?? 1) * this.root.attack * (1 + trophyBonus(this.trophies, 'might')) * traitFactor(this.traits, 'attack') * this.soulFactor('attack') * this.scriptureFactor('attack') * (1 + this.boostOf('rage-pill')) * (this.burning ? 1 + IGNITE_POWER : 1);
   }
 
   /** Sức đánh khi đòn do pháp bảo tung ra. */
@@ -853,7 +906,7 @@ export class Cultivator {
   private rise(): void {
     if (this.soul && !this.escape) this.setSoul(undefined);
     this.sitting = false;
-    this.feign = 0;
+    this.feign = this.lotus = 0;
     if (this.attempt) this.failBreak(this.attempt.kind);
     if (this.forging) {
       this.forging = undefined;
@@ -1177,8 +1230,8 @@ export class Cultivator {
 
   /** Trúng đòn: thiền thì bị ngắt, đang đỡ thì chịu ít hơn. Trả về sát thương thật. */
   takeHit(damage: number): number {
-    const amount = Math.min(this.health, damage * (this.shielded ? this.guardShare : 1) * (1 - trophyBonus(this.trophies, 'armor')) * (1 - (this.cycling ? CYCLE.armor : 0)) * (1 - this.boostOf('iron-pill')));
-    this.health -= amount;
+    if (this.unharmed) return 0;
+    const amount = this.lose(damage * (this.shielded ? this.guardShare : 1) * (1 - trophyBonus(this.trophies, 'armor')) * (1 - (this.cycling ? CYCLE.armor : 0)) * (1 - this.boostOf('iron-pill')));
     if (this.soul && this.health > 0) this.pending.push('soul-startled');
     this.stopMeditating();
     return amount;
@@ -1288,7 +1341,7 @@ export class Cultivator {
     this.ageDays += days;
     this.sin = Math.max(0, this.sin - (days / DAYS_PER_YEAR) * SIN_FADE);
     if (this.venom > 0) {
-      this.health = Math.max(0, this.health - this.maxHealth * VENOM_DAMAGE * Math.min(seconds, this.venom));
+      this.lose(this.maxHealth * VENOM_DAMAGE * Math.min(seconds, this.venom));
       this.venom = Math.max(0, this.venom - seconds);
     }
     this.batch?.update(seconds);
@@ -1297,6 +1350,13 @@ export class Cultivator {
     this.exposure = Math.max(0, this.exposure - seconds);
     this.raised += seconds;
     this.burning = this.dead ? 0 : Math.max(0, this.burning - seconds);
+    this.grace = Math.max(0, this.grace - seconds);
+    if (this.deathlessWait && !(this.deathlessWait = Math.max(0, this.deathlessWait - seconds)) && this.deathless && !this.dead) events.push('deathless-ready');
+    if (this.lotus) {
+      this.heal(this.maxHealth * NIRVANA_HEAL * (Math.min(seconds, this.lotus) / NIRVANA_SECONDS));
+      this.lotus = Math.max(0, this.lotus - seconds);
+      if (!this.lotus) this.applyPosture();
+    }
     this.recover(seconds);
     for (const id of ['sense-pill', 'rage-pill', 'iron-pill'] as const) if (this.wear(id, seconds)) events.push('tonic-ended');
     if (this.feign) {
@@ -1525,9 +1585,10 @@ export class Cultivator {
 
   private applyPosture(): void {
     this.sense.multiplier = (this.stats.soul / 10) * (1 + trophyBonus(this.trophies, 'insight')) * traitFactor(this.traits, 'sense') * (1 + this.boostOf('sense-pill'));
+    this.sense.recovery = this.scriptureFactor('focus');
     this.sense.scale = this.sitting ? MEDITATION_SENSE : this.veiled ? (this.art?.hidingSense ?? HIDING_SENSE) : 1;
     this.body.pace = (this.stats.agility / 10) * (1 + trophyBonus(this.trophies, 'pace')) * traitFactor(this.traits, 'pace') * this.scriptureFactor('pace') * (this.veiled ? HIDING_PACE : 1);
-    this.body.sitting = this.sitting || this.batch !== undefined || this.forging !== undefined || this.attempt !== undefined || (this.soul !== undefined && !this.escape);
+    this.body.sitting = this.sitting || this.lotus > 0 || this.batch !== undefined || this.forging !== undefined || this.attempt !== undefined || (this.soul !== undefined && !this.escape);
     this.body.veiled = this.veiled;
     this.body.guarding = this.shielded;
     this.body.lying = this.feign > 0 || this.escape !== undefined;

@@ -18,7 +18,7 @@ import { MAX_ENERGY } from './spiritSense.ts';
 import { scriptureById, techniqueById, type ArtId } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 22;
+const VERSION = 23;
 
 export interface SaveGame {
   version: number;
@@ -45,6 +45,8 @@ export interface SaveGame {
   /** Mã các thiên đã đọc, và mã kỹ năng gắn ở phím 1, 2, 3. */
   scriptures: string[];
   arts: ArtId[];
+  /** Số giây nữa Bất Diệt Thể mới cứu mạng được lần nữa. */
+  deathless: number;
   progress: number;
   ageDays: number;
   health: number;
@@ -133,6 +135,7 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     technique: me.technique?.id ?? null,
     scriptures: me.scriptures.map((s) => s.id),
     arts: me.loadout.map((a) => a.id),
+    deathless: me.deathlessWait,
     progress: me.progress,
     ageDays: me.ageDays,
     health: me.health,
@@ -343,8 +346,13 @@ export function readSave(text: string): SaveGame {
     save.scriptures = [];
     save.arts = save.technique === null ? [] : techniqueById(save.technique).arts.map((a) => a.id);
   }
+  // Bản 22 chưa có ba thiên Nguyên Anh.
+  if (save?.version === 22) {
+    save.version = 23;
+    save.deathless = 0;
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
-  const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.lifePills, save.battles, save.failures, save.sin, save.stones, save.trade?.year, save.auction?.year];
+  const numbers = [save.deathless, save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.lifePills, save.battles, save.failures, save.sin, save.stones, save.trade?.year, save.auction?.year];
   const { bone, wit, soul, agility } = save.stats ?? {};
   if (![...numbers, bone, wit, soul, agility].every(Number.isFinite)) throw new Error('Bản lưu có số bị hỏng');
   if (typeof save.hero !== 'string' || typeof save.name !== 'string' || typeof save.origin !== 'string' || typeof save.look !== 'string' || typeof save.robe !== 'string' || typeof save.possessed !== 'boolean') throw new Error('Bản lưu thiếu thân phận');
@@ -391,6 +399,7 @@ export function applySave(save: SaveGame, me: Cultivator, exploration: Explorati
   Object.assign(me.trophies, save.trophies);
   if (save.technique !== null) me.learn(techniqueById(save.technique));
   me.recallArts(save.scriptures.map(scriptureById), save.arts);
+  me.deathlessWait = Math.max(0, save.deathless);
   me.lifePills = save.lifePills;
   me.battles = save.battles;
   me.failures = save.failures;

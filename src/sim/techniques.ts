@@ -2,10 +2,10 @@
  * Ba công pháp mở đầu trong cuốn sách của tiên nhân, chỉ học được một. Lên cảnh giới mới thì thần thức đọc được phần chữ ẩn:
  * thêm ba thiên nữa, lại chỉ đọc được một. Công pháp mở đầu vẫn giữ nguyên, mỗi thiên thêm một nội công, một kỹ năng và một cái giá.
  */
-import { CORE_LEVEL, FOUNDATION_LEVEL } from './skills.ts';
+import { CORE_LEVEL, FOUNDATION_LEVEL, SOUL_LEVEL } from './skills.ts';
 import type { Grade } from './treasures.ts';
 
-export type ArtId = 'heal' | 'bind' | 'feign' | 'firebolt' | 'flames' | 'blast' | 'dash' | 'decoy' | 'ambush' | 'flurry' | 'recoil' | 'vault' | 'detonate' | 'ignite' | 'puppet';
+export type ArtId = 'heal' | 'bind' | 'feign' | 'firebolt' | 'flames' | 'blast' | 'dash' | 'decoy' | 'ambush' | 'flurry' | 'recoil' | 'vault' | 'detonate' | 'ignite' | 'puppet' | 'colossus' | 'nirvana' | 'mindblade';
 
 /** Kỹ năng riêng của công pháp, mở dần ở Luyện Khí tầng 1, 4 và 7; của thiên thì mở khi đọc. */
 export interface Art {
@@ -14,6 +14,8 @@ export interface Art {
   name: string;
   description: string;
   mana: number;
+  /** Thần thức phải trả thêm. */
+  sense?: number;
   /** Số giây phải chờ giữa hai lần dùng. */
   cooldown: number;
 }
@@ -124,6 +126,14 @@ export interface Scripture {
   /** Hệ số tốc độ tự hồi khí huyết, và tự hồi linh lực. */
   healing?: number;
   recovery?: number;
+  /** Hệ số sức đánh, linh lực tối đa, và tốc độ hồi thần thức. */
+  attack?: number;
+  mana?: number;
+  focus?: number;
+  /** Hệ số linh lực phải trả cho mọi kỹ năng khác và đòn pháp bảo. */
+  toll?: number;
+  /** Đòn chí mạng chừa lại 1 khí huyết, cứ chừng này giây một lần. */
+  deathless?: number;
   gains: string[];
   costs: string[];
   art: Art;
@@ -195,6 +205,39 @@ export const SCRIPTURES: Scripture[] = [
     gains: ['Linh lực tự hồi nhanh hơn 20%'],
     costs: ['Khí huyết −10%'],
     art: { id: 'puppet', level: CORE_LEVEL, name: 'Triệu Khôi', description: 'Gọi khôi lỗi gỗ ra 15 giây. Nó chém kẻ đang khoá, và kẻ địch nào ở gần nó hơn thì quay sang đánh nó. Trúng 4 đòn là vỡ, đòn của boss thì chỉ 2.', mana: 40, cooldown: 35 },
+  },
+  {
+    id: 'phap-tuong',
+    grade: 3,
+    name: 'Pháp Tướng Công',
+    style: 'Hiện pháp tướng, đánh áp đảo',
+    attack: 1.08,
+    toll: 1.2,
+    gains: ['Sức đánh +8%'],
+    costs: ['Mọi kỹ năng khác và đòn pháp bảo tốn thêm 20% linh lực'],
+    art: { id: 'colossus', level: SOUL_LEVEL, name: 'Pháp Tướng', description: 'Pháp tướng khổng lồ hiện sau lưng trong 12 giây. Bạn chém nhát nào, nó chém theo nhát ấy lên cả một vùng rộng trước mặt, mạnh bằng 0,4 nhát của bạn.', mana: 60, cooldown: 40 },
+  },
+  {
+    id: 'bat-diet',
+    grade: 3,
+    name: 'Bất Diệt Thể',
+    style: 'Khó chết, lì đòn',
+    attack: 0.9,
+    deathless: 180,
+    gains: ['Đòn chí mạng chừa lại 1 khí huyết, rồi 1,5 giây không mất máu; 3 phút một lần'],
+    costs: ['Sức đánh −10%'],
+    art: { id: 'nirvana', level: SOUL_LEVEL, name: 'Niết Bàn', description: 'Ngồi yên 3 giây giữa sen lửa: không mất máu, và hồi dần 40% khí huyết. Cử động hay ra đòn là tắt.', mana: 60, cooldown: 60 },
+  },
+  {
+    id: 'than-niem',
+    grade: 3,
+    name: 'Thần Niệm Quyết',
+    style: 'Quét rồi chém bằng ý nghĩ',
+    mana: 0.85,
+    focus: 1.5,
+    gains: ['Thần thức hồi nhanh hơn 50%'],
+    costs: ['Linh lực tối đa −15%'],
+    art: { id: 'mindblade', level: SOUL_LEVEL, name: 'Thần Niệm Trảm', description: 'Chém mọi kẻ còn dấu quét thần thức trong 40 mét, không thể trượt, mạnh gấp 3 đòn thường. Phải quét (E) trước, và tốn thêm 15 thần thức.', mana: 40, sense: 15, cooldown: 12 },
   },
 ];
 

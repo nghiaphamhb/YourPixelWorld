@@ -40,7 +40,7 @@ export class ArtsPanel {
     const grade = me.gradeOf(art.id);
     const source = grade ? me.scriptures.find((s) => s.grade === grade)!.name : me.technique!.name;
     const locked = at >= 0 ? lockReason(ART_SLOTS[at], me) : grade && me.stage.level < art.level ? `Phải đạt ${GRADE_REALMS[grade]} mới vận nổi` : undefined;
-    text.append(Object.assign(document.createElement('b'), { textContent: art.name }), ` (${source}) ${art.description} `, Object.assign(document.createElement('span'), { textContent: `${art.mana} linh lực, hồi ${art.cooldown} giây.${locked ? ` ${locked}.` : ''}` }));
+    text.append(Object.assign(document.createElement('b'), { textContent: art.name }), ` (${source}) ${art.description} `, Object.assign(document.createElement('span'), { textContent: `${art.mana} linh lực${art.sense ? `, ${art.sense} thần thức` : ''}, hồi ${art.cooldown} giây.${locked ? ` ${locked}.` : ''}` }));
     const keys = document.createElement('div');
     keys.className = 'keys';
     keys.role = 'group';
