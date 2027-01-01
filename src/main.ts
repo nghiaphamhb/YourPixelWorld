@@ -25,7 +25,7 @@ import { loadOverview, MapView } from './render/mapView.ts';
 import { NamePlate } from './render/namePlate.ts';
 import { canSitAway, LONGEST_STEP, sitAway } from './sim/away.ts';
 import { Character } from './sim/character.ts';
-import { Combat, type ArtFailure, type ArtSlot, type Pool, type Target } from './sim/combat.ts';
+import { Combat, type ArtFailure, type ArtSlot, type AssignFailure, type Pool, type Target } from './sim/combat.ts';
 import { STAGES, stageById } from './sim/cultivation.ts';
 import { Cultivator, type Identity, type PillFailure, type RefineFailure, type CultivatorEvent, type SoulFailure } from './sim/cultivator.ts';
 import { Exploration } from './sim/exploration.ts';
@@ -65,6 +65,7 @@ import { SaveSlot } from './storage/saveSlot.ts';
 import { AccountPanel } from './ui/accountPanel.ts';
 import { askWhichSave } from './ui/conflictPanel.ts';
 import { CharacterPanel, describeQi } from './ui/characterPanel.ts';
+import { ArtsPanel } from './ui/artsPanel.ts';
 import { AlchemyPanel } from './ui/alchemyPanel.ts';
 import { BreakPanel } from './ui/breakPanel.ts';
 import { AuctionPanel } from './ui/auctionPanel.ts';
@@ -391,7 +392,31 @@ async function start(): Promise<void> {
     else hud.showNotice(`Đã học ${technique.name}`);
     save();
     refresh();
+  }, (scripture) => {
+    if (!me.study(scripture)) return;
+    combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
+    hud.showNotice(`Đã đọc ${scripture.name}. Bấm số để gắn ${scripture.art.name} vào phím`);
+    save(true);
+    arts.show();
+    refresh();
   });
+  const assignFailures: Record<AssignFailure, string> = {
+    fighting: 'Đang đánh nhau, yên một lúc rồi mới đổi kỹ năng được',
+    cooldown: 'Kỹ năng ở phím đó chưa hồi xong',
+    unknown: 'Lúc này không đổi kỹ năng được',
+  };
+  const arts = new ArtsPanel(me, (slot, id) => {
+    const failure = combat.assign(slot, id);
+    if (failure) return hud.showNotice(assignFailures[failure]);
+    save();
+    refresh();
+  });
+  /** Còn thiên chưa đọc thì mở phần chữ ẩn; trả về false nếu không còn. */
+  const readOn = () => {
+    const grade = me.unread;
+    if (grade) book.reveal(grade);
+    return grade !== undefined;
+  };
   const dialogue = new Dialogue();
   const talk = () => {
     if (me.technique) dialogue.play(ELDER.name, spriteOf(ELDER.name), elderAdvice(me));
@@ -556,6 +581,9 @@ async function start(): Promise<void> {
       save();
       explore();
       refresh();
+    },
+    onArts() {
+      if (!readOn()) arts.show();
     },
     async onRestart() {
       slot.clear();
@@ -991,6 +1019,7 @@ async function start(): Promise<void> {
       hammer.close();
       dialogue.close();
       book.close();
+      arts.close();
     },
   };
   // Thiên Khung Bảng che hết màn hình: chỉ còn phím đóng, kẻo ra đòn mà không thấy.
@@ -1011,7 +1040,7 @@ async function start(): Promise<void> {
     },
   );
   /** Chiếu hiệu ứng lên cảnh giới mới, xong mới hiện bảng chúc mừng để không che mất. */
-  const ascend = (kind: GreatGate, text: string, title?: string) => ascent.celebrate(kind, () => hud.showAscension(text, title));
+  const ascend = (kind: GreatGate, text: string, title?: string, then?: () => void) => ascent.celebrate(kind, () => hud.showAscension(text, title, then));
   /** Nhắc còn điểm chưa cộng, nối vào sau câu báo lên tầng. */
   const spare = () => (me.traitsLeft ? `. Còn ${me.traitsLeft} điểm thuộc tính, ấn C để cộng` : '');
   const report: Record<CultivatorEvent, () => void> = {
@@ -1024,7 +1053,7 @@ async function start(): Promise<void> {
       save(true);
     },
     founded() {
-      ascend('major', `${me.name} Trúc Cơ năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. ${me.treasure ? 'Ấn F để ngự pháp bảo phi hành' : 'Có pháp bảo thì phi hành được, hãy tìm mua ở Phường thị Bến Đá'}. Thần thức đã đủ mạnh để đọc phần chữ ẩn trong sách: cứ ngồi thiền tu tiếp, phía trước là Kim Đan.`);
+      ascend('major', `${me.name} Trúc Cơ năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. ${me.treasure ? 'Ấn F để ngự pháp bảo phi hành' : 'Có pháp bảo thì phi hành được, hãy tìm mua ở Phường thị Bến Đá'}. Thần thức đã đủ mạnh để đọc phần chữ ẩn trong sách: có ba thiên, chỉ đọc được một.`, undefined, readOn);
       save(true);
     },
     'core-formed'() {
@@ -1085,6 +1114,8 @@ async function start(): Promise<void> {
       slot.clear();
       void cloud.clear();
       stele.toggle(false);
+      book.close();
+      arts.close();
       const end = `${me.name} dừng bước ở ${me.stage.name}, hưởng thọ ${Math.floor(me.age)} tuổi.`;
       if (me.age >= me.lifespan) hud.showDeath('Toạ hoá', end);
       else if (me.possessed && me.stage.level >= SOUL_LEVEL) hud.showDeath('Hồn phi phách tán', `${combat.lastFoe ?? 'Yêu thú'} đã hạ gục bạn. Đã đoạt xá một lần, nguyên anh gắn chặt với thân xác này nên không thoát ra được nữa. ${end}`);
@@ -1222,6 +1253,7 @@ async function start(): Promise<void> {
   if (opening) hud.showNotice(opening);
   else if (isLayoutNew() && loaded && me.technique && matchMedia('(hover: hover)').matches) hud.showNotice('Phím E nay chỉ cần bấm một cái: sóng thần thức toả ra quanh người, đánh dấu yêu thú, tu sĩ và linh thảo trong 20 giây');
   else if (saveBroken) hud.showNotice('Không đọc được bản lưu cũ, bắt đầu lại từ đầu');
+  else if (loaded && me.unread) hud.showNotice('Cuốn sách của tiên nhân vừa hiện thêm chữ. Ấn C, rồi bấm Đọc phần chữ ẩn trong sách');
   else if (loaded && me.technique) hud.showNotice(`Chào mừng trở lại, ${me.name}`);
   else hud.showNotice('Ông lão trong làng có chuyện muốn nói với bạn');
   hud.showBiome('Nhấp để đi, kéo để xem, cuộn để zoom');

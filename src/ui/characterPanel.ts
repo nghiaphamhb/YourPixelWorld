@@ -38,6 +38,8 @@ export interface PanelEvents {
   onRename(): void;
   /** Vừa cộng một điểm thuộc tính. */
   onTrain(): void;
+  /** Mở bảng kỹ năng công pháp, hoặc phần chữ ẩn nếu còn thiên chưa đọc. */
+  onArts(): void;
   /** Bỏ nhân vật này, tạo người mới. */
   onRestart(): void;
 }
@@ -46,6 +48,7 @@ export class CharacterPanel {
   private readonly card = element<HTMLButtonElement>('#self');
   private readonly sheet = element('#sheet');
   private readonly pips = [...document.querySelectorAll('#self .pips i')];
+  private readonly artsButton = element<HTMLButtonElement>('#arts-open');
   private readonly nameInput = element<HTMLInputElement>('#name');
   /** Mọi chỗ hiện cùng một thông tin, gom theo data-field. */
   private readonly fields = new Map<string, HTMLElement[]>();
@@ -69,6 +72,7 @@ export class CharacterPanel {
     });
     this.buildTraits(me, events.onTrain);
     this.attachRestart(events.onRestart);
+    this.artsButton.addEventListener('click', () => events.onArts());
     this.nameInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === 'Escape') this.nameInput.blur();
     });
@@ -169,7 +173,12 @@ export class CharacterPanel {
     this.text('sin', !me.sin ? 'Không' : `${Math.ceil(me.sin)}/${MOST_SIN}, ${me.sin < HUNTED_FROM ? 'chưa ai để ý' : 'đang bị truy sát'}`);
     this.text('trophies', BOSSES.filter((b) => b.id in me.trophies).map((b) => `${b.trophy.name}, ${b.trophy.text}`).join('; ') || 'Chưa có');
     this.text('root', `${me.root.name}. ${me.root.gains.join(', ')}`);
-    this.text('technique', me.technique?.name ?? 'Chưa có');
+    this.text('technique', me.technique ? [me.technique, ...me.scriptures].map((t) => t.name).join(', ') : 'Chưa có');
+    const fresh = me.unread !== undefined;
+    const label = fresh ? 'Đọc phần chữ ẩn trong sách' : 'Kỹ năng công pháp';
+    if (this.artsButton.textContent !== label) this.artsButton.textContent = label;
+    this.artsButton.classList.toggle('fresh', fresh);
+    this.artsButton.hidden = !me.technique || me.dead;
     this.text('attack', number(me.attackPower, 1));
     this.text('element', this.describeElement(me));
     this.text('energy-text', stage.sense ? `${number(sense.energy)} / ${MAX_ENERGY}` : 'Chưa có');

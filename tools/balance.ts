@@ -20,7 +20,7 @@ import { SPECIES, type Species } from '../src/sim/species.ts';
 import { SpiritSense } from '../src/sim/spiritSense.ts';
 import { REACH } from '../src/sim/targetLock.ts';
 import { GRADE_LEVELS } from '../src/sim/skills.ts';
-import { TECHNIQUES, type Technique } from '../src/sim/techniques.ts';
+import { SCRIPTURES, TECHNIQUES, type Scripture, type Technique } from '../src/sim/techniques.ts';
 import type { TraitId } from '../src/sim/traits.ts';
 import { natalLevel, NURTURE_MARKS, TREASURES, type Treasure } from '../src/sim/treasures.ts';
 import { hash2 } from '../src/world/noise.ts';
@@ -38,6 +38,8 @@ const STATS = { bone: 8, wit: 11, soul: 12, agility: 10 };
 const START_AGE = 16;
 const STEP = 1 / 60;
 const LONGEST_FIGHT = 120;
+/** Đổi số này là đổi vận may của người máy: đòn nào né kịp, đòn nào không. */
+let luck = 0;
 
 const flat = new Navigator(4000, 3200, () => 1);
 
@@ -84,18 +86,32 @@ function sit(technique: Technique, qi: number, root = POOR_ROOT): string {
 }
 
 /** Người chơi chỉ dùng đòn thường; guards là biết giữ W khi yêu thú sắp ra đòn. Loài đi cả đàn thì gặp cả đàn. */
-function fight(species: Species, stage: Stage, technique: Technique, guards: boolean): string {
+function fight(species: Species, stage: Stage, technique: Technique, guards: boolean, scripture?: Scripture, leaps = false): string {
   const me = hero(stage, technique);
+  if (scripture) study(me, scripture);
   const { body } = me;
   const pack = Array.from({ length: species.flock?.[0] ?? 1 }, (_, i) => new Beast(species, `b${i}`, { x: 1080 + i * 9, y: 1000 }, 0, () => true));
   const combat = new Combat(me, () => pack.flatMap((b) => [b, ...b.images]));
-  const soon = (b: Beast) => b.rushing || (b.threat > 0 && b.threat * species.windup < 0.25);
+  /** Người thật chỉ canh chuẩn được chừng một nửa số đòn: nửa kia thì giơ đỡ sớm, hoặc nhảy trượt. */
+  let struck = 0;
+  let warned = false;
+  const sharp = () => !scripture?.parry || hash2(struck, 3, 1 + luck * 7) > 0.5;
+  const soon = (b: Beast) => b.rushing || (b.threat > 0 && b.threat * species.windup < (sharp() ? 0.25 : 0.5));
   let time = 0;
   for (; time < LONGEST_FIGHT && !me.dead && pack.some((b) => !b.down); time += STEP) {
-    const danger = guards && pack.some(soon);
+    const alert = pack.some(soon);
+    if (alert && !warned) struck++;
+    warned = alert;
+    if (leaps && alert && hash2(struck, 3, 2 + luck * 7) > 0.5 && body.lift === 0) me.jump();
+    const danger = guards && alert;
     const beast = pack.filter((b) => !b.down).sort((a, b) => Math.hypot(a.x - body.x, a.y - body.y) - Math.hypot(b.x - body.x, b.y - body.y))[0];
     if (danger !== me.guarding) me.setGuard(danger);
-    if (!me.guarding && body.swinging <= 0) {
+    const near = Math.hypot(beast.x - body.x, beast.y - body.y) < 60;
+    if (scripture && !me.guarding && near) {
+      combat.lock.hold(beast);
+      combat.useArt('art1');
+    }
+    if (!me.guarding && body.swinging <= 0 && !combat.flurry && !body.dashing) {
       const dx = beast.x - body.x;
       if (Math.abs(dx) < REACH + species.girth - 2 && Math.abs(beast.y - body.y) < 9) {
         body.stop();
@@ -112,6 +128,13 @@ function fight(species: Species, stage: Stage, technique: Technique, guards: boo
   return pack.every((b) => b.down) ? `${health} ${Math.round(time)}s` : `hoà ${health}`;
 }
 
+/** Đọc một thiên rồi gắn kỹ năng của nó vào phím 1. */
+function study(me: Cultivator, scripture: Scripture): void {
+  me.study(scripture);
+  me.assign(0, scripture.art.id);
+  me.health = me.maxHealth;
+}
+
 function wield(me: Cultivator, treasure: Treasure, natal?: number): void {
   me.take(treasure.id);
   me.equip(treasure.id);
@@ -121,8 +144,9 @@ function wield(me: Cultivator, treasure: Treasure, natal?: number): void {
 type Style = 'lao vào chém' | 'chỉ biết đỡ' | 'né được hai phần ba' | 'né mọi vùng đỏ';
 
 /** Đánh boss bằng đòn thường, có pháp bảo thì hồi xong lúc nào ra đòn lúc đó: bao nhiêu lần thắng, còn bao nhiêu máu, mất bao lâu. */
-function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style: Style, treasure?: Treasure, natal?: number): string {
+function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style: Style, treasure?: Treasure, natal?: number, scripture?: Scripture): string {
   const me = hero(stage, technique);
+  if (scripture) study(me, scripture);
   if (treasure) wield(me, treasure, natal);
   const { body } = me;
   const boss = createBoss(design, { x: 1100, y: 1000 }, () => true);
@@ -150,6 +174,12 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
   const leapt = new Map<number, boolean>();
   /** Mép vòng lửa còn cách người chừng này; đã qua rồi thì là số âm. */
   const gapTo = (z: Zone) => (z.omen.kind === 'wave' ? Math.hypot(body.x - z.omen.x, (body.y - z.omen.y) / 0.8) - z.omen.radius : -1);
+  /** Kỹ năng của thiên có đáng ra lúc này không: chém liền thì phải vừa tầm, nhảy vọt thì chỗ đáp phải yên. */
+  const handy = ({ art }: Scripture) => {
+    const [dx, dy] = [boss.x - body.x, boss.y - body.y];
+    if (art.id === 'flurry') return Math.abs(dx) < REACH + boss.girth && Math.abs(dy) < 9;
+    return Math.hypot(dx, dy) < 60 + boss.girth && (art.id !== 'vault' || !unsafe({ x: boss.x + Math.sign(dx || 1) * (REACH + boss.girth - 8), y: boss.y }, 5));
+  };
   let time = 0;
   for (; time < 300 && !me.dead && !boss.down; time += STEP) {
     const wolves = boss.pack.filter((w) => !w.down);
@@ -158,14 +188,15 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
     const waves = boss.zones.map(gapTo).filter((gap) => gap >= 0);
     if (inside.length > 0 && !warned) seen++;
     warned = inside.length > 0;
-    const soon = inside.some((z) => z.left < 0.3) || waves.some((gap) => gap < 20) || boss.lunging;
+    const early = scripture?.parry && hash2(seen, 3, 1 + luck * 7) < 0.5 ? 0.7 : 0.3;
+    const soon = inside.some((z) => z.left < early) || waves.some((gap) => gap < 20) || boss.lunging;
     const guard = style !== 'lao vào chém' && (bitten || (style === 'chỉ biết đỡ' && soon));
     if (guard !== me.guarding) me.setGuard(guard);
-    const danger = dodges && inside.length > 0 && (style === 'né mọi vùng đỏ' || hash2(seen, 5, 0) > 1 / 3);
+    const danger = dodges && inside.length > 0 && (style === 'né mọi vùng đỏ' || hash2(seen, 5, luck * 7) > 1 / 3);
     if (dodges && !me.guarding && body.lift === 0 && waves.some((gap) => gap < 12)) {
       // Mỗi vòng cách nhau hơn một giây, nên cứ mỗi giây tính là một vòng.
       const wave = Math.round(time);
-      if (!leapt.has(wave)) leapt.set(wave, style === 'né mọi vùng đỏ' || hash2(wave, 9, 0) > 1 / 3);
+      if (!leapt.has(wave)) leapt.set(wave, style === 'né mọi vùng đỏ' || hash2(wave, 9, luck * 7) > 1 / 3);
       if (leapt.get(wave)) me.jump();
     }
     const poisoned = dodges && boss.pools.some((pool) => covers({ kind: 'ring', ...pool }, body));
@@ -186,6 +217,10 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
         const best = { x: body.x + (ax / length) * side * 60, y: body.y + (ay / length) * side * 60 };
         me.walkTo(best);
       }
+    } else if (combat.flurry || (scripture && body.dashing)) {
+      // Đang chém liền hay đang nhảy vọt thì để yên cho xong.
+    } else if (scripture && !me.guarding && !boss.hidden && !boss.pillars.some((p) => !p.down) && handy(scripture) && (combat.lock.hold(boss), combat.useArt('art1')) === undefined) {
+      // Đã ra kỹ năng của thiên.
     } else if (!me.guarding && combat.shining) {
       // Gương đang chiếu thì đứng yên mà rọi vào boss.
       body.stop();
@@ -416,6 +451,45 @@ function measurePeers(): void {
   }
 }
 
+/**
+ * Đo riêng các thiên trong phần chữ ẩn: npm run balance -- cong-phap. So với cùng người đó khi chưa đọc thiên nào, không dùng kỹ năng nào khác.
+ * Mỗi ô là nhiều trận với vận may khác nhau: số trận thắng, máu còn lại và số giây trung bình của những trận thắng; thua cả thì là máu boss còn lại.
+ */
+function measureScriptures(): void {
+  const choices = [undefined, ...SCRIPTURES];
+  const label = (s: Scripture | undefined) => (s ? s.name : 'chưa đọc').padEnd(24);
+  const games = 12;
+  const cell = (play: () => string) => {
+    const ends: string[] = [];
+    for (luck = 0; luck < games; luck++) ends.push(play());
+    luck = 0;
+    const mean = (values: number[]) => Math.round(values.reduce((a, b) => a + b, 0) / (values.length || 1));
+    const wins = ends.map((e) => /^(\d+)% (\d+)s$/.exec(e)).filter((m) => m !== null);
+    if (!wins.length) return `thua, còn ${mean(ends.map((e) => Number(/boss (\d+)%/.exec(e)?.[1] ?? 100)))}%`.padEnd(18);
+    return `${wins.length}/${games} ${mean(wins.map((m) => Number(m[1])))}% ${mean(wins.map((m) => Number(m[2])))}s`.padEnd(18);
+  };
+  const stages = ['truc-co-1', 'truc-co-5', 'truc-co-9'].map(stageById);
+  for (const [manner, guards, leaps] of [['biết đỡ', true, false], ['nhảy trúng một nửa', false, true]] as const) {
+    console.log(`\nMỘT CON HAY MỘT ĐÀN, ${manner}: ${stages.map((s) => s.id).join(' | ')}`);
+    for (const id of ['bear', 'bat', 'fiend', 'leopard'] as const) {
+      const species = SPECIES.find((s) => s.id === id)!;
+      // Đỡ chuẩn không dùng khi chỉ nhảy, nên khỏi đo.
+      for (const scripture of choices) if (!leaps || !scripture?.parry) console.log(`  ${species.name.padEnd(16)}${label(scripture)}${stages.map((s) => cell(() => fight(species, s, TECHNIQUES[0], guards, scripture, leaps))).join('')}`);
+    }
+  }
+  for (const [id, at] of [['toad-king', [15, 17]], ['ape-king', [22, 24]], ['stone-king', [25]]] as const) {
+    const design = BOSSES.find((b) => b.id === id)!;
+    console.log(`\n${design.name}: ${at.map((i) => STAGES[i].id).join(' | ')}`);
+    for (const style of ['chỉ biết đỡ', 'né được hai phần ba', 'né mọi vùng đỏ'] as const) {
+      for (const scripture of choices) console.log(`  ${style.padEnd(22)}${label(scripture)}${at.map((i) => cell(() => fightBoss(design, STAGES[i], TECHNIQUES[0], style, undefined, undefined, scripture))).join('')}`);
+    }
+  }
+}
+
+if (process.argv.includes('cong-phap')) {
+  measureScriptures();
+  process.exit();
+}
 if (process.argv.includes('dong-dao')) {
   measurePeers();
   process.exit();

@@ -16,8 +16,8 @@ import { CORE_LEVEL, GRADE_LEVELS, lockReason, SOUL_LEVEL } from './skills.ts';
 import { Gauge } from './gauge.ts';
 import { BLINK_LENGTH, ESCAPE_SECONDS, ESCAPE_SPEED, HAVEN_QI, LEAST_YEARS, REBIRTH_HEALTH, REBIRTH_STAGE, REBIRTH_YEARS, SEIZE_HEALTH, SEIZE_REACH, SEIZE_SIN, SEIZE_SLIP, SOUL_DRAIN, SOUL_ENERGY, SOUL_RANGE, SOUL_SPEED, type Host } from './soul.ts';
 import type { SpiritSense } from './spiritSense.ts';
-import type { Technique } from './techniques.ts';
-import { CORE_WINGS, FORGE, Forging, isTreasure, NATAL_TOP, natalLevel, TAKEOFF_MANA, treasureById, type Natal, type Strike, type Treasure, type Wings } from './treasures.ts';
+import { SCRIPTURES, type Art, type ArtId, type Scripture, type Technique } from './techniques.ts';
+import { CORE_WINGS, FORGE, Forging, isTreasure, NATAL_TOP, natalLevel, TAKEOFF_MANA, treasureById, type Grade, type Natal, type Strike, type Treasure, type Wings } from './treasures.ts';
 import { noTraits, spentOn, TRAIT_MOST, traitFactor, type TraitId, type Traits } from './traits.ts';
 
 export const DAYS_PER_YEAR = 365;
@@ -43,6 +43,8 @@ const HEALING_PER_DAY = 0.02;
 const HEALING_PER_SECOND = 0.005;
 /** Phần sát thương còn chịu khi phòng thủ. */
 export const GUARDED_DAMAGE = 0.3;
+/** Giơ đỡ lại sớm hơn chừng này giây thì không tính là đỡ chuẩn, để nhấp liên tục không ăn may được. */
+const PARRY_REST = 0.8;
 
 /** Thọ nguyên còn đúng chừng này năm thì báo, và đứng dậy nếu đang thiền. */
 const AGE_WARNINGS = [10, 1];
@@ -166,6 +168,13 @@ export class Cultivator {
   /** Như highest nhưng không bao giờ lùi, kể cả khi dựng lại thân xác ở bậc thấp: mỗi tầng chỉ cho điểm thuộc tính một lần. */
   private furthest: number;
   private art: Technique | undefined;
+  /** Các thiên đã đọc trong phần chữ ẩn, mỗi cảnh giới một thiên. */
+  private readonly read: Partial<Record<Grade, Scripture>> = {};
+  /** Mã kỹ năng gắn ở phím 1, 2, 3. */
+  private slots: ArtId[] = [];
+  /** Số giây kể từ lần giơ thế đỡ gần nhất, và lần đó có tính đỡ chuẩn không. */
+  private raised = Infinity;
+  private crisp = false;
   /** Thọ nguyên còn lại ở lần cập nhật trước, để báo đúng lúc vừa xuống dưới mốc. */
   private yearsLeft: number | undefined;
   /** Đã báo là chết rồi. */
@@ -232,9 +241,90 @@ export class Cultivator {
     if (this.art || this.dead) return false;
     const share = this.health / this.maxHealth;
     this.art = technique;
+    this.slots = technique.arts.map((a) => a.id);
     this.health = this.maxHealth * share;
     this.applyPosture();
     return true;
+  }
+
+  /** Mọi thiên đã đọc, kể cả thiên đang không vận nổi vì lùi cảnh giới. */
+  get scriptures(): Scripture[] {
+    return Object.values(this.read).filter((s) => s !== undefined);
+  }
+
+  /** Cảnh giới thấp nhất đã tới mà chưa đọc thiên nào; undefined là không còn gì để đọc. */
+  get unread(): Grade | undefined {
+    if (!this.art || this.dead) return undefined;
+    return SCRIPTURES.map((s) => s.grade).find((grade) => !this.read[grade] && this.current.level >= GRADE_LEVELS[grade]);
+  }
+
+  /** Đọc một thiên trong phần chữ ẩn; mỗi cảnh giới chỉ đọc được một. Khí huyết giữ nguyên phần đang có. */
+  study(scripture: Scripture): boolean {
+    if (this.unread === undefined || this.read[scripture.grade] || this.current.level < GRADE_LEVELS[scripture.grade]) return false;
+    this.keepShares(() => (this.read[scripture.grade] = scripture));
+    this.applyPosture();
+    return true;
+  }
+
+  /** Lấy lại các thiên đã đọc và kỹ năng đã gắn từ bản lưu. */
+  recallArts(scriptures: Scripture[], slots: ArtId[]): void {
+    for (const s of scriptures) this.read[s.grade] = s;
+    if (this.art) this.slots = slots;
+    this.applyPosture();
+  }
+
+  /** Mọi kỹ năng công pháp đã biết. */
+  get arts(): Art[] {
+    return [...(this.art?.arts ?? []), ...this.scriptures.map((s) => s.art)];
+  }
+
+  /** Kỹ năng đang gắn ở phím 1, 2, 3. */
+  get loadout(): Art[] {
+    const { arts } = this;
+    return this.slots.map((id) => arts.find((a) => a.id === id)!);
+  }
+
+  /** Kỹ năng này thuộc thiên của cảnh giới nào; undefined là của công pháp mở đầu. */
+  gradeOf(id: ArtId): Grade | undefined {
+    return this.scriptures.find((s) => s.art.id === id)?.grade;
+  }
+
+  /** Gắn một kỹ năng vào ô; nó đang ở ô khác thì hai ô đổi chỗ cho nhau. */
+  assign(slot: number, id: ArtId): boolean {
+    if (this.dead || !(slot in this.slots) || this.slots[slot] === id || !this.arts.some((a) => a.id === id)) return false;
+    const from = this.slots.indexOf(id);
+    if (from >= 0) this.slots[from] = this.slots[slot];
+    this.slots[slot] = id;
+    return true;
+  }
+
+  /** Hệ số của các thiên đang vận được nhân lại với nhau. */
+  private scriptureFactor(key: 'health' | 'pace'): number {
+    return this.activeScriptures.reduce((product, s) => product * (s[key] ?? 1), 1);
+  }
+
+  private get activeScriptures(): Scripture[] {
+    return this.scriptures.filter((s) => this.current.level >= GRADE_LEVELS[s.grade]);
+  }
+
+  /** Nhát chém có trúng mọi kẻ trước mặt không. */
+  get sweeping(): boolean {
+    return this.activeScriptures.some((s) => s.sweeps);
+  }
+
+  /** Né được đòn thì nhát chém kế tiếp mạnh gấp mấy; 1 là không có gì thêm. */
+  get riposte(): number {
+    return Math.max(1, ...this.activeScriptures.map((s) => s.riposte ?? 1));
+  }
+
+  /** Vừa giơ thế đỡ, đòn tới lúc này là đỡ chuẩn. */
+  get parrying(): boolean {
+    return this.shielded && this.crisp && this.activeScriptures.some((s) => this.raised <= (s.parry ?? -1));
+  }
+
+  /** Phần sát thương còn phải chịu khi đỡ. */
+  get guardShare(): number {
+    return Math.max(GUARDED_DAMAGE, ...this.activeScriptures.map((s) => s.guard ?? 0));
   }
 
   /** Ghi một lần hạ boss; trả về true nếu là lần đầu. */
@@ -320,7 +410,7 @@ export class Cultivator {
   }
 
   get maxHealth(): number {
-    return Math.round((60 + this.stats.bone * 4 + this.current.level * 12) * (this.art?.health ?? 1) * this.root.health * (1 + trophyBonus(this.trophies, 'vigor')) * traitFactor(this.traits, 'health') * this.soulFactor('health'));
+    return Math.round((60 + this.stats.bone * 4 + this.current.level * 12) * (this.art?.health ?? 1) * this.root.health * (1 + trophyBonus(this.trophies, 'vigor')) * traitFactor(this.traits, 'health') * this.soulFactor('health') * this.scriptureFactor('health'));
   }
 
   /** Phàm nhân chưa có linh lực. */
@@ -817,6 +907,10 @@ export class Cultivator {
     if (on) {
       this.halt();
       this.rise();
+      if (!this.shielded) {
+        this.crisp = this.raised >= PARRY_REST;
+        this.raised = 0;
+      }
     }
     this.shielded = on;
     this.applyPosture();
@@ -1052,7 +1146,7 @@ export class Cultivator {
 
   /** Trúng đòn: thiền thì bị ngắt, đang đỡ thì chịu ít hơn. Trả về sát thương thật. */
   takeHit(damage: number): number {
-    const amount = Math.min(this.health, damage * (this.shielded ? GUARDED_DAMAGE : 1) * (1 - trophyBonus(this.trophies, 'armor')) * (1 - (this.cycling ? CYCLE.armor : 0)) * (1 - this.boostOf('iron-pill')));
+    const amount = Math.min(this.health, damage * (this.shielded ? this.guardShare : 1) * (1 - trophyBonus(this.trophies, 'armor')) * (1 - (this.cycling ? CYCLE.armor : 0)) * (1 - this.boostOf('iron-pill')));
     this.health -= amount;
     if (this.soul && this.health > 0) this.pending.push('soul-startled');
     this.stopMeditating();
@@ -1086,6 +1180,14 @@ export class Cultivator {
     if (this.dead || this.flying || !this.body.dash(to, length)) return false;
     this.shielded = false;
     this.stopMeditating();
+    return true;
+  }
+
+  /** Nhảy vọt tới to, qua đầu mọi thứ trên đường; trên không thì né được đòn. */
+  vault(to: Point, length: number): boolean {
+    if (this.dead || this.flying || !this.body.vault(to, length)) return false;
+    this.shielded = false;
+    this.expose();
     return true;
   }
 
@@ -1162,6 +1264,7 @@ export class Cultivator {
     this.forging?.update(seconds);
     this.attempt?.update(seconds);
     this.exposure = Math.max(0, this.exposure - seconds);
+    this.raised += seconds;
     this.recover(seconds);
     for (const id of ['sense-pill', 'rage-pill', 'iron-pill'] as const) if (this.wear(id, seconds)) events.push('tonic-ended');
     if (this.feign) {
@@ -1391,7 +1494,7 @@ export class Cultivator {
   private applyPosture(): void {
     this.sense.multiplier = (this.stats.soul / 10) * (1 + trophyBonus(this.trophies, 'insight')) * traitFactor(this.traits, 'sense') * (1 + this.boostOf('sense-pill'));
     this.sense.scale = this.sitting ? MEDITATION_SENSE : this.veiled ? (this.art?.hidingSense ?? HIDING_SENSE) : 1;
-    this.body.pace = (this.stats.agility / 10) * (1 + trophyBonus(this.trophies, 'pace')) * traitFactor(this.traits, 'pace') * (this.veiled ? HIDING_PACE : 1);
+    this.body.pace = (this.stats.agility / 10) * (1 + trophyBonus(this.trophies, 'pace')) * traitFactor(this.traits, 'pace') * this.scriptureFactor('pace') * (this.veiled ? HIDING_PACE : 1);
     this.body.sitting = this.sitting || this.batch !== undefined || this.forging !== undefined || this.attempt !== undefined || (this.soul !== undefined && !this.escape);
     this.body.veiled = this.veiled;
     this.body.guarding = this.shielded;

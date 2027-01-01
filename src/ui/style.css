@@ -309,8 +309,15 @@ button:disabled { opacity: 0.45; cursor: default; }
 #struggle { z-index: 1; bottom: 108px; left: 50%; transform: translateX(-50%); display: grid; gap: 7px; width: min(360px, calc(100vw - 20px)); padding: 7px 12px 9px; text-align: center; }
 #struggle[hidden] { display: none; }
 #struggle b { font-family: var(--title); font-size: 15px; color: #ff9a8a; }
-#dialogue-close, #book-close { position: absolute; top: 8px; right: 8px; }
+#dialogue-close, #book-close, #arts-close { position: absolute; top: 8px; right: 8px; }
 #book { z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(860px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); overflow-y: auto; padding: 13px 15px 15px; }
+#arts { z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); overflow-y: auto; padding: 13px 15px 15px; }
+#arts > p { margin: 0 0 8px; }
+.keys { display: flex; flex: none; gap: 5px; }
+.keys button { width: 34px; height: 34px; padding: 0; font-weight: 700; touch-action: manipulation; }
+.keys button[aria-pressed='false'] { opacity: 1; }
+.keys button[aria-pressed='true'] { background: #2f6f6a; border-color: var(--jade); }
+#arts-open.fresh { color: var(--gold); border-color: var(--gold); }
 #book p { margin: 0; }
 #book-pages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
 #book article { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: #1f140d; border: 1px solid var(--line); }

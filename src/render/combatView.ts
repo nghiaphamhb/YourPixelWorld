@@ -2,7 +2,7 @@
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { hash2 } from '../world/noise.ts';
 import { elementById } from '../sim/beastSouls.ts';
-import { CYCLONE_RANGE, GOURD_SECONDS, GUST_RANGE, SHELL_REACH, SWALLOW_SECONDS, type Combat, type Effect, type Omen, type Target } from '../sim/combat.ts';
+import { CYCLONE_RANGE, GOURD_SECONDS, GUST_RANGE, RECOIL_SECONDS, RIPOSTE_SECONDS, SHELL_REACH, SWALLOW_SECONDS, type Combat, type Effect, type Omen, type Target } from '../sim/combat.ts';
 import type { TrainingDummy } from '../sim/trainingDummy.ts';
 import type { Camera } from './camera.ts';
 import { DUMMY_SPRITE, type CharacterSprite } from './characterSprites.ts';
@@ -23,9 +23,9 @@ const HERD_SECONDS = 0.5;
 const JADE = ['#e8fff6', '#4fe0c0', '#2a90b8', '#2a4a90'];
 const FLAME = ['#fff3c4', '#ffc04a', '#ff7a26', '#a83ad0'];
 const LOCK_COLOR = '#ffcf6b';
-const LABEL_COLOR: Partial<Record<Effect['kind'], string>> = { hit: '#ffffff', hurt: '#ff8a70', blocked: '#9fc4ff', heal: '#9df0a0', dodged: '#ffe9b0', note: '#ffcf6b', ward: '#8cf2e0', chime: '#b8f0d4', shatter: '#ffe08a' };
+const LABEL_COLOR: Partial<Record<Effect['kind'], string>> = { hit: '#ffffff', hurt: '#ff8a70', blocked: '#9fc4ff', heal: '#9df0a0', dodged: '#ffe9b0', parried: '#ffe08a', note: '#ffcf6b', ward: '#8cf2e0', chime: '#b8f0d4', shatter: '#ffe08a' };
 /** Dấu hiệu chỉ có chữ, không có số. */
-const WORDS: Partial<Record<Effect['kind'], string>> = { dodged: 'Né', ward: 'Trận che', chime: 'Chặn', shatter: 'Chuông vỡ' };
+const WORDS: Partial<Record<Effect['kind'], string>> = { dodged: 'Né', parried: 'Đỡ chuẩn', ward: 'Trận che', chime: 'Chặn', shatter: 'Chuông vỡ' };
 /** Chém vào giáp cứng: số xám, để biết là chưa đúng lúc. */
 const DULLED_COLOR = '#a9b4c2';
 /** Đánh trúng hệ mình khắc: số vàng, thêm dấu chấm than. */
@@ -95,7 +95,7 @@ export class CombatView implements ActorView {
   /** Còn gì đang chuyển động để phải vẽ lại không. */
   get busy(): boolean {
     const { combat } = this;
-    return this.live.length > 0 || combat.bolts.length > 0 || combat.flames > 0 || combat.decoy !== undefined || combat.striking || combat.targets.some((t) => t.threat > 0 || t.dazed || t.zones?.length || t.aura || t.health < t.maxHealth) || this.player.rooted > 0;
+    return this.live.length > 0 || combat.bolts.length > 0 || combat.flames > 0 || combat.recoil !== undefined || combat.riposte > 0 || combat.decoy !== undefined || combat.striking || combat.targets.some((t) => t.threat > 0 || t.dazed || t.zones?.length || t.aura || t.health < t.maxHealth) || this.player.rooted > 0;
   }
 
   tick(seconds: number): void {
@@ -196,6 +196,8 @@ export class CombatView implements ActorView {
       }
     }
 
+    this.drawRecoil(dot);
+    this.drawRiposte(dot);
     const { blade, shades } = this.combat;
     if (blade) this.drawBlade(dot, blade, '#8cf2e0');
     for (const shade of shades) this.drawBlade(dot, shade, '#ffd25e');
@@ -331,6 +333,15 @@ export class CombatView implements ActorView {
         for (const side of [-1, 1]) for (let arc = 0; arc < 3; arc++) for (let i = -7; i <= 7; i++) {
           const reach = 19 + t * 26 - arc * 5;
           dot(x + side * Math.cos(i / 8) * reach, y - 16 + Math.sin(i / 8) * reach, arc ? '#8cf2e0' : '#ffffff', (1 - t) * (1 - arc * 0.25), 2);
+        }
+      }
+      if (effect.kind === 'parried') {
+        // Tia lửa bật ra từ lưỡi kiếm.
+        const t = age / EFFECT_SECONDS;
+        for (let i = 0; i < 28; i++) {
+          const angle = (i / 28) * Math.PI * 2;
+          const reach = Math.min(1, t * 3) * (8 + (i % 4) * 7);
+          dot(x + Math.cos(angle) * reach, y - 11 + Math.sin(angle) * reach * 0.8, ['#ffffff', '#ffe08a', '#c9b58a'][i % 3], 1 - t, 1 + (i % 3));
         }
       }
       if (effect.kind === 'toll') {
@@ -489,6 +500,42 @@ export class CombatView implements ActorView {
         if (colors[c]) dot(gourd.x + (gourd.facingLeft ? width / 2 - i : i - width / 2), gourd.y - rows.length + j + 1, `#${colors[c]}`);
       }),
     );
+  }
+
+  /** Phản Chấn: đá vụn xoay quanh người, tích được càng nhiều thì càng sáng và càng dày. */
+  private drawRecoil(dot: Dot): void {
+    const { recoil } = this.combat;
+    if (!recoil) return;
+    const { x, y } = this.player;
+    const turn = this.still.matches ? 0 : recoil.left;
+    const charged = Math.min(1, recoil.stored / (this.combat.blow * 4));
+    // Vòng trên đất thu dần: khép hết là dội ra.
+    const reach = 14 + (recoil.left / RECOIL_SECONDS) * 16;
+    for (const [inset, color] of [[0, '#3a2c1e'], [1, '#ffd25e']] as const) {
+      for (let i = 0; i < 64; i++) dot(x + Math.cos((i / 32) * Math.PI) * (reach - inset), y + Math.sin((i / 32) * Math.PI) * (reach - inset) * 0.5, color, 0.9, 1);
+    }
+    const count = 8;
+    const stones = Array.from({ length: count }, (_, i) => (i / count) * Math.PI * 2 - turn * 3).map((angle, i) => ({ i, rx: x + Math.cos(angle) * 17, ry: y - 9 - (i % 2) * 7 + Math.sin(angle) * 6 }));
+    for (const { i, rx, ry } of stones) {
+      const lit = i < Math.round(charged * count);
+      const [edge, body, shine] = lit ? ['#7a4a10', '#ffd25e', '#fff3c4'] : ['#33261a', '#a8916a', '#e0d0a8'];
+      dot(rx - 2, ry - 2, edge, 1, 5);
+      dot(rx - 1, ry - 1, body, 1, 3);
+      dot(rx - 1, ry - 1, shine, 1, 1);
+    }
+  }
+
+  /** Vừa né được đòn: gió xanh quấn quanh người cho tới khi chém hoặc hết giờ. */
+  private drawRiposte(dot: Dot): void {
+    const left = this.combat.riposte;
+    if (left <= 0) return;
+    const { x, y } = this.player;
+    const turn = this.still.matches ? 0 : left;
+    const count = Math.ceil((left / RIPOSTE_SECONDS) * 18);
+    for (let i = 0; i < count; i++) {
+      const angle = (i / 18) * Math.PI * 2 - turn * 6;
+      dot(x + Math.cos(angle) * 12, y - 3 - i + Math.sin(angle) * 4, i % 3 ? '#8cf2e0' : '#ffffff', 0.9, 2);
+    }
   }
 
   /** Cơn lốc: những vòng gió xoay, càng lên cao càng rộng. */

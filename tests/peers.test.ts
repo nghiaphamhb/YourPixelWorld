@@ -228,7 +228,7 @@ test('bản lưu giữ đồng đạo; bản 20 chưa có thì tạo rồi chạ
   expect(readSave(JSON.stringify(good)).peers).toEqual(JSON.parse(JSON.stringify(peers.record())));
   expect(JSON.stringify(good.peers).length).toBeLessThan(8000);
   const old = readSave(JSON.stringify({ ...good, version: 20, peers: undefined }));
-  expect([old.version, old.peers]).toEqual([21, null]);
+  expect([old.version, old.peers]).toEqual([22, null]);
   const caught = new Peers('thu', old.ageDays, old.peers);
   expect([caught.clock, caught.rumours]).toEqual([90 - START, []]);
   const { living } = good.peers;

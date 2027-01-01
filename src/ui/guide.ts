@@ -21,7 +21,7 @@ import { SEIZE_SIN, SEIZE_SLIP } from '../sim/soul.ts';
 import { SPECIES } from '../sim/species.ts';
 import { MERCHANTS } from '../sim/market.ts';
 import { TREASURES } from '../sim/treasures.ts';
-import { TECHNIQUES } from '../sim/techniques.ts';
+import { SCRIPTURES, TECHNIQUES } from '../sim/techniques.ts';
 import { element } from './hud.ts';
 import { pixelCanvas } from './skillIcons.ts';
 
@@ -38,7 +38,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     entries: [
       { title: 'Linh căn', text: 'Đủ năm nguyên tố là Tạp linh căn: tu chậm, bù lại mỗi lần đột phá +5% cơ hội. Chỉ một nguyên tố là Thiên linh căn: tu nhanh gấp rưỡi. Kim mạnh về pháp bảo, Mộc hồi máu nhanh, Thuỷ nhiều linh lực, Hoả đánh mạnh, Thổ nhiều khí huyết; trừ Kim, hệ nào cũng có vùng đất hợp riêng, linh khí +25%. Tạp linh căn yếu hơn lúc đầu, nhưng khảm được thú hồn nhiều hệ nên tới Nguyên Anh thì ngang hoặc hơn.' },
       { title: 'Tạo nhân vật mới', text: 'Nút ở cuối bảng nhân vật (C), phải bấm hai lần. Người cũ, túi đồ và bản đồ đã khám phá mất hẳn. Kiểu người và màu áo chỉ chọn được lúc này.' },
-      { title: 'Gặp Lão Khương', text: 'Bạn khởi đầu là phàm nhân. Nhấp vào ông lão có dấu "!" trong làng để nhận cuốn sách, rồi chọn một trong ba công pháp. Chọn rồi không đổi được.' },
+      { title: 'Gặp Lão Khương', text: 'Bạn khởi đầu là phàm nhân. Nhấp vào ông lão có dấu "!" trong làng để nhận cuốn sách, rồi chọn một trong ba công pháp. Chọn rồi không đổi được. Lên Trúc Cơ thì sách hiện thêm chữ.' },
       { title: 'Dẫn khí nhập thể', text: 'Học công pháp xong, bấm ô Dẫn khí và ngồi yên chừng 20 giây là vào Luyện Khí tầng 1.' },
     ],
   },
@@ -48,6 +48,8 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Tốc độ tu luyện', text: 'Thẻ nhân vật luôn báo linh khí nơi đang đứng, càng nhiều viên ngọc sáng càng dày. Linh khí nơi ngồi × linh căn × ngộ tính × công pháp. Linh địa dồi dào gấp 4 lần đồng cỏ; mỗi công pháp và mỗi hệ linh căn lại hợp một loại đất riêng, trùng nhau thì nhân cả hai.' },
       { title: 'Cảnh giới', text: 'Phàm nhân, rồi Luyện Khí, Trúc Cơ, Kim Đan và Nguyên Anh, cảnh giới nào cũng 10 tầng: sơ kỳ 1–3, trung kỳ 4–6, hậu kỳ 7–9, tầng 10 là đại viên mãn. Lên tầng thì khí huyết, linh lực, sức đánh và thần thức đều tăng.' },
       { title: 'Điểm thuộc tính', text: 'Mỗi tầng tu vi lần đầu đạt tới được 1 điểm, từ phàm nhân tới Nguyên Anh tầng 10 là 40 điểm. Mở bảng nhân vật (C) để cộng vào Căn cốt (khí huyết), Lực đạo (sức đánh), Thần hồn (thần thức, linh lực) hoặc Thân pháp (tốc độ đi), mỗi thứ tối đa 20 điểm. Cộng rồi không rút lại được. Đột phá hỏng không mất điểm, nhưng leo lại tầng cũ cũng không được thêm.' },
+      { title: 'Phần chữ ẩn', text: 'Lên Trúc Cơ thì cuốn sách hiện thêm ba thiên, đọc được một, không đổi lại được. Công pháp mở đầu vẫn còn nguyên, thiên mới cho thêm một nội công luôn có tác dụng, một kỹ năng và một cái giá. Bỏ qua lúc đó thì mở bảng nhân vật (C) để đọc sau. Mất thân xác mà rơi xuống dưới Trúc Cơ thì thiên ấy tạm khoá.' },
+      { title: 'Chọn kỹ năng mang theo', text: 'Nút Kỹ năng công pháp trong bảng nhân vật (C): mang được ba kỹ năng, bấm số để gắn vào phím 1, 2, 3. Đổi bao nhiêu lần cũng được, nhưng phải yên 5 giây không đánh nhau và kỹ năng ở phím đó đã hồi xong.' },
       { title: 'Thọ nguyên', text: 'Khi thiền, mỗi giây là 8 ngày. Còn 10 năm và còn 1 năm thì được báo, đang thiền sẽ tự đứng dậy. Hết thọ nguyên hoặc hết khí huyết là chết, phải chơi lại từ đầu. Chỉ Nguyên Anh mới có cơ hội thoát xác khi bị giết.' },
       { title: 'Rời màn hình', text: 'Chuyển sang tab khác khi đang thiền thì nhân vật vẫn ngồi tiếp, cho tới khi chạm bình cảnh, sắp hết thọ nguyên hoặc bị yêu thú phát hiện. Làm việc khác thì game tạm dừng chờ bạn. Điện thoại khoá màn hình hay máy ngủ thì không tính.' },
       { title: 'Đoạt xá', text: 'Nguyên Anh mất thân xác có thể cướp xác người khác, cả đời một lần duy nhất.', planned: true },
@@ -237,7 +239,7 @@ export class Guide {
       if (heading === 'Luyện đan') this.addSection('Linh thảo và đan phương', ...this.herbary(), this.list(this.recipes()));
       if (heading === 'Phường thị') this.addSection('Quầy hàng', this.list(MERCHANTS.map((m) => ({ title: `${m.shop} của ${m.name}`, text: `Bán: ${m.sells.map((o) => `${itemById(o.item).name} (${o.price})`).join(', ')}. Thu mua: ${[...m.buys.filter((id) => !readSoul(id)).map((id) => itemById(id).name), ...(m.buys.some(readSoul) ? ['mọi loại thú hồn'] : [])].join(', ')}.` }))));
       if (heading === 'Pháp bảo và phi hành') this.addSection('Các pháp bảo', ...this.armoury());
-      if (heading === 'Chiến đấu') this.addSection('Kỹ năng công pháp', this.list(TECHNIQUES.map((t) => ({ title: t.name, text: t.arts.map((a) => `Tầng ${a.level}, ${a.name}: ${a.description}`).join(' ') }))));
+      if (heading === 'Chiến đấu') this.addSection('Kỹ năng công pháp', this.list([...TECHNIQUES.map((t) => ({ title: t.name, text: t.arts.map((a) => `Tầng ${a.level}, ${a.name}: ${a.description}`).join(' ') })), ...SCRIPTURES.map((s) => ({ title: `${s.name} (${GRADE_REALMS[s.grade]})`, text: `${[...s.gains, ...s.costs].join('. ')}. ${s.art.name}: ${s.art.description}` }))]));
     }
     this.addSection('Vật phẩm', this.list(ITEMS.filter((i) => !readSoul(i.id)).map((i) => ({ title: i.name, text: i.description }))));
     this.panel.querySelector('details')!.open = true;

@@ -20,6 +20,7 @@ export const bookStory = (root: SpiritRoot) => [
 export function elderAdvice(me: Cultivator): string[] {
   const { level, tier } = me.stage;
   if (!level) return ['Cứ theo sách mà ngồi xuống, dẫn khí vào người. Xong bước ấy là cháu khác bọn lão rồi.'];
+  if (me.unread) return ['Đêm qua cuốn sách ấy tự phát sáng, lão thấy giữa các dòng hiện ra chữ mới. Lão nhìn chỉ thấy loá mắt, cháu mở ra xem thử đi.'];
   if (level < 4) {
     return [
       'Linh khí trong làng loãng lắm. Nghe nói phía đông nam, quanh Vân Ẩn Tông, linh khí dồi dào hơn nhiều. Mà đi thì cẩn thận: ra khỏi làng là có sói, trên núi còn có gấu.',

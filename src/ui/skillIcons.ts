@@ -58,6 +58,18 @@ export const ICONS: Record<IconId, Icon> = {
     colors: { a: '#e8eef5', b: '#8d93a3', r: '#c9513d', g: '#e0b04c', k: '#241d2e' },
     rows: ['.....a......', '....aab.....', '....aab.....', '....aab.....', '....aab.....', '....aab.....', '....aab.....', '..ggggggg...', 'r....k....r.', '.r...k...r..', '..r.rkr.r...', '...rr.rr....'],
   },
+  flurry: {
+    colors: { a: '#ffffff', b: '#8cf2e0', c: '#2f8f8a' },
+    rows: ['.......aab..', '.........ab.', '..aab.....ab', '....ab....ab', '.....ab...ab', '.....ab..ab.', 'ab...ab.ab..', '.ab..ab.....', '.ab.ab..c...', '.abab..c....', '.ab..cc.....', 'ab.cc.......'],
+  },
+  recoil: {
+    colors: { a: '#c9b58a', b: '#8a7350', c: '#5a4a34', g: '#ffd25e', w: '#fff3c4' },
+    rows: ['g....gg....g', '.g........g.', '..g.aaaa.g..', '...aaaabb...', '..aaawabbb..', 'g.aawwwbbb.g', 'g.aaawabbb.g', '..aaabbbbc..', '...abbbcc...', '..g.bccc.g..', '.g........g.', 'g....gg....g'],
+  },
+  vault: {
+    colors: { a: '#ffffff', b: '#c3cedb', c: '#7b86a8', g: '#ffd25e' },
+    rows: ['....gggg....', '..gg....gg..', '.g........g.', '.g........g.', 'g........ggg', 'g.........g.', '............', '..aa........', '.aaaa.aa....', 'aaaaaaaab...', 'bbaabbabbb..', '.ccbbccbc...'],
+  },
   scan: {
     colors: { a: '#8cf2e0', b: '#f3ecd6', c: '#2f6f6a', d: '#16283f' },
     rows: ['............', '............', '....aaaa....', '..aabbbbaa..', '.abbbccbbba.', 'abbbcddcbbba', 'abbbcddcbbba', '.abbbccbbba.', '..aabbbbaa..', '....aaaa....', '............', '............'],

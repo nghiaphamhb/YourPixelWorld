@@ -73,6 +73,7 @@
         <dt>Linh khí ở đây</dt><dd data-field="qi"></dd>
         <dt>Thiền ở đây</dt><dd data-field="pace"></dd>
       </dl>
+      <div class="actions"><button id="arts-open" hidden></button></div>
       <h3>Thể trạng</h3>
       <dl>
         <dt>Khí huyết</dt><dd><span class="meter health" data-field="health" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Khí huyết"><span data-field="health-text"></span></span></dd>
@@ -254,13 +255,19 @@
     <section id="book" class="panel" role="dialog" aria-labelledby="book-title" hidden>
       <button id="book-close" aria-label="Đóng">×</button>
       <h2 id="book-title">Cuốn sách của tiên nhân</h2>
-      <p>Ba thiên công pháp mở đầu, chỉ đọc được một. Cả ba dạy tới hết Luyện Khí, kỹ năng mở dần ở tầng 1, 4 và 7.</p>
+      <p id="book-intro"></p>
       <div id="book-pages"></div>
       <div id="book-confirm" hidden>
         <p></p>
         <button id="book-learn">Đọc</button>
         <button id="book-back">Nghĩ lại</button>
       </div>
+    </section>
+    <section id="arts" class="panel" role="dialog" aria-labelledby="arts-title" hidden>
+      <button id="arts-close" aria-label="Đóng">×</button>
+      <h2 id="arts-title">Kỹ năng công pháp</h2>
+      <p>Mang theo được ba kỹ năng. Bấm số để gắn vào phím đó; đang đánh nhau thì chưa đổi được.</p>
+      <div id="arts-list" class="goods"></div>
     </section>
     <section id="ascended" class="panel" role="dialog" aria-labelledby="ascended-title" hidden>
       <h2 id="ascended-title">Trúc Cơ thành công</h2>

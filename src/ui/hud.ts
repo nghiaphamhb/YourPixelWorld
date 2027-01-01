@@ -28,12 +28,17 @@ export class Hud {
   private bossShown = '';
   private readonly card = element('#site');
   private readonly follow = element('#follow');
+  /** Việc làm tiếp khi đóng bảng chúc mừng. */
+  private afterAscension: (() => void) | undefined;
 
   constructor(events: HudEvents) {
     this.follow.addEventListener('click', () => events.onFollow());
     element('#site-close').addEventListener('click', () => events.onCloseSite());
     element('#restart').addEventListener('click', () => location.reload());
-    element('#ascended button').addEventListener('click', () => (element('#ascended').hidden = true));
+    element('#ascended button').addEventListener('click', () => {
+      element('#ascended').hidden = true;
+      this.afterAscension?.();
+    });
   }
 
   /** Nút đưa khung nhìn về nhân vật, chỉ hiện khi đã kéo đi chỗ khác. */
@@ -66,7 +71,8 @@ export class Hud {
   }
 
   /** Mừng lên cảnh giới lớn. */
-  showAscension(text: string, title = 'Trúc Cơ thành công'): void {
+  showAscension(text: string, title = 'Trúc Cơ thành công', then?: () => void): void {
+    this.afterAscension = then;
     element('#ascended h2').textContent = title;
     element('#ascended p').textContent = text;
     element('#ascended').hidden = false;

@@ -1,7 +1,13 @@
-/** Ba công pháp mở đầu trong cuốn sách của tiên nhân. Chỉ học được một. Lên Trúc Cơ thì thần thức đọc được phần chữ ẩn, tu tiếp theo cùng công pháp. */
-export type ArtId = 'heal' | 'bind' | 'feign' | 'firebolt' | 'flames' | 'blast' | 'dash' | 'decoy' | 'ambush';
+/**
+ * Ba công pháp mở đầu trong cuốn sách của tiên nhân, chỉ học được một. Lên cảnh giới mới thì thần thức đọc được phần chữ ẩn:
+ * thêm ba thiên nữa, lại chỉ đọc được một. Công pháp mở đầu vẫn giữ nguyên, mỗi thiên thêm một nội công, một kỹ năng và một cái giá.
+ */
+import { FOUNDATION_LEVEL } from './skills.ts';
+import type { Grade } from './treasures.ts';
 
-/** Kỹ năng riêng của công pháp, mở dần ở Luyện Khí tầng 1, 4 và 7. */
+export type ArtId = 'heal' | 'bind' | 'feign' | 'firebolt' | 'flames' | 'blast' | 'dash' | 'decoy' | 'ambush' | 'flurry' | 'recoil' | 'vault';
+
+/** Kỹ năng riêng của công pháp, mở dần ở Luyện Khí tầng 1, 4 và 7; của thiên thì mở khi đọc. */
 export interface Art {
   id: ArtId;
   level: number;
@@ -91,6 +97,70 @@ export const TECHNIQUES: Technique[] = [
     ],
   },
 ];
+
+/** Một thiên trong phần chữ ẩn. Hệ số nào bỏ trống là không đổi. */
+export interface Scripture {
+  id: string;
+  /** Cảnh giới đọc được, cùng thước với bậc pháp bảo: 1 là Trúc Cơ. */
+  grade: Grade;
+  name: string;
+  style: string;
+  health?: number;
+  pace?: number;
+  /** Phần sát thương còn phải chịu khi đỡ, thay cho mức thường. */
+  guard?: number;
+  /** Nhát chém trúng mọi kẻ trước mặt chứ không chỉ một. */
+  sweeps?: boolean;
+  /** Giơ thế đỡ chưa quá chừng này giây mà đòn tới thì không mất máu, kẻ đánh bị choáng. */
+  parry?: number;
+  /** Nhảy né được một đòn thì nhát chém trúng kế tiếp mạnh gấp chừng này. */
+  riposte?: number;
+  gains: string[];
+  costs: string[];
+  art: Art;
+}
+
+export const SCRIPTURES: Scripture[] = [
+  {
+    id: 'liet-phong',
+    grade: 1,
+    name: 'Liệt Phong Kiếm Quyết',
+    style: 'Chém rộng, dồn đòn',
+    guard: 0.4,
+    sweeps: true,
+    gains: ['Nhát chém trúng mọi kẻ trước mặt, không chỉ một'],
+    costs: ['Đỡ đòn vẫn chịu 40% sát thương, thay vì 30%'],
+    art: { id: 'flurry', level: FOUNDATION_LEVEL, name: 'Liên Trảm', description: 'Chém liền ba nhát, vừa chém vừa áp sát, mỗi nhát mạnh gấp 1,5 lần đòn thường. Bước đi, đỡ hay nhảy là ngừng.', mana: 30, cooldown: 10 },
+  },
+  {
+    id: 'ban-thach',
+    grade: 1,
+    name: 'Bàn Thạch Công',
+    style: 'Đỡ chuẩn, phản đòn',
+    pace: 0.92,
+    parry: 0.3,
+    gains: ['Giơ thế đỡ đúng lúc đòn tới thì không mất máu, kẻ đánh choáng 1 giây (boss không choáng)'],
+    costs: ['Đi chậm hơn 8%'],
+    art: { id: 'recoil', level: FOUNDATION_LEVEL, name: 'Phản Chấn', description: 'Trong 5 giây, mọi đòn giáng vào người được tích lại, kể cả đòn đã đỡ. Hết giờ thì dội ra quanh 9 mét, tối đa gấp 6 đòn thường.', mana: 30, cooldown: 16 },
+  },
+  {
+    id: 'du-van',
+    grade: 1,
+    name: 'Du Vân Bộ',
+    style: 'Nhảy né, đánh vòng',
+    health: 0.9,
+    riposte: 1.5,
+    gains: ['Nhảy né được đòn thì nhát chém trúng kế tiếp +50%'],
+    costs: ['Khí huyết −10%'],
+    art: { id: 'vault', level: FOUNDATION_LEVEL, name: 'Vân Tung', description: 'Nhảy vọt qua đầu kẻ đang khoá, đáp sau lưng rồi chém một nhát mạnh gấp 2. Đang trên không thì đòn đánh quét trượt. Không khoá ai thì nhảy về chỗ đang chỉ.', mana: 20, cooldown: 8 },
+  },
+];
+
+export function scriptureById(id: string): Scripture {
+  const scripture = SCRIPTURES.find((s) => s.id === id);
+  if (!scripture) throw new Error(`Không có thiên công pháp "${id}"`);
+  return scripture;
+}
 
 export function techniqueById(id: string): Technique {
   const technique = TECHNIQUES.find((t) => t.id === id);
