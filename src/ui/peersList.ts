@@ -61,6 +61,7 @@ export class PeersList {
     const small = Object.assign(document.createElement('small'), { textContent: note });
     if (bond) {
       small.append(', ', Object.assign(document.createElement('b'), { textContent: BONDS[bond.kind].toLowerCase() }));
+      if (bond.vow) small.append(', hứa canh cho bạn một lần phá cửa ải lớn');
       row.classList.add(bond.kind);
     }
     words.append(Object.assign(document.createElement('b'), { textContent: name }), small);

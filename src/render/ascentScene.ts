@@ -2,11 +2,15 @@
  * Hiệu ứng đột phá lên cảnh giới mới: hào quang Trúc Cơ, thiên kiếp Kim Đan, tâm ma và pháp tướng Nguyên Anh.
  * Chỉ để nhìn, không ảnh hưởng luật chơi. Vẽ lên hai mặt, một ở sau và một ở trước nhân vật.
  */
-import type { GateKind, Trial } from '../sim/breakthrough.ts';
+import type { GateKind, GreatGate } from '../sim/breakthrough.ts';
 import { SOUL_SPRITE } from './characterSprites.ts';
 import { grain, PixelPaint } from './pixelPaint.ts';
 
-export type GreatGate = Exclude<GateKind, 'minor'>;
+/** Lần đột phá đang diễn ra, của người chơi hay của người khác: cửa ải nào, đã xung quan mấy lần. */
+export interface Ordeal {
+  readonly kind: GateKind;
+  readonly strokes: { readonly length: number };
+}
 
 /** Khung vẽ, và chỗ chân nhân vật trong khung. */
 export const SCENE = { width: 360, height: 330, footX: 180, footY: 205 };
@@ -100,7 +104,7 @@ export class AscentScene {
   }
 
   /** Gọi sau khi đã nhận mọi sự kiện của bước này, để không nhầm thành công với thất bại. */
-  tick(seconds: number, trial: Trial | undefined): void {
+  tick(seconds: number, trial: Ordeal | undefined): void {
     this.clock += seconds;
     this.age += seconds;
     if (trial && trial.kind !== 'minor') this.follow(trial.kind, trial);
@@ -119,7 +123,7 @@ export class AscentScene {
     this.gloom = clamp(this.gloom + (dark ? seconds / 1.2 : -seconds / (this.kind === 'soul' ? 0.7 : 1.3)));
   }
 
-  private follow(kind: GreatGate, trial: Trial): void {
+  private follow(kind: GreatGate, trial: Ordeal): void {
     if (this.phase !== 'trial') {
       this.kind = kind;
       this.onDone = undefined;

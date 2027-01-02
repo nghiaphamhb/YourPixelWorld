@@ -13,10 +13,12 @@ export class AscentView implements ActorView {
   private readonly paint: PixelPaint;
   private readonly at: { x: number; y: number };
   private readonly inFront: boolean;
+  private readonly isShown: () => boolean;
   private readonly canvas = document.createElement('canvas');
   private readonly texture: Texture;
 
-  constructor(scene: AscentScene, layer: 'back' | 'front', at: { x: number; y: number }) {
+  constructor(scene: AscentScene, layer: 'back' | 'front', at: { x: number; y: number }, isShown: () => boolean = () => true) {
+    this.isShown = isShown;
     this.scene = scene;
     this.paint = scene[layer];
     this.at = at;
@@ -31,7 +33,7 @@ export class AscentView implements ActorView {
 
   update(): void {
     const { at, body, canvas, paint } = this;
-    body.visible = this.scene.busy && paint.used;
+    body.visible = this.scene.busy && paint.used && this.isShown();
     if (!body.visible) return;
     body.zIndex = at.y + (this.inFront ? 0.5 : -0.5);
     body.position.set(at.x - SCENE.footX - 0.5, at.y - SCENE.footY - 0.5);

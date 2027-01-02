@@ -97,6 +97,8 @@ export interface Target extends Point {
   /** Đang choáng, số giây còn lại. */
   readonly dazed?: number;
   readonly omen?: Omen;
+  /** Thứ nó đang nhắm tới thay cho người chơi. */
+  readonly quarry?: Point;
   /** Boss: không bị xô, hút hay thu vào hồ lô, và có thể giáng nhiều vùng cùng lúc. */
   readonly mighty?: boolean;
   readonly zones?: readonly Zone[];
@@ -636,6 +638,11 @@ export class Combat {
     return this.beam !== undefined && this.beam.closing === undefined;
   }
 
+  /** Vừa đánh nhau xong, chưa kịp thở. */
+  get fighting(): boolean {
+    return this.quiet < QUIET_SECONDS;
+  }
+
   get targets(): Target[] {
     return this.targetsNow();
   }
@@ -1118,12 +1125,12 @@ export class Combat {
     return spots.find((p) => body.isOpen(p.x, p.y)) ?? { x: body.x, y: body.y };
   }
 
-  /** Thứ kẻ địch này đang nhầm là người: bóng giả thì lừa được tất cả, khôi lỗi chỉ lừa kẻ ở gần nó hơn. */
+  /** Thứ kẻ địch này đang đuổi theo thay cho người: bóng giả thì lừa được tất cả, khôi lỗi chỉ lừa kẻ ở gần nó hơn, và có kẻ vốn nhắm người khác. */
   private lureFor(t: Target): Point | undefined {
     const { puppet } = this;
-    if (this.decoy || !puppet || t.peaceful) return this.decoy;
-    const away = apart(t, puppet);
-    return away <= PUPPET_LURE + t.girth && away < apart(t, this.me.body) ? puppet : undefined;
+    if (this.decoy || t.peaceful) return this.decoy;
+    const away = puppet ? apart(t, puppet) : Infinity;
+    return puppet && away <= PUPPET_LURE + t.girth && away < apart(t, this.me.body) ? puppet : t.quarry;
   }
 
   /** Kẻ đang giơ đòn về phía khôi lỗi mà hạ đòn xuống thì khôi lỗi trúng một đòn. */

@@ -17,6 +17,7 @@ import { Cultivator } from '../src/sim/cultivator.ts';
 import { Navigator, type Point } from '../src/sim/navigator.ts';
 import { PEER_COUNT, Peers, type Peer } from '../src/sim/peers.ts';
 import { Rover } from '../src/sim/rover.ts';
+import { Vigil, WAVE_COUNT } from '../src/sim/vigil.ts';
 import { meetRover, rollSpoils } from '../src/sim/rovers.ts';
 import { SPECIES, type Species } from '../src/sim/species.ts';
 import { SpiritSense } from '../src/sim/spiritSense.ts';
@@ -585,6 +586,55 @@ function measureKeepers(): void {
   }
 }
 
+/** Một trận hộ pháp: người máy đánh con gần người độ kiếp nhất, biết đỡ; idle là chỉ đứng nhìn. */
+function guardPeer(rank: number, scriptures: Scripture[], seed: number, idle: boolean): { kept: number; seconds: number; left: number; ending: string } {
+  luck = seed;
+  const me = hero(STAGES[rank], TECHNIQUES[seed % TECHNIQUES.length]);
+  study(me, scriptures);
+  const { body } = me;
+  const roll = dice(seed + rank * 50);
+  const rover = new Rover({ ...meetRover('drifter', rank, roll), rank, level: STAGES[rank].level }, [{ x: 1030, y: 1000 }], 0, 1, { navigator: flat, costAt: () => 1, isCalm: () => false }, roll);
+  const vigil = new Vigil(rover, 'major', rank, () => true, roll);
+  const combat = new Combat(me, () => [...vigil.beasts, rover]);
+  let time = 0;
+  for (; vigil.going && !me.dead && time < LONGEST_FIGHT; time += STEP) {
+    const near = (b: Target) => Math.hypot(b.x - rover.x, b.y - rover.y) + Math.hypot(b.x - body.x, b.y - body.y) * 0.5;
+    const [foe] = vigil.beasts.filter((b) => !b.down).sort((a, b) => near(a) - near(b));
+    const danger = !idle && vigil.beasts.some((b) => !b.quarry && b.threat > 0 && b.threat * b.species.windup < 0.3);
+    if (danger !== me.guarding) me.setGuard(danger);
+    if (!idle && foe && !me.guarding && body.swinging <= 0 && !combat.flurry && !body.dashing) {
+      const dx = foe.x - body.x;
+      if (Math.abs(dx) < REACH + foe.girth - 2 && Math.abs(foe.y - body.y) < 9) {
+        body.stop();
+        body.facingLeft = dx < 0;
+        performed(combat, foe, scriptures, (s) => worthwhile(s, me, combat, foe));
+        combat.attack();
+      } else me.walkTo({ x: foe.x - Math.sign(dx || 1) * (REACH + foe.girth - 10), y: foe.y });
+    }
+    me.update(STEP);
+    combat.update(STEP);
+    vigil.update(STEP, body, true);
+  }
+  return { kept: vigil.kept, seconds: time, left: me.health / me.maxHealth, ending: me.dead ? 'chết' : vigil.ending! };
+}
+
+function measureVigils(): void {
+  for (const rank of [3, 6, 10, 11, 15, 20, 21, 25, 30, 31, 36, 40]) {
+    const read = SCRIPTURES.filter((s) => s.id && GRADE_LEVELS[s.grade] <= STAGES[rank].level && SCRIPTURES.find((o) => o.grade === s.grade) === s);
+    const say = (idle: boolean) => {
+      const runs = Array.from({ length: 24 }, (_, i) => guardPeer(rank, read, i, idle));
+      const mean = (f: (r: (typeof runs)[number]) => number) => runs.reduce((a, r) => a + f(r), 0) / runs.length;
+      const ends = ['watched', 'broken', 'chết'].map((e) => `${e} ${runs.filter((r) => r.ending === e).length}`).join(', ');
+      return `giữ ${mean((r) => r.kept).toFixed(1)}/${WAVE_COUNT} đợt, ${mean((r) => r.seconds).toFixed(0)} giây, còn ${(mean((r) => r.left) * 100).toFixed(0)}% máu (${ends})`;
+    };
+    console.log(`${STAGES[rank].name}: ${say(false)}; đứng nhìn: ${say(true)}`);
+  }
+}
+
+if (process.argv.includes('ho-phap')) {
+  measureVigils();
+  process.exit();
+}
 if (process.argv.includes('co-duyen')) {
   measureKeepers();
   process.exit();
