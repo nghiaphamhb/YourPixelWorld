@@ -73,6 +73,14 @@ export class Navigator {
     return cell < 0 || cell === this.cellAt(p) ? { x: p.x, y: p.y } : this.center(cell);
   }
 
+  /** Đi bộ từ a tới b được không. b phải nằm trong ô đi được; a thì lấy ô gần nhất. */
+  joined(a: Point, b: Point): boolean {
+    const goal = this.cellAt(b);
+    if (goal < 0 || !this.cost[goal]) return false;
+    const start = this.nearestCell(a, () => true);
+    return start >= 0 && this.area[start] === this.area[goal];
+  }
+
   private markAreas(): void {
     let next = 0;
     for (let seed = 0; seed < this.cost.length; seed++) {

@@ -56,6 +56,9 @@ const tiersOf = ({ id, name, level, sense, need, gate, lifespan }: Realm): Stage
     lifespan,
   }));
 
+/** Tâm đắc của đời trước: phần tốc độ tu luyện cộng thêm, và phần trăm cơ hội phá bình cảnh nhỏ. */
+export const LORE = { speed: 0.2, odds: 10 };
+
 /** Từ thấp tới cao. */
 export const STAGES: Stage[] = [
   { id: 'pham-nhan', name: 'Phàm nhân', tier: 0, level: 0, sense: 0, need: 200, lifespan: 80 },

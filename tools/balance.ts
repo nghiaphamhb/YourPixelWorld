@@ -55,8 +55,9 @@ function hero(stage: Stage, technique: Technique, qi = 1, root = POOR_ROOT): Cul
 }
 
 /** Ngồi một mạch hết mười tầng của một cảnh giới, bắt đầu ở tuổi age, coi như mọi bình cảnh đều qua ngay. */
-function sitRealm(first: string, last: 'core' | 'soul' | undefined, technique: Technique, qi: number, age: number, root = POOR_ROOT): string {
+function sitRealm(first: string, last: 'core' | 'soul' | undefined, technique: Technique, qi: number, age: number, root = POOR_ROOT, lore?: Stage): string {
   const me = hero(stageById(first), technique, qi, root);
+  me.lore = lore;
   // Kim Đan thì ôn dưỡng bản mệnh cùng lúc, bắt đầu từ cấp 1.
   if (first.startsWith('kim-dan')) me.natal = { id: 'flying-sword', nurture: 0 };
   me.ageDays = age * 365;
@@ -71,8 +72,9 @@ function sitRealm(first: string, last: 'core' | 'soul' | undefined, technique: T
 }
 
 /** Ngồi một mạch từ tầng 1 tới đại viên mãn, coi như mọi bình cảnh đều qua ngay. */
-function sit(technique: Technique, qi: number, root = POOR_ROOT): string {
+function sit(technique: Technique, qi: number, root = POOR_ROOT, lore?: Stage): string {
   const me = hero(STAGES[1], technique, qi, root);
+  me.lore = lore;
   let seconds = 0;
   let late = 0;
   while (!me.dead && me.gate !== 'major') {
@@ -542,6 +544,22 @@ function measurePairs(): void {
   }
 }
 
+/** Tâm đắc của đời trước rút ngắn việc ngồi thiền ở linh địa bao nhiêu, khi đời trước đi hết cảnh giới đó. */
+function measureLegacy(): void {
+  console.log('TÂM ĐẮC, linh địa, qi 4: không có | có');
+  for (const technique of TECHNIQUES) {
+    console.log(`\n  ${technique.name}`);
+    console.log(`  Luyện Khí: ${sit(technique, 4)} | ${sit(technique, 4, POOR_ROOT, STAGES[11])}`);
+    console.log(`  Trúc Cơ:   ${sitRealm('truc-co-1', 'core', technique, 4, 40)} | ${sitRealm('truc-co-1', 'core', technique, 4, 40, POOR_ROOT, STAGES[21])}`);
+    console.log(`  Kim Đan:   ${sitRealm('kim-dan-1', 'soul', technique, 4, 80)} | ${sitRealm('kim-dan-1', 'soul', technique, 4, 80, POOR_ROOT, STAGES[31])}`);
+    console.log(`  Nguyên Anh: ${sitRealm('nguyen-anh-1', undefined, technique, 4, 130)} | ${sitRealm('nguyen-anh-1', undefined, technique, 4, 130, POOR_ROOT, STAGES.at(-1))}`);
+  }
+}
+
+if (process.argv.includes('truyen-thua')) {
+  measureLegacy();
+  process.exit();
+}
 if (process.argv.includes('cong-phap')) {
   if (process.argv.includes('du')) {
     measurePairs();

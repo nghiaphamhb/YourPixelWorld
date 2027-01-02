@@ -7,7 +7,7 @@ import { activeElements, CYCLE, elementById, ELEMENTS, HEAVENLY_SOUL, MERGE_COUN
 import { BREAK_HEALTH, breakFactors, GATES, totalOdds, Trial, type GateKind } from './breakthrough.ts';
 import { trophyBonus, type BossId, type Trophies } from './bosses.ts';
 import type { Character } from './character.ts';
-import { nextStage, realmOf, stageById, STAGES, type Stage, type Stats } from './cultivation.ts';
+import { LORE, nextStage, realmOf, stageById, STAGES, type Stage, type Stats } from './cultivation.ts';
 import type { SpiritRoot } from './origins.ts';
 import { BOOSTS, itemById, LIFE_PILLS, LIFE_YEARS, RIVALS, toleranceOf, TOLERANCES, type Bag, type BoostId, type DulledId, type ItemId, type Tolerance, type TonicId, type TreasureId } from './items.ts';
 import type { Point } from './navigator.ts';
@@ -169,6 +169,8 @@ export class Cultivator {
   sin = 0;
   /** Đã đoạt xá: từ nay bị giết là chết hẳn. */
   possessed = false;
+  /** Tâm đắc nhận từ mộ đời trước: giúp tu luyện cho tới khi đạt bậc này. */
+  lore: Stage | undefined;
   /** Boss đã hạ; lần đầu thì được thưởng vĩnh viễn. */
   readonly trophies: Trophies = {};
   /** Điểm thuộc tính đã cộng. */
@@ -722,6 +724,24 @@ export class Cultivator {
     delete this.settings[from];
   }
 
+  /** Nhận pháp bảo của đời trước cùng thú hồn khảm trong đó. Viên trái hệ, hay viên đang khảm trong món cùng loại của mình, thì về túi. */
+  receive(id: TreasureId, setting?: Setting): void {
+    this.keepShares(() => {
+      this.take(id);
+      if (!setting) return;
+      for (const { id: element } of ELEMENTS) this.pluck(id, element);
+      delete this.settings[id];
+      const souls: Setting['souls'] = {};
+      const native = nativeElement(this.root);
+      for (const [element, grade] of Object.entries(setting.souls) as [ElementId, SoulGrade][]) {
+        if (native && element !== native) this.take(soulId(element, grade));
+        else souls[element] = grade;
+      }
+      const lead = setting.lead && souls[setting.lead] ? setting.lead : ELEMENTS.find((e) => souls[e.id])?.id;
+      if (lead) this.settings[id] = { souls, lead };
+    });
+  }
+
   /** Đổi pháp bảo; phải có trong túi và đang ở dưới đất. */
   equip(id: ItemId): boolean {
     if (!isTreasure(id) || !this.bag[id] || this.flying || this.outranked(id)) return false;
@@ -868,11 +888,16 @@ export class Cultivator {
     return ground.qi * boost(this.art?.favours) * boost(this.root.favours);
   }
 
+  /** Đang đi đoạn đường mà đời trước đã đi qua, nên tâm đắc còn giúp được. */
+  get guided(): boolean {
+    return this.lore !== undefined && STAGES.indexOf(this.current) < STAGES.indexOf(this.lore);
+  }
+
   /** Tu vi tích được mỗi ngày nếu ngồi thiền ở đây. */
   get gainPerDay(): number {
     if (!this.art) return 0;
     if (!this.current.level) return this.current.need / (AWAKENING_SECONDS * MEDITATION_DAYS_PER_SECOND);
-    return (this.qi * this.root.speed * this.stats.wit * this.art.speed * (1 + this.boostOf('qi-pill'))) / 10;
+    return (this.qi * this.root.speed * this.stats.wit * this.art.speed * (1 + this.boostOf('qi-pill')) * (this.guided ? 1 + LORE.speed : 1)) / 10;
   }
 
   /** Vì sao không ngồi thiền được lúc này; undefined nếu được. */

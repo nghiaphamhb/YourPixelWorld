@@ -12,7 +12,9 @@ import { BOSS_RESPAWN_DAYS, BOSSES } from '../sim/bosses.ts';
 import { AUCTIONEER, KNOCKS } from '../sim/auction.ts';
 import { WALK_SPEED } from '../sim/character.ts';
 import { HERBS } from '../sim/herbs.ts';
+import { LORE } from '../sim/cultivation.ts';
 import { itemById, ITEMS } from '../sim/items.ts';
+import { MOST_TOMBS } from '../sim/legacy.ts';
 import { PEER_COUNT } from '../sim/peers.ts';
 import { HAIL_SECONDS, SEARCH_SECONDS } from '../sim/rover.ts';
 import { HUNTED_FROM, SIN, SIN_FADE } from '../sim/rovers.ts';
@@ -37,7 +39,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     heading: 'Bắt đầu',
     entries: [
       { title: 'Linh căn', text: 'Đủ năm nguyên tố là Tạp linh căn: tu chậm, bù lại mỗi lần đột phá +5% cơ hội. Chỉ một nguyên tố là Thiên linh căn: tu nhanh gấp rưỡi. Kim mạnh về pháp bảo, Mộc hồi máu nhanh, Thuỷ nhiều linh lực, Hoả đánh mạnh, Thổ nhiều khí huyết; trừ Kim, hệ nào cũng có vùng đất hợp riêng, linh khí +25%. Tạp linh căn yếu hơn lúc đầu, nhưng khảm được thú hồn nhiều hệ nên tới Nguyên Anh thì ngang hoặc hơn.' },
-      { title: 'Tạo nhân vật mới', text: 'Nút ở cuối bảng nhân vật (C), phải bấm hai lần. Người cũ, túi đồ và bản đồ đã khám phá mất hẳn. Kiểu người và màu áo chỉ chọn được lúc này.' },
+      { title: 'Tạo nhân vật mới', text: 'Nút ở cuối bảng nhân vật (C), phải bấm hai lần. Người cũ, túi đồ và bản đồ đã khám phá mất hẳn, không để lại mộ. Kiểu người và màu áo chỉ chọn được lúc này.' },
       { title: 'Gặp Lão Khương', text: 'Bạn khởi đầu là phàm nhân. Nhấp vào ông lão có dấu "!" trong làng để nhận cuốn sách, rồi chọn một trong ba công pháp. Chọn rồi không đổi được. Lên Trúc Cơ, Kim Đan, Nguyên Anh thì sách lại hiện thêm chữ.' },
       { title: 'Dẫn khí nhập thể', text: 'Học công pháp xong, bấm ô Dẫn khí và ngồi yên chừng 20 giây là vào Luyện Khí tầng 1.' },
     ],
@@ -50,7 +52,8 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Điểm thuộc tính', text: 'Mỗi tầng tu vi lần đầu đạt tới được 1 điểm, từ phàm nhân tới Nguyên Anh tầng 10 là 40 điểm. Mở bảng nhân vật (C) để cộng vào Căn cốt (khí huyết), Lực đạo (sức đánh), Thần hồn (thần thức, linh lực) hoặc Thân pháp (tốc độ đi), mỗi thứ tối đa 20 điểm. Cộng rồi không rút lại được. Đột phá hỏng không mất điểm, nhưng leo lại tầng cũ cũng không được thêm.' },
       { title: 'Phần chữ ẩn', text: 'Lên Trúc Cơ, Kim Đan, rồi Nguyên Anh, mỗi lần cuốn sách hiện thêm ba thiên, đọc được một, không đổi lại được. Công pháp mở đầu vẫn còn nguyên, thiên mới cho thêm một nội công luôn có tác dụng, một kỹ năng và một cái giá. Bỏ qua lúc đó thì mở bảng nhân vật (C) để đọc sau. Mất thân xác mà rơi xuống dưới cảnh giới của thiên nào thì thiên ấy tạm khoá.' },
       { title: 'Chọn kỹ năng mang theo', text: 'Nút Kỹ năng công pháp trong bảng nhân vật (C): mang được ba kỹ năng, bấm số để gắn vào phím 1, 2, 3. Đổi bao nhiêu lần cũng được, nhưng phải yên 5 giây không đánh nhau và kỹ năng ở phím đó đã hồi xong.' },
-      { title: 'Thọ nguyên', text: 'Khi thiền, mỗi giây là 8 ngày. Còn 10 năm và còn 1 năm thì được báo, đang thiền sẽ tự đứng dậy. Hết thọ nguyên hoặc hết khí huyết là chết, phải chơi lại từ đầu. Chỉ Nguyên Anh mới có cơ hội thoát xác khi bị giết.' },
+      { title: 'Thọ nguyên', text: 'Khi thiền, mỗi giây là 8 ngày. Còn 10 năm và còn 1 năm thì được báo, đang thiền sẽ tự đứng dậy. Hết thọ nguyên hoặc hết khí huyết là chết, phải tạo nhân vật mới, và để lại một ngôi mộ cho người đó. Chỉ Nguyên Anh mới có cơ hội thoát xác khi bị giết.' },
+      { title: 'Truyền thừa', text: `Nhân vật chết thì để lại ngôi mộ gần chỗ ngã xuống. Nhân vật sau hỏi Lão Khương là biết mộ ở hướng nào; tới nơi, nhấp vào mộ thì nhận 30% linh thạch của người trước và chọn một trong ba: pháp bảo người đó đang cầm (kèm thú hồn đã khảm), hòm đan ba viên quý nhất, hoặc tâm đắc. Tâm đắc giúp tu nhanh hơn ${LORE.speed * 100}% và phá bình cảnh nhỏ dễ hơn ${LORE.odds}%, chỉ tới bậc cao nhất người trước từng đạt. Bản đồ giữ ${MOST_TOMBS} ngôi mộ mới nhất. Tự bấm Tạo nhân vật mới thì không có mộ.` },
       { title: 'Rời màn hình', text: 'Chuyển sang tab khác khi đang thiền thì nhân vật vẫn ngồi tiếp, cho tới khi chạm bình cảnh, sắp hết thọ nguyên hoặc bị yêu thú phát hiện. Làm việc khác thì game tạm dừng chờ bạn. Điện thoại khoá màn hình hay máy ngủ thì không tính.' },
       { title: 'Đoạt xá', text: 'Nguyên Anh mất thân xác có thể cướp xác người khác, cả đời một lần duy nhất.', planned: true },
       { title: 'Hoá Thần', text: 'Có thể lĩnh ngộ đại đạo.', planned: true },

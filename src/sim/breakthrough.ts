@@ -1,5 +1,5 @@
 /** Bình cảnh và đột phá: những gì cộng vào cơ hội thành công, và một lần xung quan đang diễn ra. */
-import { realmOf, type Stage } from './cultivation.ts';
+import { LORE, realmOf, type Stage } from './cultivation.ts';
 import type { Cultivator } from './cultivator.ts';
 import { Gauge } from './gauge.ts';
 import { itemById, type BreakPillId } from './items.ts';
@@ -67,6 +67,7 @@ export function breakFactors(me: Cultivator, kind: GateKind, usePill: boolean): 
   return [
     ...(rule.base ? [{ label: 'Tích luỹ bản thân', percent: rule.base }] : []),
     ...(me.root.odds ? [{ label: 'Tạp linh căn, hệ nào cũng cảm ứng được', percent: me.root.odds }] : []),
+    ...(kind === 'minor' && me.guided ? [{ label: 'Tâm đắc của đời trước', percent: LORE.odds }] : []),
     { label: `Linh khí ở đây ${rich ? 'dồi dào' : me.qi >= 1.5 ? 'khá' : 'loãng'}`, percent: rich ? rule.richQi : me.qi >= 1.5 ? rule.fairQi : 0 },
     { label: `Thực chiến, đã hạ ${me.battles} kẻ địch`, percent: Math.min(rule.battleMax, me.battles * rule.battle) },
     { label: `Cảm ngộ sau ${me.failures} lần thất bại`, percent: Math.min(rule.insightMax, me.failures * rule.insight) },

@@ -212,7 +212,7 @@ export class CharacterPanel {
     if (me.gate) return me.gate === 'soul' && me.nurturing ? 'Tu vi đã đầy, chỉ còn ôn dưỡng bản mệnh' : 'Đã chạm bình cảnh, phải đột phá';
     if (me.peaked) return me.nurturing ? 'Ôn dưỡng pháp bảo bản mệnh' : 'Chưa thể tiến thêm';
     if (!me.gainPerDay) return 'Không tu luyện được ở đây';
-    return `${number(me.gainPerDay, 1)} mỗi ngày, còn ${describeDays((me.stage.need - me.progress) / me.gainPerDay)}`;
+    return `${number(me.gainPerDay, 1)} mỗi ngày, còn ${describeDays((me.stage.need - me.progress) / me.gainPerDay)}${me.guided ? `, có tâm đắc đời trước giúp tới ${me.lore!.name}` : ''}`;
   }
 
   private describeState(me: Cultivator): string {
