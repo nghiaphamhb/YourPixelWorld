@@ -408,7 +408,7 @@ describe('người và bản lưu', () => {
     const good = save(t);
     expect(readSave(JSON.stringify(good)).tourney).toEqual(t.record);
     const { tourney: _, ...old } = good;
-    expect(readSave(JSON.stringify({ ...old, version: 29 }))).toMatchObject({ version: 30, tourney: null });
+    expect(readSave(JSON.stringify({ ...old, version: 29 }))).toMatchObject({ version: 31, tourney: null });
     expect(save().tourney).toBeNull();
     for (const bad of [{ wins: 3 }, { owed: 4 }, { entered: -1 }, { crowns: null }, { met: { ai: 'won' } }, { met: { 'van-an-tong': 'hoà' } }]) {
       expect(isTourneyRecord({ ...newTourneyRecord(), ...bad })).toBe(false);

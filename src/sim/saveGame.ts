@@ -26,7 +26,7 @@ import { MAX_ENERGY } from './spiritSense.ts';
 import { scriptureById, techniqueById, type ArtId } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 30;
+const VERSION = 31;
 
 export interface SaveGame {
   version: number;
@@ -83,6 +83,8 @@ export interface SaveGame {
   stones: number;
   /** Mã pháp bảo đang dùng; null là chưa có. */
   treasure: string | null;
+  /** Phụ bảo ở từng ô; null là ô trống. */
+  sides: (string | null)[];
   /** Pháp bảo bản mệnh; null là chưa luyện. */
   natal: Natal | null;
   /** Thú hồn khảm trong từng pháp bảo. */
@@ -185,6 +187,7 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     sin: me.sin,
     stones: me.stones,
     treasure: me.treasure?.id ?? null,
+    sides: me.sides.map((id) => id ?? null),
     natal: me.natal ?? null,
     settings: me.settings,
     escape: me.fleeing ? { x: me.eye.x, y: me.eye.y, left: me.escapeLeft } : null,
@@ -429,6 +432,11 @@ export function readSave(text: string): SaveGame {
     save.version = 30;
     save.tourney = null;
   }
+  // Bản 30 chưa có phụ bảo.
+  if (save?.version === 30) {
+    save.version = 31;
+    save.sides = [];
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
   const numbers = [save.deathless, save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.lifePills, save.battles, save.failures, save.sin, save.stones, save.trade?.year, save.auction?.year];
   const { bone, wit, soul, agility } = save.stats ?? {};
@@ -453,6 +461,8 @@ export function readSave(text: string): SaveGame {
   for (const [id, boost] of Object.entries(save.boosts)) if (!(id in BOOSTS) || !(boost.left > 0) || !(boost.power > 0)) throw new Error('Tác dụng đan dược bị hỏng');
   for (const [id, dose] of Object.entries(save.doses)) if (!(id in TOLERANCES) || !(dose.count > 0) || !Number.isFinite(dose.wait)) throw new Error('Phần nhờn thuốc bị hỏng');
   if (save.treasure !== null && !isTreasure(save.treasure)) throw new Error('Pháp bảo bị hỏng');
+  const sides = Array.isArray(save.sides) ? save.sides.filter((id) => id !== null) : undefined;
+  if (!sides?.every((id) => isTreasure(id) && id !== save.treasure) || new Set(sides).size !== sides.length) throw new Error('Phụ bảo bị hỏng');
   if (save.natal !== null && !(isTreasure(save.natal?.id) && Number.isFinite(save.natal.nurture))) throw new Error('Pháp bảo bản mệnh bị hỏng');
   if (!save.settings) throw new Error('Thú hồn bị hỏng');
   for (const [id, setting] of Object.entries(save.settings)) {
@@ -513,6 +523,7 @@ export function applySave(save: SaveGame, me: Cultivator, exploration: Explorati
   if (save.natal !== null) me.natal = { id: save.natal.id, nurture: Math.max(0, save.natal.nurture) };
   Object.assign(me.settings, save.settings);
   if (save.treasure !== null) me.equip(save.treasure as ItemId);
+  me.recallSides(save.sides as (TreasureId | null)[]);
   // Thú hồn trong món đang cầm nâng cả khí huyết và linh lực tối đa, nên đặt hai thứ này sau cùng.
   me.health = between(save.health, me.maxHealth);
   me.mana = between(save.mana, me.maxMana);

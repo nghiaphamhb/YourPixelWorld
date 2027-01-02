@@ -39,6 +39,8 @@ const EFFECTS: Record<Exclude<Effect['kind'], 'note'>, Cue | undefined> = {
   defied: GONG,
   heal: SIP,
   leech: undefined,
+  // Cứ vài giây lại hồi một lần, kêu thì rối tai.
+  sip: undefined,
   lotus: GLASS,
   chime: { voice: 'bell', rate: 1.5, gain: 0.5 },
   toll: GONG,
@@ -67,6 +69,7 @@ const EFFECTS: Record<Exclude<Effect['kind'], 'note'>, Cue | undefined> = {
   herd: LASH,
   'giant-slash': { voice: 'swing', rate: 0.5, gain: 1.6 },
   gust: GUST,
+  whirl: GUST,
   breath: GUST,
   web: GUST,
   vines: GUST,

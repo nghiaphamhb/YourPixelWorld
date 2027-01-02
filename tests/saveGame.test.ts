@@ -232,7 +232,7 @@ test('bản lưu của thế giới cũ: chỗ đứng và phần đã khám ph�
   old.reveal(3000, 7200, me.sense);
   const text = writeSave(me, old, { slain: { '3,4,0': 10 }, picked: { '1,2': 10 }, trade: { year: 0, bought: {} } });
   const save = readSave(JSON.stringify({ ...JSON.parse(text), version: 10, x: 3000, y: 7200, escape: { x: 3100, y: 7300, left: 5 } }));
-  expect([save.version, save.x, save.y, save.escape]).toEqual([30, 6000, 14400, { x: 6200, y: 14600, left: 5 }]);
+  expect([save.version, save.x, save.y, save.escape]).toEqual([31, 6000, 14400, { x: 6200, y: 14600, left: 5 }]);
   expect([save.slain, save.picked]).toEqual([{}, {}]);
   const after = world();
   applySave({ ...save, escape: null }, after.me, after.exploration, () => true);
@@ -276,4 +276,27 @@ test('boss đã hạ được lưu cùng phần thưởng; bản lưu trước k
   expect(after.me.body.pace).toBeCloseTo(1.05);
   const { trophies: _, ...old } = JSON.parse(text);
   expect(readSave(JSON.stringify({ ...old, version: 12 })).trophies).toEqual({});
+});
+
+test('phụ bảo lưu theo từng ô, bản 30 chưa có thì hai ô trống; trùng món, trùng chủ bảo hay món lạ thì báo hỏng', () => {
+  const { me, exploration } = played();
+  me.setStage(stageById('nguyen-anh-1'));
+  for (const id of ['flying-sword', 'wind-fan', 'moon-mirror'] as const) me.take(id);
+  me.equip('flying-sword');
+  me.setSide(0, 'wind-fan');
+  me.setSide(1, 'moon-mirror');
+  const good = JSON.parse(writeSave(me, exploration, { slain: {}, picked: {}, trade: { year: 0, bought: {} } }));
+  const load = (save: object) => {
+    const w = world();
+    applySave(readSave(JSON.stringify(save)), w.me, w.exploration, () => true);
+    return w.me;
+  };
+  expect(load(good).sides).toEqual(['wind-fan', 'moon-mirror']);
+  expect(load({ ...good, sides: [null, 'moon-mirror'] }).sides).toEqual([undefined, 'moon-mirror']);
+  const { sides: _, ...old } = good;
+  const caught = load({ ...old, version: 30 });
+  expect([caught.treasure!.id, caught.sides]).toEqual(['flying-sword', [undefined, undefined]]);
+  // Món không còn trong túi thì ô để trống.
+  expect(load({ ...good, bag: { ...good.bag, 'wind-fan': 0 } }).sides).toEqual([undefined, 'moon-mirror']);
+  for (const sides of [undefined, ['wind-fan', 'wind-fan'], ['flying-sword', null], ['pelt', null], [5, null]]) expect(() => readSave(JSON.stringify({ ...good, sides }))).toThrow();
 });

@@ -31,7 +31,7 @@ import { Scan } from '../src/sim/scan.ts';
 import { EYE_REACH, EYE_SECONDS, SecretRealm, TRIP_SECONDS } from '../src/sim/secretRealm.ts';
 import { ART_SLOTS, GRADE_LEVELS } from '../src/sim/skills.ts';
 import { GEAR, GEAR_SLOTS } from '../src/sim/gear.ts';
-import { itemById, type GearId } from '../src/sim/items.ts';
+import { itemById, type GearId, type TreasureId } from '../src/sim/items.ts';
 import { petCap, PETS, type PetKind } from '../src/sim/pet.ts';
 import { SCRIPTURES, SPECIALS, TECHNIQUES, type Scripture, type Technique } from '../src/sim/techniques.ts';
 import type { TraitId } from '../src/sim/traits.ts';
@@ -61,6 +61,11 @@ const LONGEST_FIGHT = 120;
 let outfit: ((me: Cultivator) => void) | undefined;
 /** Người máy có ra cả ba kỹ năng công pháp không, hay chỉ chém thường. */
 let fullKit = false;
+/** Phụ bảo người máy mang theo, và có biết thuấn di xuyên qua kẻ địch không. */
+let flank: TreasureId[] = [];
+let agile = false;
+/** Cộng dồn của những trận đang đo: số giây, sát thương gây ra, phần khí huyết đã mất, và phần linh lực còn lại nhân với số giây. */
+const ledger = { time: 0, dealt: 0, lost: 0, mana: 0 };
 /** Đổi số này là đổi vận may của người máy: đòn nào né kịp, đòn nào không. */
 let luck = 0;
 
@@ -130,8 +135,9 @@ function marking(me: Cultivator): { isMarked: (t: Target) => boolean; update: (t
   return {
     isMarked: (t) => scan.marks.has(t),
     update(targets) {
-      if (!me.arts.some((a) => a.id === 'mindblade')) return;
-      if (!scan.marks.size) me.scan();
+      const blade = me.arts.some((a) => a.id === 'mindblade');
+      if (!blade && !me.activeSides.includes('moon-mirror')) return;
+      if (blade && !scan.marks.size) me.scan();
       scan.update(STEP, me, targets, []);
     },
   };
@@ -144,6 +150,7 @@ function fight(species: Species, stage: Stage, technique: Technique, guards: boo
   const pack = Array.from({ length: species.flock?.[0] ?? 1 }, (_, i) => new Beast(species, `b${i}`, { x: 1080 + i * 9, y: 1000 }, 0, () => true, chief));
   const marks = marking(me);
   const combat = new Combat(me, () => pack.flatMap((b) => [b, ...b.images]), marks.isMarked);
+  const assist = flanked(me, combat, pack);
   /** Người thật chỉ canh chuẩn được chừng một nửa số đòn: nửa kia thì giơ đỡ sớm, hoặc nhảy trượt. */
   let struck = 0;
   let warned = false;
@@ -160,6 +167,7 @@ function fight(species: Species, stage: Stage, technique: Technique, guards: boo
     if (danger !== me.guarding) me.setGuard(danger);
     const near = Math.hypot(beast.x - body.x, beast.y - body.y) < 60;
     if (!me.guarding && near) performed(combat, beast, scriptures, (s) => worthwhile(s, me, combat, beast));
+    assist(beast, !alert && near);
     if (!me.guarding && !me.nirvana && body.swinging <= 0 && !combat.flurry && !body.dashing) {
       const dx = beast.x - body.x;
       if (Math.abs(dx) < REACH + species.girth - 2 && Math.abs(beast.y - body.y) < 9) {
@@ -176,6 +184,35 @@ function fight(species: Species, stage: Stage, technique: Technique, guards: boo
   if (me.dead) return 'chết';
   const health = `${Math.round((me.health / me.maxHealth) * 100)}%`;
   return pack.every((b) => b.down) ? `${health} ${Math.round(time)}s` : `hoà ${health}`;
+}
+
+/** Mang phụ bảo vào trận và ghi sổ. Hàm trả về chạy mỗi bước: quét thần thức cho Minh Nguyệt Kính, thuấn di xuyên qua kẻ địch nếu đang yên. */
+function flanked(me: Cultivator, combat: Combat, foes: Target[]): (foe: Target | undefined, calm: boolean) => void {
+  flank.forEach((id, slot) => {
+    me.take(id);
+    const block = combat.setSide(slot, id);
+    if (block) throw new Error(`Không mang được ${id}: ${block}`);
+  });
+  for (const foe of foes) {
+    const hurt = foe.hurt.bind(foe);
+    foe.hurt = (amount) => {
+      const dealt = hurt(amount);
+      ledger.dealt += dealt;
+      return dealt;
+    };
+  }
+  let { health } = me;
+  return (foe, calm) => {
+    ledger.time += STEP;
+    ledger.mana += (me.mana / me.maxMana) * STEP;
+    ledger.lost += Math.max(0, health - me.health) / me.maxHealth;
+    health = me.health;
+    if (!foe || foe.hidden || Math.hypot(foe.x - me.body.x, foe.y - me.body.y) > 120) return;
+    if (me.activeSides.includes('moon-mirror') && !combat.side.rests['moon-mirror']) me.scan();
+    if (!agile || !calm || me.guarding || me.nirvana) return;
+    const away = Math.hypot(foe.x - me.body.x, foe.y - me.body.y) || 1;
+    combat.useArt('blink', { x: foe.x + ((foe.x - me.body.x) / away) * (REACH + foe.girth), y: foe.y + ((foe.y - me.body.y) / away) * (REACH + foe.girth) });
+  };
 }
 
 /** Đọc các thiên rồi gắn kỹ năng của chúng vào phím 1, 2. */
@@ -219,6 +256,7 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
   const boss = createBoss(design, { x: 1100, y: 1000 }, () => true);
   const marks = marking(me);
   const combat = new Combat(me, () => [boss, ...boss.pack, ...boss.pillars], marks.isMarked);
+  const assist = flanked(me, combat, [boss]);
   /** Nhiều vùng đỏ cùng lúc thì phải tìm chỗ trống, chứ không chỉ bước ra khỏi một vùng. */
   const crowded = () => boss.pools.length > 0 || design.id === 'stone-king' || design.id === 'void-beast' || design.id === 'beast-emperor';
   const dodges = style === 'né được hai phần ba' || style === 'né mọi vùng đỏ';
@@ -267,6 +305,7 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
       if (!leapt.has(wave)) leapt.set(wave, style === 'né mọi vùng đỏ' || hash2(wave, 9, luck * 7) > 1 / 3);
       if (leapt.get(wave)) me.jump();
     }
+    assist(boss, !boss.zones.length && !boss.pools.length);
     const poisoned = dodges && boss.pools.some((pool) => covers({ kind: 'ring', ...pool }, body));
     if (!danger && !poisoned) haven = undefined;
     if (me.nirvana) {
@@ -1123,6 +1162,55 @@ function measureSpecials(): void {
   fullKit = false;
 }
 
+/** Từng phụ bảo bên cạnh người cầm cùng chủ bảo mà không mang món phụ nào. Thêm mã boss thì chỉ đo con đó, `mot-con` thì chỉ đo yêu thú thường, `cap` thì đo mọi cặp ở Nguyên Anh (thêm `1`, `2` hay `3` để chỉ đo một phần ba, nên chạy ba phần song song). Đo riêng: npm run balance -- phu-bao */
+function measureSides(): void {
+  const asked = (word: string) => process.argv.includes(word);
+  const narrowed = asked('mot-con') || asked('cap') || BOSSES.some((b) => asked(b.id));
+  const run = (sides: TreasureId[], blinks: boolean, play: (technique: Technique) => string) => {
+    [flank, agile, fullKit] = [sides, blinks, true];
+    Object.assign(ledger, { time: 0, dealt: 0, lost: 0, mana: 0 });
+    let wins = 0;
+    const games = 10;
+    for (const technique of [TECHNIQUES[0], TECHNIQUES[1]]) for (luck = 0; luck < games; luck++) if (/^\d+%/.test(play(technique))) wins++;
+    [flank, agile, fullKit, luck] = [[], false, false, 0];
+    return { wins: wins / games / 2, rate: ledger.dealt / ledger.time, lost: ledger.lost / ledger.time, mana: ledger.mana / ledger.time };
+  };
+  const signed = (v: number) => `${v >= 0 ? '+' : ''}${Math.round(v * 100)}%`.padStart(5);
+  /** Đo một bảng: mỗi bộ món phụ so với không mang gì, cùng chủ bảo đúng cảnh giới và cùng cách đi lại. */
+  const table = (title: string, grade: Grade, sets: TreasureId[][], play: (technique: Technique, main: Treasure) => string) => {
+    console.log(`\n${title}: thắng | sát thương mỗi giây | khí huyết mất mỗi giây | linh lực thường còn`);
+    const bare = new Map<string, ReturnType<typeof run>>();
+    for (const set of sets) {
+      const main = TREASURES.find((t) => t.grade === grade && !set.includes(t.id))!;
+      const blinks = set.includes('river-scroll');
+      const key = `${main.id} ${blinks}`;
+      const base = bare.get(key) ?? run([], blinks, (t) => play(t, main));
+      bare.set(key, base);
+      const mine = run(set, blinks, (t) => play(t, main));
+      console.log(`  ${set.map((id) => itemById(id).name).join(' + ').padEnd(38)}${Math.round(base.wins * 100)}% → ${Math.round(mine.wins * 100)}%`.padEnd(54) + `${signed(mine.rate / base.rate - 1)}  ${signed(mine.lost / base.lost - 1)}   ${Math.round(base.mana * 100)}% → ${Math.round(mine.mana * 100)}%`);
+    }
+  };
+  const upTo = (grade: Grade) => TREASURES.filter((t) => t.grade <= grade).map((t) => [t.id]);
+  for (const [id, at] of [['ape-king', 22], ['stone-king', 25], ['void-beast', 28], ['beast-emperor', 38]] as const) {
+    const design = BOSSES.find((b) => b.id === id)!;
+    for (const style of ['chỉ biết đỡ', 'né được hai phần ba'] as const) {
+      if (!narrowed || asked(id)) table(`${design.name}, ${STAGES[at].id}, ${style}`, at > 30 ? 3 : 2, upTo(at > 30 ? 3 : 2), (technique, main) => fightBoss(design, STAGES[at], technique, style, main));
+    }
+  }
+  const beast = (id: string, stage: string, guards: boolean) => (technique: Technique) => fight(SPECIES.find((s) => s.id === id)!, stageById(stage), technique, guards, [], !guards);
+  if (!narrowed || asked('mot-con')) {
+    for (const [id, stage] of [['leopard', 'kim-dan-3'], ['wyrm', 'nguyen-anh-4']] as const) {
+      for (const guards of [true, false]) table(`${SPECIES.find((s) => s.id === id)!.name}, ${stage}, ${guards ? 'biết đỡ' : 'nhảy trúng một nửa'}`, stage.startsWith('nguyen') ? 3 : 2, upTo(stage.startsWith('nguyen') ? 3 : 2), beast(id, stage, guards));
+    }
+  }
+  if (asked('cap')) {
+    const part = Number(process.argv.at(-1));
+    const pairs = TREASURES.flatMap((a, i) => TREASURES.slice(i + 1).map((b) => [a.id, b.id])).filter((_, i) => !(part > 0) || i % 3 === part - 1);
+    const emperor = BOSSES.find((b) => b.id === 'beast-emperor')!;
+    table('Mọi cặp, Vạn Thú Yêu Hoàng, nguyen-anh-8, né được hai phần ba', 3, pairs, (technique, main) => fightBoss(emperor, STAGES[38], technique, 'né được hai phần ba', main));
+  }
+}
+
 /** Bí cảnh ở từng bậc. Đo riêng: npm run balance -- bi-canh */
 function measureRealm(): void {
   console.log(`BÍ CẢNH, mỗi chuyến ${TRIP_SECONDS} giây, ba linh nhãn ngồi ${EYE_SECONDS} giây; không uống đan`);
@@ -1199,6 +1287,10 @@ if (process.argv.includes('thu-hon')) {
 }
 if (process.argv.includes('phap-bao')) {
   measureTreasures();
+  process.exit();
+}
+if (process.argv.includes('phu-bao')) {
+  measureSides();
   process.exit();
 }
 if (process.argv.includes('tu-si')) {

@@ -10,6 +10,7 @@ import { BOSSES } from '../src/sim/bosses.ts';
 import { SPECIES } from '../src/sim/species.ts';
 import { bellImage, flagImage, sealImage, type RelicImage } from '../src/render/relicArt.ts';
 import { TREASURE_SPRITES } from '../src/render/treasureSprites.ts';
+import { SIDE_SPRITES } from '../src/render/sideRelicArt.ts';
 import { ITEM_SPRITES } from '../src/render/itemSprites.ts';
 import { DUMMY_SPRITE, SOUL_SPRITE } from '../src/render/characterSprites.ts';
 import { heroSprite, LOOKS, PEOPLE, ROBES, ROVERS, roverSprite, spriteOf } from '../src/render/people.ts';
@@ -72,6 +73,7 @@ const people = [
   stampOf(SOUL_SPRITE.rows, SOUL_SPRITE.colors),
   ...Object.values(TREASURE_SPRITES).map((t) => stampOf(t.rows, t.colors)),
   ...[sealImage(1), sealImage(2), flagImage(0), flagImage(5, true), bellImage(0), bellImage(2), bellImage(4, true), bellImage(1, false, true)].map(relicStamp),
+  ...Object.values(SIDE_SPRITES).map((i) => stampOf(i.rows, i.colors)),
   ...Object.values(ITEM_SPRITES).map((i) => stampOf(i.rows, i.colors)),
   // Mỗi loài đủ bảy dáng, rồi con đầu đàn.
   ...SPECIES.flatMap(({ id }) => {

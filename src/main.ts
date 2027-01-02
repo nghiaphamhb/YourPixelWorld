@@ -23,6 +23,7 @@ import { RiftView } from './render/riftView.ts';
 import { HerbView } from './render/herbView.ts';
 import { MARK_COLORS, ScanView } from './render/scanView.ts';
 import { ColossusView } from './render/colossusView.ts';
+import { InkTrailView, SideRelicView } from './render/sideRelicView.ts';
 import { CombatView } from './render/combatView.ts';
 import { relicViews } from './render/relicView.ts';
 import { SoulRelicScene } from './render/soulRelicScene.ts';
@@ -35,7 +36,7 @@ import { canSitAway, LONGEST_STEP, sitAway } from './sim/away.ts';
 import { Character } from './sim/character.ts';
 import { Combat, type ArtFailure, type ArtSlot, type AssignFailure, type Pool, type Target } from './sim/combat.ts';
 import { STAGES, stageById } from './sim/cultivation.ts';
-import { Cultivator, type Identity, type PillFailure, type RefineFailure, type CultivatorEvent, type SoulFailure } from './sim/cultivator.ts';
+import { Cultivator, type Identity, type PillFailure, type RefineFailure, type CultivatorEvent, type SideFailure, type SoulFailure } from './sim/cultivator.ts';
 import { Exploration } from './sim/exploration.ts';
 import { bury, gather, graveSite, inherit, readTombs, teaches, tombTalk, whereabouts, type Keepsake, type Tomb } from './sim/legacy.ts';
 import { deedBlock, describeGifts, describeHearsay, FORTUNE_NAMES, grant, hearOf, HONOUR, placesOf, ROBBERY, SEAL, STELE, stelesRead, type Deed, type Place } from './sim/fortunes.ts';
@@ -179,6 +180,8 @@ const DOUBLE_TAP = 450;
 const WAVE_SECONDS = 0.1;
 /** Tự lưu sau mỗi chừng này giây. */
 const SAVE_SECONDS = 5;
+/** Đứng yên mà có phụ bảo lượn quanh thì chừng này giây vẽ lại một lần. */
+const DRIFT_SECONDS = 0.05;
 /** Quá chừng này mili giây không vẽ hình nào thì coi như người chơi không nhìn màn hình. */
 const STALL_MS = 500;
 
@@ -439,6 +442,8 @@ async function start(): Promise<void> {
   mapView.addActor(new VeilView(realm.isle));
   for (const view of relicViews(combat, player)) mapView.addActor(view);
   mapView.addActor(new ColossusView(combat, player));
+  for (const slot of [0, 1]) mapView.addActor(new SideRelicView(slot, combat.side, player, isCovered, () => (stillness.matches ? 0 : performance.now() / 1000)));
+  mapView.addActor(new InkTrailView(combat.side));
   const relics = new SoulRelicScene(combat, player);
   for (const layer of ['ground', 'front'] as const) mapView.addActor(new SoulRelicView(relics, layer));
   mapView.addActor(new MountView(me));
@@ -1102,7 +1107,22 @@ async function start(): Promise<void> {
     },
   };
   const bag = new BagPanel({ ...sockets, onUse: useItem });
-  const kit = new KitPanel({ ...sockets, onUse: useItem, onPet: () => folio.open('pet') });
+  const sideFailures: Record<SideFailure | 'fighting', string> = {
+    none: 'Trong túi không còn món này', level: 'Chưa mở ô phụ bảo này', rank: 'Chưa đủ cảnh giới để ngự món này', main: 'Món này đang là chủ bảo',
+    fighting: 'Đang đánh nhau, yên rồi hãy đổi phụ bảo',
+  };
+  const kit = new KitPanel({
+    ...sockets,
+    onUse: useItem,
+    onPet: () => folio.open('pet'),
+    onSide(slot, id) {
+      const former = me.sides[slot];
+      const failure = combat.setSide(slot, id);
+      hud.showNotice(failure ? sideFailures[failure] : id ? `${itemById(id).name} giờ là phụ bảo, bay quanh người` : `Đã gỡ ${former ? itemById(former).name : 'phụ bảo'}`);
+      save();
+      refresh();
+    },
+  });
   /** Bảng rộng che giữa màn hình: đang dở tay thì không mở, còn không thì cất các bảng khác đi. */
   const clearDesk = () => {
     if (me.occupied || auction.lot) {
@@ -1124,7 +1144,7 @@ async function start(): Promise<void> {
         return true;
       },
     },
-    { id: 'kit', name: 'Trang bị', key: 'K', icon: () => itemIcon('turtle-armour'), panel: kit, wide: true, prepare: clearDesk },
+    { id: 'kit', name: 'Trang bị', key: 'K', icon: () => itemIcon('turtle-armour'), panel: kit, wide: true, waiting: () => me.sideWaiting, prepare: clearDesk },
     { id: 'sheet', name: 'Bảng nhân vật', key: 'C', icon: () => portrait(heroSprite(me.look, me.robe)), panel, waiting: () => me.traitsLeft > 0 },
     { id: 'arts', name: 'Kỹ năng công pháp', icon: () => pixelCanvas(ICONS['sword-wave'].rows, ICONS['sword-wave'].colors), panel: arts, wide: true, ready: () => me.technique !== undefined && !me.dead, waiting: () => me.unread !== undefined, prepare: () => !readOn() && clearDesk() },
     { id: 'pet', name: 'Linh thú', icon: () => petIcon(me.pet!), panel: { get open() { return stable.open; }, toggle: (open) => (open ? tendPet() : stable.close()) }, wide: true, ready: () => me.pet !== undefined && !me.dead, prepare: clearDesk },
@@ -1723,6 +1743,7 @@ async function start(): Promise<void> {
     me, sects, peers, roads, combat, map, home, hud, choice, tourney, centre: stage, save, refresh, arrive, settle: settleAt, atEase: () => atEase(),
     busy: () => (hub.engaged ? 'Đang dở việc tông môn.' : occupation()),
   });
+  combat.side.barred = () => arena.running;
   const passage = new RealmPanel(me, realm, {
     onEnter() {
       if (hub.engaged) return hud.showNotice('Đang dở việc tông môn, xong đã rồi hãy vào');
@@ -2081,11 +2102,11 @@ async function start(): Promise<void> {
       save(true);
     },
     'core-formed'() {
-      ascend('core', `${me.name} kết Kim Đan năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Từ nay ấn F là ngự không mà bay, không cần pháp bảo, và ra được đòn pháp bảo từ trên trời. Ấn L mở túi đồ, bấm Luyện đan để luyện một pháp bảo thành bản mệnh. Trong sách lại hiện thêm ba thiên, chỉ đọc được một. Kim Đan cũng có mười tầng, phía trước là Nguyên Anh.`, 'Kết đan thành công', readOn);
+      ascend('core', `${me.name} kết Kim Đan năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Từ nay ấn F là ngự không mà bay, không cần pháp bảo, và ra được đòn pháp bảo từ trên trời. Ấn L mở túi đồ, bấm Luyện đan để luyện một pháp bảo thành bản mệnh, và ấn K để gắn một pháp bảo khác làm phụ bảo bay quanh người. Trong sách lại hiện thêm ba thiên, chỉ đọc được một. Kim Đan cũng có mười tầng, phía trước là Nguyên Anh.`, 'Kết đan thành công', readOn);
       save(true);
     },
     'soul-formed'() {
-      ascend('soul', `${me.name} kết Nguyên Anh năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Ấn V cho nguyên anh xuất khiếu đi do thám, ấn D để thuấn di. ${me.possessed ? 'Nhưng đã đoạt xá một lần nên thân xác bị huỷ vẫn là chết hẳn.' : 'Từ nay thân xác bị huỷ chưa phải là hết: nguyên anh bay kịp tới linh địa thì dựng lại được, hoặc đoạt xá một tu sĩ qua đường.'} Sách lại hiện ba thiên cuối, chỉ đọc được một. Nguyên Anh vẫn còn mười tầng để tu tiếp.`, 'Kết anh thành công', readOn);
+      ascend('soul', `${me.name} kết Nguyên Anh năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Ấn V cho nguyên anh xuất khiếu đi do thám, ấn D để thuấn di, và mang được thêm một phụ bảo nữa (phím K). ${me.possessed ? 'Nhưng đã đoạt xá một lần nên thân xác bị huỷ vẫn là chết hẳn.' : 'Từ nay thân xác bị huỷ chưa phải là hết: nguyên anh bay kịp tới linh địa thì dựng lại được, hoặc đoạt xá một tu sĩ qua đường.'} Sách lại hiện ba thiên cuối, chỉ đọc được một. Nguyên Anh vẫn còn mười tầng để tu tiếp.`, 'Kết anh thành công', readOn);
       save(true);
     },
     'death-defied': () => hud.showNotice('Bất Diệt Thể giữ lại một hơi thở cuối! Ba phút nữa mới cứu được lần nữa'),
@@ -2259,6 +2280,8 @@ async function start(): Promise<void> {
     sinceSave = 0;
     save();
   };
+  /** Mấy giây từ lần vẽ gần nhất. */
+  let sinceDraw = 0;
   /** Lần cuối luật chơi chạy, để lúc vắng mặt không tính trùng quãng nào. */
   let ranAt = performance.now();
   /** Tuổi và đồng hồ lúc trình duyệt thôi vẽ; chỉ có khi lúc đó đang ngồi thiền. */
@@ -2343,7 +2366,11 @@ async function start(): Promise<void> {
     hud.showBoss(me.dead ? undefined : dens.fighting);
     hud.offerFollow(!following);
     raise(seconds);
-    if (!dirty && raised === 0 && !walking && !visionChanged && !me.meditating && !animating) return;
+    sinceDraw += seconds;
+    // Chỉ có phụ bảo lượn quanh người thì vẽ thưa thôi cho nhẹ máy.
+    const drifting = combat.side.shown.length > 0 && !stillness.matches && sinceDraw >= DRIFT_SECONDS;
+    if (!dirty && raised === 0 && !walking && !visionChanged && !me.meditating && !animating && !drifting) return;
+    sinceDraw = 0;
     if (following) camera.centerOn(eye.x, eye.y + raised / camera.zoom);
     dirty = false;
     if (ascent.busy) ascent.draw(stillness.matches);

@@ -1,5 +1,15 @@
 [
   {
+    "id": "phu-bao",
+    "date": "2027-01-02",
+    "title": "Mang nhiều pháp bảo cùng lúc",
+    "lines": [
+      "Từ Kim Đan, ngoài món đang cầm còn mang thêm được một phụ bảo, lên Nguyên Anh thì hai. Mở Trang bị (K) để chọn.",
+      "Phụ bảo bay quanh người và tự ra tay theo việc bạn làm: nhảy né được đòn thì Phong Phiến quạt ngược lại, giơ đỡ thì Trấn Sơn Ấn nện xuống, thuấn di thì Giang Sơn Đồ để lại một vệt mực. Cả chín pháp bảo đều dùng được.",
+      "Mỗi lần ra tay tốn một ít linh lực, linh lực dưới 30% thì chúng nghỉ. Đại hội tỷ thí cấm phụ bảo."
+    ]
+  },
+  {
     "id": "am-thanh",
     "date": "2027-01-02",
     "title": "Game có tiếng",

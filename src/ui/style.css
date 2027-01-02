@@ -259,6 +259,10 @@ button.panel:hover { background: linear-gradient(#4f3726, #35241b) padding-box; 
 #kit .who h3 { display: flex; justify-content: space-between; margin: 10px 0 5px; font-size: 13px; color: var(--dim); }
 #kit-room { font: 12px/1.5 system-ui, sans-serif; }
 .cells { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+#kit-worn { grid-template-columns: repeat(7, 1fr); gap: 5px; }
+#kit-worn .cell { min-width: 0; }
+#kit-worn .pixels { width: 36px; }
+.cell.shut { opacity: 0.55 !important; }
 .cell { position: relative; display: grid; grid-template-rows: 1fr auto; place-items: center; height: 66px; padding: 4px 2px 2px; font-size: 11px; line-height: 1.3; color: var(--soft); background: var(--well); border-color: var(--line); touch-action: manipulation; }
 .cell .pixels { width: 42px; height: 38px; object-fit: contain; }
 #kit-souls .cell { height: 54px; }
@@ -686,11 +690,14 @@ button[aria-pressed='false'] { opacity: 0.6; }
   #kit .top { grid-template-columns: 112px 1fr; gap: 10px; }
   #kit .top > div + div { padding-left: 10px; }
   #kit-stats { font-size: 12px; }
-  #kit-figure small { font-size: 11px; letter-spacing: -0.2px; white-space: nowrap; }
+  #kit-figure small { font-size: 11px; }
   #kit-figure .stand { height: 92px; }
   #kit-figure .stand .pixels { height: 78px; }
   #kit-traits { grid-template-columns: 1fr; }
   .cell { height: 60px; }
+  /* Bảy ô một hàng thì tên phải xuống dòng. */
+  #kit-worn { gap: 4px; }
+  #kit-worn .cell { height: 74px; text-align: center; line-height: 1.15; }
   /* Các món trong túi đưa lên ngay dưới tên, nút bấm dính ở đáy. */
   #kit-detail { padding: 10px; border-top: 1px solid var(--line); border-left: 0; }
   #kit-detail h3 { order: -2; }
