@@ -1,5 +1,15 @@
 [
   {
+    "id": "am-thanh",
+    "date": "2027-01-02",
+    "title": "Game có tiếng",
+    "lines": [
+      "Đánh, đỡ, né, trúng đòn, quét thần thức, sấm độ kiếp, canh lửa luyện đan đều có tiếng. Yêu thú phát hiện ra bạn thì gầm lên.",
+      "Tiếng nền đổi theo nơi đang đứng: rừng, bờ nước, gió núi, đất ma; đêm xuống rừng có côn trùng. Ngồi thiền yên một lúc thì có một khúc đàn sáo.",
+      "Ấn M để tắt hay bật. Nút loa ở góc trên bên phải chỉnh to nhỏ riêng cho tiếng động, tiếng nền và nhạc ngồi thiền."
+    ]
+  },
+  {
     "id": "sua-tui-do",
     "date": "2027-01-02",
     "title": "Sửa lỗi không mở được túi đồ",

@@ -71,6 +71,8 @@ export class AscentScene {
   private strokes = 0;
   /** Lúc xung quan gần nhất, tính theo clock; mỗi lần là một đạo sét. */
   private struckAt = -9;
+  /** Sét kiếp đã giáng mấy lần từ lúc mở game, để biết lúc nào vừa có thêm một đạo. */
+  bolts = 0;
   /** Lúc từng tâm ma hiện ra, tính theo clock. */
   private demons: number[] = [];
   private onDone: (() => void) | undefined;
@@ -92,7 +94,7 @@ export class AscentScene {
   /** Đột phá thành công; done được gọi một lần khi chiếu xong. */
   celebrate(kind: GreatGate, done: () => void): void {
     this.onDone = done;
-    if (this.kind === 'core' && kind === 'core') this.struckAt = this.clock;
+    if (this.kind === 'core' && kind === 'core') this.strike();
     this.kind = kind;
     this.enter('won');
   }
@@ -110,7 +112,7 @@ export class AscentScene {
     if (trial && trial.kind !== 'minor') this.follow(trial.kind, trial);
     else if (this.phase === 'trial') {
       // Đạo sét cuối cùng vẫn đánh xuống dù thành hay bại.
-      this.struckAt = this.clock;
+      this.strike();
       this.enter('lost');
     }
     if (this.phase === 'lost' && this.age >= FAILING) this.phase = undefined;
@@ -134,10 +136,16 @@ export class AscentScene {
     }
     if (trial.strokes.length > this.strokes) {
       this.strokes = trial.strokes.length;
-      this.struckAt = this.clock;
+      this.strike();
     }
     // Mỗi lần vận khí thêm một tốp tâm ma.
     if (kind === 'soul') while (this.demons.length < (this.strokes + 1) * DEMONS_PER_CHARGE) this.demons.push(this.clock + (this.demons.length % DEMONS_PER_CHARGE) * 0.35);
+  }
+
+  /** Chỉ kết đan mới có sét; cửa ải khác thì đây chỉ là lúc linh khí loé lên. */
+  private strike(): void {
+    this.struckAt = this.clock;
+    if (this.kind === 'core') this.bolts++;
   }
 
   private enter(phase: 'trial' | 'won' | 'lost'): void {

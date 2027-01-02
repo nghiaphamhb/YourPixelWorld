@@ -301,7 +301,14 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     heading: 'Phím tắt',
     entries: [
       { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, E quét thần thức, Space nhảy, 1, 2, 3 kỹ năng công pháp, 4 đòn pháp bảo, F phi hành, D thuấn di, Z thiền định và đột phá, X liễm tức, V xuất khiếu. Thuấn di, Hoả Đạn, Phong Bộ, Ngự Kiếm, Cuồng Phong, Trấn Áp, Lôi Trận, Khai Đồ, Chiếu Nguyệt và các đòn bản mệnh của chúng hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt. Đang khoá mục tiêu thì đòn đánh hướng về nó; bấm nút Phong Bộ hay Thuấn di lúc đứng yên thì lùi xa nó.' },
-      { title: 'Khác', text: 'C mở bảng nhân vật, K mở trang bị, L (hoặc B) mở túi đồ. Cạnh các bảng đó có cột thẻ để chuyển qua lại, thêm Kỹ năng công pháp và Linh thú khi đã có. Trong túi đồ có nút Luyện đan để luyện đan, ghép thú hồn và luyện bản mệnh, R uống Hồi Huyết Đan, T uống Hồi Linh Đan, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
+      { title: 'Khác', text: 'C mở bảng nhân vật, K mở trang bị, L (hoặc B) mở túi đồ. Cạnh các bảng đó có cột thẻ để chuyển qua lại, thêm Kỹ năng công pháp và Linh thú khi đã có. Trong túi đồ có nút Luyện đan để luyện đan, ghép thú hồn và luyện bản mệnh, R uống Hồi Huyết Đan, T uống Hồi Linh Đan, M tắt hay bật tiếng, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
+    ],
+  },
+  {
+    heading: 'Âm thanh',
+    entries: [
+      { title: 'Tắt tiếng', text: 'Ấn M, hoặc nút loa ở góc trên bên phải rồi bấm Tắt tiếng. Bảng đó còn chỉnh riêng tiếng động, tiếng nền và nhạc ngồi thiền. Trình duyệt này nhớ mức đã chọn.' },
+      { title: 'Nghe thấy gì', text: 'Chỉ nghe được thứ nằm trong thần thức, càng xa càng nhỏ, lệch trái hay phải theo phía nó đứng. Yêu thú vừa phát hiện ra bạn thì gầm lên một tiếng. Tiếng nền đổi theo vùng đất, gần nước thì nghe nước chảy, đêm xuống rừng có côn trùng.' },
     ],
   },
   {

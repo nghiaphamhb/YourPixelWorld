@@ -2,6 +2,8 @@ import { Application } from 'pixi.js';
 import { attachControls } from './input/controls.ts';
 import { attachHold } from './input/holdControls.ts';
 import { attachHotkeys } from './input/hotkeys.ts';
+import { CAST, Ear, EARNED, EVENTS, KNOCK, Mood, placeOf, SIP, SPOILED, TAP } from './audio/cues.ts';
+import { Speaker } from './audio/speaker.ts';
 import { Camera, comfortableZoom } from './render/camera.ts';
 import { CharacterView } from './render/characterView.ts';
 import { ActorPool } from './render/actorPool.ts';
@@ -101,7 +103,7 @@ import { AuctionPanel } from './ui/auctionPanel.ts';
 import { BountyPanel } from './ui/bountyPanel.ts';
 import { MarketPanel } from './ui/marketPanel.ts';
 import { BagPanel } from './ui/bagPanel.ts';
-import { Folio } from './ui/folio.ts';
+import { Folio, type PageId } from './ui/folio.ts';
 import { KitPanel } from './ui/kitPanel.ts';
 import { DevPanel } from './ui/devPanel.ts';
 import { CreationPanel } from './ui/creationPanel.ts';
@@ -120,6 +122,7 @@ import { PeersList } from './ui/peersList.ts';
 import { element, Hud } from './ui/hud.ts';
 import { Minimap } from './ui/minimap.ts';
 import { SkillBar } from './ui/skillBar.ts';
+import { SoundPanel } from './ui/soundPanel.ts';
 import { StelePanel } from './ui/stelePanel.ts';
 import { TechniqueBook } from './ui/techniqueBook.ts';
 import { StrugglePanel } from './ui/strugglePanel.ts';
@@ -1064,6 +1067,7 @@ async function start(): Promise<void> {
       const before = me.health;
       const failure = me.swallow(id);
       hud.showNotice(failure ? pillFailures[failure] : `Đã uống ${itemById(id).name}`);
+      if (!failure) sounds.play(SIP);
       if (me.health > before) combat.effects.push({ kind: 'heal', x: player.x, y: player.y, amount: me.health - before });
     } else if (isTreasure(id)) {
       if (me.equip(id)) hud.showNotice(`Đang dùng ${itemById(id).name}${lockReason('fly', me) ? ', chờ Trúc Cơ là bay được' : ', ấn F để phi hành'}`);
@@ -1132,6 +1136,7 @@ async function start(): Promise<void> {
     if (forged) {
       const { name } = itemById(forged.base);
       if (forged.success) combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
+      else sounds.play(SPOILED);
       hud.showNotice(forged.success ? `${former ? `${itemById(former.id).name} đã tan vào ${name}, bản mệnh giữ nguyên cấp ${natalLevel(former)}! Ấn 4 để ra đòn mới` : `${name} đã thành pháp bảo bản mệnh! Ấn 4 để ra đòn mới, ngồi thiền để ôn dưỡng nó`}` : `Lửa không đều, nguyên liệu hỏng hết. ${former ? `${itemById(former.id).name} bản mệnh và ${name} đều còn` : `Phôi ${name} vẫn còn`}`);
       save();
       return refresh();
@@ -1139,6 +1144,7 @@ async function start(): Promise<void> {
     const batch = me.stoke();
     if (!batch) return;
     const { name } = itemById(batch.recipe.pill);
+    sounds.play(batch.hits ? EARNED : SPOILED);
     hud.showNotice(batch.hits ? `Thành đan: ${batch.hits} viên ${name}` : 'Lửa sai cả ba lần, mẻ đan thành tro');
     save();
     refresh();
@@ -1218,7 +1224,10 @@ async function start(): Promise<void> {
         save();
       },
     };
-    for (const event of auction.update(seconds, me)) said[event]?.();
+    for (const event of auction.update(seconds, me)) {
+      if (event !== 'bid') sounds.play(KNOCK);
+      said[event]?.();
+    }
   };
   const push = () => {
     me.pushBreak(Math.random);
@@ -1922,6 +1931,7 @@ async function start(): Promise<void> {
       if (me.spirit) me.stopMeditating();
       else if (failure) hud.showNotice(soulFailures[failure]);
       else if (me.project()) {
+        sounds.play(CAST);
         following = true;
         stall.close();
         hammer.close();
@@ -1966,13 +1976,14 @@ async function start(): Promise<void> {
       steered = byKey;
       const failure = combat.useArt(id as ArtSlot, x === undefined || y === undefined ? undefined : { x, y });
       if (failure) hud.showNotice(artFailures[failure]);
+      else sounds.play(CAST);
     }
     refresh();
   };
   const skills = new SkillBar((id) => useSkill(id));
   /** Hai bảng ở góc phải nằm cùng một chỗ nên chỉ mở một. */
   const clearCorner = () => {
-    for (const other of [guide, news]) other.toggle(false);
+    for (const other of [guide, news, soundPanel]) other.toggle(false);
   };
   const guide = new Guide(clearCorner);
   const stele = new StelePanel(me, cloud, {
@@ -1980,6 +1991,14 @@ async function start(): Promise<void> {
     beforeCarve: () => save(true),
     onHurt: () => hud.showNotice('Đang bị đánh! Đã đóng Thiên Khung Bảng'),
   });
+  const soundPanel = new SoundPanel({
+    beforeOpen: clearCorner,
+    onChange: (settings) => sounds.tuneTo(settings),
+    onTry: () => sounds.play({ voice: 'hit' }),
+  });
+  const sounds = new Speaker(soundPanel.settings);
+  // Ô kỹ năng đã có tiếng của đòn đánh, không kêu thêm tiếng bấm nút.
+  document.addEventListener('click', ({ target }) => target instanceof Element && target.closest('button, summary') && !target.closest('#skills') && sounds.play(TAP), { capture: true });
   const news = new NewsPanel(born !== undefined, {
     beforeOpen: clearCorner,
     onFresh: (title) => hud.showNotice(`Game vừa cập nhật: ${title}. Bấm cái chuông để xem`),
@@ -1989,18 +2008,24 @@ async function start(): Promise<void> {
       location.reload();
     },
   });
+  /** Mở bảng bằng phím thì cũng kêu như bấm nút. */
+  const turnTo = (page: PageId) => {
+    folio.toggle(page);
+    sounds.play(TAP);
+  };
   const hotkeys: Record<string, () => void> = {
     // Phím của từng kỹ năng khai báo trong SKILLS; Space còn việc khác nên ghi đè ở dưới, phím giữ thì có attachHold lo.
     ...Object.fromEntries(SKILLS.filter((s) => !s.hold).map((s) => [s.code, () => useSkill(s.id, true)])),
     Space: () => (me.brew || me.forge ? stoke() : me.trial ? push() : me.seal ? strikeSeal() : me.resistance ? wrest() : auction.lot ? bid() : useSkill('jump')),
-    KeyL: () => folio.toggle('bag'),
-    KeyK: () => folio.toggle('kit'),
+    KeyL: () => turnTo('bag'),
+    KeyK: () => turnTo('kit'),
     KeyG: () => (mugger() ? payToll() : giveGift()),
     KeyR: () => useItem('mend-pill'),
     KeyT: () => useItem('mana-pill'),
-    KeyC: () => folio.toggle('sheet'),
+    KeyC: () => turnTo('sheet'),
+    KeyM: () => hud.showNotice(soundPanel.flip() ? 'Đã bật tiếng' : 'Đã tắt tiếng, ấn M để bật lại'),
     // Phím cũ của túi đồ, giữ lại cho người quen tay.
-    KeyB: () => folio.toggle('bag'),
+    KeyB: () => turnTo('bag'),
     Escape() {
       alchemy.toggle(false);
       breaking.toggle(false);
@@ -2008,6 +2033,7 @@ async function start(): Promise<void> {
       guide.toggle(false);
       stele.toggle(false);
       news.toggle(false);
+      soundPanel.toggle(false);
       stall.close();
       hammer.close();
       dialogue.close();
@@ -2082,7 +2108,7 @@ async function start(): Promise<void> {
       errand = undefined;
       combat.effects.push({ kind: 'blast', x: player.x, y: player.y });
       folio.close();
-      for (const close of [alchemy, breaking, guide, stele, news]) close.toggle(false);
+      for (const close of [alchemy, breaking, guide, stele, news, soundPanel]) close.toggle(false);
       hud.showNotice(`Thân xác đã bị huỷ, còn ${ESCAPE_SECONDS} giây! ${me.haven ? 'Nhấp theo mũi tên để tới linh địa, hoặc nhấp vào một tu sĩ qua đường để đoạt xá' : 'Quanh đây không có linh địa, chỉ còn cách nhấp vào một tu sĩ qua đường để đoạt xá'}`);
       save(true);
     },
@@ -2164,6 +2190,25 @@ async function start(): Promise<void> {
   camera.centerOn(eye.x, eye.y, comfortableZoom(sense.range));
   explore();
   let sinceSave = 0;
+  const ear = new Ear();
+  const mood = new Mood();
+  /** Đang chạy bù quãng người chơi không nhìn màn hình: im lặng. */
+  let away = false;
+  /** Nghe xem bước vừa rồi có gì cần kêu. Gọi trước khi phần vẽ dọn `effects` đi. */
+  const listen = (seconds: number) => {
+    const scene = { effects: combat.effects, targets: combat.targets, leaping: player.lift > 0 || player.dashing, flying: me.flying, waving: sense.spreading, gauge: me.trial ?? me.seal ?? me.brew ?? me.forge ?? me.resistance, bolts: ascent.bolts + rite.bolts };
+    for (const cue of ear.listen(scene)) {
+      const dx = (cue.x ?? eye.x) - eye.x, dy = (cue.y ?? eye.y) - eye.y;
+      // Nhìn không tới thì cũng không nghe thấy, kẻo tiếng động làm lộ thứ còn trong bóng tối.
+      const clear = sense.clarityAt(dx, dy);
+      sounds.play({ ...cue, gain: (cue.gain ?? 1) * clear * (1 - 0.6 * Math.min(1, Math.hypot(dx, dy) / sense.span)) }, Math.max(-0.7, Math.min(0.7, dx / sense.span)));
+    }
+    const { tunes } = mood;
+    mood.update(seconds, realm.trip ? 'stream' : placeOf(eye.x, eye.y, (x, y) => map.biomeAt(x, y), mapView.sky.lamps > 0.5), me.meditating && !me.dead);
+    sounds.setPlace(mood.place);
+    if (mood.tunes > tunes) sounds.startTune();
+    if (!me.meditating) sounds.stopTune();
+  };
   /** Luật chơi trôi đi một bước, không vẽ gì. */
   const advance = (seconds: number) => {
     const walking = me.eye.destination !== undefined || player.dashing;
@@ -2186,10 +2231,15 @@ async function start(): Promise<void> {
     hearAuction(seconds);
     const pet = combat.pets.companion;
     const animating = (pet && (pet.moving || pet.lunging || pet.threat > 0 || pet.kind === 'eagle')) || scan.marks.size > 0 || townsfolk.near.some((f) => f.moving && canSee(f.who)) || ascent.busy || rite.busy || vigil !== undefined || escort !== undefined || hub.engaged || arena.running || realm.trip !== undefined || (realm.gate !== undefined && canSee(realm.gate)) || me.trial !== undefined || me.seal !== undefined || me.pondering !== undefined || combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || relics.busy || wrath > 0 || beasts().some(canSee) || dens.targets.some(canSee) || roads.rovers.some((r) => r.moving && canSee(r)) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
+    if (!away) listen(seconds);
     combatView.tick(seconds);
     relics.tick(seconds);
     runErrand();
-    for (const event of events) report[event]();
+    for (const event of events) {
+      report[event]();
+      const cue = EVENTS[event];
+      if (cue && !away) sounds.play(cue);
+    }
     if (me.dead) ascent.cancel();
     ascent.tick(seconds, me.trial);
     keepVigil(seconds);
@@ -2219,7 +2269,9 @@ async function start(): Promise<void> {
     const now = performance.now();
     if (now - ranAt < STALL_MS) return;
     if (me.meditating) left ??= { ageDays: me.ageDays, at: ranAt };
+    away = true;
     const spent = sitAway(me, (now - ranAt) / 1000, hunted, advance);
+    away = false;
     ranAt = now;
     if (spent) autosave(spent);
   };
@@ -2325,7 +2377,7 @@ async function start(): Promise<void> {
       camera.centerOn(player.x, player.y, comfortableZoom(sense.range));
       refresh();
     });
-    Object.assign(window, { game: { app, ascent, rite, get vigil() { return vigil; }, realm, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, peers, garden, market, auction, bazaar, townsfolk, tombs, places, keepers, bounties, boards, stations, fixtures, sects, hub, tourney, arena, stage, get bout() { return bout; }, get escort() { return escort; } } });
+    Object.assign(window, { game: { app, sounds, mood, ascent, rite, get vigil() { return vigil; }, realm, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, peers, garden, market, auction, bazaar, townsfolk, tombs, places, keepers, bounties, boards, stations, fixtures, sects, hub, tourney, arena, stage, get bout() { return bout; }, get escort() { return escort; } } });
   }
 }
 

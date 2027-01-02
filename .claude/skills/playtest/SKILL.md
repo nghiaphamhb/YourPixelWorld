@@ -13,7 +13,7 @@ Test tự động không nhìn thấy màn hình. Chỉ nói "đã chạy tốt"
 - Có trình duyệt trong app: `preview_start` với tên `game` (cấu hình ở `.claude/launch.json`).
 - Không có: chạy `npm run dev` ở nền, rồi nhờ người dùng mở http://localhost:5173.
 
-Bản dev có biến `window.game` gồm `{ app, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, peers, garden, market, bazaar, boards, stations, fixtures, bout, sects, hub, tourney, arena, stage }` để đọc trạng thái. Toạ độ ở đây là pixel thế giới, bằng 16 lần số trong `data/`; lấy địa danh từ `game.map.sites`.
+Bản dev có biến `window.game` gồm `{ app, sounds, mood, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, peers, garden, market, bazaar, boards, stations, fixtures, bout, sects, hub, tourney, arena, stage }` để đọc trạng thái. Toạ độ ở đây là pixel thế giới, bằng 16 lần số trong `data/`; lấy địa danh từ `game.map.sites`.
 
 ## Danh sách thử
 
@@ -63,6 +63,7 @@ Luôn thử phần vừa sửa. Nếu sửa điều khiển hoặc khung nhìn, 
 36. Đại chiến: `game.sects.record.next = game.peers.clock + 1; game.peers.clock += 1` rồi chờ chừng năm giây là bảng gọi ra trận tự mở (người trong tông môn). `game.hub.battle` có `stage`, `standing('ours')`, `standing('theirs')`, `pillars`, `chief`. Thử cả thắng, Rút lui, Từ chối, và tải lại trang giữa trận (phải tính là rút lui).
 37. Tông môn của mình: Kim Đan, 500 linh thạch, tới trước đại điện Di chỉ Lạc Hà Môn. `game.sects.own` là `OwnSect`; cộng `game.peers.clock` từng năm một để đệ tử sống tiếp. Truyền đời: cho chết, xem `localStorage["your-pixel-world.sect"]`, tạo nhân vật mới thì khoá đó mất đi, Lão Khương chỉ hướng, nhập môn, xem tượng, lên chân truyền rồi thách đấu. Không còn đệ tử nào thì bảng đổi thành Gọi người về.
 38. Đại hội tỷ thí: cộng `game.me.ageDays += 365` tới khi `game.peers.clock` chia hết cho 12 thì có thiệp mời. Đặt người cạnh `game.arena.desk` rồi nhấp Ngô Bá Khánh để ghi danh, bấm Lên đài. `game.arena.match` là trận đang đấu (`rival`, `left`, `fighting`), `game.tourney.contest` là nhánh đấu; muốn gặp thiên kiêu nào ở vòng đầu thì đổi `contest.rounds[0][1]`. Xem đủ: lửa đọng lại, vệt kiếm khí, vòng băng và chữ "Rét cóng!", "Thế thủ!" rồi "Hở!", bước ra khỏi đài, Nhận thua hai lần, vô địch rồi chọn thưởng, chữ Khôi thủ cạnh tên, tải lại trang giữa giải (xử thua). F, D, V, Z, R, T trên đài chỉ hiện câu báo cấm.
+39. Âm thanh: thử thì đặt `localStorage["your-pixel-world.sound"] = '{"on":true,"effects":0,"places":0,"music":0}'` trước để khỏi kêu ra loa người dùng. Loa chỉ mở sau một cú bấm thật (bấm bằng `javascript_tool` không tính). `game.sounds` có `running`, `audio.state`, `buffers`, `place`, `tune`; bọc `game.sounds.play` lại để ghi tiếng nào kêu lúc nào. `game.mood.place` là tiếng nền đang chọn. Xem: chém, đỡ, nhảy, quét, yêu thú phát hiện ra mình, bay lên, uống đan, canh lúc luyện đan, ngồi thiền hơn 2 giây; M rồi tải lại trang vẫn tắt; năm nút góc phải ở 375, 421 và 830 pixel không đè lên thẻ nhân vật.
 
 Người dùng có thể đang mở game ở `localhost`, và trang tự nạp lại khi code mới sửa được một nửa. `save` trong `main.ts` đã từ chối ghi bản lưu đọc không được; sửa xong vẫn nên xem trong localStorage có khoá `.broken` không.
 

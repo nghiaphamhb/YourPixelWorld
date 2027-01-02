@@ -96,6 +96,7 @@ Rồi mở http://localhost:5173.
 | `V` | Nguyên anh xuất khiếu |
 | `R` / `T` | Uống Hồi Huyết Đan / Hồi Linh Đan |
 | `C` / `K` / `L` | Bảng nhân vật / trang bị / túi đồ, trong đó có luyện đan |
+| `M` | Tắt hoặc bật tiếng |
 | `G` | Nộp linh thạch khi bị chặn đường, tặng đan cho đồng đạo đang cần |
 
 Chơi được trên điện thoại bằng các nút trên màn hình. Mọi thứ còn lại nằm trong nút **Hướng dẫn**.
@@ -106,7 +107,7 @@ Game đang phát triển. Bản này chơi trọn được từ phàm nhân tớ
 
 ## Dành cho người viết code
 
-TypeScript, [PixiJS](https://pixijs.com) và Vite. Không có file ảnh rời: người, thú, nhà, cây và mặt đất đều vẽ bằng code. Luật chơi tách khỏi phần hiển thị nên chạy và test được không cần màn hình.
+TypeScript, [PixiJS](https://pixijs.com) và Vite. Không có file ảnh hay âm thanh rời: người, thú, nhà, cây, mặt đất, tiếng động và tiếng nền đều tạo bằng code. Luật chơi tách khỏi phần hiển thị nên chạy và test được không cần màn hình.
 
 ```sh
 npm run check       # kiểm tra kiểu và chạy test
