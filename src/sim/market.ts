@@ -1,6 +1,7 @@
 /** Quầy hàng ở Phường thị Bến Đá và ba thành khác: ai bán gì, giá cả, và hàng còn lại trong năm. */
 import { DAYS_PER_YEAR, type Cultivator } from './cultivator.ts';
 import { ELEMENTS, SOUL_GRADES, soulId } from './beastSouls.ts';
+import { isGear } from './gear.ts';
 import type { ItemId } from './items.ts';
 import { isTreasure } from './treasures.ts';
 
@@ -54,6 +55,7 @@ const SHOPS: Merchant[] = [
       { item: 'mend-pill', price: 12, stock: 5 },
       { item: 'mana-pill', price: 20, stock: 3 },
       { item: 'gate-pill', price: 90, stock: 1 },
+      { item: 'dew-jade', price: 220, stock: 1 },
       { item: 'blood-herb', price: 6, stock: 6 },
       { item: 'qi-flower', price: 15, stock: 4 },
       { item: 'night-flower', price: 20, stock: 3 },
@@ -86,7 +88,7 @@ const SHOPS: Merchant[] = [
   {
     site: 'vuong-truong-thuong-lang', trade: 'smith', name: 'Hô Nhật', shop: 'Khí trướng', dx: 112, dy: 40,
     greeting: 'Da thú mang tới đây là đúng chỗ rồi. Pháp bảo thì ta đổi của thương đội, giá như ở Bến Đá, không thêm một viên.',
-    sells: [{ item: 'core-low', price: 30, stock: 4 }, ...RELICS],
+    sells: [{ item: 'core-low', price: 30, stock: 4 }, { item: 'vine-armour', price: 220, stock: 1 }, { item: 'copper-ring', price: 240, stock: 1 }, ...RELICS],
     buys: BEAST_BUYS,
   },
   {
@@ -96,6 +98,7 @@ const SHOPS: Merchant[] = [
       { item: 'mend-pill', price: 12, stock: 5 },
       { item: 'mana-pill', price: 20, stock: 5 },
       { item: 'sense-pill', price: 38, stock: 2 },
+      { item: 'moon-jade', price: 900, stock: 1 },
       { item: 'qi-flower', price: 15, stock: 4 },
       { item: 'ice-lotus', price: 160, stock: 1 },
     ],
@@ -104,7 +107,7 @@ const SHOPS: Merchant[] = [
   {
     site: 'thanh-toai-tinh', trade: 'smith', name: 'Lạc Cửu', shop: 'Trầm Thiết phường', dx: 112, dy: 40,
     greeting: 'Ở đảo này kẻ mạnh đặt luật, nhưng trong tiệm của ta thì linh thạch đặt luật. Xem hàng đi.',
-    sells: [{ item: 'core-high', price: 130, stock: 2 }, ...RELICS],
+    sells: [{ item: 'core-high', price: 130, stock: 2 }, { item: 'turtle-armour', price: 900, stock: 1 }, ...RELICS],
     buys: BEAST_BUYS,
   },
   {
@@ -124,7 +127,7 @@ const SHOPS: Merchant[] = [
   {
     site: 'thien-do', trade: 'smith', name: 'Nhạc Thiết', shop: 'Binh Khí các', dx: 120, dy: 102,
     greeting: 'Pháp bảo Trúc Cơ thì ở đây. Từ Kim Đan trở lên mời sang Lạc Chuỳ Lâu, ngay phía trên quảng trường kia.',
-    sells: [{ item: 'core-low', price: 30, stock: 3 }, { item: 'core-high', price: 130, stock: 2 }, ...RELICS],
+    sells: [{ item: 'core-low', price: 30, stock: 3 }, { item: 'core-high', price: 130, stock: 2 }, { item: 'vine-armour', price: 220, stock: 1 }, { item: 'copper-ring', price: 240, stock: 1 }, { item: 'sun-ring', price: 950, stock: 1 }, ...RELICS],
     buys: BEAST_BUYS,
   },
 ];
@@ -174,7 +177,7 @@ export class Market {
 
   /** Vì sao chưa mua được món này; undefined nếu được. */
   buyBlock(me: Cultivator, offer: Offer): BuyFailure | undefined {
-    if (isTreasure(offer.item) && me.bag[offer.item]) return 'owned';
+    if ((isTreasure(offer.item) || isGear(offer.item)) && me.bag[offer.item]) return 'owned';
     if (!this.left(offer, me.ageDays)) return 'sold-out';
     return me.stones < offer.price ? 'stones' : undefined;
   }

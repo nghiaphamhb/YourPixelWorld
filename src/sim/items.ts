@@ -8,7 +8,9 @@ export type BreakPillId = 'gate-pill' | 'foundation-pill' | 'core-pill' | 'soul-
 export type PillId = TonicId | BreakPillId;
 /** Pháp bảo để phi hành; số liệu nằm ở treasures.ts. */
 export type TreasureId = 'flying-sword' | 'wind-fan' | 'cloud-gourd' | 'mountain-seal' | 'thunder-flags' | 'bronze-bell' | 'sword-casket' | 'river-scroll' | 'moon-mirror';
-export type ItemId = 'core-low' | 'core-high' | 'core-top' | 'core-prime' | 'pelt' | 'demon-horn' | HerbId | PillId | TreasureId | BeastSoulId;
+/** Trang bị mặc trên người; số liệu nằm ở gear.ts. */
+export type GearId = 'vine-armour' | 'dew-jade' | 'copper-ring' | 'turtle-armour' | 'moon-jade' | 'sun-ring' | 'blood-fang' | 'toad-jade' | 'ape-armour' | 'stone-armour' | 'void-ring' | 'emperor-jade';
+export type ItemId = 'core-low' | 'core-high' | 'core-top' | 'core-prime' | 'pelt' | 'demon-horn' | HerbId | PillId | TreasureId | GearId | BeastSoulId;
 
 export interface Item {
   id: ItemId;
@@ -105,6 +107,18 @@ export const ITEMS: Item[] = [
   { id: 'sword-casket', name: 'Thất Tinh Kiếm Hạp', description: 'Hộp gỗ đen nạm bảy sao, chứa bảy thanh kiếm. Cầm nó thì ngự không nhanh hơn 40%, nhưng tốn linh lực hơn một phần ba. Đòn riêng: Thất Tinh. Cần Nguyên Anh.' },
   { id: 'river-scroll', name: 'Giang Sơn Đồ', description: 'Cuộn tranh thuỷ mặc, trong có núi có sông. Cầm nó thì ngự không nhanh hơn 10%, linh lực chỉ tốn một nửa. Đòn riêng: Khai Đồ. Cần Nguyên Anh.' },
   { id: 'moon-mirror', name: 'Minh Nguyệt Kính', description: 'Gương bạc nạm vàng, quanh gương là tám tuần trăng. Cầm nó thì ngự không nhanh hơn 20%, và ra đòn từ trên cao không tốn thêm linh lực. Đòn riêng: Chiếu Nguyệt. Cần Nguyên Anh.' },
+  { id: 'vine-armour', name: 'Thanh Đằng Giáp', description: 'Giáp đan bằng dây leo trăm năm, nhẹ như áo vải. Khí huyết tối đa thêm 8%. Cần Trúc Cơ.' },
+  { id: 'dew-jade', name: 'Ngưng Lộ Bội', description: 'Ngọc bội lúc nào cũng đọng một giọt sương. Linh lực hồi nhanh hơn 15%. Cần Trúc Cơ.' },
+  { id: 'copper-ring', name: 'Xích Đồng Giới', description: 'Nhẫn đồng đỏ đúc liền một khối, đeo vào thì nắm tay nặng hẳn. Sức đánh thêm 4%. Cần Trúc Cơ.' },
+  { id: 'turtle-armour', name: 'Huyền Quy Giáp', description: 'Giáp ghép từ mai rùa đen ngàn năm. Khí huyết tối đa thêm 10%, sát thương phải chịu bớt 4%. Cần Kim Đan.' },
+  { id: 'moon-jade', name: 'Tụ Nguyệt Bội', description: 'Ngọc trắng hứng trăng suốt trăm đêm rằm. Linh lực tối đa thêm 10%, hồi nhanh hơn 20%. Cần Kim Đan.' },
+  { id: 'sun-ring', name: 'Liệt Dương Giới', description: 'Nhẫn vàng giữ một đốm lửa mặt trời. Sức đánh thêm 7%. Cần Kim Đan.' },
+  { id: 'blood-fang', name: 'Nha Nguyệt Giới', description: 'Thần khí của Huyết Nguyệt Lang Vương: chiếc nanh uốn thành nhẫn. Sức đánh thêm 4%; kẻ còn dưới 30% khí huyết thì trúng đòn nặng thêm 20%. Cần Trúc Cơ.' },
+  { id: 'toad-jade', name: 'Bích Thiềm Bội', description: 'Thần khí của Bách Độc Thiềm Vương. Linh lực hồi nhanh hơn 15%; hạ được kẻ nào thì hồi ngay 8% khí huyết và linh lực. Cần Trúc Cơ.' },
+  { id: 'ape-armour', name: 'Ma Viên Giáp', description: 'Thần khí của Ma Uyên Cự Viên. Khí huyết tối đa thêm 10%; giơ đỡ một đòn thì dội lại 60% phần sát thương đã chặn. Cần Kim Đan.' },
+  { id: 'stone-armour', name: 'Thạch Khôi Giáp', description: 'Thần khí của Trấn Thành Thạch Khôi. Khí huyết tối đa thêm 10%, sát thương phải chịu bớt 4%; còn dưới 35% khí huyết thì bớt thêm 20% nữa. Cần Kim Đan.' },
+  { id: 'void-ring', name: 'Hư Không Giới', description: 'Thần khí của Hư Không Thú. Sức đánh thêm 7%; nhảy né được một đòn thì mọi kỹ năng hồi nhanh thêm 1,5 giây. Cần Kim Đan.' },
+  { id: 'emperor-jade', name: 'Yêu Hoàng Ngọc', description: 'Thần khí của Vạn Thú Yêu Hoàng. Sức đánh thêm 5%, khí huyết thêm 6%, linh lực thêm 10% và hồi nhanh hơn 20%. Cần Nguyên Anh.' },
 ];
 
 const TONICS: ItemId[] = ['mend-pill', 'mana-pill', 'rage-pill', 'iron-pill', 'qi-pill', 'sense-pill', 'life-pill'] satisfies TonicId[];

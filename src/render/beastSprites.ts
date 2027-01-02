@@ -9,6 +9,7 @@ import { bat, crab, eagle, mound, scorpion, snake, spider, wyrm } from './beasts
 import { toadKing } from './beasts/toad.ts';
 import { voidBeast } from './beasts/void.ts';
 import { beastEmperor, pearl } from './beasts/emperor.ts';
+import { PET_SIZES, type PetKind } from '../sim/pet.ts';
 import type { PillarKind } from '../sim/pillar.ts';
 import { bear, boar, fiend, fox, leopard, wolf } from './beasts/furred.ts';
 
@@ -82,6 +83,12 @@ const remember = (key: string, make: () => BeastSprite) => {
 
 export const beastSprite = (id: SpeciesId, chief = false): BeastSprite =>
   remember(`${id}|${chief}`, () => (chief ? spriteOf(DRAWINGS[id], CHIEF.size, CHIEF_TINTS[id]) : spriteOf(DRAWINGS[id])));
+
+/** Linh thú nhuộm màu khác con hoang cho dễ nhận ra. */
+const PET_TINTS: Record<PetKind, [string, number]> = { wolf: ['4a90c0', 0.65], eagle: ['d8643a', 0.6], fox: ['c8d8f0', 0.85], bear: ['3a3a52', 0.75] };
+
+/** Linh thú ở một bậc: vẽ nhỏ hơn con hoang, lớn dần theo bậc. */
+export const petSprite = (kind: PetKind, level: number): BeastSprite => remember(`pet|${kind}|${level}`, () => spriteOf(DRAWINGS[kind], PET_SIZES[level - 1], PET_TINTS[kind]));
 
 export const bossSprite = (id: BossId): BeastSprite => remember(`boss|${id}`, () => spriteOf(BOSS_DRAWINGS[id]));
 

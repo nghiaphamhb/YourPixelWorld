@@ -2,9 +2,12 @@
 import { ABODES, CLAIM_PRICE, claimBlock, CROPS, GATHERING, growthOf, MOVE_PRICE, nextArray, upgradeBlock, type AbodeSite } from '../sim/abode.ts';
 import type { Cultivator } from '../sim/cultivator.ts';
 import { HERBS } from '../sim/herbs.ts';
-import { itemById, type HerbId } from '../sim/items.ts';
+import { itemById, type HerbId, type ItemId } from '../sim/items.ts';
 import { fareOf, metresBetween, travelBlock, type Station, type TravelFailure } from '../sim/waystations.ts';
+import { buyable, FODDER, GROWTH, isGrown, PET_STAGES, PET_TOP, petCap, petDesign, PETS, petShare, TAMER, type PetDesign } from '../sim/pet.ts';
+import { petSprite } from '../render/beastSprites.ts';
 import type { Choice, Menu } from './choicePanel.ts';
+import { pixelCanvas } from './skillIcons.ts';
 import { itemIcon } from './itemIcon.ts';
 
 const stones = (n: number) => `${n.toLocaleString('vi')} linh thạch`;
@@ -96,6 +99,63 @@ export function sowMenu(me: Cultivator, bed: number, sow: (herb: HerbId) => void
         return { icon: () => itemIcon(id), title: itemById(id).name, text: `đang có ${me.bag[id] ?? 0}. ${years} năm thì hái được ${count} cây.`, action: 'Trồng', block: me.bag[id] ? undefined : '', pick: () => sow(id) };
       }),
       { title: 'Thôi', text: 'xem lại động phủ.', action: 'Quay lại', pick: back },
+    ],
+  };
+}
+
+const percent = (share: number) => `${Math.round(share * 100)}%`;
+/** Hình linh thú, cắt bớt viền trống. */
+function petIcon({ kind, level }: { kind: PetDesign['kind']; level: number }): HTMLElement {
+  const { colors, rows } = petSprite(kind, level);
+  const stand = rows('stand').filter((row) => /[^.]/.test(row));
+  const left = Math.min(...stand.map((row) => row.search(/[^.]/)));
+  const right = Math.max(...stand.map((row) => row.replace(/\.+$/, '').length));
+  return pixelCanvas(stand.map((row) => row.slice(left, right)), Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, `#${v}`])));
+}
+
+export function tamerMenu(me: Cultivator, buy: (design: PetDesign) => void): Menu {
+  return {
+    title: TAMER.shop,
+    words: TAMER.greeting,
+    note: 'Mỗi người nuôi một con. Nó đi theo bạn, cắn kẻ đang đánh nhau với bạn, và không ai đánh được nó. Muốn đổi con khác thì thả con cũ đi, mở bảng nhân vật (C) mà thả.',
+    rows: PETS.map((design): Choice => {
+      const block = buyable(me, design);
+      return {
+        icon: () => petIcon({ kind: design.kind, level: 2 }), title: design.name, text: `${design.text}.`, held: me.pet?.kind === design.kind,
+        action: `Nhận nuôi, ${stones(design.price)}`, block: block && { raising: me.pet?.kind === design.kind ? 'Đang theo bạn.' : 'Bạn đang nuôi một con rồi.', mortal: 'Phàm nhân thì nó không theo.', poor: 'Không đủ linh thạch.' }[block],
+        pick: () => buy(design),
+      };
+    }),
+  };
+}
+
+export interface PetEvents {
+  onCall(out: boolean): void;
+  onFeed(item: ItemId): void;
+  onRelease(): void;
+}
+
+/** armed là đã bấm thả một lần, chờ bấm lại cho chắc. */
+export function petMenu(me: Cultivator, armed: boolean, events: PetEvents): Menu {
+  const { pet, stage } = me;
+  if (!pet) return { title: 'Linh thú', words: 'Bạn chưa nuôi con nào. Thú non có bán ở Vương trướng Thương Lang.', rows: [] };
+  const design = petDesign(pet.kind);
+  const grown = isGrown(pet, stage);
+  const need = GROWTH[pet.level - 1];
+  return {
+    title: design.name,
+    words: pet.level >= PET_TOP ? 'Nó đã lớn hết cỡ, lông bóng mượt, mắt sáng như đèn.' : grown ? 'Nó lớn hết mức rồi. Bạn phải lên cảnh giới mới thì nó mới lớn tiếp được.' : 'Mỗi năm nó tự lớn thêm một chút, cho ăn yêu đan thì nhanh hơn.',
+    note: 'Lúc bạn bay thì nó tự cất đi, đáp xuống lại ra. Nó chỉ cắn kẻ đang đánh nhau với bạn, và không xen vào trận luận bàn.',
+    rows: [
+      {
+        icon: () => petIcon(pet), title: `${PET_STAGES[pet.level - 1]} (bậc ${pet.level}/${PET_TOP})`, held: pet.out,
+        text: `${design.text}. Mỗi đòn bằng ${percent(petShare(pet))} sức đánh của bạn${pet.level < PET_TOP ? `; lớn được ${Math.floor(pet.growth)}/${need}` : ''}.`,
+        action: pet.out ? 'Cất đi' : 'Gọi ra', pick: () => events.onCall(!pet.out),
+      },
+      ...(pet.level >= PET_TOP ? [] : (Object.entries(FODDER) as [ItemId, number][]).filter(([id]) => me.bag[id]).map(([id, amount]): Choice => ({
+        icon: () => itemIcon(id), title: itemById(id).name, text: `đang có ${me.bag[id]}, cho ăn một viên thì lớn thêm ${amount}.`, action: 'Cho ăn', block: grown ? (pet.level < petCap(stage) ? '' : 'Chờ bạn lên cảnh giới mới.') : undefined, pick: () => events.onFeed(id),
+      }))),
+      { title: 'Thả về rừng', text: 'nó đi là đi hẳn, không gọi lại được.', action: armed ? 'Bấm nữa là thả' : 'Thả', pick: () => events.onRelease() },
     ],
   };
 }

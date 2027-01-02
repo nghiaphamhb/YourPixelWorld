@@ -3,7 +3,8 @@
  *   sprites.png            khi xem gần: mỗi hàng một vùng đất, rồi nhà cửa và nhân vật
  *   sprites-overview.png   trên ảnh toàn cảnh
  */
-import { beastSprite, bossSprite, moundSprite, pillarSprite } from '../src/render/beastSprites.ts';
+import { PETS } from '../src/sim/pet.ts';
+import { beastSprite, bossSprite, moundSprite, petSprite, pillarSprite } from '../src/render/beastSprites.ts';
 import { POSES } from '../src/render/beasts/brush.ts';
 import { BOSSES } from '../src/sim/bosses.ts';
 import { SPECIES } from '../src/sim/species.ts';
@@ -77,6 +78,8 @@ const people = [
     const [usual, chief] = [beastSprite(id), beastSprite(id, true)];
     return [...POSES.map((pose) => stampOf(usual.rows(pose), usual.colors)), stampOf(chief.rows('stand'), chief.colors)];
   }),
+  // Linh thú: bốn bậc, rồi dáng lấy đà và ra đòn ở bậc hai.
+  ...PETS.flatMap(({ kind }) => [...[1, 2, 3, 4].map((level) => stampOf(petSprite(kind, level).rows('stand'), petSprite(kind, level).colors)), ...(['windup', 'strike', 'down'] as const).map((pose) => stampOf(petSprite(kind, 2).rows(pose), petSprite(kind, 2).colors))]),
   ...BOSSES.flatMap(({ id }) => POSES.map((pose) => stampOf(bossSprite(id).rows(pose), bossSprite(id).colors))),
   ...(['pillar', 'pearl'] as const).flatMap((kind) => (['stand', 'strike', 'down'] as const).map((pose) => stampOf(pillarSprite(kind).rows(pose), pillarSprite(kind).colors))),
   stampOf(moundSprite().rows('stand'), moundSprite().colors),

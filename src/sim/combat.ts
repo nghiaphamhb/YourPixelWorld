@@ -13,6 +13,8 @@ import type { ArtId, Technique } from './techniques.ts';
 import { NATAL_POWER, natalLevel, type StrikeId } from './treasures.ts';
 import { BLINK_RETREAT } from './soul.ts';
 import { REACH, SWEEP, TargetLock } from './targetLock.ts';
+import { VIRTUES } from './gear.ts';
+import { Handler } from './pet.ts';
 import { isSecret, SecretArts } from './secretArts.ts';
 import { ART_SLOTS, artOf, isAway, isGrounded, lockReason, manaCost, moveOf, type SkillId } from './skills.ts';
 
@@ -115,6 +117,8 @@ export interface Target extends Point {
   /** Trả về sát thương thật sự phải chịu. */
   hurt(amount: number): number;
   bind?(seconds: number): void;
+  /** Đang luận bàn với người chơi: linh thú không xen vào. */
+  readonly sparring?: boolean;
   /** Bị xô đi một quãng, và choáng chừng daze giây. */
   shove?(dx: number, dy: number, daze: number): void;
   onLanding?(landing: Landing, amount: number): void;
@@ -587,6 +591,8 @@ export class Combat {
   flurry: Flurry | undefined;
   recoil: Recoil | undefined;
   puppet: Puppet | undefined;
+  /** Linh thú đi cùng. */
+  readonly pets: Handler;
   colossus: Colossus | undefined;
   /** Kiếm ấn trên từng kẻ địch. */
   readonly brands = new Map<Target, Brand>();
@@ -633,6 +639,14 @@ export class Combat {
     this.isMarked = isMarked;
     this.targetsNow = targetsNow;
     this.lock = new TargetLock(me, targetsNow);
+    this.pets = new Handler({
+      me,
+      lock: this.lock,
+      emit: (...effects) => void this.effects.push(...effects),
+      within: (range, from) => this.within(range, from),
+      strike: (target, damage) => this.strike(target, damage),
+      chill: (target, pace, seconds) => this.chill(target, pace, seconds),
+    });
     this.secret = new SecretArts({
       me,
       lock: this.lock,
@@ -640,12 +654,14 @@ export class Combat {
       within: (range, from) => this.within(range, from),
       inRing: (centre, radius) => this.inRing(centre, radius),
       strike: (target, damage) => this.strike(target, damage),
-      chill: (target, pace, seconds) => {
-        // Đang bị uy áp đè nặng hơn thì thôi.
-        const now = this.burdens.get(target);
-        if (!now || now.cold || (!now.kneel && now.pace > pace)) this.burdens.set(target, { kneel: false, cold: true, pace, left: seconds });
-      },
+      chill: (target, pace, seconds) => this.chill(target, pace, seconds),
     });
+  }
+
+  /** Làm một kẻ chậm lại vì lạnh; đang bị uy áp đè nặng hơn thì thôi. */
+  private chill(target: Target, pace: number, seconds: number): void {
+    const now = this.burdens.get(target);
+    if (!now || now.cold || (!now.kneel && now.pace > pace)) this.burdens.set(target, { kneel: false, cold: true, pace, left: seconds });
   }
 
   /** Có đòn pháp bảo nào còn đang diễn ra không. */
@@ -1143,6 +1159,7 @@ export class Combat {
     this.movePuppet(seconds);
     this.moveColossus(seconds);
     this.secret.update(seconds);
+    this.pets.update(seconds);
     if (this.pouncing && !me.body.dashing) {
       this.pouncing = false;
       this.recovery = 0;
@@ -1341,6 +1358,7 @@ export class Combat {
     if (me.body.lift + (blow.sky && me.flying ? 0 : me.body.altitude) >= DODGE_LIFT) {
       this.effects.push({ kind: 'dodged', ...here });
       if (me.riposte > 1) this.riposte = RIPOSTE_SECONDS;
+      if (me.hasVirtue('swift')) for (const slot of Object.keys(this.cooldowns) as ArtSlot[]) this.cooldowns[slot] = Math.max(0, this.cooldowns[slot] - VIRTUES.swift.seconds);
       from.onLanding?.('dodged', 0);
       return;
     }
@@ -1356,6 +1374,7 @@ export class Combat {
     const damage = from.lethal ? full : Math.min(full, me.health - me.maxHealth * SPARED_HEALTH);
     if (damage <= 0) return;
     this.quiet = 0;
+    this.pets.sic(from);
     if (this.recoil && !blow.seeps) this.recoil.stored += damage;
     if (me.parrying && !blow.seeps) {
       this.effects.push({ kind: 'parried', ...here });
@@ -1383,6 +1402,7 @@ export class Combat {
     if (me.unharmed) this.effects.push({ kind: 'defied', ...here });
     this.effects.push({ kind: guarded ? 'blocked' : 'hurt', ...here, amount });
     from.onLanding?.(guarded ? 'guarded' : 'hit', amount);
+    if (guarded && !blow.seeps && me.hasVirtue('thorns')) this.strike(from, (through - amount) * VIRTUES.thorns.share);
     if (blow.web && !guarded) me.snare(blow.web);
     if (blow.drag && !guarded) me.drag(from, blow.drag);
     if (blow.venom && !guarded) me.poison(blow.venom);
@@ -1401,13 +1421,26 @@ export class Combat {
   /** Mọi sát thương người chơi gây ra đều qua đây, nên tương khắc ngũ hành chỉ tính ở một chỗ này. */
   private strike(target: Target, damage: number): number {
     const keen = overcomes(this.me.strikeElement, target.element);
-    const full = damage * (keen ? 1 + OVERCOME : 1);
+    const weak = this.me.hasVirtue('execute') && target.health < target.maxHealth * VIRTUES.execute.below;
+    const full = damage * (keen ? 1 + OVERCOME : 1) * (weak ? 1 + VIRTUES.execute.more : 1);
+    const standing = !target.down;
     const amount = target.hurt(full);
     this.quiet = 0;
+    this.pets.sic(target);
+    if (standing && target.down && target.lethal && !target.phantom) this.reward();
     if (amount) this.effects.push({ kind: 'hit', x: target.x, y: target.y, amount, dulled: amount < full, keen });
     // Gỗ đá và ảo ảnh thì không có máu mà hút.
     if (this.me.leech && !this.me.dead && target.lethal && !target.phantom && this.me.heal(amount * this.me.leech) > 0) this.effects.push({ kind: 'leech', x: target.x, y: target.y - target.height / 2 });
     return amount;
+  }
+
+  /** Vừa hạ được một kẻ: Bích Thiềm Bội trả lại khí huyết và linh lực. */
+  private reward(): void {
+    const { me } = this;
+    if (me.dead || !me.hasVirtue('siphon')) return;
+    me.heal(me.maxHealth * VIRTUES.siphon.share);
+    me.mana = Math.min(me.maxMana, me.mana + me.maxMana * VIRTUES.siphon.share);
+    this.effects.push({ kind: 'leech', x: me.body.x, y: me.body.y - HAND });
   }
 
   /** Phi kiếm bay ra hết tầm rồi quay về tay; mỗi lượt trúng mỗi mục tiêu một lần. */

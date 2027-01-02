@@ -7,6 +7,7 @@ import type { Cultivator } from '../src/sim/cultivator.ts';
 import { FOLK, Folk, Townsfolk } from '../src/sim/folk.ts';
 import { AUCTION_SITE, AUCTIONEER, RIVALS } from '../src/sim/auction.ts';
 import { MERCHANTS } from '../src/sim/market.ts';
+import { TAMER } from '../src/sim/pet.ts';
 import type { Navigator } from '../src/sim/navigator.ts';
 import { ROOTS } from '../src/sim/origins.ts';
 import { ELDER } from '../src/sim/village.ts';
@@ -37,6 +38,7 @@ test('tên không trùng, người đứng yên không chồng nhau, không che 
   const still = FOLK.filter((f) => !f.stroll).map((f) => ({ site: f.site, name: f.name, at: f.at }));
   still.push({ site: AUCTION_SITE, name: AUCTIONEER.name, at: [AUCTIONEER.dx, AUCTIONEER.dy] as [number, number] });
   still.push(...MERCHANTS.map((m) => ({ site: m.site, name: m.name, at: [m.dx, m.dy] as [number, number] })));
+  still.push({ site: TAMER.site, name: TAMER.name, at: [TAMER.dx, TAMER.dy] });
   for (const [i, a] of still.entries()) {
     for (const b of still.slice(i + 1)) {
       if (a.site === b.site) expect(Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]), `${a.name}, ${b.name}`).toBeGreaterThan(24);
@@ -85,7 +87,7 @@ test('chỉ những người ở gần mới cử động', () => {
 });
 
 test('ai có tên cũng có hình riêng, mọi dáng cùng cỡ', () => {
-  const names = [ELDER.name, AUCTIONEER.name, ...MERCHANTS.map((m) => m.name), ...FOLK.map((f) => f.name)];
+  const names = [ELDER.name, AUCTIONEER.name, TAMER.name, ...MERCHANTS.map((m) => m.name), ...FOLK.map((f) => f.name)];
   expect(new Set(names).size).toBe(names.length);
   expect(Object.keys(PEOPLE).sort()).toEqual([...names].sort());
   const looks = new Set<string>();

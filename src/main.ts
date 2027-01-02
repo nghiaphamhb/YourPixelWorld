@@ -63,10 +63,12 @@ import { Market, MARKET_SITE, MERCHANTS, type Merchant } from './sim/market.ts';
 import { Bounties, quarryName, type JobKind } from './sim/bounties.ts';
 import { Escort, journeyFrom, type EscortEnd } from './sim/escort.ts';
 import { ABODES, claim, growthOf, plant, reapBed, siteOf, stationOf, upgrade, type AbodeSite } from './sim/abode.ts';
+import { gearById, isGear, relicOf } from './sim/gear.ts';
+import { adopt, Companion, feed, PET_STAGES, petDesign, TAMER } from './sim/pet.ts';
 import { Bout } from './sim/spar.ts';
 import { ABODE_STATION, stationsOf, travel, type Station } from './sim/waystations.ts';
 import { SignView } from './render/signView.ts';
-import { abodeMenu, sowMenu, stationMenu, type AbodeEvents } from './ui/menus.ts';
+import { abodeMenu, petMenu, sowMenu, stationMenu, tamerMenu, type AbodeEvents } from './ui/menus.ts';
 import { isTreasure, NATAL_TOP, natalLevel } from './sim/treasures.ts';
 import { rollLoot } from './sim/species.ts';
 import { Wilds, type Land } from './sim/wilds.ts';
@@ -281,6 +283,10 @@ async function start(): Promise<void> {
     const { x, y } = sites.find((s) => s.id === site)!;
     return { x: x + dx, y: y + dy };
   };
+  const steppe = sites.find((s) => s.id === TAMER.site)!;
+  const tamer = new Character({ x: steppe.x + TAMER.dx, y: steppe.y + TAMER.dy }, navigator, () => 1);
+  /** Mấy con thú non quanh chỗ người bán, chỉ để nhìn. */
+  const cubs = TAMER.cubs.map(({ kind, dx, dy }, i) => Object.assign(new Companion({ kind, level: 1, growth: 0, out: true }, { x: steppe.x + dx, y: steppe.y + dy }), { asleep: i === 2, facingLeft: dx > TAMER.dx }));
   const locals: Local[] = [
     { who: elder, name: ELDER.name, label: ELDER.name, meet: () => talk() },
     ...MERCHANTS.map((merchant) => ({
@@ -311,6 +317,7 @@ async function start(): Promise<void> {
         save();
       },
     },
+    { who: tamer, name: TAMER.name, shop: TAMER.shop, label: `${TAMER.name}, ${TAMER.shop} (nhấp để xem thú non)`, meet: () => visitTamer() },
   ];
   const townsfolk = new Townsfolk(sites, navigator);
   /** Người đang nói chuyện với người chơi, để họ đứng lại. */
@@ -387,6 +394,7 @@ async function start(): Promise<void> {
   const puddles = new ActorPool(mapView, (pool: Pool) => new PoolView(pool));
   const rifts = new ActorPool(mapView, (rift: Rift) => new RiftView(rift));
   const herd = new ActorPool(mapView, (beast: Beast | Boss | Pillar) => new BeastView(beast, isCovered, () => combat.isInked(beast)));
+  const companions = new ActorPool(mapView, (pet: Companion) => new BeastView(pet, isCovered));
   const travellers = new ActorPool(mapView, (rover: Rover) => new RoverView(rover, isCovered, canSee));
   const travellerNames = new ActorPool(mapView, (rover: Rover) => new NamePlate(rover, () => canSee(rover), rover.name));
   const plants = new ActorPool(mapView, (herb: Herb) => new HerbView(herb, isCovered));
@@ -950,6 +958,7 @@ async function start(): Promise<void> {
     onArts() {
       if (!readOn()) arts.show();
     },
+    onPet: () => openPet(),
     async onRestart() {
       // Bỏ nhân vật thì không có mộ mới, nhưng mộ của các đời trước vẫn còn.
       if (tombs.length) heirlooms.write(JSON.stringify(tombs));
@@ -1022,6 +1031,9 @@ async function start(): Promise<void> {
       if (me.health > before) combat.effects.push({ kind: 'heal', x: player.x, y: player.y, amount: me.health - before });
     } else if (isTreasure(id)) {
       if (me.equip(id)) hud.showNotice(`Đang dùng ${itemById(id).name}${lockReason('fly', me) ? ', chờ Trúc Cơ là bay được' : ', ấn F để phi hành'}`);
+    } else if (isGear(id)) {
+      const worn = me.outfit[gearById(id)!.slot] === id;
+      if (me.wearGear(id)) hud.showNotice(worn ? `Đã cởi ${itemById(id).name}` : `Đang mang ${itemById(id).name}`);
     } else if (readSoul(id)) {
       if (me.treasure) inlay(me.treasure.id, id);
     } else {
@@ -1109,7 +1121,8 @@ async function start(): Promise<void> {
       const { name } = itemById(offer.item);
       // Món đầu tiên thì dùng luôn, khỏi phải mở túi.
       if (isTreasure(offer.item) && !me.treasure) me.equip(offer.item);
-      hud.showNotice(isTreasure(offer.item) ? `Đã mua ${name}. ${me.treasure?.id !== offer.item ? 'Mở Túi đồ, bấm Dùng để đổi sang món này' : lockReason('fly', me) ? 'Đạt Trúc Cơ là phi hành được' : 'Ấn F để phi hành'}` : `Đã mua ${name}`);
+      if (isGear(offer.item) && !me.outfit[gearById(offer.item)!.slot]) me.wearGear(offer.item);
+      hud.showNotice(isGear(offer.item) ? `Đã mua ${name}${me.outfit[gearById(offer.item)!.slot] === offer.item ? ' và mang luôn lên người' : '. Mở Túi đồ để thay'}` : isTreasure(offer.item) ? `Đã mua ${name}. ${me.treasure?.id !== offer.item ? 'Mở Túi đồ, bấm Dùng để đổi sang món này' : lockReason('fly', me) ? 'Đạt Trúc Cơ là phi hành được' : 'Ấn F để phi hành'}` : `Đã mua ${name}`);
       save();
       refresh();
     },
@@ -1193,13 +1206,17 @@ async function start(): Promise<void> {
       const { design } = boss;
       me.battles++;
       const relic = rollRelic(design, me.bag, Math.random);
-      [...design.loot, ...(relic ? [{ item: relic, count: 1 }] : [])].forEach(({ item, count }, i) => {
+      // Thần khí thì lần nào hạ cũng rơi, miễn là chưa có.
+      const heirloom = me.bag[relicOf(design.id)] ? undefined : relicOf(design.id);
+      const finds = [...(heirloom ? [heirloom] : []), ...(relic ? [relic] : [])];
+      const named = finds.map((id) => itemById(id).name).join(' và ');
+      [...design.loot, ...finds.map((item) => ({ item, count: 1 }))].forEach(({ item, count }, i) => {
         me.take(item, count);
         combat.effects.push({ kind: 'note', x: boss.x, y: boss.y - i * 13, text: `+${count} ${itemById(item).name}` });
       });
       // Chờ nó gục xuống rồi mới hiện bảng mừng.
-      if (me.triumph(design.id)) setTimeout(() => hud.showAscension(`${me.name} đã hạ được ${design.name}, và lấy được ${design.trophy.name}: từ nay ${design.trophy.text}.${relic ? ` Trong hang còn có ${itemById(relic).name}, mở Túi đồ để dùng.` : ''} Khoảng mười năm nữa nó sẽ sống lại, nhưng lúc đó chỉ còn đồ rơi, không có phần thưởng này nữa.`, 'Trảm yêu'), 1600);
-      else hud.showNotice(`Lại hạ được ${design.name}${relic ? `, nhặt được ${itemById(relic).name}` : ''}. Mười năm nữa nó mới sống lại`);
+      if (me.triumph(design.id)) setTimeout(() => hud.showAscension(`${me.name} đã hạ được ${design.name}, và lấy được ${design.trophy.name}: từ nay ${design.trophy.text}.${finds.length ? ` Trong hang còn có ${named}, mở Túi đồ để dùng.` : ''} Khoảng mười năm nữa nó sẽ sống lại, nhưng lúc đó chỉ còn đồ rơi, không có phần thưởng này nữa.`, 'Trảm yêu'), 1600);
+      else hud.showNotice(`Lại hạ được ${design.name}${finds.length ? `, nhặt được ${named}` : ''}. Mười năm nữa nó mới sống lại`);
       save(true);
     }
     for (const { alarm, design, lair, hostile, down } of dens.bosses) {
@@ -1480,6 +1497,44 @@ async function start(): Promise<void> {
     player.stop();
     for (const close of [panel, bag, alchemy, breaking]) close.toggle(false);
     for (const close of [stall, hammer, fortune, postings, dialogue]) close.close();
+  };
+  const visitTamer = () => {
+    settleAt();
+    choice.show(() => tamerMenu(me, (design) => {
+      if (!adopt(me, design)) return;
+      hud.showNotice(`${design.name} từ nay đi theo bạn. Mở bảng nhân vật (C), bấm Linh thú để cho ăn`);
+      save(true);
+      refresh();
+    }), tamer, TRADE_REACH);
+    refresh();
+  };
+  const openPet = () => {
+    let armed = 0;
+    choice.show(() => petMenu(me, performance.now() < armed, {
+      onCall(out) {
+        me.callPet(out);
+        save();
+        refresh();
+      },
+      onFeed(item) {
+        const { level } = me.pet!;
+        if (!feed(me, item)) return;
+        if (me.pet!.level > level) report['pet-grown']();
+        save();
+        refresh();
+      },
+      onRelease() {
+        if (performance.now() >= armed) {
+          armed = performance.now() + 4000;
+          return;
+        }
+        hud.showNotice(`${petDesign(me.pet!.kind).name} ngoái lại nhìn bạn một lần, rồi chạy về phía rừng`);
+        me.keepPet(undefined);
+        choice.close();
+        save(true);
+        refresh();
+      },
+    }));
   };
   const isFound = (s: Station) => exploration.isExplored(s.x, s.y);
   const visitStation = (here: Station) => {
@@ -1977,6 +2032,13 @@ async function start(): Promise<void> {
       hud.showAscension(`Nguyên anh mượn linh khí nơi đây dựng lại thân xác, hao tổn ${REBIRTH_YEARS} năm tuổi thọ. Tu vi lùi về ${me.stage.name}, chỉ còn sống được ${Math.floor(me.lifespan - me.age)} năm nữa nếu không kết anh lại.`, 'Thoát xác thành công');
       save(true);
     },
+    'pet-grown'() {
+      if (!me.pet) return;
+      const at = combat.pets.companion ?? player;
+      combat.effects.push({ kind: 'ascend', x: at.x, y: at.y });
+      hud.showNotice(`${petDesign(me.pet.kind).name} đã lớn thành ${PET_STAGES[me.pet.level - 1]}`);
+      save();
+    },
     'natal-grown'() {
       if (!me.natal) return;
       combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
@@ -2034,6 +2096,7 @@ async function start(): Promise<void> {
     livePeers();
     meetRovers(seconds);
     garden.update(eye, me.ageDays, sense.span);
+    companions.sync([...(combat.pets.companion ? [combat.pets.companion] : []), ...(canSee(tamer) ? cubs : [])]);
     growCrops();
     plants.sync([...garden.herbs, ...crops]);
     if (!dialogue.open) speaker = undefined;
@@ -2045,7 +2108,8 @@ async function start(): Promise<void> {
     scan.update(seconds, me, combat.targets, garden.herbs, lairs());
     combat.update(seconds);
     hearAuction(seconds);
-    const animating = scan.marks.size > 0 || townsfolk.near.some((f) => f.moving && canSee(f.who)) || ascent.busy || rite.busy || vigil !== undefined || escort !== undefined || realm.trip !== undefined || (realm.gate !== undefined && canSee(realm.gate)) || me.trial !== undefined || me.seal !== undefined || me.pondering !== undefined || combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || relics.busy || wrath > 0 || beasts().some(canSee) || dens.targets.some(canSee) || roads.rovers.some((r) => r.moving && canSee(r)) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
+    const pet = combat.pets.companion;
+    const animating = (pet && (pet.moving || pet.lunging || pet.threat > 0 || pet.kind === 'eagle')) || scan.marks.size > 0 || townsfolk.near.some((f) => f.moving && canSee(f.who)) || ascent.busy || rite.busy || vigil !== undefined || escort !== undefined || realm.trip !== undefined || (realm.gate !== undefined && canSee(realm.gate)) || me.trial !== undefined || me.seal !== undefined || me.pondering !== undefined || combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || relics.busy || wrath > 0 || beasts().some(canSee) || dens.targets.some(canSee) || roads.rovers.some((r) => r.moving && canSee(r)) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
     combatView.tick(seconds);
     relics.tick(seconds);
     runErrand();

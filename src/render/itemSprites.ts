@@ -60,7 +60,28 @@ const BEAST_SOUL_SPRITES = Object.fromEntries(
   (Object.keys(SOUL_LOOKS) as ElementId[]).flatMap((id) => ([1, 2, 3] as const).map((grade) => beastSoul(id, grade))),
 ) as Record<BeastSoulId, ItemSprite>;
 
+/** Trang bị: a thân, w chỗ sáng, b chỗ tối, d viền, m hoa văn hay mặt đá, t dây. Thần khí thì có bốn góc sáng. */
+const ARMOUR = ['.dd......dd.', 'daad....daad', 'daaaddddaaad', 'dwaaaaaaaabd', '.dwaammaabd.', '.dwammmmabd.', '.dwaammaabd.', '.dwaaaaaabd.', '.dttttttttd.', '.dwaaaaaabd.', '.daabaabaad.', '..dddddddd..'];
+const JADE = ['.....tt.....', '....t..t....', '.....tt.....', '...dddddd...', '..dwaaaabd..', '.dwaammaabd.', '.dwammmmabd.', '.dwaammaabd.', '..dwaaaabd..', '...dddddd...', '.....tt.....', '....t.tt....'];
+const RING = ['....dddd....', '...dmwmmd...', '...dmmmmd...', '..dddmmddd..', '.dwaddddabd.', 'dwad....dabd', 'dwd......dbd', 'dad......dbd', 'dad......dbd', 'dwad....dabd', '.dwaaaaabbd.', '..dddddddd..'];
+function gear(base: string[], [a, w, b, d, m, t = a]: string[], divine = false): ItemSprite {
+  const lit = (i: number, j: number) => divine && Math.min(i, 11 - i) + Math.min(j, 11 - j) === 1;
+  return { rows: base.map((row, j) => [...row].map((c, i) => (c === '.' && lit(i, j) ? 's' : c)).join('')), colors: { a, w, b, d, m, t, s: 'ffd25e' } };
+}
+
 export const ITEM_SPRITES: Record<ItemId, ItemSprite> = {
+  'vine-armour': gear(ARMOUR, ['6aa35a', 'a8d88a', '43763f', '2c4a2c', 'a8d88a', '8a5a38']),
+  'turtle-armour': gear(ARMOUR, ['4a6470', '7f9fae', '2f4450', '1c2a34', '74d3b0', 'c9b27a']),
+  'ape-armour': gear(ARMOUR, ['a04a38', 'd87a5a', '6b2c26', '2e1418', 'ffb04a', '3a3040'], true),
+  'stone-armour': gear(ARMOUR, ['b8a680', 'e0d2ac', '857552', '4a3f2c', '5ff0d8', '6b5f48'], true),
+  'dew-jade': gear(JADE, ['9ad8c8', 'e8fff8', '5aa596', '2f5f58', 'e8fff8', 'c9513d']),
+  'moon-jade': gear(JADE, ['d4dcf0', 'ffffff', 'a4b0d0', '56618a', 'ffe27a', '5f7fd6']),
+  'toad-jade': gear(JADE, ['5fb04a', 'b0f07a', '2f6f3a', '1c3f24', 'c06ae8', '8a5ab0'], true),
+  'emperor-jade': gear(JADE, ['f0b04c', 'ffe9a0', 'b8702a', '5a2e14', '5ff0d8', 'c9513d'], true),
+  'copper-ring': gear(RING, ['c87848', 'f0b088', '8a4a2a', '4a2416', 'd8432f']),
+  'sun-ring': gear(RING, ['f0c050', 'fff0b0', 'b8842a', '5f3f14', 'ff7a2a']),
+  'blood-fang': gear(RING, ['d8d0c0', 'ffffff', '9a8f80', '3a1c24', 'e0304a'], true),
+  'void-ring': gear(RING, ['5a4a8a', '9a86d8', '352a5c', '181230', 'c07aff'], true),
   ...BEAST_SOUL_SPRITES,
   ...HERB_SPRITES,
   ...TREASURE_SPRITES,

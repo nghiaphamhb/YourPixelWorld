@@ -79,6 +79,7 @@ export const PEOPLE: Record<string, Spec> = {
   // Quầy hàng ở Vương trướng Thương Lang, Thành Toái Tinh và Thiên Đô
   'A Nhã': { hair: 'braid', orn: '4fb8a4', lash: true, smile: true, skin: 'd9a273', hat: 'fur', hatc: 'b08a5a', fit: 'coat', c: '3f8a7a', in: 'f3ecd6', trim: 'e0b04c', sash: 'c9513d', item: 'herb', ic: 'ffd25e' },
   'Hô Nhật': { hair: 'wild', hc: '3a2a22', hat: 'fur', hatc: '6b4a30', beard: 'full', heavy: true, skin: 'c98f62', fit: 'cape', c: '7a4a34', in: 'c9a870', trim: 'e0c89a', sash: '3a3040', stout: true, item: 'hammer' },
+  'Ba Đồ': { hair: 'pony', orn: 'e0b04c', hat: 'fur', hatc: 'd8c8a8', beard: 'mustache', smile: true, skin: 'c98f62', fit: 'coat', c: 'b0763a', in: 'f3ecd6', trim: '6b4a30', sash: '3f8a7a', item: 'twig' },
   'Hải Đường bà': { hair: 'sidebun', hc: 'b8b4c0', orn: 'ff8a7a', wrinkle: true, lash: true, smile: true, fit: 'apron', c: '3f7fae', in: 'f3ecd6', sash: 'ff8a7a', item: 'basket' },
   'Lạc Cửu': { hair: 'short', hat: 'scarf', hatc: '2f4a6a', scar: true, beard: 'mustache', heavy: true, skin: 'cf9463', fit: 'short', c: '4a6a8a', sash: 'e0b04c', pants: '2a3448', back: 'twin' },
   'Tần dược sư': { hair: 'crane', hc: 'd8d4cc', hat: 'scholar', hatc: '3f6a4a', beard: 'goatee', wrinkle: true, smile: true, fit: 'coat', c: '5f9a6a', in: 'f3ecd6', trim: 'e0b04c', sash: '3a5a40', back: 'gourd' },
