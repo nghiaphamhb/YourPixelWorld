@@ -14,7 +14,8 @@ export const SCENE = { width: 360, height: 330, footX: 180, footY: 205 };
 export const LASTING: Record<GreatGate, number> = { major: 5, core: 6, soul: 8.2 };
 /** Thất bại thì mây tan, tâm ma ập vào trong chừng này giây. */
 const FAILING = 1.2;
-const CLOUD_TOP = SCENE.footY - 165;
+/** Giữa đám mây kiếp, nơi tia sét bắt đầu; cao hơn nữa thì các bảng ở đầu màn hình che mất. */
+const CLOUD_Y = SCENE.footY - 116;
 const DEMONS_PER_CHARGE = 3;
 
 const { footX: CX, footY: CY } = SCENE;
@@ -32,12 +33,32 @@ const rnd = (n: number) => {
   return s - Math.floor(s);
 };
 
+/** Màu mây kiếp từ tối tới sáng, và khi bị lôi quang hắt vào. */
+const STORM = ['#1a162b', '#272139', '#39324f', '#504968', '#6f688a', '#958eae'];
+const LIT = ['#2c2455', '#43387f', '#6353b8', '#8a7bff', '#b9afff', '#f0ecff'];
+/** Từng cụm mây: xa mắt mây bao nhiêu, xoay nhanh chậm, cao thấp, to nhỏ. */
+const PUFFS = [
+  { count: 16, reach: 128, size: 12, speed: 0.1, rise: 3 },
+  { count: 15, reach: 98, size: 18, speed: 0.16, rise: -1 },
+  { count: 12, reach: 68, size: 20, speed: 0.22, rise: -6 },
+  { count: 9, reach: 38, size: 19, speed: 0.3, rise: -12 },
+  { count: 4, reach: 12, size: 16, speed: 0.38, rise: -22 },
+].flatMap(({ count, reach, size, speed, rise }, ring) => Array.from({ length: count }, (_, i) => {
+  const seed = ring * 50 + i;
+  return { seed, speed, angle: ((i + rnd(seed) * 0.6) / count) * Math.PI * 2, reach: reach * (0.9 + rnd(seed + 11) * 0.25), size: size * (0.8 + rnd(seed + 23) * 0.45), rise: rise + (rnd(seed + 31) - 0.5) * 8 };
+}));
+
+/** Lôi quang ở mắt mây hắt tới điểm này bao nhiêu: gần thì sáng rực, xa thì chỉ ám tím. */
+const glowAt = (x: number, y: number, energy: number) => energy * (1.55 - Math.hypot(x - CX, (y - CLOUD_Y - 14) * 1.6) / 68);
+
 export class AscentScene {
   readonly back = new PixelPaint(SCENE.width, SCENE.height);
   readonly front = new PixelPaint(SCENE.width, SCENE.height);
   /** Trời tối lại quanh thiên kiếp và tâm ma, 0 tới 1. */
   gloom = 0;
 
+  /** Chỗ đã có mây trong lần vẽ này. */
+  private readonly covered = new Uint8Array(SCENE.width * SCENE.height);
   private clock = 0;
   private kind: GreatGate | undefined;
   private phase: 'trial' | 'won' | 'lost' | undefined;
@@ -255,19 +276,86 @@ export class AscentScene {
     }
   }
 
-  /** Mây kiếp cuộn trên cao. */
+  /** Mây kiếp: từng cụm mây tròn xoay quanh mắt mây, cụm phía trước che cụm phía sau; lôi quang ở mắt mây hắt sáng vào trong. */
   private cloud(power: number): void {
     if (power <= 0) return;
     const t = this.clock;
-    for (let x = 0; x < SCENE.width; x++) {
-      const edge = 26 + 9 * Math.sin(x * 0.045 + t * 0.5) + 6 * Math.sin(x * 0.11 - t * 0.8) + 3 * Math.sin(x * 0.27 + t);
-      const side = 1 - part(Math.abs(x - CX), 70, 150);
-      for (let y = 0; y < Math.min(48, edge); y++) {
-        // Tan dần cả ở mép trên, để không lộ khung vẽ.
-        const density = clamp((edge - y) / 9) * clamp((y + 1) / 7) * power * side;
-        const fold = Math.sin(x * 0.13 + y * 0.2 + t * 0.7) + Math.sin(x * 0.07 - y * 0.31);
-        this.front.mist(x, CLOUD_TOP + y, fold > 0.7 ? '#6b6488' : fold > -0.5 ? '#484264' : '#2f2a48', density * 1.1);
+    const since = t - this.struckAt;
+    const flash = since < 0.5 ? 1 - since / 0.5 : 0;
+    // Càng nhiều lần xung quan thì lôi quang tích càng đậm; kết đan xong thì tắt dần.
+    const charge = this.phase === 'trial' ? 0.3 + this.strokes * 0.1 + 0.08 * Math.sin(t * 2.6) : 0;
+    const puffs = PUFFS.map((p) => {
+      const angle = p.angle + t * p.speed;
+      // Lúc tụ thì từ ngoài cuộn vào, lúc tan thì giãn ra.
+      const reach = p.reach + (1 - power) * (20 + p.reach * 0.35);
+      return { ...p, x: Math.round(CX + Math.cos(angle) * reach), y: Math.round(CLOUD_Y + p.rise + Math.sin(angle) * reach * 0.2), depth: Math.sin(angle) * p.reach - p.rise * 2, size: p.size * (0.45 + 0.55 * power) * (1 + 0.05 * Math.sin(t * 0.9 + p.seed)) };
+    }).sort((p, q) => q.depth - p.depth);
+    // Vẽ từ cụm gần nhất: chỗ nào đã có mây thì cụm sau khỏi tính, nhanh gấp mấy lần vẽ đè.
+    this.covered.fill(0);
+    const energy = Math.min(1, charge * power + flash);
+    for (const puff of puffs) this.puff(puff, power, energy);
+    this.hollow(power, energy);
+    if (this.phase === 'trial' && power > 0.9) this.crackle(t);
+  }
+
+  /** Lòng mây tối, lót sau các cụm để khe hở giữa chúng không lộ mặt đất. */
+  private hollow(power: number, energy: number): void {
+    for (let j = -24; j <= 24; j++) {
+      for (let i = -96; i <= 96; i++) {
+        const [px, py] = [CX + i, CLOUD_Y + j];
+        const d = Math.hypot(i / 96, j / 24);
+        if (d >= 1 || this.covered[py * SCENE.width + px]) continue;
+        const glow = glowAt(px, py, energy) + (grain(px, py) - 0.5) * 0.3;
+        this.front.mist(px, py, glow > 0.9 ? LIT[3] : glow > 0.55 ? LIT[1] : glow > 0.3 ? LIT[0] : STORM[0], (power * 1.5 - 0.5) * Math.min(1.1, (1 - d) * 5));
       }
+    }
+  }
+
+  /** Một cụm mây: khối tròn sần, sáng ở trên bên trái, tối ở bụng. */
+  private puff({ x, y, size, seed, reach, depth }: { x: number; y: number; size: number; seed: number; reach: number; depth: number }, power: number, energy: number): void {
+    const most = Math.ceil(size * 1.13);
+    const thin = part(reach, 100, 150) * 0.75;
+    const shade = clamp((depth + 110) / 220) * 1.1 - 0.5;
+    for (let j = -Math.ceil(most * 0.8); j <= most * 0.8; j++) {
+      for (let i = -most; i <= most; i++) {
+        const px = x + i;
+        const py = y + j;
+        if (px < 0 || px >= SCENE.width || py < 0 || this.covered[py * SCENE.width + px]) continue;
+        const v = j / 0.8;
+        const far = Math.sqrt(i * i + v * v);
+        if (far > most) continue;
+        const angle = Math.atan2(v, i);
+        const edge = size * (1 + 0.07 * Math.sin(angle * 5 + seed) + 0.06 * Math.sin(angle * 8 - seed * 2));
+        const d = far / edge;
+        if (d >= 1) continue;
+        const noise = (grain(px, py) - 0.5) * 0.6;
+        // Sáng như một quả cầu; cụm càng lùi ra sau và càng thấp thì càng khuất.
+        const light = ((-0.42 * i - 0.72 * v) / edge + 0.55 * Math.sqrt(1 - d * d)) * 3.5 + 0.45 + shade - (py - CLOUD_Y) * 0.035;
+        const glow = glowAt(px, py, energy);
+        const lit = glow + noise * 0.35 > 0.3;
+        const ramp = lit ? LIT : STORM;
+        const tone = Math.max(0, Math.min(STORM.length - 1, Math.round((lit ? light * 0.65 + glow * 2.6 - 0.9 : light) + noise)));
+        // Rìa ngoài của cả đám tan dần bằng chấm.
+        if (power * 1.1 - thin * (0.35 + d * 0.65) <= grain(px, py) + 0.03) continue;
+        this.front.dot(px, py, ramp[tone]);
+        this.covered[py * SCENE.width + px] = 1;
+      }
+    }
+  }
+
+  /** Tia điện nhỏ chạy trên mặt mây, mỗi lúc một chỗ. */
+  private crackle(time: number): void {
+    const beat = Math.floor(time / 0.55);
+    const age = time / 0.55 - beat;
+    if (age > 0.3) return;
+    let x = CX + (rnd(beat) - 0.5) * 150;
+    let y = CLOUD_Y + (rnd(beat + 0.5) - 0.3) * 26;
+    const way = rnd(beat + 3) > 0.5 ? 1 : -1;
+    for (let n = 0; n < 5; n++) {
+      const [dx, dy] = [way * (4 + rnd(beat * 7 + n) * 5), (rnd(beat * 5 + n) - 0.5) * 12];
+      for (let k = 0; k < 9; k++) this.front.dot(x + (dx * k) / 9, y + (dy * k) / 9, age < 0.15 ? '#fdfbff' : '#a99cff');
+      x += dx;
+      y += dy;
     }
   }
 
@@ -277,7 +365,7 @@ export class AscentScene {
     const { front, back } = this;
     const shown = clamp(age / 0.06);
     const fade = 1 - part(age, 0.18, 0.42);
-    const top = CLOUD_TOP + 12;
+    const top = CLOUD_Y + 8;
     const end = CY - 21;
     let x = CX + (rnd(seed) - 0.5) * 50;
     let y = top;
