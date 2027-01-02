@@ -86,17 +86,17 @@ export class TargetLock {
     return held;
   }
 
-  private nearestFoe(): Target | undefined {
+  private nearestFoe(range = SEIZE_RANGE): Target | undefined {
     const { body } = this.me;
     return this.targetsNow()
-      .filter((t) => !t.down && !t.hidden && !t.peaceful && apart(t, body) <= SEIZE_RANGE && this.sees(t))
+      .filter((t) => !t.down && !t.hidden && !t.peaceful && apart(t, body) <= range && this.sees(t))
       .sort((a, b) => Number(!!a.ward) - Number(!!b.ward) || apart(a, body) - apart(b, body))[0];
   }
 
   /** Khoá kẻ gần nhất đang nhìn thấy, kẻ có trận che thì xếp sau; giữ nguyên nếu đã khoá. */
-  seize(): Target | undefined {
+  seize(range = SEIZE_RANGE): Target | undefined {
     if (this.held) return this.held;
-    const nearest = this.nearestFoe();
+    const nearest = this.nearestFoe(range);
     if (nearest) this.hold(nearest);
     return nearest;
   }

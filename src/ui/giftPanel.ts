@@ -1,4 +1,4 @@
-/** Bảng nhỏ khi đồng đạo đang trò chuyện mà cần một viên đan: cần viên gì, mình có mấy viên. */
+/** Bảng nhỏ khi đồng đạo đang đứng trò chuyện: họ cần viên đan gì, và có chịu luận bàn không. */
 import type { Cultivator } from '../sim/cultivator.ts';
 import { itemById, type BreakPillId } from '../sim/items.ts';
 import type { Rover } from '../sim/rover.ts';
@@ -9,23 +9,25 @@ export class GiftPanel {
   private readonly title = element('#gift b');
   private readonly note = element('#gift small');
   private readonly give = element<HTMLButtonElement>('#gift-give');
+  private readonly spar = element<HTMLButtonElement>('#gift-spar');
 
-  constructor(onGive: () => void) {
+  constructor(onGive: () => void, onSpar: () => void) {
     this.give.addEventListener('click', onGive);
+    this.spar.addEventListener('click', onSpar);
   }
 
-  /** needy là người đang đứng nói chuyện và viên đan người đó cần. */
-  update(me: Cultivator, needy: { rover: Rover; pill: BreakPillId } | undefined): void {
-    this.panel.hidden = !needy;
-    if (!needy) return;
-    const { name } = itemById(needy.pill);
-    const count = me.bag[needy.pill] ?? 0;
+  /** needy là người đang đứng nói chuyện và viên đan người đó cần; sparer là người chịu luận bàn. */
+  update(me: Cultivator, needy: { rover: Rover; pill: BreakPillId } | undefined, sparer: Rover | undefined): void {
+    this.panel.hidden = !needy && !sparer;
+    if (this.panel.hidden) return;
     const write = (to: HTMLElement, text: string) => {
       if (to.textContent !== text) to.textContent = text;
     };
-    write(this.title, `${needy.rover.name} cần ${name}`);
+    const count = needy ? (me.bag[needy.pill] ?? 0) : 0;
     this.give.hidden = !count;
-    write(this.give, `Tặng một viên (G)`);
-    write(this.note, count ? `Bạn có ${count} viên. Cho rồi không lấy lại được.` : 'Bạn không có viên nào.');
+    this.spar.hidden = !sparer;
+    write(this.title, needy ? `${needy.rover.name} cần ${itemById(needy.pill).name}` : `${sparer!.name} đang đứng nói chuyện`);
+    write(this.give, 'Tặng một viên (G)');
+    write(this.note, [needy && (count ? `Bạn có ${count} viên. Cho rồi không lấy lại được.` : 'Bạn không có viên nào.'), sparer && 'Luận bàn thì không ai chết, mỗi năm một trận.'].filter(Boolean).join(' '));
   }
 }

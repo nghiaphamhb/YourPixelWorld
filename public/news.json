@@ -1,5 +1,71 @@
 [
   {
+    "id": "linh-thu",
+    "date": "2027-01-02",
+    "title": "Linh thú đi cùng",
+    "lines": [
+      "Ba Đồ ở Vương trướng Thương Lang bán thú non: Thanh Lang, Tuyết Hồ, Ngân Hùng, Xích Vũ Ưng. Từ Luyện Khí là nuôi được, mỗi người một con.",
+      "Nó đi theo, cắn kẻ bạn đang đánh, và mỗi con có một ngón riêng. Nó lớn theo năm tháng và yêu đan bạn cho ăn, lên được tới bậc bốn.",
+      "Gọi ra, cất đi, cho ăn ở nút Linh thú trong bảng nhân vật (C)."
+    ]
+  },
+  {
+    "id": "trang-bi",
+    "date": "2027-01-02",
+    "title": "Trang bị và thần khí",
+    "lines": [
+      "Giáp, ngọc bội, nhẫn: mỗi loại mặc một món, mở Túi đồ (L) để mặc. Sáu món bán ở Bến Đá, Thương Lang, Toái Tinh và Thiên Đô.",
+      "Mỗi boss giữ một món thần khí có linh tính riêng, hạ nó là có. Ai đã hạ boss rồi thì phải hạ lại khi nó sống lại."
+    ]
+  },
+  {
+    "id": "dong-phu",
+    "date": "2027-01-02",
+    "title": "Động phủ của riêng bạn",
+    "lines": [
+      "Ngoài hoang dã có ba động phủ bỏ hoang. Từ Trúc Cơ, trả 500 linh thạch là nhận được một nơi.",
+      "Ngồi giữa tụ linh trận thì linh khí dày như linh địa, nâng trận thì hơn nữa. Trong nhà không ai nhận ra bạn, và trồng được linh thảo trên bốn luống đất.",
+      "Từ mọi trạm truyền tống về nhà đều không mất phí."
+    ]
+  },
+  {
+    "id": "duong-xa",
+    "date": "2027-01-02",
+    "title": "Trạm truyền tống và cột chỉ đường",
+    "lines": [
+      "Tám nơi có viên đá truyền tống. Từ Luyện Khí, nhấp vào đá rồi trả linh thạch là tới một viên khác mà bạn đã từng thấy.",
+      "Đứng gần cột chỉ đường thì thấy mỗi ngả dẫn tới đâu và còn bao xa. Nơi chưa biết thì chữ trên cột đã mờ.",
+      "Thương Lang, Toái Tinh và Thiên Đô cũng có bảng treo thưởng, có thêm hai đường hộ tống mới. Việc săn xong thì tới bảng nào cũng lĩnh thưởng được."
+    ]
+  },
+  {
+    "id": "luan-ban",
+    "date": "2027-01-02",
+    "title": "Luận bàn với đồng đạo",
+    "lines": [
+      "Bắt chuyện với người quen thì có nút Luận bàn. Đánh thật, nhưng ai còn hai phần mười khí huyết thì hai bên thu tay.",
+      "Thắng hay thua đều có cảm ngộ, thắng người hơn bậc thì được nhiều nhất. Thắng ai lần đầu thì được tặng một viên đan. Mỗi người mỗi năm một trận."
+    ]
+  },
+  {
+    "id": "cong-phap-dac-biet",
+    "date": "2027-01-02",
+    "title": "Bốn bộ công pháp đặc biệt",
+    "lines": [
+      "Thái Hư Kiếm Kinh và Hàn Nguyệt Tâm Kinh nằm ở hai tông môn, đủ điều kiện thì được chép. Hậu Thổ Chân Kinh và U Minh Quyết giấu ngoài hoang dã, mỗi nhân vật một nơi khác.",
+      "Mỗi bộ có ba kỹ năng và lối đánh riêng. Biết bao nhiêu bộ cũng được, nhưng mỗi lúc chỉ vận một bộ, đổi trong bảng Kỹ năng công pháp (C)."
+    ]
+  },
+  {
+    "id": "uy-ap",
+    "date": "2027-01-02",
+    "title": "Uy áp, và chợ ở ba thành khác",
+    "lines": [
+      "Từ Trúc Cơ, khoá một kẻ rồi ấn A để lấy thần thức mà đè: kém bạn thì quỵ xuống, ngang sức thì chậm lại, hơn bạn nhiều thì bạn bị dội ngược.",
+      "Vương trướng Thương Lang, Thành Toái Tinh và Thiên Đô có quầy đan dược và quầy pháp bảo Trúc Cơ, cùng giá với Bến Đá, mỗi nơi một kho riêng."
+    ]
+  },
+  {
     "id": "ban-do-tim-duong",
     "date": "2027-01-02",
     "title": "Thu nhỏ bản đồ để tìm đường",

@@ -50,6 +50,8 @@ Màu có nghĩa: xanh ngọc là tông môn, tím là nguy hiểm và cấm đ�
 - **Cảnh vật ngoài địa danh**: cũng là một loại trong `BuildingKind`, nhưng đặt bằng `LAYOUTS` và `SPOTS` trong `src/world/scenery.ts`; chạy `tests/scenery.test.ts` để biết chỗ đặt có đè lên tổ hay linh thảo không.
 - **Cỏ, hoa, sỏi**: thêm mảng chuỗi vào `DECALS`, mỗi ký tự một màu, `.` là trong suốt.
 - **Pháp bảo**: `src/render/treasureSprites.ts`, nằm ngang, rộng 20–22; `deck` là hàng bàn chân chạm vào.
+- **Trang bị**: trong `src/render/itemSprites.ts`, ghép từ ba khung `ARMOUR`, `JADE`, `RING` bằng `gear()`; thần khí có thêm bốn đốm vàng ở góc.
+- **Linh thú**: không vẽ riêng, `petSprite` vẽ lại yêu thú ở cỡ `PET_SIZES` và nhuộm theo `PET_TINTS`.
 - **Linh thảo**: `src/render/herbSprites.ts`, 7–9 × 8, game tự thêm viền sáng nhạt.
 - **Người**: thêm một `Spec` vào `PEOPLE` (`people.ts`; tu sĩ qua đường thì vào `ROVERS`, để trống màu áo `c` nếu áo đổi theo người): kiểu tóc, mũ, áo, màu, đồ cầm tay, đồ đeo lưng. Cần kiểu tóc hay món đồ chưa có thì thêm vào `figure.ts`; thân người ở cột 7–19, đồ cầm tay từ cột 20. Đủ bảy dáng tự sinh ra. Nguyên anh và cọc gỗ ở `characterSprites.ts`. **Yêu thú**: vẽ bằng hàm trong `src/render/beasts/` (`brush.ts` là cọ, `rig.ts` là khung bốn chân, `furred.ts` loài có lông, `crawlers.ts` các loài còn lại), nối vào `src/render/beastSprites.ts`. Mỗi loài bảy dáng: đứng, ba dáng bước, lấy đà, ra đòn, ngã; quay sang phải, các dáng cùng kích thước. Đầu đàn vẽ lại ở cỡ 1,25 và nhuộm theo `CHIEF_TINTS`. Chúng nằm ở lớp giữa trong `mapView.ts`, không vẽ vào ảnh bản đồ.
 - Cây rộng hơn 54 pixel mỗi bên (kể cả bóng) hoặc cao hơn 110 thì tăng `MAX_SIDE`, `MAX_TALL` trong `painter.ts`.

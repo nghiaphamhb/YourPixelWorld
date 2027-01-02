@@ -2,13 +2,13 @@ import { expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { soulId } from '../src/sim/beastSouls.ts';
-import { Bounties, BOARD_SITE, ESCORT_TO, isBoardRecord, JOB_KINDS, newBoard, quarryName, type BoardRecord, type Job } from '../src/sim/bounties.ts';
+import { Bounties, BOARD_SITE, CONTRACTS, ESCORT_TO, isBoardRecord, JOB_KINDS, newBoard, quarryName, type BoardRecord, type Job } from '../src/sim/bounties.ts';
 import { Character } from '../src/sim/character.ts';
 import { Combat } from '../src/sim/combat.ts';
 import { stageById, STAGES } from '../src/sim/cultivation.ts';
 import { Cultivator } from '../src/sim/cultivator.ts';
 import { densOf } from '../src/sim/dens.ts';
-import { Escort, LEASH, LEFT_SECONDS, trailBetween } from '../src/sim/escort.ts';
+import { Escort, journeyFrom, LEASH, LEFT_SECONDS, lengthOf, trailBetween } from '../src/sim/escort.ts';
 import { Exploration } from '../src/sim/exploration.ts';
 import { MERCHANTS } from '../src/sim/market.ts';
 import { Navigator, type Point } from '../src/sim/navigator.ts';
@@ -18,6 +18,7 @@ import { Rover } from '../src/sim/rover.ts';
 import { applySave, readSave, writeSave } from '../src/sim/saveGame.ts';
 import { SPECIES } from '../src/sim/species.ts';
 import { SpiritSense } from '../src/sim/spiritSense.ts';
+import { BOARDS } from '../src/world/fixtures.ts';
 import { hash2 } from '../src/world/noise.ts';
 import { WorldMap } from '../src/world/map.ts';
 
@@ -32,7 +33,8 @@ const costAt = (x: number, y: number) => map.moveCostAt(x, y);
 const siteOf = (id: string) => map.sites.find((s) => s.id === id)!;
 const market = siteOf(BOARD_SITE);
 const ground = { navigator, biomeAt: (x: number, y: number) => map.biomeAt(x, y), canStand, isCalm, dens };
-const board = (hero = 'thu', record?: BoardRecord) => new Bounties(hero, market, ground, record);
+const boards = Object.entries(BOARDS).map(([id, [dx, dy]]) => ({ id, x: siteOf(id).x, y: siteOf(id).y, board: { x: siteOf(id).x + dx, y: siteOf(id).y + dy } }));
+const board = (hero = 'thu', record?: BoardRecord) => new Bounties(hero, boards, ground, record);
 const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const dice = (seed: number) => {
   let n = 0;
@@ -86,7 +88,7 @@ test('hái thuốc: đủ mới nộp được, nộp thì trừ đúng số; mu
       expect(bounties.collect(me)).toBeUndefined();
       me.take(job.herb, 3);
       const before = me.stones;
-      expect(bounties.target(me)).toMatchObject({ x: market.x, y: market.y });
+      expect(bounties.target(me)).toEqual(boards.find((b) => b.id === BOARD_SITE)!.board);
       expect(bounties.collect(me)).toEqual({ stones: job.stones, item: undefined });
       expect([me.stones - before, me.bag[job.herb], bounties.job]).toEqual([job.stones, 2, undefined]);
       expect(bounties.collect(me)).toBeUndefined();
@@ -153,6 +155,9 @@ test('bảng treo thưởng có trong bản lưu; bản 26 chưa có thì thành
   expect(board('thu', later.remembered()).lapsed).toBe(false);
   const { bounties: record, ...rest } = JSON.parse(text);
   expect(readSave(JSON.stringify({ ...rest, version: 26 })).bounties).toEqual(newBoard());
+  // Bản 27 chỉ có bảng ở Bến Đá: tờ đã gỡ và việc đang giữ thuộc về bảng đó.
+  const old = readSave(JSON.stringify({ ...rest, version: 27, bounties: { year: 3, gone: ['hunt'], job: { kind: 'gather', herb: 'blood-herb', count: 12, stones: 60 } } }));
+  expect(old.bounties).toEqual({ year: 3, gone: [`${BOARD_SITE}/hunt`], job: { kind: 'gather', herb: 'blood-herb', count: 12, stones: 60, site: BOARD_SITE } });
   for (const broken of [null, { ...record, year: -1 }, { ...record, gone: ['x'] }, { ...record, job: { kind: 'x', stones: 1 } }, { ...record, job: { kind: 'hunt', stones: 1 } }, { ...record, job: { kind: 'gather', stones: 5, count: 1, herb: 'x' } }]) {
     expect(() => readSave(JSON.stringify({ ...rest, bounties: broken }))).toThrow();
   }
@@ -160,6 +165,38 @@ test('bảng treo thưởng có trong bản lưu; bản 26 chưa có thì thành
     const held = board();
     held.take(me, kind, 4);
     expect(isBoardRecord(held.remembered())).toBe(true);
+  }
+});
+
+test('bảng ở nơi khác có tờ riêng, gỡ tờ bảng này không mất tờ bảng kia; xong việc thì về bảng gần nhất đã thấy', () => {
+  const me = hero('truc-co-5');
+  const bounties = board();
+  const sheets = boards.map(({ id }) => bounties.posts(me, 3, id));
+  expect(sheets.map((s) => s.length)).toEqual(boards.map(({ id }) => (CONTRACTS[id].to ? 3 : 2)));
+  expect(new Set(sheets.map((s) => JSON.stringify(s.find((p) => p.kind === 'hunt')))).size).toBe(boards.length);
+  for (const sheet of sheets) for (const job of sheet) expect(isBoardRecord({ year: 3, gone: [], job })).toBe(true);
+  bounties.take(me, 'gather', 3, 'thien-do');
+  expect(bounties.posts(me, 3, 'thien-do').map((p) => p.kind)).toEqual(['hunt', 'escort']);
+  expect(bounties.posts(me, 3)).toHaveLength(3);
+  expect(bounties.takeBlock(me, 'gather', 3)).toBe('busy');
+  const job = bounties.job as Extract<Job, { kind: 'gather' }>;
+  me.take(job.herb, job.count);
+  // Đứng ở Bến Đá mà mới chỉ biết bảng Thiên Đô thì mũi tên chỉ về Thiên Đô.
+  expect(bounties.target(me)).toEqual(boards.find((b) => b.id === 'thien-do')!.board);
+  const informed = new Bounties('thu', boards, { ...ground, knows: () => true }, bounties.remembered());
+  expect(informed.target(me)).toEqual(boards.find((b) => b.id === BOARD_SITE)!.board);
+});
+
+test('đường hộ tống từ bảng nào cũng liền mạch, tới gần nơi phải đến; đường dài thì bị chặn ba lần', () => {
+  for (const { id, x, y, board: at } of boards) {
+    const { to } = CONTRACTS[id];
+    if (!to) continue;
+    const trail = journeyFrom({ routes: map.routes, costAt, navigator }, { x, y }, siteOf(to), { x: at.x, y: at.y + 20 });
+    expect(apart(trail[0], { x, y })).toBeLessThan(420);
+    expect(apart(trail.at(-1)!, siteOf(to))).toBeLessThan(600);
+    for (let i = 1; i < trail.length; i++) expect(apart(trail[i - 1], trail[i]), id).toBeLessThan(160);
+    expect(lengthOf(trail)).toBeLessThan(8000);
+    expect(lengthOf(trail) > 5000).toBe(id === 'vuong-truong-thuong-lang');
   }
 });
 

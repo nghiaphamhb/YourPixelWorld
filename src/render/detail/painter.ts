@@ -367,6 +367,23 @@ export class DetailPainter {
           const line = Math.abs(d - 0.93) < 0.018 || Math.abs(d - 0.74) < 0.014 || (d < 0.74 && (Math.abs(square - 0.52) < 0.014 || Math.abs(diamond - 0.52) < 0.014)) || Math.abs(d - 0.24) < 0.016;
           const rune = d > 0.79 && d < 0.88 && Math.sin(angle * 24) > 0.5 && hash2(Math.floor(angle * 30), Math.floor(d * 40), 42) > 0.35;
           color = line || rune ? hex('8cf2e0') : d < 0.24 ? hex('4f8f90') : tint(hex('5d6b74'), Math.floor(hash2(wx >> 3, wy >> 3, 43) * 14) - 7);
+        } else if (r.kind === 'waypad') {
+          // Vòng trận nhỏ của trạm truyền tống: nét vẽ tính theo pixel chứ không theo tỉ lệ, để vẫn rõ.
+          const a = (u + 0.5 - r.w / 2) / (r.w / 2);
+          const b = (v + 0.5 - r.h / 2) / (r.h / 2);
+          const d = Math.hypot(a, b);
+          if (d > 1) continue;
+          const px = r.h / 2;
+          const near = (k: number) => Math.abs(d - k) * px < 0.6;
+          const angle = Math.atan2(b, a);
+          const rune = d > 0.66 && d < 0.84 && Math.abs(Math.sin(angle * 6)) < 0.34;
+          const star = d < 0.58 && Math.abs(Math.sin(angle * 2)) < 0.16;
+          color = d > 0.94 ? hex('4a545c') : near(0.9) || near(0.6) ? hex('8cf2e0') : rune ? hex('5fc8ba') : star ? hex('6fa8a4') : tint(hex('6f7c86'), Math.floor(hash2(wx >> 3, wy >> 3, 44) * 14) - 7);
+        } else if (r.kind === 'soil') {
+          // Luống đất trống có bờ gỗ; cây trồng ở đó do HerbView vẽ.
+          const line = v % 7;
+          color = tint(hex('7a5638'), line === 0 ? 16 : line > 4 ? -20 : speck > 0.9 ? 12 : speck < 0.06 ? -12 : 0);
+          if (edge < 2) color = edge ? hex('9a6a42') : hex('4b3122');
         } else if (r.kind === 'herbs') {
           // Luống linh thảo, mỗi luống một loại, bờ gỗ.
           const row = Math.floor(v / 8);

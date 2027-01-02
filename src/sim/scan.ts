@@ -3,11 +3,9 @@ import type { Target } from './combat.ts';
 import { realmOf, STAGES } from './cultivation.ts';
 import type { Cultivator } from './cultivator.ts';
 import type { Point } from './navigator.ts';
+import { RANK_GAP } from './pressure.ts';
 import { CORE_LEVEL } from './skills.ts';
 import { MARK_SECONDS } from './spiritSense.ts';
-
-/** Hơn kém từ chừng này bậc trở lên mới gọi là mạnh hay yếu hơn mình. */
-const GAP = 3;
 
 export type MarkKind = 'weak' | 'even' | 'strong' | 'herb';
 
@@ -45,7 +43,7 @@ export class Scan {
       return true;
     };
     const mine = STAGES.indexOf(me.stage);
-    const judge = (rank: number): MarkKind => (rank - mine >= GAP ? 'strong' : rank - mine <= -GAP ? 'weak' : 'even');
+    const judge = (rank: number): MarkKind => (rank - mine >= RANK_GAP ? 'strong' : rank - mine <= -RANK_GAP ? 'weak' : 'even');
     for (const t of targets) {
       // Cọc gỗ, trụ trận không có bậc thì không để lại dấu.
       if (t.rank === undefined || t.down || !sweeps(t)) continue;

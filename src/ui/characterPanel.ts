@@ -2,6 +2,8 @@
 import { portraitRows } from '../render/characterSprites.ts';
 import { heroSprite } from '../render/people.ts';
 import { CYCLE, elementById, OVERCOME } from '../sim/beastSouls.ts';
+import { GEAR_SLOTS } from '../sim/gear.ts';
+import { PET_STAGES, petDesign } from '../sim/pet.ts';
 import { BOSSES } from '../sim/bosses.ts';
 import { DAYS_PER_YEAR, type Cultivator } from '../sim/cultivator.ts';
 import { HONOUR, STELE, stelesRead } from '../sim/fortunes.ts';
@@ -41,6 +43,8 @@ export interface PanelEvents {
   onTrain(): void;
   /** Mở bảng kỹ năng công pháp, hoặc phần chữ ẩn nếu còn thiên chưa đọc. */
   onArts(): void;
+  /** Mở bảng linh thú. */
+  onPet(): void;
   /** Bỏ nhân vật này, tạo người mới. */
   onRestart(): void;
 }
@@ -50,6 +54,7 @@ export class CharacterPanel {
   private readonly sheet = element('#sheet');
   private readonly pips = [...document.querySelectorAll('#self .pips i')];
   private readonly artsButton = element<HTMLButtonElement>('#arts-open');
+  private readonly petButton = element<HTMLButtonElement>('#pet-open');
   private readonly nameInput = element<HTMLInputElement>('#name');
   /** Mọi chỗ hiện cùng một thông tin, gom theo data-field. */
   private readonly fields = new Map<string, HTMLElement[]>();
@@ -74,6 +79,7 @@ export class CharacterPanel {
     this.buildTraits(me, events.onTrain);
     this.attachRestart(events.onRestart);
     this.artsButton.addEventListener('click', () => events.onArts());
+    this.petButton.addEventListener('click', () => events.onPet());
     this.nameInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === 'Escape') this.nameInput.blur();
     });
@@ -181,6 +187,9 @@ export class CharacterPanel {
     if (this.artsButton.textContent !== label) this.artsButton.textContent = label;
     this.artsButton.classList.toggle('fresh', fresh);
     this.artsButton.hidden = !me.technique || me.dead;
+    this.petButton.hidden = !me.pet || me.dead;
+    this.text('pet', me.pet ? `${petDesign(me.pet.kind).name}, ${PET_STAGES[me.pet.level - 1]}${me.pet.out ? '' : ', đang cất'}` : 'Chưa nuôi');
+    this.text('outfit', GEAR_SLOTS.flatMap(({ id }) => me.outfit[id] ?? []).map((id) => itemById(id).name).join(', ') || 'Chưa mặc gì');
     this.text('attack', number(me.attackPower, 1));
     this.text('element', this.describeElement(me));
     this.text('energy-text', stage.sense ? `${number(sense.energy)} / ${MAX_ENERGY}` : 'Chưa có');

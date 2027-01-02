@@ -291,7 +291,7 @@ export const FOLK: FolkDesign[] = [
     site: CAPITAL, name: 'Tô Nương', role: 'bán vải', at: [-196, 104],
     talk: () => [
       ['Lụa này dệt ở Cảng Đông Lâm. Tiên nhân thì mặc gì chẳng đẹp, nhưng áo rách vì sói cắn thì cũng nên thay đi.'],
-      ['Đan dược thì ở đây không ai dám bày bán, phải về Bến Đá tận miền tây. Pháp bảo quý thì vào Lạc Chuỳ Lâu, cái lầu treo biển búa vàng ấy.'],
+      ['Đan dược thì sang Bách Thảo đường của Tần dược sư, pháp bảo Trúc Cơ thì hỏi Nhạc Thiết, sạp ngay đầu đường. Pháp bảo quý thì vào Lạc Chuỳ Lâu, cái lầu treo biển búa vàng ấy.'],
     ],
   },
   {

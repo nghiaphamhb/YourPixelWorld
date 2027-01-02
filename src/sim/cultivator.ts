@@ -2,6 +2,7 @@
  * Một tu sĩ: thân phận, chỉ số, tu vi, tuổi thọ và các kỹ năng đang dùng.
  * Gói cả thân xác (Character) và thần thức (SpiritSense) để các kỹ năng không giẫm lên nhau.
  */
+import { gatheredQi, isInside, shiftPlots, type Abode } from './abode.ts';
 import { Brew, type Recipe } from './alchemy.ts';
 import { activeElements, CYCLE, elementById, ELEMENTS, HEAVENLY_SOUL, MERGE_COUNT, nativeElement, readSoul, soulId, soulSlots, TOP_SOUL, type ElementId, type Setting, type SoulEffect, type SoulGrade } from './beastSouls.ts';
 import { BREAK_HEALTH, breakFactors, GATES, totalOdds, Trial, type GateKind } from './breakthrough.ts';
@@ -9,9 +10,11 @@ import { trophyBonus, type BossId, type Trophies } from './bosses.ts';
 import type { Character } from './character.ts';
 import { LORE, nextStage, realmOf, stageById, STAGES, type Stage, type Stats } from './cultivation.ts';
 import { newLedger, SEAL, sealWait, STELE, type Ledger } from './fortunes.ts';
+import { gearById, VIRTUES, type Gear, type GearBonus, type Outfit, type Virtue } from './gear.ts';
 import type { SpiritRoot } from './origins.ts';
-import { BOOSTS, itemById, LIFE_PILLS, LIFE_YEARS, RIVALS, toleranceOf, TOLERANCES, type Bag, type BoostId, type DulledId, type ItemId, type Tolerance, type TonicId, type TreasureId } from './items.ts';
+import { BOOSTS, itemById, LIFE_PILLS, LIFE_YEARS, RIVALS, toleranceOf, TOLERANCES, type Bag, type BoostId, type DulledId, type GearId, type ItemId, type Tolerance, type TonicId, type TreasureId } from './items.ts';
 import type { Point } from './navigator.ts';
+import { petDesign, rear, type Pet } from './pet.ts';
 import { MOST_SIN, SIN, SIN_FADE, type RoverKind } from './rovers.ts';
 import { CORE_LEVEL, GRADE_LEVELS, lockReason, SOUL_LEVEL } from './skills.ts';
 import { Gauge } from './gauge.ts';
@@ -33,7 +36,9 @@ const AWAKENING_SECONDS = 20;
 export const HIDING_SENSE = 0.5;
 export const MEDITATION_SENSE = 0.35;
 /** Liễm tức thì đi chậm còn chừng này. */
-export const HIDING_PACE = 0.5;
+export /** Hoá thành sương thì đi nhanh hơn. */
+const MIST_PACE = 1.3;
+const HIDING_PACE = 0.5;
 /** Linh lực mỗi giây. */
 const HIDING_MANA = 2;
 const MANA_RECOVERY = 1;
@@ -56,6 +61,8 @@ const HIDING_STEALTH = 0.35;
 const WARDED = 0.5;
 /** Ra đòn từ trên không thì lộ mình chừng này giây, dài hơn lúc chờ hồi đòn để không đánh mà không sợ trả đũa. */
 const ALOFT_EXPOSURE = 15;
+/** Ra tay ngay trước cửa động phủ thì chừng này giây kẻ địch thấy mình. */
+const HOME_EXPOSURE = 12;
 /** Dò linh địa gần nhất: mỗi bước, và xa nhất. */
 const HAVEN_STEP = 64;
 const HAVEN_SEARCH = 8400;
@@ -123,9 +130,11 @@ export type BreakFailure = 'no-gate' | 'weak' | 'natal' | 'busy';
 export type SoulFailure = 'locked' | 'flying' | 'busy' | 'energy' | 'veiled';
 export type SeizeFailure = 'not-fleeing' | 'too-strong';
 
+/** unlearned là còn chưa học bộ mở đầu. */
+export type PractiseFailure = 'unknown' | 'unlearned' | 'busy' | 'lifespan';
 export type MeditationBlock = 'dead' | 'no-technique' | 'peak' | 'bottleneck' | 'no-qi';
 
-export type CultivatorEvent = 'advanced' | 'bottleneck' | 'peaked' | 'broke-through' | 'founded' | 'core-formed' | 'soul-formed' | 'soul-startled' | 'soul-drained' | 'soul-escaped' | 'soul-resisted' | 'soul-slipped' | 'possessed' | 'reborn' | 'break-failed' | 'mana-drained' | 'flight-drained' | 'tonic-ended' | 'brew-spoiled' | 'forge-spoiled' | 'natal-grown' | 'aging' | 'death-defied' | 'deathless-ready' | 'seal-failed' | 'stele-read' | 'stele-broken' | 'died';
+export type CultivatorEvent = 'advanced' | 'bottleneck' | 'peaked' | 'broke-through' | 'founded' | 'core-formed' | 'soul-formed' | 'soul-startled' | 'soul-drained' | 'soul-escaped' | 'soul-resisted' | 'soul-slipped' | 'possessed' | 'reborn' | 'break-failed' | 'mana-drained' | 'flight-drained' | 'tonic-ended' | 'brew-spoiled' | 'forge-spoiled' | 'natal-grown' | 'aging' | 'death-defied' | 'deathless-ready' | 'pet-grown' | 'seal-failed' | 'stele-read' | 'stele-broken' | 'died';
 
 /** Mã của nhân vật tạo từ trước khi mỗi người có mã riêng. */
 export const OLD_HERO = 'cu';
@@ -174,6 +183,12 @@ export class Cultivator {
   possessed = false;
   /** Tâm đắc nhận từ mộ đời trước: giúp tu luyện cho tới khi đạt bậc này. */
   lore: Stage | undefined;
+  /** Động phủ riêng. */
+  abode: Abode | undefined;
+  /** Linh thú đang nuôi. */
+  private beast: Pet | undefined;
+  /** Trang bị đang mặc; món nào đòi cảnh giới cao hơn thì nằm yên. */
+  private worn: Outfit = {};
   /** Sổ cơ duyên: chỗ nào đã hưởng, cấm chế nào vừa động vào. */
   fortunes: Ledger = newLedger();
   /** Boss đã hạ; lần đầu thì được thưởng vĩnh viễn. */
@@ -195,6 +210,8 @@ export class Cultivator {
   private readonly read: Partial<Record<Grade, Scripture>> = {};
   /** Mã kỹ năng gắn ở phím 1, 2, 3. */
   private slots: ArtId[] = [];
+  /** Các bộ công pháp đang giữ. */
+  private readonly library: Technique[] = [];
   /** Số giây kể từ lần giơ thế đỡ gần nhất, và lần đó có tính đỡ chuẩn không. */
   private raised = Infinity;
   private crisp = false;
@@ -212,6 +229,8 @@ export class Cultivator {
   private veiled = false;
   /** Số giây giả chết còn lại. */
   private feign = 0;
+  /** Số giây còn là sương. */
+  private haze = 0;
   /** Tầm thần thức ở lần cập nhật trước, để biết lúc nào phải mở sương lại. */
   private lastMultiplier = 0;
   private batch: Brew | undefined;
@@ -249,7 +268,11 @@ export class Cultivator {
     this.ageDays = identity.age * DAYS_PER_YEAR;
     this.body = body;
     this.sense = sense;
-    this.groundAt = groundAt;
+    // Tụ linh trận của mình biến nền đất đó thành linh địa.
+    this.groundAt = (x, y) => {
+      const qi = gatheredQi(this.abode, { x, y });
+      return qi ? { key: 'spirit-land', qi } : groundAt(x, y);
+    };
     this.current = stage;
     this.highest = this.furthest = STAGES.indexOf(stage);
     sense.setStage(stage);
@@ -272,7 +295,48 @@ export class Cultivator {
     const share = this.health / this.maxHealth;
     this.art = technique;
     this.slots = technique.arts.map((a) => a.id);
+    this.acquire(technique);
     this.health = this.maxHealth * share;
+    this.applyPosture();
+    return true;
+  }
+
+  /** Mọi bộ công pháp đang giữ, kể cả bộ không vận. */
+  get techniques(): readonly Technique[] {
+    return this.library;
+  }
+
+  knows(technique: Technique): boolean {
+    return this.library.includes(technique);
+  }
+
+  /** Cất thêm một bộ vào người, chưa vận. */
+  acquire(technique: Technique): boolean {
+    if (this.dead || this.knows(technique)) return false;
+    this.library.push(technique);
+    return true;
+  }
+
+  /** Vì sao chưa chuyển sang bộ này được. Bộ làm giảm thọ nguyên mà tuổi đã quá thì vận vào là chết, nên không cho. */
+  practiseBlock(technique: Technique): PractiseFailure | undefined {
+    if (this.dead || !this.knows(technique) || this.art === technique) return 'unknown';
+    if (!this.art) return 'unlearned';
+    if (this.flying || this.spirit || this.occupied) return 'busy';
+    return this.age >= this.lifespan - this.art.lifespan + technique.lifespan - 1 ? 'lifespan' : undefined;
+  }
+
+  /** Chuyển sang vận bộ khác: kỹ năng của bộ cũ nhường chỗ cho bộ mới ở đúng phím đó, linh lực cạn sạch. */
+  practise(technique: Technique): boolean {
+    if (this.practiseBlock(technique)) return false;
+    const old = this.art!;
+    this.stopMeditating();
+    this.setHiding(false);
+    this.keepShares(() => (this.art = technique));
+    this.slots = this.slots.map((id) => {
+      const at = old.arts.findIndex((a) => a.id === id);
+      return at < 0 ? id : technique.arts[at].id;
+    });
+    this.mana = 0;
     this.applyPosture();
     return true;
   }
@@ -508,17 +572,17 @@ export class Cultivator {
   }
 
   get maxHealth(): number {
-    return Math.round((60 + this.stats.bone * 4 + this.current.level * 12) * (this.art?.health ?? 1) * this.root.health * (1 + trophyBonus(this.trophies, 'vigor')) * traitFactor(this.traits, 'health') * this.soulFactor('health') * this.scriptureFactor('health'));
+    return Math.round((60 + this.stats.bone * 4 + this.current.level * 12) * (this.art?.health ?? 1) * this.root.health * (1 + trophyBonus(this.trophies, 'vigor')) * traitFactor(this.traits, 'health') * this.soulFactor('health') * this.scriptureFactor('health') * (1 + this.gearBonus('health')));
   }
 
   /** Phàm nhân chưa có linh lực. */
   get maxMana(): number {
-    return this.current.level ? Math.round((40 + this.current.level * 10) * this.root.mana * traitFactor(this.traits, 'mana') * this.soulFactor('mana') * this.scriptureFactor('mana')) : 0;
+    return this.current.level ? Math.round((40 + this.current.level * 10) * this.root.mana * traitFactor(this.traits, 'mana') * this.soulFactor('mana') * this.scriptureFactor('mana') * (1 + this.gearBonus('mana'))) : 0;
   }
 
   /** Sát thương một đòn đánh thường. */
   get attackPower(): number {
-    return (6 + this.current.level * 2) * (this.art?.attack ?? 1) * this.root.attack * (1 + trophyBonus(this.trophies, 'might')) * traitFactor(this.traits, 'attack') * this.soulFactor('attack') * this.scriptureFactor('attack') * (1 + this.boostOf('rage-pill')) * (this.burning ? 1 + IGNITE_POWER : 1);
+    return (6 + this.current.level * 2) * (this.art?.attack ?? 1) * this.root.attack * (1 + trophyBonus(this.trophies, 'might')) * traitFactor(this.traits, 'attack') * this.soulFactor('attack') * this.scriptureFactor('attack') * (1 + this.gearBonus('attack')) * (1 + this.boostOf('rage-pill')) * (this.burning ? 1 + IGNITE_POWER : 1);
   }
 
   /** Sức đánh khi đòn do pháp bảo tung ra. */
@@ -759,6 +823,65 @@ export class Cultivator {
     });
   }
 
+  get pet(): Pet | undefined {
+    return this.beast;
+  }
+
+  /** Nhận nuôi một con, hoặc thả nó đi. */
+  keepPet(pet: Pet | undefined): void {
+    this.beast = pet;
+    this.applyPosture();
+  }
+
+  /** Gọi linh thú ra, hoặc cất nó đi. */
+  callPet(out: boolean): void {
+    if (!this.beast) return;
+    this.beast.out = out;
+    this.applyPosture();
+  }
+
+  /** Trang bị đang mặc trên người. */
+  get outfit(): Readonly<Outfit> {
+    return this.worn;
+  }
+
+  /** Mặc một món trong túi, hoặc cởi ra nếu đang mặc chính nó. */
+  wearGear(id: GearId): boolean {
+    const gear = gearById(id)!;
+    if (this.dead || !this.bag[id] || this.outranks(gear.grade)) return false;
+    this.keepShares(() => {
+      if (this.worn[gear.slot] === id) delete this.worn[gear.slot];
+      else this.worn[gear.slot] = id;
+    });
+    return true;
+  }
+
+  /** Lấy lại linh thú và trang bị từ bản lưu. */
+  recallBelongings(pet: Pet | undefined, outfit: Outfit): void {
+    this.worn = outfit;
+    this.keepPet(pet);
+  }
+
+  /** Cảnh giới chưa đủ cho bậc này. */
+  outranks(grade: Grade): boolean {
+    return this.current.level < GRADE_LEVELS[grade];
+  }
+
+  /** Những món đang mặc mà còn vận nổi. */
+  private get gear(): Gear[] {
+    return Object.values(this.worn).map((id) => gearById(id)!).filter((g) => !this.outranks(g.grade));
+  }
+
+  /** Các món đang mặc cộng thêm bao nhiêu vào một chỉ số. */
+  private gearBonus(key: keyof GearBonus): number {
+    return this.gear.reduce((sum, g) => sum + (g[key] ?? 0), 0);
+  }
+
+  /** Đang mặc thần khí có linh tính này. */
+  hasVirtue(virtue: Virtue): boolean {
+    return this.gear.some((g) => g.virtue === virtue);
+  }
+
   /** Đổi pháp bảo; phải có trong túi và đang ở dưới đất. */
   equip(id: ItemId): boolean {
     if (!isTreasure(id) || !this.bag[id] || this.flying || this.outranked(id)) return false;
@@ -804,8 +927,14 @@ export class Cultivator {
   get stealth(): number {
     // Trên không thì không ai để ý, trừ khi vừa ra đòn.
     if (this.flying) return this.exposure > 0 ? 1 : 0;
-    if (this.attempt) return GATES[this.attempt.kind].loudness * (this.warded ? WARDED : 1);
-    return this.feign ? 0 : this.veiled ? HIDING_STEALTH : 1;
+    if (this.attempt) return GATES[this.attempt.kind].loudness * (this.warded || this.atHome ? WARDED : 1);
+    if (this.atHome && !this.exposure) return 0;
+    return this.feign || this.haze ? 0 : this.veiled ? HIDING_STEALTH : 1;
+  }
+
+  /** Đang ở trong khuôn viên động phủ của mình. */
+  get atHome(): boolean {
+    return isInside(this.abode, this.body);
   }
 
   /** Lần đột phá đang diễn ra. */
@@ -1090,6 +1219,21 @@ export class Cultivator {
     this.bag[item] = (this.bag[item] ?? 0) + count;
   }
 
+  /** Bỏ bớt khỏi túi. */
+  discard(item: ItemId, count = 1): void {
+    this.bag[item] = Math.max(0, (this.bag[item] ?? 0) - count);
+  }
+
+  /** Tan thành sương: không đòn nào trúng, không ai thấy. Ra đòn là hiện hình. */
+  dissolve(seconds: number): void {
+    this.haze = seconds;
+    this.applyPosture();
+  }
+
+  get misty(): boolean {
+    return this.haze > 0;
+  }
+
   /** Luyện hoá một yêu đan trong túi thành tu vi; trả về lý do nếu không được. */
   refine(id: ItemId): RefineFailure | undefined {
     const cultivation = this.yieldOf(id);
@@ -1363,10 +1507,16 @@ export class Cultivator {
   /** Trúng đòn: thiền thì bị ngắt, đang đỡ thì chịu ít hơn. Trả về sát thương thật. */
   takeHit(damage: number): number {
     if (this.unharmed) return 0;
-    const amount = this.lose(damage * (this.shielded ? this.guardShare : 1) * (1 - trophyBonus(this.trophies, 'armor')) * (1 - (this.cycling ? CYCLE.armor : 0)) * (1 - this.boostOf('iron-pill')));
+    const bulwark = this.hasVirtue('bulwark') && this.health < this.maxHealth * VIRTUES.bulwark.below ? VIRTUES.bulwark.less : 0;
+    const amount = this.lose(damage * (1 - this.gearBonus('armour')) * (1 - bulwark) * (this.shielded ? this.guardShare : 1) * (1 - trophyBonus(this.trophies, 'armor')) * (1 - (this.cycling ? CYCLE.armor : 0)) * (1 - this.boostOf('iron-pill')));
     if (this.soul && this.health > 0) this.pending.push('soul-startled');
     this.stopMeditating();
     return amount;
+  }
+
+  /** Uy áp dội ngược: mất chừng này phần khí huyết tối đa, giáp hay đan không đỡ được, nhưng luôn chừa lại spares. Trả về số đã mất. */
+  backfire(share: number, spares: number): number {
+    return this.lose(Math.max(0, Math.min(this.maxHealth * share, this.health - this.maxHealth * spares)));
   }
 
   /** Bị tơ trói chân; nơi định tới thì vẫn nhớ, đứt tơ là đi tiếp. */
@@ -1419,6 +1569,7 @@ export class Cultivator {
     if (this.dead || this.flying || this.shielded) return false;
     this.halt();
     this.expose();
+    if (this.atHome) this.exposure = HOME_EXPOSURE;
     this.body.swing();
     return true;
   }
@@ -1428,6 +1579,7 @@ export class Cultivator {
     this.shielded = false;
     this.expose();
     if (this.flying) this.exposure = ALOFT_EXPOSURE;
+    else if (this.atHome) this.exposure = HOME_EXPOSURE;
     this.body.facingLeft = dx < 0;
   }
 
@@ -1436,6 +1588,10 @@ export class Cultivator {
   }
 
   private expose(): void {
+    if (this.haze) {
+      this.haze = 0;
+      this.applyPosture();
+    }
     this.setHiding(false);
     this.stopMeditating();
   }
@@ -1476,6 +1632,7 @@ export class Cultivator {
 
     const days = seconds * (this.sitting ? MEDITATION_DAYS_PER_SECOND : DAYS_PER_SECOND);
     this.ageDays += days;
+    if (this.beast && rear(this.beast, days / DAYS_PER_YEAR, this.current)) events.push('pet-grown');
     this.sin = Math.max(0, this.sin - (days / DAYS_PER_YEAR) * SIN_FADE);
     if (this.venom > 0) {
       this.lose(this.maxHealth * VENOM_DAMAGE * Math.min(seconds, this.venom));
@@ -1503,6 +1660,10 @@ export class Cultivator {
     }
     this.recover(seconds);
     for (const id of ['sense-pill', 'rage-pill', 'iron-pill'] as const) if (this.wear(id, seconds)) events.push('tonic-ended');
+    if (this.haze) {
+      this.haze = Math.max(0, this.haze - seconds);
+      if (!this.haze) this.applyPosture();
+    }
     if (this.feign) {
       this.feign = Math.max(0, this.feign - seconds);
       if (!this.feign) this.applyPosture();
@@ -1522,7 +1683,7 @@ export class Cultivator {
       }
       if (this.descending && !this.body.destination) this.touchDown();
     } else {
-      this.mana = Math.min(this.maxMana, this.mana + (this.sitting ? MEDITATION_RECOVERY : MANA_RECOVERY) * this.scriptureFactor('recovery') * seconds);
+      this.mana = Math.min(this.maxMana, this.mana + (this.sitting ? MEDITATION_RECOVERY : MANA_RECOVERY) * this.scriptureFactor('recovery') * (1 + this.gearBonus('recovery')) * seconds);
     }
 
     if (this.sitting) {
@@ -1665,7 +1826,9 @@ export class Cultivator {
     this.battles = 0;
     this.failures = 0;
     // Cảnh giới thấp hơn thì sống ngắn hơn, nên luôn chừa lại ít năm để còn gỡ.
+    const before = this.ageDays;
     this.ageDays = Math.min(this.age + years, this.lifespan - LEAST_YEARS) * DAYS_PER_YEAR;
+    shiftPlots(this.abode, this.ageDays - before);
     this.yearsLeft = undefined;
   }
 
@@ -1735,12 +1898,12 @@ export class Cultivator {
   }
 
   private applyPosture(): void {
-    this.sense.multiplier = (this.stats.soul / 10) * (1 + trophyBonus(this.trophies, 'insight')) * traitFactor(this.traits, 'sense') * (1 + this.boostOf('sense-pill'));
+    this.sense.multiplier = (this.stats.soul / 10) * (1 + trophyBonus(this.trophies, 'insight')) * traitFactor(this.traits, 'sense') * (1 + this.boostOf('sense-pill')) * (1 + ((this.beast?.out && petDesign(this.beast.kind).sight) || 0));
     this.sense.recovery = this.scriptureFactor('focus');
     this.sense.scale = this.sitting ? MEDITATION_SENSE : this.veiled ? (this.art?.hidingSense ?? HIDING_SENSE) : 1;
-    this.body.pace = (this.stats.agility / 10) * (1 + trophyBonus(this.trophies, 'pace')) * traitFactor(this.traits, 'pace') * this.scriptureFactor('pace') * (this.veiled ? HIDING_PACE : 1);
+    this.body.pace = (this.stats.agility / 10) * (1 + trophyBonus(this.trophies, 'pace')) * traitFactor(this.traits, 'pace') * this.scriptureFactor('pace') * (this.art?.pace ?? 1) * (this.haze ? MIST_PACE : 1) * (this.veiled ? HIDING_PACE : 1);
     this.body.sitting = this.sitting || this.lotus > 0 || this.batch !== undefined || this.forging !== undefined || this.attempt !== undefined || this.breach !== undefined || this.vision !== undefined || (this.soul !== undefined && !this.escape);
-    this.body.veiled = this.veiled;
+    this.body.veiled = this.veiled || this.haze > 0;
     this.body.guarding = this.shielded;
     this.body.lying = this.feign > 0 || this.escape !== undefined;
   }

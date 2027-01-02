@@ -27,7 +27,10 @@ import { REACH } from '../src/sim/targetLock.ts';
 import { Scan } from '../src/sim/scan.ts';
 import { EYE_REACH, EYE_SECONDS, SecretRealm, TRIP_SECONDS } from '../src/sim/secretRealm.ts';
 import { ART_SLOTS, GRADE_LEVELS } from '../src/sim/skills.ts';
-import { SCRIPTURES, TECHNIQUES, type Scripture, type Technique } from '../src/sim/techniques.ts';
+import { GEAR, GEAR_SLOTS } from '../src/sim/gear.ts';
+import { itemById, type GearId } from '../src/sim/items.ts';
+import { petCap, PETS, type PetKind } from '../src/sim/pet.ts';
+import { SCRIPTURES, SPECIALS, TECHNIQUES, type Scripture, type Technique } from '../src/sim/techniques.ts';
 import type { TraitId } from '../src/sim/traits.ts';
 import { natalLevel, NURTURE_MARKS, TREASURES, type Grade, type Treasure } from '../src/sim/treasures.ts';
 import { DETAIL } from '../src/world/map.ts';
@@ -47,18 +50,24 @@ const STATS = { bone: 8, wit: 11, soul: 12, agility: 10 };
 const START_AGE = 16;
 const STEP = 1 / 60;
 const LONGEST_FIGHT = 120;
+/** Thứ mặc thêm lên người máy trước mỗi trận: trang bị, linh thú. */
+let outfit: ((me: Cultivator) => void) | undefined;
+/** Người máy có ra cả ba kỹ năng công pháp không, hay chỉ chém thường. */
+let fullKit = false;
 /** Đổi số này là đổi vận may của người máy: đòn nào né kịp, đòn nào không. */
 let luck = 0;
 
 const flat = new Navigator(4000, 3200, () => 1);
+const wide = new Navigator(8000, 3200, () => 1);
 /** Làng Thanh Thạch, để biết hang nào hạng nào. */
 const HOME = (({ x, y }) => ({ x: x * DETAIL, y: y * DETAIL }))(sites.find((s) => s.id === 'lang-thanh-thach')!);
 
-function hero(stage: Stage, technique: Technique, qi = 1, root = POOR_ROOT): Cultivator {
-  const body = new Character({ x: 1000, y: 1000 }, flat, () => 1);
+function hero(stage: Stage, technique: Technique, qi = 1, root = POOR_ROOT, ground = flat): Cultivator {
+  const body = new Character({ x: 1000, y: 1000 }, ground, () => 1);
   const me = new Cultivator({ name: '', origin: '', age: START_AGE, root, stats: STATS }, stage, body, new SpiritSense(stage), () => ({ key: 'grassland', qi }));
   me.learn(technique);
   spend(me);
+  outfit?.(me);
   me.health = me.maxHealth;
   me.mana = me.maxMana;
   return me;
@@ -175,6 +184,17 @@ function study(me: Cultivator, scriptures: Scripture[]): void {
 const performed = (combat: Combat, foe: Target, scriptures: Scripture[], ready: (s: Scripture) => boolean) =>
   scriptures.some((s, slot) => ready(s) && (combat.lock.hold(foe), combat.useArt(ART_SLOTS[slot])) === undefined);
 
+/** Kỹ năng để giữ mình thì lúc mất máu mới dùng; kỹ năng trốn hay lừa thì người máy không biết dùng. */
+const SHELTERS = new Set(['heal', 'flames', 'ice-shell', 'stone-skin', 'mist-form']);
+const TRICKS = new Set(['bind', 'feign', 'dash', 'decoy', 'ambush']);
+const kitted = (me: Cultivator, combat: Combat, foe: Target) =>
+  fullKit && ART_SLOTS.some((slot, i) => {
+    const art = me.loadout[i];
+    if (!art || TRICKS.has(art.id) || (SHELTERS.has(art.id) && me.health > me.maxHealth * 0.7)) return false;
+    combat.lock.hold(foe);
+    return combat.useArt(slot, { x: foe.x, y: foe.y }) === undefined;
+  });
+
 function wield(me: Cultivator, treasure: Treasure, natal?: number): void {
   me.take(treasure.id);
   me.equip(treasure.id);
@@ -264,6 +284,8 @@ function fightBoss(design: BossDesign, stage: Stage, technique: Technique, style
       // Đang chém liền hay đang nhảy vọt thì để yên cho xong.
     } else if (!me.guarding && !boss.hidden && !boss.pillars.some((p) => !p.down) && performed(combat, boss, scriptures, (s) => handy(s) && worthwhile(s, me, combat, boss))) {
       // Đã ra kỹ năng của thiên.
+    } else if (!me.guarding && !boss.hidden && !boss.pillars.some((p) => !p.down) && Math.hypot(boss.x - body.x, boss.y - body.y) < 80 && kitted(me, combat, boss)) {
+      // Đã ra kỹ năng của công pháp.
     } else if (!me.guarding && combat.shining) {
       // Gương đang chiếu thì đứng yên mà rọi vào boss.
       body.stop();
@@ -325,7 +347,7 @@ const dice = (seed: number) => {
 };
 
 /** Đấu với kiếp tu, mỗi người hơn mình một số bậc trong gaps, bằng đòn thường; hộ vệ và người truy sát đánh y như vậy. guards là biết giữ W khi nó sắp ra đòn, và bước ra khỏi đường kiếm. */
-function fightRovers(rank: number, gaps: number[], technique: Technique, guards: boolean): string {
+function fightRovers(rank: number, gaps: number[], technique: Technique, guards: boolean, presses = false): string {
   const me = hero(STAGES[rank], technique);
   const { body } = me;
   const foes = gaps.map((gap, i) => {
@@ -342,7 +364,7 @@ function fightRovers(rank: number, gaps: number[], technique: Technique, guards:
     if (danger !== me.guarding) me.setGuard(danger);
     if (!me.guarding && body.swinging <= 0) {
       if (guards && lane) me.walkTo({ x: body.x, y: body.y + 30 });
-      else combat.press();
+      else if (!presses || !combat.lock.target || combat.useArt('press') !== undefined) combat.press();
     }
     me.update(STEP);
     combat.update(STEP);
@@ -684,21 +706,22 @@ function raidRealm(rank: number, scriptures: Scripture[], seed: number, guards: 
 }
 
 /** Một chuyến hộ tống trên đường thẳng dài bằng đường tới Cảng Vọng Hải: người máy đi sát thương nhân, yêu thú hay kiếp tu chặn thì đánh. */
-function walkMerchant(rank: number, scriptures: Scripture[], seed: number, guards: boolean): { ending: string; seconds: number; left: number; theirs: number } {
+function walkMerchant(rank: number, scriptures: Scripture[], seed: number, guards: boolean, long = false): { ending: string; seconds: number; left: number; theirs: number } {
   luck = seed;
   const technique = TECHNIQUES[seed % TECHNIQUES.length];
-  const me = hero(STAGES[rank], technique);
+  const me = hero(STAGES[rank], technique, 1, POOR_ROOT, long ? wide : flat);
   study(me, scriptures);
   const { body } = me;
   Object.assign(body, { x: 500, y: 1010 });
   const people: Rover[] = [];
   const random = dice(seed + rank * 50);
-  const ground = { navigator: flat, costAt: () => 1, isCalm: (p: Point) => p.x < 1020 || p.x > 2950 };
-  const trail = Array.from({ length: 47 }, (_, i) => ({ x: 500 + i * 64, y: 1000 }));
+  const steps = long ? 100 : 47;
+  const ground = { navigator: long ? wide : flat, costAt: () => 1, isCalm: (p: Point) => p.x < 1020 || p.x > 500 + steps * 64 - 560 };
+  const trail = Array.from({ length: steps }, (_, i) => ({ x: 500 + i * 64, y: 1000 }));
   const escort = new Escort(trail, rank, { canStand: () => true, isCalm: ground.isCalm, bring: (design, path) => people[people.push(new Rover(design, path, 0, 1, ground, random)) - 1] }, random);
   const combat = new Combat(me, () => [...escort.beasts, ...people]);
   let time = 0;
-  for (; escort.going && !me.dead && time < 400; time += STEP) {
+  for (; escort.going && !me.dead && time < 600; time += STEP) {
     const { rover, robber } = escort;
     const near = (b: Target) => Math.hypot(b.x - rover.x, b.y - rover.y) + Math.hypot(b.x - body.x, b.y - body.y) * 0.5;
     const foe: Target | undefined = robber && !robber.down ? robber : escort.beasts.filter((b) => !b.down).sort((a, b) => near(a) - near(b))[0];
@@ -735,13 +758,127 @@ function measureBounties(): void {
   console.log('\nHỘ TỐNG, không uống đan');
   for (const rank of [1, 3, 6, 10, 11, 15, 20, 21, 25, 30, 31, 36, 40]) {
     const read = SCRIPTURES.filter((s) => GRADE_LEVELS[s.grade] <= STAGES[rank].level && SCRIPTURES.find((o) => o.grade === s.grade) === s);
-    const say = (guards: boolean) => {
-      const runs = Array.from({ length: 12 }, (_, i) => walkMerchant(rank, read, i, guards));
+    const say = (guards: boolean, long = false) => {
+      const runs = Array.from({ length: 12 }, (_, i) => walkMerchant(rank, read, i, guards, long));
       const mean = (f: (r: (typeof runs)[number]) => number) => runs.reduce((a, r) => a + f(r), 0) / runs.length;
       return `${[...new Set(runs.map((r) => r.ending))].map((e) => `${e} ${runs.filter((r) => r.ending === e).length}`).join(', ')}; ${mean((r) => r.seconds).toFixed(0)} giây, còn ${(mean((r) => r.left) * 100).toFixed(0)}% máu, thương nhân còn ${(mean((r) => r.theirs) * 100).toFixed(0)}%`;
     };
-    console.log(`${STAGES[rank].name}: biết đỡ ${say(true)} | lao vào ${say(false)}`);
+    console.log(`${STAGES[rank].name}: biết đỡ ${say(true)} | lao vào ${say(false)}${rank % 5 ? '' : `\n  đường dài, ba lần chặn: biết đỡ ${say(true, true)} | lao vào ${say(false, true)}`}`);
   }
+}
+
+/** Nhiều trận với vận may khác nhau: số trận thắng, máu còn lại và số giây trung bình của những trận thắng; thua cả thì là máu boss còn lại. */
+function series(play: () => string, games = 12): string {
+  const ends: string[] = [];
+  for (luck = 0; luck < games; luck++) ends.push(play());
+  luck = 0;
+  const mean = (values: number[]) => Math.round(values.reduce((a, b) => a + b, 0) / (values.length || 1));
+  const wins = ends.map((e) => /^(\d+)% (\d+)s$/.exec(e)).filter((m) => m !== null);
+  if (!wins.length) return `thua, còn ${mean(ends.map((e) => Number(/boss (\d+)%/.exec(e)?.[1] ?? 100)))}%`.padEnd(18);
+  return `${wins.length}/${games} ${mean(wins.map((m) => Number(m[1])))}% ${mean(wins.map((m) => Number(m[2])))}s`.padEnd(18);
+}
+
+/** Boss ở bậc vừa sức, để so người có và không có thêm một thứ. */
+const EVEN: [BossId, number][] = [['wolf-king', 10], ['toad-king', 15], ['ape-king', 22], ['stone-king', 25], ['void-beast', 28], ['beast-emperor', 38]];
+function compare(title: string, options: [name: string, wear: (rank: number) => ((me: Cultivator) => void) | undefined][], styles: Style[] = ['chỉ biết đỡ', 'né được hai phần ba']): void {
+  console.log(`\n${title}: ${EVEN.map(([id, at]) => `${id} (${STAGES[at].id})`).join(' | ')}`);
+  for (const style of styles) {
+    for (const [name, wear] of options) {
+      console.log(`  ${style.padEnd(20)}${name.padEnd(22)}${EVEN.map(([id, at]) => {
+        outfit = wear(at);
+        const line = series(() => fightBoss(BOSSES.find((b) => b.id === id)!, STAGES[at], TECHNIQUES[0], style));
+        outfit = undefined;
+        return line;
+      }).join('')}`);
+    }
+  }
+}
+
+/** Linh thú góp được bao nhiêu sát thương và đổi được kết quả trận boss tới đâu. Đo riêng: npm run balance -- linh-thu */
+function measurePets(): void {
+  const grown = (kind: PetKind, rank: number) => (me: Cultivator) => me.keepPet({ kind, level: petCap(STAGES[rank]), growth: 0, out: true });
+  console.log('LINH THÚ, mỗi giây bằng mấy phần sát thương chém thường của chủ, theo bậc 1 tới 4');
+  for (const { kind, name } of PETS) {
+    const shares = [5, 15, 25, 35].map((rank) => {
+      outfit = grown(kind, rank);
+      const [alone, pair] = [false, true].map((fights) => punch(STAGES[rank], TECHNIQUES[0], 1, 60, false, fights));
+      outfit = undefined;
+      return `${Math.round((pair / alone - 1) * 100)}%`;
+    });
+    console.log(`  ${name.padEnd(14)}${shares.join('  ')}`);
+  }
+  compare('BOSS, chỉ chém thường', [['một mình', () => undefined], ...PETS.map(({ kind, name }): [string, (rank: number) => (me: Cultivator) => void] => [name, (rank) => grown(kind, rank)])]);
+}
+
+/** Trang bị. Đo riêng: npm run balance -- trang-bi */
+function measureGear(): void {
+  const wear = (ids: GearId[]) => () => (me: Cultivator) => ids.forEach((id) => {
+    me.take(id);
+    me.wearGear(id);
+  });
+  const set = (rank: number, divine: boolean) => GEAR_SLOTS.flatMap(({ id: slot }) => GEAR.filter((g) => g.slot === slot && Boolean(g.boss) === divine && STAGES[rank].level >= GRADE_LEVELS[g.grade]).at(-1)?.id ?? []);
+  compare('TRANG BỊ, chỉ chém thường', [['không mặc gì', () => undefined], ['đủ bộ mua ở chợ', (rank) => wear(set(rank, false))()], ['đủ bộ thần khí', (rank) => wear(set(rank, true))()]]);
+  compare('TỪNG THẦN KHÍ', GEAR.filter((g) => g.boss).map(({ id }): [string, () => (me: Cultivator) => void] => [itemById(id).name, wear([id])]), ['né được hai phần ba']);
+}
+
+/** Đứng chém một bia, hay ba bia đứng gần, trong một số giây: tổng sát thương, tính bằng nhát thường của người không có hệ số nào. */
+function punch(stage: Stage, technique: Technique, count: number, seconds: number, kit: boolean, pets = true): number {
+  const me = hero(stage, technique);
+  if (!pets) me.keepPet(undefined);
+  const bear = { ...SPECIES.find((s) => s.id === 'bear')!, health: 1e7, damage: 0, speed: 0 };
+  const pack = Array.from({ length: count }, (_, i) => new Beast(bear, `b${i}`, { x: 1040 + i * 14, y: 1000 + (i % 2) * 8 }, 0, () => true));
+  let total = 0;
+  for (const b of pack) {
+    const hurt = b.hurt.bind(b);
+    b.hurt = (amount) => {
+      const dealt = hurt(amount);
+      total += dealt;
+      return dealt;
+    };
+    b.shove = () => undefined;
+  }
+  const combat = new Combat(me, () => pack);
+  fullKit = kit;
+  for (let t = 0; t < seconds; t += STEP) {
+    if (me.body.swinging <= 0 && !me.body.dashing && !kitted(me, combat, pack[0])) {
+      const [dx, dy] = [pack[0].x - me.body.x, pack[0].y - me.body.y];
+      if (Math.abs(dx) < REACH + pack[0].girth - 2 && Math.abs(dy) < 9) {
+        me.body.stop();
+        me.body.facingLeft = dx < 0;
+        combat.attack();
+      } else me.walkTo({ x: pack[0].x - Math.sign(dx || 1) * (REACH + pack[0].girth - 10), y: pack[0].y });
+    }
+    me.update(STEP);
+    combat.update(STEP);
+    combat.effects = [];
+  }
+  fullKit = false;
+  return total / (6 + stage.level * 2);
+}
+
+/** Uy áp với kiếp tu hơn kém mấy bậc: không dùng | có dùng. Đo riêng: npm run balance -- uy-ap */
+function measurePress(): void {
+  const ranks = [11, 15, 20, 25, 30, 35];
+  console.log(`UY ÁP, lao vào chém bằng đòn thường; kiếp tu hơn (+) hay kém (−) mấy bậc: không dùng | có dùng; ${ranks.map((r) => STAGES[r].id).join(', ')}`);
+  for (const gap of [-4, -1, 1, 2, 3, 4]) {
+    console.log(`  ${`${gap > 0 ? '+' : '−'}${Math.abs(gap)}`.padEnd(5)}${ranks.map((rank) => `${fightRovers(rank, [gap], TECHNIQUES[0], false)} | ${fightRovers(rank, [gap], TECHNIQUES[0], false, true)}`.padEnd(50)).join('')}`);
+  }
+}
+
+/** Bốn bộ công pháp đặc biệt bên cạnh ba bộ mở đầu, có dùng kỹ năng. Đo riêng: npm run balance -- dac-biet */
+function measureSpecials(): void {
+  const all = [...TECHNIQUES, ...SPECIALS];
+  console.log('CÔNG PHÁP, sát thương trong 60 giây tính bằng nhát thường: một bia / ba bia; tầng 9 Luyện Khí | tầng 5 Trúc Cơ | tầng 5 Kim Đan; và thời gian ngồi linh địa hết Trúc Cơ');
+  for (const technique of all) {
+    const cells = [9, 15, 25].map((rank) => `${punch(STAGES[rank], technique, 1, 60, true).toFixed(0)} / ${punch(STAGES[rank], technique, 3, 60, true).toFixed(0)}`.padEnd(14));
+    console.log(`  ${technique.name.padEnd(22)}${cells.join('')}${sitRealm('truc-co-1', 'core', technique, 4, 40)}`);
+  }
+  console.log(`\nBOSS, dùng cả ba kỹ năng: ${EVEN.map(([id, at]) => `${id} (${STAGES[at].id})`).join(' | ')}`);
+  fullKit = true;
+  for (const style of ['chỉ biết đỡ', 'né được hai phần ba'] as const) {
+    for (const technique of all) console.log(`  ${style.padEnd(20)}${technique.name.padEnd(22)}${EVEN.map(([id, at]) => series(() => fightBoss(BOSSES.find((b) => b.id === id)!, STAGES[at], technique, style), 6)).join('')}`);
+  }
+  fullKit = false;
 }
 
 /** Bí cảnh ở từng bậc. Đo riêng: npm run balance -- bi-canh */
@@ -758,6 +895,22 @@ function measureRealm(): void {
   }
 }
 
+if (process.argv.includes('linh-thu')) {
+  measurePets();
+  process.exit();
+}
+if (process.argv.includes('uy-ap')) {
+  measurePress();
+  process.exit();
+}
+if (process.argv.includes('trang-bi')) {
+  measureGear();
+  process.exit();
+}
+if (process.argv.includes('dac-biet')) {
+  measureSpecials();
+  process.exit();
+}
 if (process.argv.includes('treo-thuong')) {
   measureBounties();
   process.exit();

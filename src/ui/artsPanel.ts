@@ -1,20 +1,29 @@
 /** Bảng kỹ năng công pháp: mọi kỹ năng đã biết, và chọn kỹ năng nào nằm ở phím 1, 2, 3. */
-import type { Cultivator } from '../sim/cultivator.ts';
+import type { Cultivator, PractiseFailure } from '../sim/cultivator.ts';
 import { ART_SLOTS, GRADE_REALMS, lockReason, SKILLS } from '../sim/skills.ts';
-import type { Art, ArtId } from '../sim/techniques.ts';
+import type { Art, ArtId, Technique } from '../sim/techniques.ts';
 import { element } from './hud.ts';
 import { ICONS, pixelCanvas } from './skillIcons.ts';
 
 const KEYS = ART_SLOTS.map((id) => SKILLS.find((s) => s.id === id)!.key);
 
+const BLOCKS: Record<PractiseFailure, string> = {
+  unknown: '',
+  unlearned: 'Phải học một bộ mở đầu từ Lão Khương đã.',
+  busy: 'Phải đáp xuống, xong việc đang làm đã.',
+  lifespan: 'Bộ này làm giảm thọ nguyên, tuổi bạn đã quá mức đó, vận vào là chết.',
+};
+
 export class ArtsPanel {
   private readonly me: Cultivator;
   private readonly panel = element('#arts');
   private readonly onAssign: (slot: number, id: ArtId) => void;
+  private readonly onPractise: (technique: Technique) => void;
 
-  /** onAssign tự báo nếu chưa đổi được; bảng vẽ lại sau mỗi lần bấm. */
-  constructor(me: Cultivator, onAssign: (slot: number, id: ArtId) => void) {
+  /** onAssign, onPractise tự báo nếu chưa đổi được; bảng vẽ lại sau mỗi lần bấm. */
+  constructor(me: Cultivator, onAssign: (slot: number, id: ArtId) => void, onPractise: (technique: Technique) => void) {
     this.me = me;
+    this.onPractise = onPractise;
     this.onAssign = onAssign;
     element('#arts-close').addEventListener('click', () => this.close());
   }
@@ -30,6 +39,29 @@ export class ArtsPanel {
 
   private draw(): void {
     element('#arts-list').replaceChildren(...this.me.arts.map((art) => this.row(art)));
+    const { techniques } = this.me;
+    element('#arts-library').hidden = techniques.length < 2;
+    element('#arts-books').replaceChildren(...techniques.map((t) => this.book(t)));
+  }
+
+  /** Một bộ công pháp đang giữ: điểm mạnh, điểm yếu, ba kỹ năng, và nút chuyển sang vận nó. */
+  private book(technique: Technique): HTMLElement {
+    const { me } = this;
+    const row = document.createElement('div');
+    const text = document.createElement('p');
+    const using = me.technique === technique;
+    const block = using ? undefined : me.practiseBlock(technique);
+    if (using) row.className = 'held';
+    text.append(Object.assign(document.createElement('b'), { textContent: technique.name }), ` (${technique.style}) ${[...technique.gains, ...technique.costs].join('. ')}. `, Object.assign(document.createElement('span'), { textContent: `Kỹ năng: ${technique.arts.map((a) => `${a.name} (tầng ${a.level})`).join(', ')}.${block ? ` ${BLOCKS[block]}` : ''}` }));
+    const button = Object.assign(document.createElement('button'), { type: 'button', textContent: using ? 'Đang vận' : 'Vận', disabled: using || block !== undefined });
+    button.ariaLabel = `Vận ${technique.name}`;
+    button.addEventListener('click', () => {
+      this.onPractise(technique);
+      this.draw();
+    });
+    const icon = ICONS[technique.arts[0].id];
+    row.append(pixelCanvas(icon.rows, icon.colors), text, button);
+    return row;
   }
 
   private row(art: Art): HTMLElement {

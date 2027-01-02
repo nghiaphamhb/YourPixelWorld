@@ -13,7 +13,7 @@ Test tự động không nhìn thấy màn hình. Chỉ nói "đã chạy tốt"
 - Có trình duyệt trong app: `preview_start` với tên `game` (cấu hình ở `.claude/launch.json`).
 - Không có: chạy `npm run dev` ở nền, rồi nhờ người dùng mở http://localhost:5173.
 
-Bản dev có biến `window.game` gồm `{ app, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, peers, garden, market, bazaar }` để đọc trạng thái. Toạ độ ở đây là pixel thế giới, bằng 16 lần số trong `data/`; lấy địa danh từ `game.map.sites`.
+Bản dev có biến `window.game` gồm `{ app, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, peers, garden, market, bazaar, boards, stations, fixtures, bout }` để đọc trạng thái. Toạ độ ở đây là pixel thế giới, bằng 16 lần số trong `data/`; lấy địa danh từ `game.map.sites`.
 
 ## Danh sách thử
 
@@ -54,7 +54,11 @@ Luôn thử phần vừa sửa. Nếu sửa điều khiển hoặc khung nhìn, 
 27. Truyền thừa: cho chết bằng `game.me.takeHit(1e9)` (Nguyên Anh thì phải hết giờ thoát xác), xem `localStorage["your-pixel-world.tombs"]`, rồi tạo nhân vật mới: khoá đó phải mất đi và `game.tombs` có ngôi mộ. Lão Khương kể hướng, đặt người cạnh mộ rồi nhấp vào. Viền sáng mất sau khi nhận. Giữ cho yêu thú ở xa lúc đọc bia, phàm nhân chết rất nhanh.
 28. Cơ duyên: `game.places` là 34 nơi (`kind`, `rank`, `x`, `y`). Đặt người cách một nơi chừng 50 pixel về phía nam rồi nhấp vào hình của nó. Xem viền sáng và tên trên nóc, bảng, chấm trên bản đồ nhỏ. Hang: E trước cửa thì bảng nói nó mạnh hay yếu hơn, `game.keepers.beasts` là con đã lao ra, `hurt(1e5)` là hạ. Phế tích: Space canh lúc, tải lại trang giữa chừng thì phải chờ một năm. Tin đồn: cộng `game.me.ageDays += 365` vài lần. Nhớ giữ yêu thú khác ở xa.
 29. Bí cảnh: từ Luyện Khí tầng 4, đứng yên chừng 5 giây là `game.realm.gate` hiện, có mũi tên ngọc. Nhấp vào cửa thì hiện bảng, bấm Bước vào. `game.realm.trip.eyes` là ba linh nhãn; `b.hurt(1e9)` từng con trong `beasts` để mở nhanh, đứng giữa rồi ấn Z, đặt `left` nhỏ để nó cạn. Đặt `trip.left = 1` thì bị đẩy ra. Cho cửa mở lại bằng `game.peers.clock += 20`. Bay tới sát màn sương thì bị chặn, đáp xuống phải về đất liền chứ không vào đảo.
-30. Treo thưởng: đặt người tới `game.board`, nhấp vào bảng thì hiện ba tờ. Nhận Săn ác thú: `game.bounties.job` có toạ độ, có mũi tên cam; tới gần 1.200 pixel thì `game.bounties.beasts` có nó, `hurt(1e9)` để hạ rồi về bảng lĩnh. Nhận Hộ tống: `game.escort` là chuyến đi (`progress`, `ambushed`, `beasts`, `robber`, `ending`). Sang năm mới bằng `game.peers.clock += 1`.
+30. Treo thưởng: đặt người tới một bảng trong `game.boards` (bốn nơi), nhấp vào bảng thì hiện ba tờ. Nhận Săn ác thú: `game.bounties.job` có toạ độ, có mũi tên cam; tới gần 1.200 pixel thì `game.bounties.beasts` có nó, `hurt(1e9)` để hạ rồi về bảng lĩnh. Nhận Hộ tống: `game.escort` là chuyến đi (`progress`, `ambushed`, `beasts`, `robber`, `ending`). Sang năm mới bằng `game.peers.clock += 1`.
+31. Đi lại và động phủ: đứng cách một viên đá trong `game.stations` chừng 34 pixel rồi nhấp, chỉ thấy tên nơi đã tới, đi thì trừ linh thạch. Cột chỉ đường: lại gần thì hiện tên và số mét. Động phủ ở (12576, 8000), (8480, 11008), (23328, 10048): nhấp cửa để nhận, trồng cây, cộng `game.me.ageDays += 365 * 2` để hái; ngồi giữa trận thì linh khí "dồi dào".
+32. Linh thú, trang bị: Ba Đồ ở Vương trướng Thương Lang, đứng lệch tâm (84, −24) rồi nhấp. Nút Linh thú trong bảng nhân vật. Trang bị thêm bằng `game.me.take('vine-armour')`, mặc trong túi đồ; món quá cảnh giới thì nút mờ.
+33. Uy áp, luận bàn: khoá một con rồi ấn A, có chữ "Quỵ!" hoặc bị phản phệ. Luận bàn: cho đồng đạo hiện ra như mục 14, nhấp để bắt chuyện thì hiện nút Luận bàn; `game.bout` là trận đang đánh.
+34. Công pháp đặc biệt: lấy bộ từ `SPECIALS` (`techniques.ts`) rồi `game.me.acquire(t)`, đổi ở bảng Kỹ năng công pháp. Tống Minh và Lãnh Thư: nghe hết lời thì hiện nút Mở sách.
 
 Người dùng có thể đang mở game ở `localhost`, và trang tự nạp lại khi code mới sửa được một nửa. `save` trong `main.ts` đã từ chối ghi bản lưu đọc không được; sửa xong vẫn nên xem trong localStorage có khoá `.broken` không.
 

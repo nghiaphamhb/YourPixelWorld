@@ -1,7 +1,10 @@
 /** Đóng gói tiến trình thành chữ để lưu, và đọc lại. Không biết chữ đó được cất ở đâu. */
+import { isAbode, type Abode } from './abode.ts';
+import { isOutfit, type Outfit } from './gear.ts';
+import { isPet, type Pet } from './pet.ts';
 import { NO_AUCTION, worthOf, type AuctionRecord } from './auction.ts';
 import { ELEMENTS, SOUL_GRADES, type Setting } from './beastSouls.ts';
-import { isBoardRecord, newBoard, type BoardRecord } from './bounties.ts';
+import { isBoardRecord, nameBoards, newBoard, type BoardRecord } from './bounties.ts';
 import type { Trophies } from './bosses.ts';
 import { STAGES, stageById, type Stats } from './cultivation.ts';
 import { OLD_HERO, type Boost, type Cultivator, type Dose } from './cultivator.ts';
@@ -9,7 +12,7 @@ import type { Exploration } from './exploration.ts';
 import { isLedger, newLedger, type Ledger } from './fortunes.ts';
 import type { Picked } from './herbs.ts';
 import { BOOSTS, itemById, TOLERANCES, type Bag, type BoostId, type DulledId, type ItemId, type TreasureId } from './items.ts';
-import type { Trade } from './market.ts';
+import type { Sales } from './market.ts';
 import { isTomb, MOST_TOMBS, type Tomb } from './legacy.ts';
 import { rootById } from './origins.ts';
 import { isPeersRecord, type PeersRecord } from './peers.ts';
@@ -21,7 +24,7 @@ import { MAX_ENERGY } from './spiritSense.ts';
 import { scriptureById, techniqueById, type ArtId } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 27;
+const VERSION = 28;
 
 export interface SaveGame {
   version: number;
@@ -45,6 +48,8 @@ export interface SaveGame {
   breaking: boolean;
   /** Mã công pháp; null là chưa học. */
   technique: string | null;
+  /** Mọi bộ công pháp đang giữ. */
+  library: string[];
   /** Mã các thiên đã đọc, và mã kỹ năng gắn ở phím 1, 2, 3. */
   scriptures: string[];
   arts: ArtId[];
@@ -87,7 +92,7 @@ export interface SaveGame {
   /** Phiên đấu giá năm nay. */
   auction: AuctionRecord;
   /** Hàng đã mua trong năm nay ở phường thị. */
-  trade: Trade;
+  trade: Sales;
   /** Đồng đạo; null là chưa có, tạo ra rồi chạy bù tới tuổi hiện tại. */
   peers: PeersRecord | null;
   /** Mộ của các đời trước, cũ trước mới sau; và bậc mà tâm đắc đã nhận còn giúp tới, null là chưa nhận. */
@@ -99,6 +104,11 @@ export interface SaveGame {
   realm: number | null;
   /** Bảng treo thưởng: tờ đã gỡ trong năm và việc đang nhận. */
   bounties: BoardRecord;
+  /** Động phủ riêng; null là chưa có. */
+  abode: Abode | null;
+  /** Linh thú đang nuôi, và trang bị đang mặc. */
+  pet: Pet | null;
+  outfit: Outfit;
   explored: { cols: number; rows: number; cells: string };
 }
 
@@ -127,7 +137,7 @@ function unpack(text: string, length: number): Uint8Array {
   return cells;
 }
 
-export function writeSave(me: Cultivator, exploration: Exploration, land: { slain: Slain; picked: Picked; trade: Trade; auction?: AuctionRecord; peers?: PeersRecord; tombs?: Tomb[]; realm?: number | null; bounties?: BoardRecord }): string {
+export function writeSave(me: Cultivator, exploration: Exploration, land: { slain: Slain; picked: Picked; trade: Sales; auction?: AuctionRecord; peers?: PeersRecord; tombs?: Tomb[]; realm?: number | null; bounties?: BoardRecord }): string {
   // Đang bay thì lưu chỗ đáp được, để mở lại không rơi giữa biển; trong bí cảnh thì lưu chỗ cửa vào, mở lại là đã ra ngoài.
   const { x, y } = me.outside ?? (me.flying ? me.body.ground : me.body);
   const save: SaveGame = {
@@ -145,6 +155,7 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     traits: me.traits,
     breaking: me.trial !== undefined,
     technique: me.technique?.id ?? null,
+    library: me.techniques.map((t) => t.id),
     scriptures: me.scriptures.map((s) => s.id),
     arts: me.loadout.map((a) => a.id),
     deathless: me.deathlessWait,
@@ -180,6 +191,9 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     fortunes: me.fortunes,
     realm: land.realm ?? null,
     bounties: land.bounties ?? newBoard(),
+    abode: me.abode ?? null,
+    pet: me.pet ?? null,
+    outfit: me.outfit,
     explored: { cols: exploration.cols, rows: exploration.rows, cells: pack(exploration.clarity) },
   };
   return JSON.stringify(save);
@@ -389,6 +403,14 @@ export function readSave(text: string): SaveGame {
     save.version = 27;
     save.bounties = newBoard();
   }
+  // Bản 27 chỉ giữ được một bộ công pháp, chỉ có bảng treo thưởng ở Bến Đá, chưa có động phủ, linh thú và trang bị.
+  if (save?.version === 27) {
+    save.version = 28;
+    save.library = save.technique === null ? [] : [save.technique];
+    nameBoards(save.bounties);
+    save.abode = save.pet = null;
+    save.outfit = {};
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
   const numbers = [save.deathless, save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.lifePills, save.battles, save.failures, save.sin, save.stones, save.trade?.year, save.auction?.year];
   const { bone, wit, soul, agility } = save.stats ?? {};
@@ -399,6 +421,8 @@ export function readSave(text: string): SaveGame {
   if (summit < STAGES.indexOf(stageById(save.peak))) throw new Error('Bậc cao nhất cả đời bị hỏng');
   if (!save.traits || !TRAITS.every(({ id }) => Number.isInteger(save.traits[id]) && save.traits[id] >= 0 && save.traits[id] <= TRAIT_MOST) || spentOn(save.traits) > summit) throw new Error('Điểm thuộc tính bị hỏng');
   rootById(save.root);
+  if (!Array.isArray(save.library) || (save.technique !== null && !save.library.includes(save.technique))) throw new Error('Các bộ công pháp bị hỏng');
+  save.library.forEach(techniqueById);
   if (!Array.isArray(save.scriptures) || !Array.isArray(save.arts)) throw new Error('Phần công pháp bị hỏng');
   const read = save.scriptures.map(scriptureById);
   const known = save.technique === null ? [] : [...techniqueById(save.technique).arts, ...read.map((s) => s.art)].map((a) => a.id);
@@ -431,6 +455,9 @@ export function readSave(text: string): SaveGame {
   if (save.lore !== null) stageById(save.lore);
   if (save.realm !== null && !Number.isFinite(save.realm)) throw new Error('Năm mở bí cảnh bị hỏng');
   if (!isBoardRecord(save.bounties)) throw new Error('Phần treo thưởng bị hỏng');
+  if (!isPet(save.pet)) throw new Error('Linh thú bị hỏng');
+  if (!isOutfit(save.outfit)) throw new Error('Trang bị bị hỏng');
+  if (!isAbode(save.abode)) throw new Error('Động phủ bị hỏng');
   if (!isLedger(save.fortunes)) throw new Error('Sổ cơ duyên bị hỏng');
   unpack(save.explored.cells, save.explored.cols * save.explored.rows);
   return save;
@@ -440,6 +467,7 @@ export function readSave(text: string): SaveGame {
 export function applySave(save: SaveGame, me: Cultivator, exploration: Exploration, canStand: (x: number, y: number) => boolean): void {
   const between = (v: number, max: number) => Math.max(0, Math.min(max, v));
   Object.assign(me.trophies, save.trophies);
+  for (const id of save.library) me.acquire(techniqueById(id));
   if (save.technique !== null) me.learn(techniqueById(save.technique));
   me.recallArts(save.scriptures.map(scriptureById), save.arts);
   me.deathlessWait = Math.max(0, save.deathless);
@@ -450,6 +478,8 @@ export function applySave(save: SaveGame, me: Cultivator, exploration: Explorati
   me.possessed = save.possessed;
   me.lore = save.lore === null ? undefined : stageById(save.lore);
   me.fortunes = structuredClone(save.fortunes);
+  me.abode = structuredClone(save.abode) ?? undefined;
+  me.recallBelongings(structuredClone(save.pet) ?? undefined, { ...save.outfit });
   me.setStage(stageById(save.stage), stageById(save.peak));
   me.recallTraits(save.traits, stageById(save.summit));
   Object.assign(me.boosts, save.boosts);

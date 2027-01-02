@@ -382,3 +382,82 @@ export function noticeBoard(): Stamp {
   roof(s, cx, 11, 22, 7, ROOF.slate);
   return s;
 }
+
+/** Đá truyền tống: bệ đá ba bậc, trên là tinh thể ngọc lơ lửng, bốn mảnh vỡ bay quanh. */
+export function waystone(): Stamp {
+  const s = new Stamp(32, 50);
+  const cx = s.footX;
+  const jade = ['f2fffb', '8cf2e0', '4fb8ac', '2f6f6a'].map(hex);
+  for (const [y, half, tall] of [[45, 12, 5], [41, 9, 4], [37, 6, 4]]) {
+    s.rect(cx - half, y, half * 2 + 1, tall, STONE);
+    s.rect(cx - half, y, half * 2 + 1, 1, STONE_LIGHT);
+    s.rect(cx - half, y, 2, tall, STONE_LIGHT);
+    s.rect(cx + half - 2, y + 1, 3, tall - 1, STONE_DARK);
+    s.rect(cx - half, y + tall - 1, half * 2 + 1, 1, STONE_DARK);
+  }
+  // Phù văn khắc trên bệ
+  for (const x of [-7, -2, 3, 7]) s.rect(cx + x, 47, 2, 2, jade[1]);
+  s.rect(cx - 2, 36, 5, 1, jade[2]);
+  // Tinh thể: hai hình chóp úp vào nhau
+  for (let j = 0; j < 26; j++) {
+    const half = Math.round(j < 10 ? j * 0.65 : (26 - j) * 0.42);
+    for (let i = -half; i <= half; i++) s.put(cx + i, 7 + j, i < -half * 0.45 ? jade[0] : i < half * 0.2 ? jade[1] : i < half * 0.75 ? jade[2] : jade[3]);
+  }
+  s.rect(cx - 1, 11, 1, 14, jade[0]);
+  for (const [x, y] of [[-11, 14], [10, 10], [-9, 27], [11, 24]]) s.rows(cx + x, y, ['.a.', 'abc', '.c.'], { a: jade[0], b: jade[1], c: jade[2] });
+  return s;
+}
+
+/** Cửa động phủ: vách đá phủ rêu, khung cửa đá chạm, hai cánh gỗ đỏ, biển vàng và mái ngói nhỏ. */
+export function abode(): Stamp {
+  const [w, h] = [122, 82];
+  const s = new Stamp(w, h);
+  const cx = w >> 1;
+  const top = (x: number) => {
+    const u = (x - cx) / (w / 2 - 1);
+    return Math.abs(u) >= 1 ? h : Math.round(h - 1 - (h - 4) * (1 - Math.abs(u) ** 3) ** 0.6 + Math.sin(x / 7) * 3 + hash2(x >> 3, 5, 131) * 6);
+  };
+  for (let x = 0; x < w; x++) for (let y = Math.max(0, top(x)); y < h; y++) {
+    const side = (x - cx) / (w / 2);
+    const facet = hash2((x + (y >> 1)) >> 3, (y + (x >> 2)) >> 3, 132);
+    let c = tint(side < -0.45 ? hex('a3a5a2') : side < 0.25 ? hex('898b8a') : side < 0.65 ? hex('6f7274') : hex('595c60'), facet > 0.72 ? 14 : facet < 0.24 ? -16 : 0);
+    if (y > h - 5) c = tint(c, -24);
+    const depth = y - top(x);
+    if (depth < 7 + hash2(x >> 2, 6, 133) * 9) c = tint(hex('6f9a50'), (depth < 2 ? 22 : 0) - (side > 0.3 ? 20 : 0) - (hash2(x, y >> 1, 134) > 0.75 ? 14 : 0));
+    s.put(x, y, c);
+  }
+  // Khung cửa vòm
+  const inArch = (x: number, y: number, half: number, peak: number) => Math.abs(x - cx) <= half && y >= peak + half - Math.sqrt(Math.max(0, half * half - (x - cx) ** 2));
+  for (let y = 24; y < h; y++) for (let x = cx - 26; x <= cx + 26; x++) {
+    if (!inArch(x, y, 24, 28)) continue;
+    const frame = !inArch(x, y, 18, 35);
+    if (frame) {
+      const joint = y % 9 === 0 || (Math.abs(x - cx) < 12 && (x - cx + 60) % 8 === 0);
+      s.put(x, y, joint ? STONE_DARK : x < cx - 20 ? STONE_LIGHT : x > cx + 20 ? STONE_DARK : STONE);
+    } else {
+      // Hai cánh gỗ đỏ, đinh đồng
+      const u = Math.abs(x - cx);
+      const c = u < 1 ? hex('3a1a14') : u % 6 === 5 ? hex('7a2c22') : x < cx ? hex('b0483a') : hex('98392e');
+      s.put(x, y, !inArch(x, y, 18, 37) ? hex('3a1a14') : c);
+    }
+  }
+  for (const side of [-1, 1]) {
+    for (const y of [52, 62, 72]) for (const u of [6, 13]) s.put(cx + side * u, y, GOLD);
+    s.rows(cx + side * 3 - 1, 62, ['.g.', 'g.g', '.g.'], { g: GOLD });
+  }
+  // Biển và mái che
+  roof(s, cx, 27, 30, 9, ROOF.teal);
+  s.rect(cx - 15, 28, 31, 9, WOOD);
+  s.rect(cx - 14, 29, 29, 7, hex('2f6f6a'));
+  for (const x of [-9, -1, 7]) s.rows(cx + x - 1, 30, ['#.##', '####', '.#.#', '##.#'], { '#': GOLD });
+  // Bậc cửa, dây leo
+  s.rect(cx - 27, h - 4, 55, 4, STONE);
+  s.rect(cx - 27, h - 4, 55, 1, STONE_LIGHT);
+  s.rect(cx - 27, h - 1, 55, 1, STONE_DARK);
+  for (const [x, long] of [[-42, 30], [-36, 18], [35, 24], [42, 14]]) for (let j = 0; j < long; j++) {
+    const px = cx + x + Math.round(Math.sin(j / 3 + x));
+    s.put(px, 22 + j, j % 4 < 2 ? LEAF : LEAF_D);
+    if (j % 4 === 1) s.put(px + (j % 8 < 4 ? 1 : -1), 22 + j, LEAF_L);
+  }
+  return s;
+}

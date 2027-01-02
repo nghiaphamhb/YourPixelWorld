@@ -52,7 +52,11 @@ Nước chảy, cây lay trong gió, đốm linh khí bay lên ở linh địa. 
 - **Phá bình cảnh.** Bảng đột phá nói rõ từng phần cơ hội, nhưng lúc xung quan thì tay bạn tự quyết. Động tĩnh lớn, yêu thú ở xa cũng kéo tới.
 - **Trúc Cơ rồi thì bay.** Phi Kiếm, Phong Phiến hay Vân Hồ Lô, món nào cũng cưỡi gió được và có một đòn riêng.
 - **Kết Kim Đan thì không cần cưỡi gì nữa.** Tự ngự không, đánh từ trên trời xuống, và dùng được ba pháp bảo mới: Trấn Sơn Ấn rơi xuống đè kẻ địch, Lôi Trận Kỳ gọi sét, Thanh Đồng Chung úp quanh người mà đỡ đòn. Muốn có thì hạ boss, hoặc tới lầu đấu giá ở Thiên Đô mà tranh với người khác. Luyện một món thành bản mệnh, rồi sau này dung luyện nó vào món mạnh hơn.
-- **Nhận việc treo thưởng.** Tấm bảng giữa Phường thị Bến Đá mỗi năm dán ba tờ: hái thuốc, săn một con ác thú có biệt danh, hoặc hộ tống thương nhân ra Cảng Vọng Hải trên con đường đầy yêu thú và kiếp tu.
+- **Nhận việc treo thưởng.** Bốn khu chợ có tấm bảng, mỗi năm dán ba tờ: hái thuốc, săn một con ác thú có biệt danh, hoặc hộ tống thương nhân trên con đường đầy yêu thú và kiếp tu.
+- **Nuôi một con linh thú.** Mua thú non trên thảo nguyên Thương Lang: sói, hồ ly, gấu hay chim ưng. Nó đi theo, cắn cùng kẻ địch của bạn, và lớn dần theo năm tháng.
+- **Có một mái nhà.** Từ Trúc Cơ, nhận một động phủ bỏ hoang: ngồi thiền giữa tụ linh trận, trồng linh thảo, và từ trạm truyền tống nào cũng về được.
+- **Lùng công pháp hiếm.** Hai bộ nằm ở tông môn, hai bộ giấu ngoài hoang dã, mỗi nhân vật một nơi khác. Biết nhiều bộ cũng được, nhưng mỗi lúc chỉ vận một bộ.
+- **Mặc thần khí.** Mỗi boss giữ một món có linh tính riêng: nhẫn nanh sói đánh đau kẻ sắp gục, giáp vượn dội lại đòn đánh vào mình.
 - **Vào bí cảnh.** Hai mươi năm một lần, cánh cửa màu ngọc mở ra gần chỗ bạn. Bên kia là hòn đảo giữa màn sương, linh khí dày gấp ba linh địa, và ba đàn yêu thú đang giữ ba linh nhãn. Bạn có năm phút: đánh được tới đâu thì ngồi thiền được tới đó.
 - **Bạn không tu luyện một mình.** Hai mươi bốn tán tu có tên sống cùng thời với bạn: bạn ngồi thiền mười năm thì họ cũng già đi mười năm, có người kết đan, có người nằm lại. Bắt chuyện một lần, mấy chục năm sau gặp lại họ vẫn nhớ. Tặng viên đan lúc họ kẹt bình cảnh thì có ngày được trả ơn. Thấy chân trời loé sáng thì chạy tới hộ pháp: ba đợt yêu thú kéo tới lúc họ xung quan, giữ được thì sau này họ tới canh lại cho bạn. Còn đánh họ rồi để họ chạy thì có ngày họ mạnh hơn mà tìm tới.
 - **Kết Nguyên Anh thì chết chưa phải là hết.** Nguyên anh rời xác đi do thám, thuấn di thoát hiểm, và khi thân xác bị huỷ thì còn 14 giây để bay tới linh địa mà dựng lại, hoặc đoạt xá một tu sĩ qua đường: mang luôn tu vi của người đó, nhưng cả đời chỉ một lần.
@@ -81,7 +85,7 @@ Rồi mở http://localhost:5173.
 |---|---|
 | Nhấp chuột | Đi, nói chuyện, hái thuốc, khoá mục tiêu |
 | `Q` / giữ `W` / `Space` | Đánh / đỡ / nhảy né |
-| `E` | Quét thần thức |
+| `E` / `A` | Quét thần thức / uy áp |
 | `1` `2` `3` / `4` | Kỹ năng công pháp / đòn pháp bảo |
 | `F` / `D` | Phi hành / thuấn di |
 | `Z` / `X` | Thiền định, đột phá / liễm tức |
