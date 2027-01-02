@@ -148,7 +148,7 @@ export function petMenu(me: Cultivator, armed: boolean, events: PetEvents): Menu
     note: 'Lúc bạn bay thì nó tự cất đi, đáp xuống lại ra. Nó chỉ cắn kẻ đang đánh nhau với bạn, và không xen vào trận luận bàn.',
     rows: [
       {
-        icon: () => petIcon(pet), title: `${PET_STAGES[pet.level - 1]} (bậc ${pet.level}/${PET_TOP})`, held: pet.out,
+        icon: () => petIcon(pet), title: `${PET_STAGES[pet.level - 1].replace(/^./, (c) => c.toUpperCase())} (bậc ${pet.level}/${PET_TOP})`, held: pet.out,
         text: `${design.text}. Mỗi đòn bằng ${percent(petShare(pet))} sức đánh của bạn${pet.level < PET_TOP ? `; lớn được ${Math.floor(pet.growth)}/${need}` : ''}.`,
         action: pet.out ? 'Cất đi' : 'Gọi ra', pick: () => events.onCall(!pet.out),
       },

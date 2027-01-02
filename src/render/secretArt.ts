@@ -76,7 +76,11 @@ function drawSkin(dot: Dot, { x, y }: Spot, left: number): void {
   for (let i = 0; i < 7; i++) {
     const angle = (i / 7) * Math.PI * 2 + left * 1.3;
     const [cx, cy] = [x + Math.cos(angle) * 12, y - 10 + Math.sin(angle) * 5 - (i % 3) * 3];
-    for (let a = -2; a <= 2; a++) for (let b = -1; b <= 1; b++) if (Math.abs(a) + Math.abs(b) < 3) dot(cx + a, cy + b, STONE[b < 0 || a < -1 ? 0 : b > 0 ? 2 : 1], fade);
+    // Viền tối để mảnh đá nổi lên cả khi đứng trên nền đất cùng màu.
+    for (let a = -3; a <= 3; a++) for (let b = -2; b <= 2; b++) {
+      const far = Math.abs(a) + Math.abs(b);
+      if (far < 4) dot(cx + a, cy + b, STONE[far === 3 ? 3 : b < 0 || a < -1 ? 0 : b > 0 ? 2 : 1], fade);
+    }
   }
   for (let i = 0; i < 24; i++) dot(x + Math.cos((i / 12) * Math.PI) * 13, y + Math.sin((i / 12) * Math.PI) * 5, STONE[1 + (i % 2)], fade * 0.7);
 }
