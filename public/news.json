@@ -1,5 +1,34 @@
 [
   {
+    "id": "lap-tong-mon",
+    "date": "2027-01-02",
+    "title": "Tự lập tông môn, truyền qua nhiều đời",
+    "lines": [
+      "Từ Kim Đan, tới Di chỉ Lạc Hà Môn với 500 linh thạch là dựng lại được sơn môn: tự đặt tên, chọn màu áo, nhận đệ tử, xây đan phòng, tàng kinh các, luyện võ trường, hộ sơn đại trận.",
+      "Đệ tử tự tu luyện, đi hái thuốc, săn yêu thú, giữ linh mạch, và cùng bạn ra trận. Kho cạn mà lòng họ không yên thì có ngày họ bỏ sang phe địch.",
+      "Nhân vật của bạn không còn thì tông môn vẫn còn. Nhân vật sau tìm về, thấy tượng người đã lập ra nó, và lấy lại được chức chưởng môn."
+    ]
+  },
+  {
+    "id": "dai-chien",
+    "date": "2027-01-02",
+    "title": "Đại chiến với Hắc Uyên Giáo",
+    "lines": [
+      "Chừng 30 năm một lần, tà tu Hắc Uyên Giáo đánh lên một tông môn, hoặc tông môn kéo quân tới tận nơi chúng. Trận đánh có ba chặng: trụ trận, giáp lá cà, rồi một mình bạn đấu với kẻ cầm đầu.",
+      "Người trong tông môn thì được gọi ra trận, tán tu thì tới gặp người đứng đầu để nhận đánh thuê. Rút lui lúc nào cũng được, nhưng ngã xuống là chết thật."
+    ]
+  },
+  {
+    "id": "tong-mon",
+    "date": "2027-01-02",
+    "title": "Gia nhập tông môn",
+    "lines": [
+      "Vân Ẩn Tông, Thái Hư Kiếm Phái và Hàn Nguyệt Cung nhận đệ tử, mỗi nơi một bài thử. Nhấp vào người đứng đầu rồi bấm Bàn chuyện tông môn.",
+      "Làm việc tông môn để lấy cống hiến: đổi đan dược, chép công pháp, mời trưởng lão canh lúc đột phá, và lên chức từ ngoại môn tới trưởng lão.",
+      "Cái giá là bị Hắc Uyên Giáo nhắm tới, và bỏ đi giữa chừng thì bị truy bắt. Làm tán tu như trước vẫn đi được hết con đường tu luyện."
+    ]
+  },
+  {
     "id": "linh-thu",
     "date": "2027-01-02",
     "title": "Linh thú đi cùng",

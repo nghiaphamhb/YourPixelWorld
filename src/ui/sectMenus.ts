@@ -5,7 +5,7 @@ import { realmOf, STAGES } from '../sim/cultivation.ts';
 import type { Cultivator } from '../sim/cultivator.ts';
 import { DUTY_NAMES } from '../sim/duties.ts';
 import { itemById, type ItemId } from '../sim/items.ts';
-import { buildBlock, FOUND_PRICE, HALLS, REVIVE_PRICE, REWARDS, reserveOf, roomIn, TASKS, taskById, TEACH, teachBlock, tierName, type Disciple, type HallId, type OwnSect, type Task, type TeachFailure } from '../sim/ownSect.ts';
+import { buildBlock, FOUND_PRICE, FUND, HALLS, REVIVE_PRICE, REWARDS, reserveOf, roomIn, TASKS, taskById, TEACH, teachBlock, tierName, type Disciple, type HallId, type OwnSect, type Task, type TeachFailure, WAGE } from '../sim/ownSect.ts';
 import {
   ABSENT_MERIT, describePower, DUTIES, DUTY_MERIT, ENTRY_HERBS, FOE, FOUND_STAGE, GIFT_MERIT, GIFT_MOST, HEIR_STAGE, herbsIn, LEADER, OUTRAGE_HUNTERS, PARDON_STONES, RANKS, sectById, SECTS, siteOf, stageName, STIPENDS, WAR_MERIT, WAR_PATIENCE,
   type DutyKind, type FactionId, type FoundFailure, type JoinFailure, type PastWar, type SectId, type Sects, type War, type Ware,
@@ -127,7 +127,7 @@ export function memberMenu(me: Cultivator, sects: Sects, state: SectState, event
       { title: 'Góp vào kho', text: `linh thảo, yêu đan, da thú đều nhận. Năm nay đã góp ${given}/${GIFT_MOST} cống hiến.`, action: 'Góp', block: given >= GIFT_MOST ? 'Năm nay đủ rồi.' : undefined, pick: () => events.onGifts() },
       ...(pay ? [{ title: 'Bổng lộc', text: `mười năm lĩnh một lần: ${stones(pay.stones)} và một ${itemById(pay.item).name}.`, action: 'Lĩnh', block: wait ? `Còn ${wait} năm.` : undefined, pick: () => events.onStipend() }] : []),
       {
-        title: 'Rời tông môn', text: gone === 'free' ? 'chưa có chức gì ràng buộc, đi lúc nào cũng được. Cống hiến mất hết.' : `bị coi là phản môn: ${OUTRAGE_HUNTERS} lượt người đi bắt bạn, cống hiến mất hết.`,
+        title: 'Rời tông môn', text: member.sect === 'own' ? 'nơi này không giữ ai, đi rồi vẫn vào lại được từ ngoại môn. Cống hiến mất hết.' : gone === 'free' ? 'chưa có chức gì ràng buộc, đi lúc nào cũng được. Cống hiến mất hết.' : `bị coi là phản môn: ${OUTRAGE_HUNTERS} lượt người đi bắt bạn, cống hiến mất hết.`,
         action: state.armed === 'leave' ? 'Rời thật?' : 'Rời đi', pick: () => events.onLeave(),
       },
     ],
@@ -158,15 +158,23 @@ export function shopMenu(me: Cultivator, sects: Sects, year: number, redeem: (wa
   };
 }
 
-export function giftMenu(me: Cultivator, sects: Sects, year: number, give: (item: ItemId) => void, leave: () => void): Menu {
+/** Thứ ít giá thì góp từng bó cho đỡ phải bấm nhiều. */
+const bundleOf = (item: ItemId): number => (GIFT_MERIT[item]! >= 4 ? 1 : GIFT_MERIT[item]! >= 2 ? 2 : 5);
+
+export function giftMenu(me: Cultivator, sects: Sects, year: number, give: (item: ItemId, count: number) => void, leave: () => void): Menu {
   const items = (Object.keys(GIFT_MERIT) as ItemId[]).filter((id) => me.bag[id]);
   return {
     title: 'Góp vào kho',
     words: items.length ? `Còn ${merits(sects.member!.merit)}. Góp được nhiều nhất ${GIFT_MOST} cống hiến mỗi năm.` : 'Bạn chưa có linh thảo, yêu đan hay da thú nào để góp.',
     rows: [
-      ...items.map((item): Choice => ({
-        icon: () => itemIcon(item), title: itemById(item).name, text: `đang có ${me.bag[item]}, mỗi món ${GIFT_MERIT[item]!.toLocaleString('vi')} cống hiến.`, action: 'Góp 1', block: sects.giftWorth(item, year) <= 0 ? 'Năm nay đủ rồi.' : undefined, pick: () => give(item),
-      })),
+      ...items.map((item): Choice => {
+        const worth = sects.giftWorth(item, year);
+        const count = Math.min(bundleOf(item), me.bag[item]!);
+        return {
+          icon: () => itemIcon(item), title: itemById(item).name, text: `đang có ${me.bag[item]}, mỗi món ${GIFT_MERIT[item]!.toLocaleString('vi')} cống hiến${worth > 0 && worth < GIFT_MERIT[item]! ? `, năm nay chỉ còn tính được ${worth.toLocaleString('vi')}` : ''}.`,
+          action: `Góp ${count}`, block: worth <= 0 ? 'Năm nay đủ rồi.' : undefined, pick: () => give(item, count),
+        };
+      }),
       back(leave),
     ],
   };
@@ -207,6 +215,7 @@ export interface HallEvents extends SectEvents {
   onPupils(): void;
   onBuild(): void;
   onCollect(): void;
+  onFund(): void;
   onShelve(): void;
   onWork(): void;
   onBook(): void;
@@ -254,7 +263,7 @@ export function legacyMenu(me: Cultivator, sects: Sects, own: OwnSect, year: num
       empty
         ? { title: 'Gọi người về', text: `cần ${stageName(HEIR_STAGE)} và ${stones(REVIVE_PRICE)}. Sửa sang lại, rồi làm chưởng môn ngay.`, action: 'Sửa sang', block: member ? 'Bạn đang ở tông môn khác.' : revive && FOUND_BLOCKS[revive], pick: () => events.onRevive() }
         : { title: 'Nhập môn', text: 'người ta nhận ra bạn có duyên với nơi này, không phải thử gì cả. Bắt đầu là ngoại môn đệ tử.', action: 'Xin vào', block: block && JOIN_BLOCKS[block]('own'), pick: () => events.onJoin('own') },
-      { title: 'Chức chưởng môn', text: `lên tới chân truyền đệ tử và đạt ${stageName(HEIR_STAGE)} thì được thách đấu người đang lo liệu để lấy lại.` },
+      ...(empty ? [] : [{ title: 'Chức chưởng môn', text: `lên tới chân truyền đệ tử và đạt ${stageName(HEIR_STAGE)} thì được thách đấu người đang lo liệu để lấy lại.` }]),
       { title: 'Trong sơn môn', text: describeHalls(own) },
     ],
   };
@@ -281,6 +290,7 @@ export function leaderMenu(me: Cultivator, sects: Sects, own: OwnSect, events: H
       { title: 'Đệ tử', text: own.disciples.length ? own.disciples.map((d) => d.name).join(', ') + '.' : 'chưa có ai.', action: 'Xem', block: own.disciples.length ? undefined : 'Chờ người tới xin.', pick: () => events.onPupils() },
       { title: 'Xây dựng', text: HALLS.map((h) => `${own.halls[h.id] === undefined ? '' : '✓ '}${h.name}`).join(', ') + '.', action: 'Xem', pick: () => events.onBuild() },
       { title: 'Kho', text: goods.length || spare ? `${[...(spare ? [stones(spare)] : []), ...goods.map(([id, n]) => `${n} ${itemById(id).name}`)].join(', ')}. Tiền lương 5 năm tới thì để lại.` : 'chưa có gì để lấy.', action: 'Lấy về', block: goods.length || spare ? undefined : 'Trống.', pick: () => events.onCollect() },
+      { title: 'Bỏ thêm vào kho', text: own.disciples.length ? `số đang có đủ trả lương ${Math.floor(own.stones / (own.disciples.length * WAGE))} năm.` : 'để dành trả lương đệ tử.', action: `Bỏ ${FUND}`, block: me.stones >= FUND ? undefined : 'Không đủ linh thạch.', pick: () => events.onFund() },
       ...(own.halls.library === undefined ? [] : [{ title: 'Tàng kinh các', text: own.manuals.length ? `đang cất: ${own.manuals.map((id) => techniqueById(id).name).join(', ')}.` : 'chưa cất bộ nào. Cất rồi thì đời sau đọc được.', action: 'Cất sách', block: fresh ? undefined : 'Đã cất đủ.', pick: () => events.onShelve() }]),
       { title: 'Việc và kho công đức', text: `chưởng môn cũng làm việc như mọi người. Bạn còn ${merits(sects.member!.merit)}.`, action: 'Xem', pick: () => events.onWork() },
       { title: 'Sổ tông môn', text: 'những chuyện mấy năm qua, và các đời chưởng môn.', action: 'Xem', pick: () => events.onBook() },
@@ -348,7 +358,7 @@ export function buildMenu(me: Cultivator, own: OwnSect, build: (id: HallId) => v
   };
 }
 
-const describePast = (sects: Sects, past: PastWar, year: number) => `${year - past.year} năm trước, ${past.kind === 'defend' ? `Hắc Uyên Giáo đánh lên ${sects.nameOf(past.sect)}` : `${sects.nameOf(past.sect)} đánh lên Hắc Uyên Giáo`} và ${(past.kind === 'defend') === past.won ? 'thua' : 'thắng'}${past.fought ? ', bạn có mặt' : ''}.`;
+const describePast = (sects: Sects, past: PastWar, year: number) => `${year > past.year ? `${year - past.year} năm trước` : 'năm nay'}, ${past.kind === 'defend' ? `Hắc Uyên Giáo đánh lên ${sects.nameOf(past.sect)}` : `${sects.nameOf(past.sect)} đánh lên Hắc Uyên Giáo`} và ${(past.kind === 'defend') === past.won ? 'thua' : 'thắng'}${past.fought ? ', bạn có mặt' : ''}.`;
 
 export function bookMenu(sects: Sects, own: OwnSect, state: SectState, step: () => void, leave: () => void): Menu {
   return {

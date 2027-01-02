@@ -13,7 +13,7 @@ Test tự động không nhìn thấy màn hình. Chỉ nói "đã chạy tốt"
 - Có trình duyệt trong app: `preview_start` với tên `game` (cấu hình ở `.claude/launch.json`).
 - Không có: chạy `npm run dev` ở nền, rồi nhờ người dùng mở http://localhost:5173.
 
-Bản dev có biến `window.game` gồm `{ app, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, peers, garden, market, bazaar, boards, stations, fixtures, bout }` để đọc trạng thái. Toạ độ ở đây là pixel thế giới, bằng 16 lần số trong `data/`; lấy địa danh từ `game.map.sites`.
+Bản dev có biến `window.game` gồm `{ app, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, peers, garden, market, bazaar, boards, stations, fixtures, bout, sects, hub }` để đọc trạng thái. Toạ độ ở đây là pixel thế giới, bằng 16 lần số trong `data/`; lấy địa danh từ `game.map.sites`.
 
 ## Danh sách thử
 
@@ -59,6 +59,9 @@ Luôn thử phần vừa sửa. Nếu sửa điều khiển hoặc khung nhìn, 
 32. Linh thú, trang bị: Ba Đồ ở Vương trướng Thương Lang, đứng lệch tâm (84, −24) rồi nhấp. Nút Linh thú trong bảng nhân vật. Trang bị thêm bằng `game.me.take('vine-armour')`, mặc trong túi đồ; món quá cảnh giới thì nút mờ.
 33. Uy áp, luận bàn: khoá một con rồi ấn A, có chữ "Quỵ!" hoặc bị phản phệ. Luận bàn: cho đồng đạo hiện ra như mục 14, nhấp để bắt chuyện thì hiện nút Luận bàn; `game.bout` là trận đang đánh.
 34. Công pháp đặc biệt: lấy bộ từ `SPECIALS` (`techniques.ts`) rồi `game.me.acquire(t)`, đổi ở bảng Kỹ năng công pháp. Tống Minh và Lãnh Thư: nghe hết lời thì hiện nút Mở sách.
+35. Tông môn: `game.sects` là luật, `game.hub` là phần nối (`duty`, `battle`, `bout`, `standing`). Đứng cạnh người đứng đầu một tông môn rồi nhấp, nghe hết lời thì hiện nút Bàn chuyện tông môn. Thêm cống hiến bằng `game.sects.credit(200)`. Nhận từng việc và làm trọn: mũi tên lam, thẻ nhắc việc, bấm Bỏ hai lần.
+36. Đại chiến: `game.sects.record.next = game.peers.clock + 1; game.peers.clock += 1` rồi chờ chừng năm giây là bảng gọi ra trận tự mở (người trong tông môn). `game.hub.battle` có `stage`, `standing('ours')`, `standing('theirs')`, `pillars`, `chief`. Thử cả thắng, Rút lui, Từ chối, và tải lại trang giữa trận (phải tính là rút lui).
+37. Tông môn của mình: Kim Đan, 500 linh thạch, tới trước đại điện Di chỉ Lạc Hà Môn. `game.sects.own` là `OwnSect`; cộng `game.peers.clock` từng năm một để đệ tử sống tiếp. Truyền đời: cho chết, xem `localStorage["your-pixel-world.sect"]`, tạo nhân vật mới thì khoá đó mất đi, Lão Khương chỉ hướng, nhập môn, xem tượng, lên chân truyền rồi thách đấu. Không còn đệ tử nào thì bảng đổi thành Gọi người về.
 
 Người dùng có thể đang mở game ở `localhost`, và trang tự nạp lại khi code mới sửa được một nửa. `save` trong `main.ts` đã từ chối ghi bản lưu đọc không được; sửa xong vẫn nên xem trong localStorage có khoá `.broken` không.
 

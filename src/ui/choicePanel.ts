@@ -96,7 +96,7 @@ export class ChoicePanel {
       button.ariaLabel = `${action}: ${title}`;
       button.addEventListener('click', () => pick?.());
       row.append(button);
-    }
+    } else if (held) row.append(Object.assign(document.createElement('i'), { textContent: '✓', title: 'Đang dùng' }));
     return row;
   }
 }

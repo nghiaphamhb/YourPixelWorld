@@ -667,7 +667,7 @@ async function start(): Promise<void> {
     const graves = tombTalk(tombs, home, map.regions);
     if (sects.own && !known.has(ownSite)) {
       const { wind, region } = whereabouts(home, ownSite, map.regions);
-      graves.push(`${sects.own.founder.name} ngày trước có dựng ${sects.own.name} ở phía ${wind}, trong vùng ${region}. Nghe nói vẫn còn người trông nom, con thử tìm về xem.`);
+      graves.push(`${sects.own.founder.name} ngày trước có dựng ${sects.own.name} ở phía ${wind}, trong vùng ${region}. ${sects.own.disciples.length ? 'Nghe nói vẫn còn người trông nom' : 'Nghe nói giờ vắng tanh rồi'}, con thử tìm về xem.`);
     }
     if (me.technique) dialogue.play(ELDER.name, spriteOf(ELDER.name), [...elderAdvice(me), ...graves]);
     else dialogue.play(ELDER.name, spriteOf(ELDER.name), [...graves, ...bookStory(me.root)], () => book.show());
@@ -1684,6 +1684,7 @@ async function start(): Promise<void> {
   });
   const passage = new RealmPanel(me, realm, {
     onEnter() {
+      if (hub.engaged) return hud.showNotice('Đang dở việc tông môn, xong đã rồi hãy vào');
       if (!realm.enter(me, peers.clock, Math.random)) return;
       arrive();
       hud.showNotice('Linh khí ập vào mặt! Theo mũi tên tới linh nhãn gần nhất, hạ đàn yêu thú giữ nó rồi ngồi xuống');
@@ -2105,7 +2106,7 @@ async function start(): Promise<void> {
       arts.close();
       will.close();
       fortune.close();
-      const end = `${me.name} dừng bước ở ${me.stage.name}, hưởng thọ ${Math.floor(me.age)} tuổi, để lại một ngôi mộ chờ đời sau tìm tới.`;
+      const end = `${me.name} dừng bước ở ${me.stage.name}, hưởng thọ ${Math.floor(me.age)} tuổi, để lại một ngôi mộ chờ đời sau tìm tới.${sects.own ? ` ${sects.own.name} vẫn còn đó, nhân vật sau tìm về được.` : ''}`;
       if (me.age >= me.lifespan) hud.showDeath('Toạ hoá', end);
       else if (me.possessed && me.stage.level >= SOUL_LEVEL) hud.showDeath('Hồn phi phách tán', `${combat.lastFoe ?? 'Yêu thú'} đã hạ gục bạn. Đã đoạt xá một lần, nguyên anh gắn chặt với thân xác này nên không thoát ra được nữa. ${end}`);
       else if (me.stage.level >= SOUL_LEVEL) hud.showDeath('Hồn phi phách tán', `${combat.lastFoe ?? 'Yêu thú'} đã huỷ thân xác, nguyên anh không kịp tìm được chỗ nương thân. ${end}`);

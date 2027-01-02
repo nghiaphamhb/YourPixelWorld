@@ -271,6 +271,7 @@ button.panel:hover { background: linear-gradient(#4f3726, #35241b) padding-box; 
 .goods b { color: var(--paper); font-size: 14px; }
 .goods span { color: var(--dim); }
 .goods button { flex: none; }
+.goods > div > i { flex: none; padding: 0 12px; color: var(--jade); font-style: normal; font-weight: 700; }
 .goods > div > p { flex: 1; }
 .goods > div > .pixels { flex: none; width: 48px; height: 48px; padding: 4px; object-fit: contain; background: var(--well); border: 1px solid var(--line); }
 .needs { display: flex; flex-wrap: wrap; gap: 3px 12px; margin-top: 4px; font-size: 12px; }

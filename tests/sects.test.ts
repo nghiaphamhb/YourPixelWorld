@@ -10,7 +10,7 @@ import { MERCHANTS, PAYS } from '../src/sim/market.ts';
 import { Navigator } from '../src/sim/navigator.ts';
 import { POOR_ROOT } from '../src/sim/origins.ts';
 import {
-  admit, assign, bequeath, build, collectStores, endure, expel, FOUND_PRICE, foundSect, HALLS, inheritSect, INTERREGNUM, isOwnSect, OWN_ROBES, readSectName, reserveOf, REVIVE_PRICE, reward, roomIn, shelve, SLAIN_SHARE, stewardOf, struck, TASKS, teach,
+  admit, assign, bequeath, build, collectStores, endure, expel, FOUND_PRICE, foundSect, FUND, fund, HALLS, inheritSect, INTERREGNUM, isOwnSect, OWN_ROBES, readSectName, reserveOf, REVIVE_PRICE, reward, roomIn, shelve, SLAIN_SHARE, stewardOf, struck, TASKS, teach, WAGE,
 } from '../src/sim/ownSect.ts';
 import { PEER_NAMES } from '../src/sim/peers.ts';
 import { OWN_ROBE } from '../src/sim/rovers.ts';
@@ -264,6 +264,15 @@ describe('thế lực và chiến tranh', () => {
     expect(sects.record.past[0]).toMatchObject({ sect: 'han-nguyet-cung', fought: false });
   });
 
+  test('chưởng môn không ra trận thì không mất cống hiến', () => {
+    const { sects } = founder();
+    sects.credit(100);
+    callUp(sects);
+    expect(sects.record.war!.sect).toBe('own');
+    expect(sects.miss()).toMatchObject({ kind: 'settled', absent: false });
+    expect(sects.member!.merit).toBe(100);
+  });
+
   test('thắng thì được công và phe địch suy yếu; thua thì kho đóng cửa; tải lại giữa trận là rút lui', () => {
     const play = (act: (sects: Sects) => void) => {
       const sects = member(hero('truc-co-1'), 'han-nguyet-cung', 1);
@@ -367,6 +376,19 @@ describe('tông môn của mình', () => {
       own.applicant = null;
     }
     expect(own.traitors.length).toBeGreaterThan(0);
+  });
+
+  test('bỏ linh thạch vào kho; kho sắp không đủ trả lương thì báo đúng một lần', () => {
+    const { me, sects } = founder();
+    const own = sects.own!;
+    own.stones = WAGE * 2 * 3 - 1;
+    own.applyAt = 999;
+    const warned = [1, 2, 3, 4, 5].map((year) => endure(own, year, true, 55, (salt) => hash2(1, year, salt)).filter((n) => n.loud && n.text.includes('Kho sắp cạn')).length);
+    expect(warned).toEqual([0, 1, 0, 0, 0]);
+    const { stones } = own;
+    me.stones = FUND + 7;
+    expect([fund(me, own), fund(me, own), fund(me, own)]).toEqual([FUND, 7, 0]);
+    expect([me.stones, own.stones]).toEqual([0, stones + FUND + 7]);
   });
 
   test('chỉ điểm mỗi năm một lần và chỉ cho người kém mình; cho đan thì mất đan; trục xuất thì hết', () => {

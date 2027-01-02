@@ -101,7 +101,7 @@ export class Battle {
     this.forces = forces;
     this.land = land;
     this.random = random;
-    const health = roverHealth(forces.theirs[0]) * PILLAR_HEALTH;
+    const health = Math.round(roverHealth(forces.theirs[0]) * PILLAR_HEALTH);
     this.pillars = field.pillars.map((at) => new Pillar(at, health, this.defending ? 'sect-pillar' : 'cult-pillar'));
     if (forces.sturdy) for (const p of this.pillars) p.sturdy *= forces.sturdy;
     this.enlist('ours', VANGUARD, field.ours);

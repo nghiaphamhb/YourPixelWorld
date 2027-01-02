@@ -57,6 +57,9 @@ Nước chảy, cây lay trong gió, đốm linh khí bay lên ở linh địa. 
 - **Có một mái nhà.** Từ Trúc Cơ, nhận một động phủ bỏ hoang: ngồi thiền giữa tụ linh trận, trồng linh thảo, và từ trạm truyền tống nào cũng về được.
 - **Lùng công pháp hiếm.** Hai bộ nằm ở tông môn, hai bộ giấu ngoài hoang dã, mỗi nhân vật một nơi khác. Biết nhiều bộ cũng được, nhưng mỗi lúc chỉ vận một bộ.
 - **Mặc thần khí.** Mỗi boss giữ một món có linh tính riêng: nhẫn nanh sói đánh đau kẻ sắp gục, giáp vượn dội lại đòn đánh vào mình.
+- **Vào một tông môn, hoặc cứ làm tán tu.** Ba tông môn nhận đệ tử, mỗi nơi một bài thử. Tuần sơn, hộ tống đồng môn, giữ linh mạch để lấy cống hiến, đổi đan dược và công pháp, lên dần tới trưởng lão.
+- **Ra trận.** Chừng ba mươi năm một lần, Hắc Uyên Giáo đánh lên một tông môn. Giữ trụ hộ sơn, giáp lá cà cùng đồng môn, rồi một mình bước ra đấu với kẻ cầm đầu.
+- **Dựng lại một sơn môn bỏ hoang.** Từ Kim Đan, tự đặt tên tông môn, nhận đệ tử, xây từng toà nhà. Bạn chết thì nó vẫn còn: nhân vật sau tìm về, thấy tượng của bạn trước đại điện.
 - **Vào bí cảnh.** Hai mươi năm một lần, cánh cửa màu ngọc mở ra gần chỗ bạn. Bên kia là hòn đảo giữa màn sương, linh khí dày gấp ba linh địa, và ba đàn yêu thú đang giữ ba linh nhãn. Bạn có năm phút: đánh được tới đâu thì ngồi thiền được tới đó.
 - **Bạn không tu luyện một mình.** Hai mươi bốn tán tu có tên sống cùng thời với bạn: bạn ngồi thiền mười năm thì họ cũng già đi mười năm, có người kết đan, có người nằm lại. Bắt chuyện một lần, mấy chục năm sau gặp lại họ vẫn nhớ. Tặng viên đan lúc họ kẹt bình cảnh thì có ngày được trả ơn. Thấy chân trời loé sáng thì chạy tới hộ pháp: ba đợt yêu thú kéo tới lúc họ xung quan, giữ được thì sau này họ tới canh lại cho bạn. Còn đánh họ rồi để họ chạy thì có ngày họ mạnh hơn mà tìm tới.
 - **Kết Nguyên Anh thì chết chưa phải là hết.** Nguyên anh rời xác đi do thám, thuấn di thoát hiểm, và khi thân xác bị huỷ thì còn 14 giây để bay tới linh địa mà dựng lại, hoặc đoạt xá một tu sĩ qua đường: mang luôn tu vi của người đó, nhưng cả đời chỉ một lần.
@@ -98,7 +101,7 @@ Chơi được trên điện thoại bằng các nút trên màn hình. Mọi th
 
 ## Đang ở đâu
 
-Game đang phát triển. Bản này chơi trọn được từ phàm nhân tới Nguyên Anh. Chưa có đường tu luyện sau Nguyên Anh hay tông môn để gia nhập; đó là hướng đi tiếp theo.
+Game đang phát triển. Bản này chơi trọn được từ phàm nhân tới Nguyên Anh. Chưa có đường tu luyện sau Nguyên Anh; đó là hướng đi tiếp theo.
 
 ## Dành cho người viết code
 

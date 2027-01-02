@@ -102,7 +102,7 @@ const TALENT_PACE = [0.55, 0.75, 1, 1.35, 1.8];
 const ODDS: Record<GateKind, number> = { minor: 0.7, major: 0.5, core: 0.35, soul: 0.15 };
 const AID = 0.25;
 /** Mỗi người mỗi năm ăn lương chừng này linh thạch. */
-const WAGE = 3;
+export const WAGE = 3;
 const BETRAY_BELOW = 25;
 const START_LOYALTY = 60;
 const FEAR = 20;
@@ -197,6 +197,7 @@ export function endure(own: OwnSect, year: number, led: boolean, menace: number,
     news.push({ text, loud });
     note(own, year, text);
   };
+  const paid = own.disciples.length > 0 && own.stones >= own.disciples.length * WAGE;
   for (const one of [...own.disciples]) {
     const luck = (salt: number) => roll(1000 + one.id * 40 + salt);
     one.age++;
@@ -225,6 +226,8 @@ export function endure(own: OwnSect, year: number, led: boolean, menace: number,
     }
     grow(own, one, year, led, luck, tell);
   }
+  // Báo đúng một lần, khi vừa xuống dưới mức lương của năm tới.
+  if (led && paid && own.stones < own.disciples.length * WAGE) tell('Kho sắp cạn, sang năm không đủ trả lương đệ tử', true);
   if (own.halls.alchemy !== undefined && (year - own.halls.alchemy) % 2 === 0) {
     const item = pick<ItemId>(['mend-pill', 'mend-pill', 'mana-pill', 'qi-pill', 'sense-pill', 'gate-pill'], roll(5));
     store(own, item);
@@ -375,6 +378,15 @@ export function build(me: Cultivator, own: OwnSect, id: HallId, year: number): b
   own.halls[id] = year;
   note(own, year, `${hallById(id)!.name} dựng xong`);
   return true;
+}
+
+/** Mỗi lần chưởng môn bỏ thêm vào kho thì bỏ chừng này linh thạch, không đủ thì bỏ hết túi. */
+export const FUND = 50;
+export function fund(me: Cultivator, own: OwnSect): number {
+  const stones = Math.min(FUND, me.stones);
+  me.stones -= stones;
+  own.stones += stones;
+  return stones;
 }
 
 /** Lấy hết đồ và linh thạch trong kho. */

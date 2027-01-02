@@ -12,13 +12,13 @@ import { Duty, DUTY_NAMES, type DutyEnd } from './sim/duties.ts';
 import { itemById, type ItemId } from './sim/items.ts';
 import { whereabouts } from './sim/legacy.ts';
 import type { Navigator, Point } from './sim/navigator.ts';
-import { admit, assign, bequeath, build, collectStores, expel, hallById, inheritSect, isOwnSect, reward, shelve, TASKS, teach, turnAway, type Disciple, type OwnSect } from './sim/ownSect.ts';
+import { admit, assign, bequeath, build, collectStores, expel, fund, hallById, inheritSect, isOwnSect, reward, shelve, TASKS, teach, turnAway, type Disciple, type OwnSect } from './sim/ownSect.ts';
 import type { Peers } from './sim/peers.ts';
 import type { Pillar } from './sim/pillar.ts';
 import type { Roads } from './sim/roads.ts';
 import type { Rover } from './sim/rover.ts';
 import { LINES } from './sim/rovers.ts';
-import { ENTRY_SIT, FOE, fateOf, newSects, OUTRAGE_HUNTERS, OWN_SITE, RANKS, sectById, Sects, siteOf, type DutyKind, type News, type SectId, type SectsRecord, type War } from './sim/sects.ts';
+import { ENTRY_SIT, FOE, fateOf, newSects, OUTRAGE_HUNTERS, OWN_SITE, RANKS, sectById, Sects, type DutyKind, type News, type SectId, type SectsRecord, type War } from './sim/sects.ts';
 import { Bout } from './sim/spar.ts';
 import { fellow, fieldOf, gatherForces, postsOf, pupilDesign, raider, ranked, robeOf } from './sim/warband.ts';
 import type { ChoicePanel, Menu } from './ui/choicePanel.ts';
@@ -383,8 +383,9 @@ export class SectHub {
         else hud.showNotice(ware.kind === 'ward' ? 'Đã hẹn. Lần đột phá cửa ải lớn tới sẽ có trưởng lão ngồi cạnh' : 'Đã chép xong! Ấn C, mở Kỹ năng công pháp để chuyển sang vận');
         this.done();
       }, () => this.root())),
-      onGifts: () => show(() => giftMenu(me, sects, this.year, (item) => {
-        const worth = sects.give(me, item, this.year);
+      onGifts: () => show(() => giftMenu(me, sects, this.year, (item, count) => {
+        let worth = 0;
+        for (let i = 0; i < count; i++) worth += sects.give(me, item, this.year);
         if (worth) note(`+${worth.toLocaleString('vi')} cống hiến`);
         this.done();
       }, () => this.root())),
@@ -446,6 +447,10 @@ export class SectHub {
         const { stones, items } = collectStores(me, sects.own!);
         [...(stones ? [`+${stones} linh thạch`] : []), ...items.map(([id, n]: [ItemId, number]) => `+${n} ${itemById(id).name}`)].forEach(note);
         this.done(true);
+      },
+      onFund: () => {
+        note(`−${fund(me, sects.own!)} linh thạch`);
+        this.done();
       },
       onShelve: () => {
         const count = shelve(me, sects.own!);
@@ -740,7 +745,7 @@ export class SectHub {
     this.dress();
     combat.effects.push({ kind: 'ascend', x: me.body.x, y: me.body.y });
     const farewell = !former ? '' : how === 'blessed' ? ` ${former} tiễn bạn đi tử tế.` : how === 'betrayal' ? ` ${former} coi bạn là kẻ phản môn, sẽ có người đi bắt.` : '';
-    hud.showAscension(`${me.name} dựng lại đại điện, khắc lên cổng ba chữ mới: ${name}. Hai đệ tử đầu tiên đã quỳ trước bậc thềm.${farewell} Nhấp vào đại điện để giao việc và xây thêm.`.replace('ba chữ mới', 'tên mới'), 'Khai tông lập phái');
+    hud.showAscension(`${me.name} dựng lại đại điện, khắc lên cổng tên mới: ${name}. Hai đệ tử đầu tiên đã quỳ trước bậc thềm.${farewell} Nhấp vào đại điện để giao việc và xây thêm.`, 'Khai tông lập phái');
     this.done(true);
   }
 
@@ -842,6 +847,3 @@ export class SectHub {
     return undefined;
   }
 }
-
-/** Địa danh của một phe, để hỏi đã tìm ra chưa. */
-export const factionSite = siteOf;

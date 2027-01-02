@@ -561,8 +561,10 @@ export class Sects {
   /** Không đi, hoặc để quá hạn: trận đánh tự phân thắng bại. */
   miss(): News {
     const war = this.record.war!;
-    const absent = this.record.member?.sect === war.sect;
-    if (absent && this.record.member!.rank < LEADER) this.credit(-ABSENT_MERIT);
+    const { member } = this.record;
+    // Chưởng môn vắng mặt thì cái giá là thế lực và kho của chính mình, không trừ cống hiến.
+    const absent = member?.sect === war.sect && member.rank < LEADER;
+    if (absent) this.credit(-ABSENT_MERIT);
     return { kind: 'settled', past: this.decide(war, this.gamble(war), false), absent };
   }
 
