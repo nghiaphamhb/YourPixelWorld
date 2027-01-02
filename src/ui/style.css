@@ -249,7 +249,7 @@ button.panel:hover { background: linear-gradient(#4f3726, #35241b) padding-box; 
 #skills { bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 13px; padding: 4px; }
 .skill-group { position: relative; display: flex; gap: 4px; }
 .skill-group + .skill-group::before { content: ''; position: absolute; inset: 4px auto 4px -8px; width: 3px; background: linear-gradient(90deg, var(--rim) 1px, var(--well) 1px 2px, var(--rim) 2px); }
-.skill { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; width: 56px; height: 70px; padding: 4px 0; font-size: 11px; line-height: 1.2; background: linear-gradient(#4a3322, #2c1d14); touch-action: none; user-select: none; -webkit-user-select: none; }
+.skill { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; width: 52px; height: 70px; padding: 4px 0; font-size: 11px; line-height: 1.2; background: linear-gradient(#4a3322, #2c1d14); touch-action: none; user-select: none; -webkit-user-select: none; }
 .skill:hover { background: linear-gradient(#5d4128, #3a2718); }
 .skill .pixels { width: 36px; height: 36px; margin-top: 7px; }
 .skill.long { gap: 0; line-height: 1.1; }
@@ -470,7 +470,7 @@ button[aria-pressed='false'] { opacity: 0.6; }
   #site { bottom: 112px; }
 }
 @media (max-width: 1270px) {
-  .skill { width: 50px; font-size: 10px; }
+  .skill { width: 46px; font-size: 10px; }
 }
 /* Thanh kỹ năng để giữa thì đụng bản đồ nhỏ. */
 @media (max-width: 1200px) {
@@ -490,7 +490,7 @@ button[aria-pressed='false'] { opacity: 0.6; }
   #skills { gap: 9px; }
   .skill-group { gap: 3px; }
   .skill-group + .skill-group::before { left: -6px; }
-  .skill { width: 43px; font-size: 9.5px; }
+  .skill { width: 40px; font-size: 9.5px; }
 }
 @media (max-width: 820px) {
   #biome { display: none; }

@@ -43,6 +43,32 @@ test('mua thì trừ tiền và hàng, sang năm có chuyến mới; nhớ đư�
   expect(market.buyBlock(me, lotus)).toBeUndefined();
 });
 
+test('mỗi nơi một kho riêng: mua hết ở Bến Đá thì Thiên Đô vẫn còn; sổ cũ chỉ tính cho Bến Đá', () => {
+  const me = hero();
+  me.stones = 9000;
+  const at = (site: string, item: string) => MERCHANTS.filter((m) => m.site === site).flatMap((m) => m.sells).find((o) => o.item === item)!;
+  const market = new Market({ year: 16, bought: { 'mend-pill': 5 } });
+  me.ageDays = 16.5 * 365;
+  expect([market.left(at('phuong-thi-ben-da', 'mend-pill'), me.ageDays), market.left(at('thien-do', 'mend-pill'), me.ageDays)]).toEqual([0, 8]);
+  expect(market.buy(me, at('thien-do', 'gate-pill'))).toBe(true);
+  expect([market.left(at('thien-do', 'gate-pill'), me.ageDays), market.left(at('phuong-thi-ben-da', 'gate-pill'), me.ageDays)]).toEqual([1, 1]);
+  // Đã có phi kiếm thì nơi nào cũng không bán thêm.
+  market.buy(me, at('thanh-toai-tinh', 'flying-sword'));
+  expect(market.buyBlock(me, at('phuong-thi-ben-da', 'flying-sword'))).toBe('owned');
+});
+
+test('nơi nào có chợ cũng đủ hai quầy, bán Hồi Huyết Đan, Hồi Linh Đan và ba pháp bảo Trúc Cơ; một món một giá', () => {
+  const sites = [...new Set(MERCHANTS.map((m) => m.site))];
+  expect(sites.length).toBe(4);
+  for (const site of sites) {
+    const shops = MERCHANTS.filter((m) => m.site === site);
+    expect(shops.map((m) => m.trade).sort()).toEqual(['apothecary', 'smith']);
+    const sold = shops.flatMap((m) => m.sells).map((o) => o.item);
+    expect(sold).toEqual(expect.arrayContaining(['mend-pill', 'mana-pill', 'flying-sword', 'wind-fan', 'cloud-gourd']));
+  }
+  for (const o of offers) expect(o.price, o.item).toBe(offerOf(o.item).price);
+});
+
 test('pháp bảo chỉ mua một lần', () => {
   const me = hero();
   me.stones = 1000;

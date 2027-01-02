@@ -1369,6 +1369,11 @@ export class Cultivator {
     return amount;
   }
 
+  /** Uy áp dội ngược: mất chừng này phần khí huyết tối đa, giáp hay đan không đỡ được, nhưng luôn chừa lại spares. Trả về số đã mất. */
+  backfire(share: number, spares: number): number {
+    return this.lose(Math.max(0, Math.min(this.maxHealth * share, this.health - this.maxHealth * spares)));
+  }
+
   /** Bị tơ trói chân; nơi định tới thì vẫn nhớ, đứt tơ là đi tiếp. */
   snare(seconds: number): void {
     if (!this.dead) this.body.rooted = Math.max(this.body.rooted, seconds);

@@ -189,6 +189,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Săn ác thú', text: 'Mũi tên và chấm màu cam chỉ tới nó. Nó to khoẻ như con đầu đàn, sức theo cảnh giới của bạn lúc nhận việc, và không rơi gì: hạ xong thì về bảng lĩnh linh thạch và một thú hồn. Chạy thoát cũng được, quay lại thì nó đã hồi đầy máu.' },
       { title: 'Hộ tống', text: `Nhận là lên đường ngay, đi cùng thương nhân tới Cảng Vọng Hải. Tụt lại thì họ dừng chờ; cách quá ${LEASH / 8} mét trong ${LEFT_SECONDS} giây là hỏng việc. Dọc đường bị chặn hai lần: yêu thú nhắm vào thương nhân, đánh con nào thì con đó quay sang bạn; rồi một kiếp tu hơn bạn một bậc nhắm vào bạn, hạ hắn hoặc ấn G nộp linh thạch cho qua. Để thương nhân bị cắn kiệt sức, để mất dấu kiếp tu, hay tải lại trang giữa đường đều là hỏng. Tới nơi thì trả công tại chỗ.` },
       { title: 'Tìm chợ', text: 'Phường thị Bến Đá nằm phía đông nam Làng Thanh Thạch. Nhấp vào người đứng trước sạp để mua bán.' },
+      { title: 'Chợ ở nơi khác', text: 'Vương trướng Thương Lang trên thảo nguyên, Thành Toái Tinh ngoài đảo và Thiên Đô ở phía đông cũng có một quầy đan dược và một quầy pháp bảo Trúc Cơ. Cùng giá với Bến Đá, mỗi nơi một kho riêng, và nơi nào cũng thu mua như nhau.' },
       { title: 'Lạc Chuỳ Lâu', text: `Lầu treo biển búa vàng ở quảng trường Thiên Đô, nơi duy nhất bán pháp bảo Kim Đan và Nguyên Anh. Mỗi năm một phiên ba món: pháp bảo bạn dùng được mà còn thiếu, và đan dược, nguyên liệu hiếm. Nhấp vào ${AUCTIONEER.name} để vào.` },
       { title: 'Đấu giá', text: `Giá mở ở sáu phần mười giá trị. Ấn Space để trả thêm; ${KNOCKS[2]} giây không ai trả nữa thì búa chốt. Mỗi vị khách có một mức cao nhất, sắp tới thì ngập ngừng, quá thì bỏ. Trả hụt không mất gì, pháp bảo đó năm sau bày lại. Đi khỏi hay đóng bảng là nhường.` },
       { title: 'Linh thạch', text: 'Tiền của người tu tiên. Bán da thú, yêu đan, linh thảo, đan dược để có linh thạch; số đang có hiện ở thẻ nhân vật và đầu Túi đồ.' },
@@ -227,7 +228,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   {
     heading: 'Pháp bảo và phi hành',
     entries: [
-      { title: 'Ngự pháp bảo', text: 'Mở khi đạt Trúc Cơ và có pháp bảo. Mua ở Khí phường trong Phường thị Bến Đá, mua trước Trúc Cơ cũng được. Có nhiều món thì mở Túi đồ (L), chọn món, bấm Dùng để đổi.' },
+      { title: 'Ngự pháp bảo', text: 'Mở khi đạt Trúc Cơ và có pháp bảo. Mua ở Khí phường trong Phường thị Bến Đá hoặc quầy pháp bảo ở ba thành khác, mua trước Trúc Cơ cũng được. Có nhiều món thì mở Túi đồ (L), chọn món, bấm Dùng để đổi.' },
       { title: 'Đòn pháp bảo', text: 'Ấn 4 để ra đòn riêng của món đang dùng. Đòn nào cần ngắm thì hướng về kẻ đang khoá, không khoá ai thì theo con trỏ; ấn đá, trận cờ và tranh đặt được cách người tối đa 20 mét. Đổi pháp bảo thì vẫn phải chờ hồi xong đòn cũ. Ngự pháp bảo bay lên thì nó quay về dưới chân ngay.' },
       { title: 'Phi hành', text: 'Ấn F để bay lên, rồi nhấp chỗ muốn tới. Bay thẳng qua sông biển, núi non, nhà cửa; yêu thú không thấy bạn, trừ khi bạn ra đòn từ trên không.' },
       { title: 'Linh lực', text: 'Ở trên không thì linh lực cạn dần, kể cả khi đứng yên. Cạn hết thì phải bay tới chỗ đứng được gần nhất để đáp.' },
@@ -238,7 +239,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     heading: 'Thú hồn và ngũ hành',
     entries: [
       { title: 'Nhặt thú hồn', text: 'Yêu thú mang hệ nào thì thỉnh thoảng rơi thú hồn hệ đó, con đầu đàn và boss thì chắc chắn rơi. Loài mạnh rơi viên cấp cao hơn. Sói rừng không có hệ nên không rơi. Khoá một con thì thấy hệ của nó cạnh tên.' },
-      { title: 'Ghép', text: `Mở Túi đồ (L), bấm Luyện đan: ${MERGE_COUNT} viên cùng hệ cùng cấp ghép thành một viên cấp cao hơn, tối đa cấp ${TOP_SOUL}. Từ Luyện Khí là ghép được, lần nào cũng thành. Viên không dùng tới thì bán cho Thạch Tam.` },
+      { title: 'Ghép', text: `Mở Túi đồ (L), bấm Luyện đan: ${MERGE_COUNT} viên cùng hệ cùng cấp ghép thành một viên cấp cao hơn, tối đa cấp ${TOP_SOUL}. Từ Luyện Khí là ghép được, lần nào cũng thành. Viên không dùng tới thì bán ở quầy pháp bảo.` },
       { title: 'Khảm', text: 'Từ Trúc Cơ, mở Túi đồ (L), chọn một pháp bảo rồi chọn ổ. Mỗi pháp bảo có bộ thú hồn riêng, mỗi hệ một viên, và chỉ món đang cầm có tác dụng. Tháo ra lúc nào cũng được, không mất. Dung luyện thì thú hồn đi theo sang món mới.' },
       { title: 'Tác dụng', text: `Viên cấp ${TOP_SOUL}: ${ELEMENTS.map((e) => `${e.name} ${describeSoul(e.id, TOP_SOUL)}`).join(', ')}.` },
       { title: 'Theo linh căn', text: 'Thiên linh căn chỉ khảm được một viên đúng hệ mình, nhưng sức viên đó gấp đôi. Tạp linh căn khảm hệ nào cũng được: 2 viên ở Trúc Cơ, 3 ở Kim Đan, 5 ở Nguyên Anh.' },
@@ -260,6 +261,9 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   },
 ];
 
+/** Tên những nơi có quầy hàng. */
+const SITE_NAMES: Record<string, string> = { 'phuong-thi-ben-da': 'Phường thị Bến Đá', 'vuong-truong-thuong-lang': 'Vương trướng Thương Lang', 'thanh-toai-tinh': 'Thành Toái Tinh', 'thien-do': 'Thiên Đô' };
+
 export class Guide {
   private readonly button = element<HTMLButtonElement>('#guide-open');
   private readonly panel = element('#guide');
@@ -271,7 +275,7 @@ export class Guide {
       if (heading === 'Ra ngoài làng') this.addSection('Yêu thú', ...this.bestiary());
       if (heading === 'Boss') this.addSection('Các boss', ...this.bosses());
       if (heading === 'Luyện đan') this.addSection('Linh thảo và đan phương', ...this.herbary(), this.list(this.recipes()));
-      if (heading === 'Phường thị') this.addSection('Quầy hàng', this.list(MERCHANTS.map((m) => ({ title: `${m.shop} của ${m.name}`, text: `Bán: ${m.sells.map((o) => `${itemById(o.item).name} (${o.price})`).join(', ')}. Thu mua: ${[...m.buys.filter((id) => !readSoul(id)).map((id) => itemById(id).name), ...(m.buys.some(readSoul) ? ['mọi loại thú hồn'] : [])].join(', ')}.` }))));
+      if (heading === 'Phường thị') this.addSection('Quầy hàng', this.list(MERCHANTS.map((m) => ({ title: `${m.shop} của ${m.name}, ${SITE_NAMES[m.site]}`, text: `Bán: ${m.sells.map((o) => `${itemById(o.item).name} (${o.price})`).join(', ')}. Thu mua: ${[...m.buys.filter((id) => !readSoul(id)).map((id) => itemById(id).name), ...(m.buys.some(readSoul) ? ['mọi loại thú hồn'] : [])].join(', ')}.` }))));
       if (heading === 'Pháp bảo và phi hành') this.addSection('Các pháp bảo', ...this.armoury());
       if (heading === 'Chiến đấu') this.addSection('Kỹ năng công pháp', this.list([...TECHNIQUES.map((t) => ({ title: t.name, text: t.arts.map((a) => `Tầng ${a.level}, ${a.name}: ${a.description}`).join(' ') })), ...SCRIPTURES.map((s) => ({ title: `${s.name} (${GRADE_REALMS[s.grade]})`, text: `${[...s.gains, ...s.costs].join('. ')}. ${s.art.name}: ${s.art.description}` }))]));
     }

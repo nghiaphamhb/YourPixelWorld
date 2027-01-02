@@ -13,7 +13,7 @@ const GROUP_OF: Record<SkillId, (typeof GROUPS)[number]> = {
   art1: 'Ra đòn', art2: 'Ra đòn', art3: 'Ra đòn', strike: 'Ra đòn',
   fly: 'Di chuyển', blink: 'Di chuyển',
   meditate: 'Tĩnh tu', hide: 'Tĩnh tu',
-  scan: 'Thần thức', soul: 'Thần thức',
+  scan: 'Thần thức', press: 'Thần thức', soul: 'Thần thức',
 };
 
 interface Slot {
@@ -73,6 +73,7 @@ export class SkillBar {
       strike: combat.striking,
       scan: me.sense.waving,
       soul: me.spirit !== undefined,
+      press: combat.burdens.size > 0,
     };
     /** Kỹ năng công pháp nào đang có tác dụng, dù nằm ở phím nào. */
     const running: Partial<Record<string, boolean>> = { flames: combat.flames > 0, decoy: combat.decoy !== undefined, feign: me.feigning, flurry: combat.flurry !== undefined, recoil: combat.recoil !== undefined, ignite: me.burning > 0, puppet: combat.puppet !== undefined, colossus: combat.colossus !== undefined, nirvana: me.nirvana > 0 };

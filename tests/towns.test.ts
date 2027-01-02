@@ -46,7 +46,7 @@ test('từ ngoài đi vào được tới từng người, vườn rau, ruộng 
   const folk = (id: string) => FOLK.filter((f) => f.site === id).flatMap((f) => [f.at, ...(f.stroll ?? [])].map((at) => [f.name, ...at] as [string, number, number]));
   const spots: [typeof village, [string, number, number][]][] = [
     [village, [...folk(village.id), ['ông lão', ELDER.dx, ELDER.dy], ['cọc gỗ', DUMMY.dx, DUMMY.dy], ['vườn rau', 209, 40], ['ruộng lúa', -220, 110], ['ruộng mạ', -220, -10]]],
-    [market, [...folk(market.id), ...MERCHANTS.map((m): [string, number, number] => [m.name, m.dx, m.dy]), ['sạp gốm', 92, -108], ['sạp rau', -180, 44], ['sạp bánh', 180, 44]]],
+    [market, [...folk(market.id), ...MERCHANTS.filter((m) => m.site === market.id).map((m): [string, number, number] => [m.name, m.dx, m.dy]), ['sạp gốm', 92, -108], ['sạp rau', -180, 44], ['sạp bánh', 180, 44]]],
   ];
   for (const [s, list] of spots) {
     const outside = { x: s.x, y: s.y + 330 };
@@ -54,6 +54,17 @@ test('từ ngoài đi vào được tới từng người, vườn rau, ruộng 
       const { end } = navigator.findRoute(outside, { x: s.x + dx, y: s.y + dy });
       expect(Math.hypot(end.x - s.x - dx, end.y - s.y - dy), name).toBeLessThan(20);
     }
+  }
+});
+
+test('quầy nào cũng có sạp ngay sau lưng, và từ ngoài thành đi vào tới được', () => {
+  const navigator = new Navigator(map.width, map.height, (x, y, size) => map.areaCost(x, y, size));
+  for (const { site, name, dx, dy } of MERCHANTS) {
+    const s = map.sites.find((o) => o.id === site)!;
+    const stall = map.buildings.find((b) => b.kind === 'stall' && !b.goods && Math.abs(b.x - s.x - dx) < 6 && s.y + dy - b.y > 4 && s.y + dy - b.y < 24);
+    expect(stall, name).toBeDefined();
+    const { end } = navigator.findRoute({ x: s.x, y: s.y + (site === 'thien-do' ? 760 : 250) }, { x: s.x + dx, y: s.y + dy });
+    expect(Math.hypot(end.x - s.x - dx, end.y - s.y - dy), name).toBeLessThan(20);
   }
 });
 

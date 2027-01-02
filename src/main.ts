@@ -57,7 +57,7 @@ import { Dens, densOf } from './sim/dens.ts';
 import { Garden, type Herb } from './sim/herbs.ts';
 import { isTonic, itemById, type ItemId, type TreasureId } from './sim/items.ts';
 import { Auction, AUCTION_SITE, AUCTIONEER, type AuctionEvent } from './sim/auction.ts';
-import { Market, MARKET_SITE, MERCHANTS } from './sim/market.ts';
+import { Market, MARKET_SITE, MERCHANTS, type Merchant } from './sim/market.ts';
 import { Bounties, ESCORT_TO, quarryName, type JobKind } from './sim/bounties.ts';
 import { Escort, trailBetween, type EscortEnd } from './sim/escort.ts';
 import { isTreasure, NATAL_TOP, natalLevel } from './sim/treasures.ts';
@@ -259,10 +259,15 @@ async function start(): Promise<void> {
   if (!capital) throw new Error(`Không có kinh thành "${AUCTION_SITE}"`);
   const auction = new Auction(Math.random, loaded?.auction);
   const crier = new Character({ x: capital.x + AUCTIONEER.dx, y: capital.y + AUCTIONEER.dy }, navigator, () => 1);
+  /** Chỗ người bán đứng. */
+  const standOf = ({ site, dx, dy }: Merchant) => {
+    const { x, y } = sites.find((s) => s.id === site)!;
+    return { x: x + dx, y: y + dy };
+  };
   const locals: Local[] = [
     { who: elder, name: ELDER.name, label: ELDER.name, meet: () => talk() },
     ...MERCHANTS.map((merchant) => ({
-      who: new Character({ x: bazaar.x + merchant.dx, y: bazaar.y + merchant.dy }, navigator, () => 1),
+      who: new Character(standOf(merchant), navigator, () => 1),
       name: merchant.name,
       shop: merchant.shop,
       label: `${merchant.name}, ${merchant.shop} (nhấp để mua bán)`,
@@ -876,6 +881,9 @@ async function start(): Promise<void> {
     clash: 'Cuồng Huyết Đan còn tác dụng, chưa đốt khí huyết được',
     'no-mark': 'Chưa có kẻ nào còn dấu thần thức trong 40 mét, ấn E quét trước đã',
     sense: 'Thần thức chưa đủ, chờ hồi lại',
+    'too-far': 'Xa quá, uy áp chỉ với tới 30 mét',
+    'no-will': 'Vật vô tri không có thần hồn, đè cũng vô ích',
+    peaceful: 'Người này không gây sự với bạn, đè họ làm gì',
   };
   const soulFailures: Record<SoulFailure, string> = {
     locked: 'Kỹ năng này chưa mở',
@@ -1585,7 +1593,7 @@ async function start(): Promise<void> {
       if (!me.scan() && !sense.waving) hud.showNotice(`Thần thức chưa đủ, quét một lần tốn ${WAVE_COST}`);
       return refresh();
     }
-    if (isGrounded(id, me)) return hud.showNotice(me.soaring ? 'Đang ngự không, chỉ ra được đòn pháp bảo và thuấn di. Ấn F để đáp' : 'Đang phi hành, ấn F để đáp xuống đã');
+    if (isGrounded(id, me)) return hud.showNotice(me.soaring ? 'Đang ngự không, chỉ ra được đòn pháp bảo, thuấn di và uy áp. Ấn F để đáp' : 'Đang phi hành, ấn F để đáp xuống đã');
     if (id === 'jump') {
       me.jump();
       return refresh();
@@ -1899,8 +1907,8 @@ async function start(): Promise<void> {
     bag.update(me);
     alchemy.update(me);
     breaking.update(me);
-    const keeper = stall.merchant && bazaar;
-    if (keeper && (me.dead || Math.hypot(keeper.x + stall.merchant!.dx - player.x, keeper.y + stall.merchant!.dy - player.y) > TRADE_REACH)) stall.close();
+    const keeper = stall.merchant && standOf(stall.merchant);
+    if (keeper && (me.dead || Math.hypot(keeper.x - player.x, keeper.y - player.y) > TRADE_REACH)) stall.close();
     stall.update(me);
     will.update(TRADE_REACH);
     fortune.update(FORTUNE_LEAVE);

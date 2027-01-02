@@ -9,7 +9,7 @@ import type { Exploration } from './exploration.ts';
 import { isLedger, newLedger, type Ledger } from './fortunes.ts';
 import type { Picked } from './herbs.ts';
 import { BOOSTS, itemById, TOLERANCES, type Bag, type BoostId, type DulledId, type ItemId, type TreasureId } from './items.ts';
-import type { Trade } from './market.ts';
+import type { Sales } from './market.ts';
 import { isTomb, MOST_TOMBS, type Tomb } from './legacy.ts';
 import { rootById } from './origins.ts';
 import { isPeersRecord, type PeersRecord } from './peers.ts';
@@ -87,7 +87,7 @@ export interface SaveGame {
   /** Phiên đấu giá năm nay. */
   auction: AuctionRecord;
   /** Hàng đã mua trong năm nay ở phường thị. */
-  trade: Trade;
+  trade: Sales;
   /** Đồng đạo; null là chưa có, tạo ra rồi chạy bù tới tuổi hiện tại. */
   peers: PeersRecord | null;
   /** Mộ của các đời trước, cũ trước mới sau; và bậc mà tâm đắc đã nhận còn giúp tới, null là chưa nhận. */
@@ -127,7 +127,7 @@ function unpack(text: string, length: number): Uint8Array {
   return cells;
 }
 
-export function writeSave(me: Cultivator, exploration: Exploration, land: { slain: Slain; picked: Picked; trade: Trade; auction?: AuctionRecord; peers?: PeersRecord; tombs?: Tomb[]; realm?: number | null; bounties?: BoardRecord }): string {
+export function writeSave(me: Cultivator, exploration: Exploration, land: { slain: Slain; picked: Picked; trade: Sales; auction?: AuctionRecord; peers?: PeersRecord; tombs?: Tomb[]; realm?: number | null; bounties?: BoardRecord }): string {
   // Đang bay thì lưu chỗ đáp được, để mở lại không rơi giữa biển; trong bí cảnh thì lưu chỗ cửa vào, mở lại là đã ra ngoài.
   const { x, y } = me.outside ?? (me.flying ? me.body.ground : me.body);
   const save: SaveGame = {
