@@ -15,7 +15,8 @@ import { HERBS } from '../sim/herbs.ts';
 import { LORE } from '../sim/cultivation.ts';
 import { itemById, ITEMS } from '../sim/items.ts';
 import { MOST_TOMBS } from '../sim/legacy.ts';
-import { PEER_COUNT } from '../sim/peers.ts';
+import { PEER_COUNT, WARD_ODDS } from '../sim/peers.ts';
+import { WAIT_SECONDS, WAVE_COUNT } from '../sim/vigil.ts';
 import { HAIL_SECONDS, SEARCH_SECONDS } from '../sim/rover.ts';
 import { HUNTED_FROM, SIN, SIN_FADE } from '../sim/rovers.ts';
 import { GRADE_REALMS } from '../sim/skills.ts';
@@ -127,6 +128,8 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Tán tu', text: 'Áo nhạt màu, không gây sự với ai. Bị đánh thì họ đánh trả, yếu máu thì bỏ chạy.' },
       { title: 'Đồng đạo', text: `Cùng thời với bạn có ${PEER_COUNT} tán tu cũng đang tu luyện. Tuổi bạn thêm một năm thì họ cũng sống một năm: lên tầng, đột phá, có người hỏng, có người chết. Bắt chuyện rồi thì thành người quen, ghi ở cuối bảng nhân vật (C) với cảnh giới lần cuối bạn gặp hoặc nghe nói. Người quen dễ gặp lại hơn, và tên hiện dưới chân. Giết hay đoạt xá họ là mất hẳn người đó.` },
       { title: 'Ơn', text: 'Bắt chuyện mà người đó sắp tới cửa ải, hoặc vừa đột phá hỏng, thì hiện bảng nói họ cần đan gì. Có đúng viên đó thì ấn G để tặng: họ dễ qua cửa ải hơn và mang ơn bạn. Dùng đan rồi mà gặp lại, họ trả ơn bằng linh thạch và một viên đan, cho viên đan càng quý thì trả càng nhiều. Người mang ơn dễ gặp lại hơn.' },
+      { title: 'Hộ pháp', text: `Đang đi ngoài hoang dã mà chân trời loé sáng, có mũi tên tím và chấm nhấp nháy trên bản đồ nhỏ, là có đồng đạo sắp qua cửa ải lớn. Họ chờ ${WAIT_SECONDS} giây; tới gần thì họ bắt đầu xung quan ${WAVE_COUNT} lần, mỗi lần một đợt yêu thú kéo tới cắn họ. Đánh con nào thì con đó quay sang bạn một lúc. Giữ trọn một đợt thì họ thêm ${Math.round(WARD_ODDS * 100)}% cơ hội, họ bị cắn kiệt sức thì hỏng ngay. Tặng đúng viên đan họ cần (G) thì vẫn được cộng thêm. Yêu thú này không rơi gì.` },
+      { title: 'Đáp lễ', text: 'Giữ được ít nhất một đợt thì qua hay hỏng họ cũng mang ơn: gặp lại thì trả linh thạch, và lần tới bạn qua cửa ải lớn, họ tới ngồi canh, động tĩnh chỉ còn một nửa. Người đang thù bạn mà được hộ pháp thì thôi thù. Bỏ đi thì không sao. Ra tay lúc họ xung quan thì họ gãy ngay và ghi thù.' },
       { title: 'Thù', text: 'Đánh đồng đạo mà người đó còn sống thì họ ghi thù, và ôm hận mà tu nhanh hơn. Khi đã hơn bậc bạn, họ lần theo tìm tới, hô một câu rồi mới đánh; gần làng và chợ thì họ không ra tay. Muốn xoá thù thì ấn G đền linh thạch trước khi đánh trả, đánh họ yếu máu rồi để họ chạy, hoặc tặng viên đan họ cần. Giết họ thì vẫn mang sát nghiệp.' },
       { title: 'Tin đồn', text: 'Mỗi năm có thể nghe một tin: ai đó kết đan, kết anh, toạ hoá hay bỏ mạng. Tin về người quen được kể trước. Vài tin gần nhất nằm cuối bảng nhân vật (C).' },
       { title: 'Kiếp tu', text: `Áo đen, đai đỏ. Thấy mình hơn bậc bạn thì chặn đường, hô một câu rồi ${HAIL_SECONDS} giây sau mới ra tay. Ấn G để nộp chừng ba phần mười linh thạch cho yên chuyện, hoặc chạy (bạn nhanh hơn một chút), liễm tức, đánh. Đã đánh nó rồi thì nó không nhận tiền nữa. Bạn mạnh hơn, ngang bậc, hoặc chưa tới Luyện Khí tầng 3 thì nó để yên.` },

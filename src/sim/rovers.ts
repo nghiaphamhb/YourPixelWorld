@@ -16,8 +16,8 @@ export interface RoverDesign {
   rank: number;
   /** Thước đo sức mạnh, cùng thang với `level` của bậc tu vi. */
   level: number;
-  /** Đồng đạo (`peers.ts`): mã người, và những câu sẽ nói theo thứ tự thay cho lời chung. */
-  peer?: { id: number; lines: readonly string[] };
+  /** Đồng đạo (`peers.ts`): mã người, và những câu sẽ nói theo thứ tự thay cho lời chung; grudging là đang mang thù với người chơi. */
+  peer?: { id: number; lines: readonly string[]; grudging?: boolean };
 }
 
 const FAMILIES = ['Cao', 'Bùi', 'Thôi', 'Khúc', 'Ngụy', 'Ứng', 'Giản', 'Đàm', 'Hứa', 'Nhan', 'Tất', 'La'];
@@ -165,6 +165,21 @@ export const LINES = {
   paid: ['Biết điều đấy. Đi đi.', 'Sảng khoái! Coi như chưa từng gặp.'],
   lost: ['Đâu rồi? Chạy nhanh thật.', 'Hừ, coi như ngươi gặp may.'],
   wronged: ['Ta với ngươi không thù không oán!', 'Hoá ra ngươi mới là kiếp tu!'],
+  /** Đồng đạo sắp độ kiếp thấy người chơi tới gần; kẻ đang mang thù thì nói khác. */
+  plead: ['Đạo hữu! Ta sắp phá cửa ải, động tĩnh lớn lắm. Hộ pháp giúp ta một lần!', 'Thiên tượng đã động, yêu thú sắp kéo tới. Xin đạo hữu canh giúp!'],
+  wary: ['Là ngươi? Đúng lúc này sao… Muốn ra tay thì ra tay đi.'],
+  /** Đang độ kiếp mà bị hỏi chuyện. */
+  rapt: ['Đừng… để ta… phân tâm…', 'Chân khí… sắp thông rồi…'],
+  /** Được hộ pháp, qua và hỏng; và tự qua, tự hỏng lúc không ai canh. */
+  warded: ['Qua rồi! Không có đạo hữu canh thì ta đã xong đời. Ơn này ta ghi lòng!'],
+  consoled: ['Hỏng rồi… Nhưng mạng này là đạo hữu giữ cho. Ta không quên đâu.'],
+  outlived: ['Qua được rồi… một mình mà cũng qua được!'],
+  foundered: ['Khụ… hỏng rồi. Âu cũng là số trời.'],
+  reconciled: ['Ngươi… canh cho ta? Thôi được. Chuyện cũ coi như xong.'],
+  /** Tới canh cho người chơi đột phá, và lúc xong việc. */
+  sentinel: ['Ta nhớ lời hứa. Đạo hữu cứ yên tâm xung quan, động tĩnh để ta che cho.'],
+  relieved: ['Chúc mừng đạo hữu! Ta đi trước đây.'],
+  sorry: ['Đừng nản. Ta cũng từng hỏng rồi.'],
   /** Đồng đạo lên tầng hoặc đột phá hỏng ngay trước mắt người chơi. */
   risen: ['Thông rồi! Lại lên một tầng.', 'Hà… cuối cùng cũng qua được.'],
   fallen: ['Khụ… hỏng rồi. Lùi mất một tầng.'],

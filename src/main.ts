@@ -6,7 +6,9 @@ import { Camera, comfortableZoom } from './render/camera.ts';
 import { CharacterView } from './render/characterView.ts';
 import { ActorPool } from './render/actorPool.ts';
 import { MountView } from './render/mountView.ts';
-import { AscentScene, type GreatGate } from './render/ascentScene.ts';
+import { AscentScene } from './render/ascentScene.ts';
+import type { DetailPainter } from './render/detail/painter.ts';
+import { OMEN_COLOR, OmenView } from './render/omenView.ts';
 import { AscentView } from './render/ascentView.ts';
 import { SoulView } from './render/soulView.ts';
 import { FortuneView, sizeOf } from './render/fortuneView.ts';
@@ -32,7 +34,7 @@ import { Combat, type ArtFailure, type ArtSlot, type AssignFailure, type Pool, t
 import { STAGES, stageById } from './sim/cultivation.ts';
 import { Cultivator, type Identity, type PillFailure, type RefineFailure, type CultivatorEvent, type SoulFailure } from './sim/cultivator.ts';
 import { Exploration } from './sim/exploration.ts';
-import { bury, gather, graveSite, inherit, readTombs, teaches, tombTalk, type Keepsake, type Tomb } from './sim/legacy.ts';
+import { bury, gather, graveSite, inherit, readTombs, teaches, tombTalk, whereabouts, type Keepsake, type Tomb } from './sim/legacy.ts';
 import { deedBlock, describeGifts, describeHearsay, FORTUNE_NAMES, grant, hearOf, HONOUR, placesOf, ROBBERY, SEAL, STELE, stelesRead, type Deed, type Place } from './sim/fortunes.ts';
 import { Keepers } from './sim/keepers.ts';
 import { Navigator } from './sim/navigator.ts';
@@ -58,9 +60,11 @@ import { isTreasure, NATAL_TOP, natalLevel } from './sim/treasures.ts';
 import { rollLoot } from './sim/species.ts';
 import { Wilds, type Land } from './sim/wilds.ts';
 import { describeRumour, Peers } from './sim/peers.ts';
+import { findSeat, Vigil, WAVE_COUNT } from './sim/vigil.ts';
+import type { GreatGate } from './sim/breakthrough.ts';
 import { Roads } from './sim/roads.ts';
 import { Rover, type Verdict } from './sim/rover.ts';
-import { HUNTED_FROM, rollSpoils } from './sim/rovers.ts';
+import { HUNTED_FROM, LINES, rollSpoils } from './sim/rovers.ts';
 import { Townsfolk, type Folk } from './sim/folk.ts';
 import { heroSprite, spriteOf } from './render/people.ts';
 import { bookStory, DUMMY, ELDER, elderAdvice } from './sim/village.ts';
@@ -302,8 +306,10 @@ async function start(): Promise<void> {
   const isUntouched = (place: Place) => !(place.id in me.fortunes.done);
   /** Hang còn con canh nằm bên trong, để thần thức dò được. */
   const lairs = () => keepers.lairs.filter((l) => isUntouched(l.place) && !keepers.isOut(l));
-  /** Yêu thú thường và con canh hang đang ở ngoài. */
-  const beasts = () => [...wilds.beasts, ...keepers.beasts];
+  /** Trận hộ pháp đang diễn ra, hoặc vừa xong mà yêu thú còn chưa chạy hết. */
+  let vigil: Vigil | undefined;
+  /** Yêu thú thường, con canh hang đang ở ngoài, và những con kéo tới phá người độ kiếp. */
+  const beasts = () => [...wilds.beasts, ...keepers.beasts, ...(vigil?.beasts ?? [])];
   const garden = new Garden({ ...land, canStand: (x, y) => land.canStand(x, y) && !map.isPaved(x, y) }, loaded?.picked);
   const dens = new Dens(homes, land.canStand, me.trophies);
   const peers = new Peers(me.hero, me.ageDays, loaded?.peers);
@@ -328,6 +334,10 @@ async function start(): Promise<void> {
   self.isRapt = () => ascent.triumphant && !me.dead;
   mapView.addActor(self);
   for (const layer of ['back', 'front'] as const) mapView.addActor(new AscentView(ascent, layer, player));
+  /** Cảnh độ kiếp của một đồng đạo, và chỗ người đó ngồi. */
+  const rite = new AscentScene();
+  const altar = { x: 0, y: 0 };
+  for (const layer of ['back', 'front'] as const) mapView.addActor(new AscentView(rite, layer, altar, () => canSee(altar)));
   for (const view of relicViews(combat, player)) mapView.addActor(view);
   mapView.addActor(new ColossusView(combat, player));
   const relics = new SoulRelicScene(combat, player);
@@ -369,6 +379,8 @@ async function start(): Promise<void> {
     () => [
       ...places.filter((p) => exploration.isExplored(p.x, p.y)).map((p) => ({ x: p.x, y: p.y, color: isUntouched(p) ? FORTUNE_DOT : SPENT_DOT })),
       ...[...scan.marks].map(([{ x, y }, { kind }]) => ({ x, y, color: MARK_COLORS[kind] })),
+      // Chấm của người độ kiếp thì nháy.
+      ...(vigil?.going && performance.now() % 800 < 520 ? [{ ...altar, color: OMEN_COLOR }] : []),
     ],
     () => {
       following = false;
@@ -711,6 +723,7 @@ async function start(): Promise<void> {
       const place = local || target || herb || tomb ? undefined : placeAt(wx, wy);
       view.style.cursor = local || target || herb || tomb || place ? 'pointer' : '';
       if (local) return hud.showBiome(local.label);
+      if (target instanceof Rover && target.rapt) return hud.showBiome(`${target.name}, đang độ kiếp (nhấp để bắt chuyện)`);
       if (target?.peaceful) return hud.showBiome(target instanceof Rover && isFamiliar(target) ? `${target.name}, ${tiesOf(target)} (nhấp để bắt chuyện)` : 'Tu sĩ qua đường (nhấp để bắt chuyện)');
       if (target) return hud.showBiome(`${target.name} (${combat.lock.target === target ? 'nhấp để bỏ khoá' : 'nhấp để khoá'})`);
       if (herb) return hud.showBiome(`${herb.name} (nhấp để hái)`);
@@ -972,7 +985,8 @@ async function start(): Promise<void> {
   const breaking = new BreakPanel({
     onStart(usePill) {
       errand = undefined;
-      me.startBreak(usePill, Math.random);
+      const gate = me.gate;
+      if (me.startBreak(usePill, Math.random) && gate !== 'minor') callSentinel();
       save();
       refresh();
     },
@@ -1088,10 +1102,11 @@ async function start(): Promise<void> {
       const thanks = peers.repay(id);
       if (thanks) {
         me.stones += thanks.stones;
-        me.take(thanks.item);
+        if (thanks.item) me.take(thanks.item);
         rover.reply([thanks.words], peers.linesFor(id, mine));
-        [`+${thanks.stones} linh thạch`, `+1 ${itemById(thanks.item).name}`].forEach((text, i) => combat.effects.push({ kind: 'note', x: player.x, y: player.y - i * 8, text }));
-        hud.showNotice(`${rover.name} trả ơn viên đan năm xưa: ${thanks.stones} linh thạch và một ${itemById(thanks.item).name}`);
+        const present = thanks.item && itemById(thanks.item).name;
+        [`+${thanks.stones} linh thạch`, ...(present ? [`+1 ${present}`] : [])].forEach((text, i) => combat.effects.push({ kind: 'note', x: player.x, y: player.y - i * 8, text }));
+        hud.showNotice(`${rover.name} trả ơn năm xưa: ${thanks.stones} linh thạch${present ? ` và một ${present}` : ''}`);
         save();
       }
       peers.meet(id, mine);
@@ -1102,6 +1117,92 @@ async function start(): Promise<void> {
     if (confidant.left <= 0 || !rover.peaceful || Math.hypot(rover.x - player.x, rover.y - player.y) > CONFIDE_REACH) confidant = undefined;
     // Còn chuyện để nói thì người ta đứng lại chờ.
     else if (needy()) rover.await(0.5);
+  };
+  /** Người tới canh cho lần đột phá đang diễn ra. */
+  let sentinel: Rover | undefined;
+  const standable = (spots: { x: number; y: number }[]) => spots.find((p) => land.canStand(p.x, p.y));
+  const around = (radius: number) => standable(Array.from({ length: 12 }, (_, i) => ({ x: player.x + Math.cos((i * Math.PI) / 6) * radius, y: player.y + Math.sin((i * Math.PI) / 6) * radius })));
+  /** Ai từng được hộ pháp thì tới canh một lần cho người chơi phá cửa ải lớn. */
+  const callSentinel = () => {
+    const mine = STAGES.indexOf(me.stage);
+    const design = peers.sentinel(mine, roads.peers);
+    const seat = design && standable([-1, 1].map((side) => ({ x: player.x + side * 34, y: player.y + 4 })));
+    if (!seat) return;
+    const id = design.peer!.id;
+    const here = roads.rovers.find((r) => r.design.peer?.id === id);
+    if (here && !here.peaceful) return;
+    sentinel = here ?? roads.bring(design, [around(150) ?? seat]);
+    if (!here) combat.effects.push({ kind: 'blink', x: sentinel.x, y: sentinel.y });
+    sentinel.settleAt(seat);
+    peers.fulfil(id);
+    peers.meet(id, mine);
+    sentinel.reply(LINES.sentinel, peers.linesFor(id, mine));
+    me.warded = true;
+    hud.showNotice(`${sentinel.name} nhớ ơn hộ pháp, tới canh cho bạn. Động tĩnh chỉ còn một nửa, ít yêu thú nhận ra hơn`);
+  };
+  const BREAKING: Record<GreatGate, string> = { major: 'Trúc Cơ', core: 'kết Kim Đan', soul: 'kết Nguyên Anh' };
+  /** Người chơi rảnh tay được bao nhiêu giây rồi; đủ lâu thì người đang chờ mới độ kiếp. */
+  let idle = 0;
+  const IDLE_SECONDS = 6;
+  const canCall = () =>
+    !me.dead && !me.spirit && !me.flying && !me.meditating && !me.occupied && !me.feigning && !combat.fighting && !dialogue.open && !auction.lot && !dens.fighting && !ascent.busy && !roads.isCalm(player) && !hunted() && !roads.rovers.some((r) => r.hostile || r.tracking);
+  /** Chỉ để hỏi chỗ nào bị cây che; vẽ mặt đất là việc của luồng nền. Nạp khi có người chờ độ kiếp, thường là lúc đang thiền, nên không làm khựng hình. */
+  let painter: DetailPainter | undefined;
+  let fetching = false;
+  const fetchPainter = () => {
+    if (fetching) return;
+    fetching = true;
+    void import('./render/detail/painter.ts').then((m) => (painter = new m.DetailPainter(map)));
+  };
+  const openVigil = (seconds: number) => {
+    if (peers.calling) fetchPainter();
+    idle = peers.calling && canCall() ? idle + seconds : 0;
+    if (idle < IDLE_SECONDS) return;
+    idle = 0;
+    const mine = STAGES.indexOf(me.stage);
+    const seat = findSeat(player, { navigator, canStand: land.canStand, isCalm: (p) => roads.isCalm(p), dens: land.dens ?? [], isHidden: (x, y) => painter?.isHidden(x, y) ?? false }, Math.random);
+    const design = seat && peers.caller(mine);
+    const kind = design && peers.begin();
+    if (!kind) return;
+    vigil = new Vigil(roads.bring(design, [seat]), kind, mine, land.canStand, Math.random);
+    Object.assign(altar, vigil.seat);
+    hud.showNotice(`Chân trời phía ${whereabouts(player, altar, map.regions).wind} loé sáng, có người sắp ${BREAKING[kind]}. Tới kịp thì hộ pháp giúp được, không thì cứ mặc họ`);
+    save();
+  };
+  const closeVigil = ({ rover, kind, ending, kept, started }: Vigil) => {
+    const { name, design } = rover;
+    const id = design.peer!.id;
+    const mine = STAGES.indexOf(me.stage);
+    const passed = peers.conclude(ending === 'watched' ? kept : 0, ending === 'broken' || ending === 'betrayed');
+    rover.emerge(passed);
+    const now = peers.byId(id);
+    if (now) rover.grow(now.rank);
+    if (passed) rite.celebrate(kind, () => {});
+    const result = passed ? `${name} đã ${BREAKING[kind]} thành công` : `${name} ${BREAKING[kind]} không thành`;
+    if (ending === 'betrayed') hud.showNotice(`${name} bị bạn đánh gãy lúc xung quan${rover.down ? '' : ', và ghi thù bạn'}`);
+    else if (ending !== 'ignored' && kept) {
+      const owed = peers.thank(id, passed, mine);
+      if (design.peer) design.peer.grudging = false;
+      rover.reply(owed ? (passed ? LINES.warded : LINES.consoled) : LINES.reconciled, peers.linesFor(id, mine));
+      hud.showNotice(`${result}, bạn giữ trọn ${kept}/${WAVE_COUNT} đợt. ${owed ? 'Họ mang ơn bạn: gặp lại sẽ đền đáp, và hứa tới canh một lần khi bạn phá cửa ải lớn' : 'Họ từ nay thôi thù bạn'}`);
+    } else {
+      rover.say(passed ? LINES.outlived : LINES.foundered);
+      if (started) hud.showNotice(`${result}. Bạn không giữ được đợt nào nên họ không mang ơn`);
+      else if (!hunted()) hud.showNotice(`Chân trời đã lặng. Người độ kiếp ${passed ? 'đã qua được' : 'không qua được'}`);
+    }
+    save();
+  };
+  /** Đồng đạo độ kiếp ở gần đây. */
+  const keepVigil = (seconds: number) => {
+    if (sentinel && !me.trial) {
+      if (!me.dead && sentinel.peaceful) sentinel.say(ascent.triumphant ? LINES.relieved : LINES.sorry);
+      sentinel = undefined;
+    }
+    if (!vigil) return openVigil(seconds);
+    const { going } = vigil;
+    me.battles += vigil.update(seconds, player, !me.dead && !me.spirit).length;
+    if (going && !vigil.going) closeVigil(vigil);
+    if (!vigil.going && !vigil.beasts.length) vigil = undefined;
   };
   const wrest = () => {
     me.wrest();
@@ -1122,7 +1223,7 @@ async function start(): Promise<void> {
   const livePeers = () => {
     // Xem trước khi Roads dọn xác: người bị đoạt xá biến mất ngay.
     for (const { down, design } of roads.rovers) if (down && design.peer) peers.slay(design.peer.id);
-    const news = peers.pass(me.ageDays, roads.peers);
+    const news = peers.pass(me.ageDays, roads.peers, STAGES.indexOf(me.stage));
     for (const rover of roads.rovers) {
       const peer = rover.design.peer && peers.byId(rover.design.peer.id);
       if (peer) rover.grow(peer.rank);
@@ -1180,7 +1281,7 @@ async function start(): Promise<void> {
     rifts.sync(dens.bosses.flatMap((b) => b.rifts));
     for (const beast of beasts()) {
       const { alarm, species, name, chief } = beast;
-      if (!alarm || met.has(name)) continue;
+      if (!alarm || met.has(name) || vigil?.beasts.includes(beast)) continue;
       met.add(name);
       hud.showNotice(`${name} đã phát hiện ra bạn! ${chief ? `Con này to khoẻ hơn hẳn đồng loại, ${keepers.beasts.includes(beast) ? 'chạy đủ xa thì nó về hang' : 'nhưng hạ được thì đồ rơi cũng quý hơn'}. ` : ''}${species.tip}`);
     }
@@ -1460,13 +1561,15 @@ async function start(): Promise<void> {
     scan.update(seconds, me, combat.targets, garden.herbs, lairs());
     combat.update(seconds);
     hearAuction(seconds);
-    const animating = scan.marks.size > 0 || townsfolk.near.some((f) => f.moving && canSee(f.who)) || ascent.busy || me.trial !== undefined || me.seal !== undefined || me.pondering !== undefined || combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || relics.busy || wrath > 0 || beasts().some(canSee) || dens.targets.some(canSee) || roads.rovers.some((r) => r.moving && canSee(r)) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
+    const animating = scan.marks.size > 0 || townsfolk.near.some((f) => f.moving && canSee(f.who)) || ascent.busy || rite.busy || vigil !== undefined || me.trial !== undefined || me.seal !== undefined || me.pondering !== undefined || combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || relics.busy || wrath > 0 || beasts().some(canSee) || dens.targets.some(canSee) || roads.rovers.some((r) => r.moving && canSee(r)) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
     combatView.tick(seconds);
     relics.tick(seconds);
     runErrand();
     for (const event of events) report[event]();
     if (me.dead) ascent.cancel();
     ascent.tick(seconds, me.trial);
+    keepVigil(seconds);
+    rite.tick(seconds, vigil?.going ? vigil : undefined);
     sinceReveal += seconds;
     // Sóng đang lan thì khung hình nào vùng nhìn cũng đổi, mở sương thưa hơn cho nhẹ.
     if ((visionChanged && (!sense.waving || sinceReveal >= WAVE_SECONDS)) || (walking && me.eye.travelled - revealedAt >= REVEAL_STEP)) explore();
@@ -1508,6 +1611,7 @@ async function start(): Promise<void> {
     if (Math.abs(wanted - raised) < 0.5) raised = wanted;
   };
   const stillness = matchMedia('(prefers-reduced-motion: reduce)');
+  mapView.addActor(new OmenView(() => (vigil?.going ? altar : undefined), () => stillness.matches));
   app.ticker.add((ticker) => {
     fog.drift(ticker.elapsedMS / 1000);
     // Chuyển tab rồi quay lại không làm nhân vật nhảy một quãng dài.
@@ -1515,8 +1619,8 @@ async function start(): Promise<void> {
     const furious = dens.fighting?.enraged ? dens.fighting : undefined;
     if (furious) wrathTint = furious.gloom;
     wrath = Math.max(0, Math.min(1, wrath + (furious ? seconds : -seconds) / 1.5));
-    mapView.gloom.amount = stillness.matches ? 0 : Math.max(ascent.gloom, wrath, relics.gloom);
-    mapView.gloom.tint = ascent.gloom ? ascent.shadow : relics.gloom > wrath ? relics.shadow : wrathTint;
+    mapView.gloom.amount = stillness.matches ? 0 : Math.max(ascent.gloom, wrath, relics.gloom, canSee(altar) ? rite.gloom : 0);
+    mapView.gloom.tint = ascent.gloom ? ascent.shadow : rite.gloom > Math.max(relics.gloom, wrath) ? rite.shadow : relics.gloom > wrath ? relics.shadow : wrathTint;
     mapView.breathe(seconds, me.meditating);
     catchUp();
     ranAt = performance.now();
@@ -1552,6 +1656,7 @@ async function start(): Promise<void> {
     if (following) camera.centerOn(eye.x, eye.y + raised / camera.zoom);
     dirty = false;
     if (ascent.busy) ascent.draw(stillness.matches);
+    if (rite.busy && canSee(altar)) rite.draw(stillness.matches);
     if (relics.busy) relics.draw(stillness.matches);
     mapView.update();
     minimap.update();
@@ -1575,7 +1680,7 @@ async function start(): Promise<void> {
       camera.centerOn(player.x, player.y, comfortableZoom(sense.range));
       refresh();
     });
-    Object.assign(window, { game: { app, ascent, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, peers, garden, market, auction, bazaar, townsfolk, tombs, places, keepers } });
+    Object.assign(window, { game: { app, ascent, rite, get vigil() { return vigil; }, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, peers, garden, market, auction, bazaar, townsfolk, tombs, places, keepers } });
   }
 }
 

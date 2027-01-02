@@ -7,6 +7,8 @@ import { itemById, type BreakPillId } from './items.ts';
 
 /** minor là bình cảnh ở tầng 3, 6, 9, major là từ Luyện Khí lên Trúc Cơ, core là kết Kim Đan, soul là kết anh. */
 export type GateKind = 'minor' | 'major' | 'core' | 'soul';
+/** Cửa ải lên cảnh giới mới. */
+export type GreatGate = Exclude<GateKind, 'minor'>;
 
 interface GateRule {
   /** Phần trăm có sẵn. */

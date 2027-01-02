@@ -52,6 +52,8 @@ const AGE_WARNINGS = [10, 1];
 
 /** Đang liễm tức thì yêu thú chỉ thấy trong chừng này phần tầm nhìn của nó. */
 const HIDING_STEALTH = 0.35;
+/** Có người canh cho thì động tĩnh lúc đột phá chỉ còn chừng này phần. */
+const WARDED = 0.5;
 /** Ra đòn từ trên không thì lộ mình chừng này giây, dài hơn lúc chờ hồi đòn để không đánh mà không sợ trả đũa. */
 const ALOFT_EXPOSURE = 15;
 /** Dò linh địa gần nhất: mỗi bước, và xa nhất. */
@@ -204,6 +206,8 @@ export class Cultivator {
   /** Đang bay tới chỗ đáp. */
   private descending = false;
   private sitting = false;
+  /** Có đồng đạo tới canh cho lần đột phá đang diễn ra. */
+  warded = false;
   private shielded = false;
   private veiled = false;
   /** Số giây giả chết còn lại. */
@@ -792,7 +796,7 @@ export class Cultivator {
   get stealth(): number {
     // Trên không thì không ai để ý, trừ khi vừa ra đòn.
     if (this.flying) return this.exposure > 0 ? 1 : 0;
-    if (this.attempt) return GATES[this.attempt.kind].loudness;
+    if (this.attempt) return GATES[this.attempt.kind].loudness * (this.warded ? WARDED : 1);
     return this.feign ? 0 : this.veiled ? HIDING_STEALTH : 1;
   }
 
@@ -1230,6 +1234,7 @@ export class Cultivator {
     this.shielded = false;
     if (usePill) this.bag[pill] = count - 1;
     this.fortunes.blessed = false;
+    this.warded = false;
     this.attempt = new Trial(gate, odds, this.stats.wit, random);
     this.applyPosture();
     return true;

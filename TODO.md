@@ -26,6 +26,7 @@ Ghi ngày 2026-12-31. Làm xong mục nào thì xoá mục đó, và sửa phầ
 - Sóng thần thức: ở Kim Đan làm choáng cả đàn 1 giây có quá mạnh không, dấu có rối mắt lúc zoom xa không.
 - Cuồng Huyết Đan, Kim Cương Đan có làm boss quá dễ không. Chưa đo bằng máy.
 - Ân oán: bốn phần mười đồng đạo lúc nào cũng đang cần đan, có quá dày không; quà trả ơn (30 cộng 5 mỗi `level`, cửa ải lớn gấp 4, kèm một viên đan) có đáng không; kẻ mang thù tìm tới có quá thưa hay quá dày không. Tốc độ ôm hận mới chỉ đo bằng máy.
+- Hộ pháp: gặp có quá thưa hay quá dày không (cách nhau ít nhất 10 năm, `CALL_GAP`), 45 giây có đủ để chạy tới không, ba đợt yêu thú có vừa sức không. Mới chỉ đo bằng máy (`npm run balance -- ho-phap`): Luyện Khí giữ được chừng 2 trên 3 đợt, từ Trúc Cơ gần như trọn.
 - Đồng đạo: có đủ hay gặp lại người quen không (một phần tư tán tu, `PEER_SHARE`), tin đồn có quá thưa hay quá dày không, họ lên tầng có quá nhanh không. Mới chỉ đo bằng máy (`npm run balance -- dong-dao`).
 - Tu sĩ qua đường: kiếp tu, hộ vệ, người truy sát có quá mạnh không, sát nghiệp tan có quá nhanh hay quá chậm không. Sức đấu mới chỉ đo bằng máy (`npm run balance -- tu-si`).
 

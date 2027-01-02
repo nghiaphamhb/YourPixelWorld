@@ -1,5 +1,16 @@
 [
   {
+    "id": "ho-phap",
+    "date": "2027-01-02",
+    "title": "Hộ pháp cho đồng đạo",
+    "lines": [
+      "Đang đi ngoài hoang dã mà chân trời loé sáng là có đồng đạo sắp qua cửa ải lớn. Theo mũi tên tím tới kịp thì bạn canh được cho họ.",
+      "Họ xung quan ba lần, mỗi lần một đợt yêu thú kéo tới. Giữ trọn đợt nào thì họ thêm 10% cơ hội đợt đó.",
+      "Người được bạn canh sẽ trả linh thạch khi gặp lại, và tới ngồi canh cho bạn một lần khi bạn Trúc Cơ, kết đan hay kết anh: động tĩnh chỉ còn một nửa.",
+      "Ra tay lúc họ xung quan cũng được, nhưng ai còn sống thì sẽ nhớ."
+    ]
+  },
+  {
     "id": "may-kiep",
     "date": "2027-01-02",
     "title": "Mây kiếp lúc kết đan",

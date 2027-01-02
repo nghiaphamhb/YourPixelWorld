@@ -55,6 +55,9 @@ const REACH = 28;
 const LEVEL = 7;
 /** Đòn vẫn trúng nếu người chỉ lùi thêm chừng này. */
 const LUNGE = 6;
+/** Độ kiếp: khí huyết còn chừng này là bị đánh gãy; hỏng rồi thì còn nhiều nhất chừng này. */
+const SPENT = 0.1;
+const BACKLASH = 0.25;
 const SLASH_WINDUP = 0.6;
 const SLASH_REST = 1;
 /** Phóng kiếm: từ bao xa tới bao xa, bề rộng đường bay, báo trước và chờ bao lâu mới phóng tiếp. */
@@ -123,6 +126,9 @@ export class Rover implements Target, Host {
   private search: number | undefined;
   /** Người truy sát đã thôi tìm, đang bỏ về. */
   retired = false;
+  /** Đang ngồi độ kiếp: không đi đâu, không tự hồi khí huyết. Bị người chơi đánh thì tắt, và disturbed bật lên. */
+  rapt = false;
+  disturbed = false;
 
   private mood: Mood = 'travel';
   private move: Move = 'slash';
@@ -286,12 +292,38 @@ export class Rover implements Target, Host {
 
   /** Người chơi đang tìm tới: tán tu đứng lại chờ, cao nhân thì không. */
   await(seconds: number): void {
-    if (this.peaceful && this.design.kind !== 'elder') this.waiting = Math.max(this.waiting, seconds);
+    if (this.peaceful && !this.rapt && this.design.kind !== 'elder') this.waiting = Math.max(this.waiting, seconds);
+  }
+
+  /** Yêu thú cắn trúng lúc đang độ kiếp: mất chừng này phần khí huyết tối đa, nhưng không chết. Trả về true nếu đã cạn. */
+  wear(share: number): boolean {
+    this.health = Math.max(this.maxHealth * SPENT, this.health - this.maxHealth * share);
+    return this.health <= this.maxHealth * SPENT;
+  }
+
+  /** Thôi độ kiếp; hỏng thì bị thương nặng. */
+  emerge(passed: boolean): void {
+    this.rapt = false;
+    if (!passed && !this.down) this.health = Math.min(this.health, this.maxHealth * BACKLASH);
+  }
+
+  /** Tới ngồi ở một chỗ, rồi ở yên đó. */
+  settleAt(seat: Point): void {
+    this.path = [seat];
+    this.at = this.pause = 0;
+    this.lost = false;
+    this.chatted = true;
+    this.body.walkTo(seat);
   }
 
   /** Người chơi tới bắt chuyện. */
   tell(): void {
     if (!this.peaceful) return;
+    if (this.rapt) {
+      this.say(LINES.rapt);
+      this.greeted = true;
+      return;
+    }
     if (this.retired && this.tracks) {
       // Đang bỏ về mà kẻ mình tìm lại tự tới trước mặt.
       this.retired = false;
@@ -398,6 +430,11 @@ export class Rover implements Target, Host {
     const dealt = this.guard > 0 ? amount * GUARDED : amount;
     this.health = Math.max(0, this.health - dealt);
     for (const mate of this.mates) mate.rally();
+    if (this.rapt) {
+      // Chân khí đang dồn vào cửa ải, bị đánh là nghịch hành.
+      this.disturbed = true;
+      this.emerge(false);
+    }
     if (this.down) {
       this.body.stop();
       this.body.sitting = this.body.guarding = false;
@@ -452,10 +489,10 @@ export class Rover implements Target, Host {
     this.seenRank = foe.rank ?? 0;
     const prey: Point = foe.lure ?? foe;
     this.seen = { x: prey.x, y: prey.y };
-    const blow = this.dazed > 0 ? undefined : this.act(seconds, foe, prey);
+    const blow = this.dazed > 0 || this.rapt ? undefined : this.act(seconds, foe, prey);
     this.body.guarding = this.guard > 0;
     this.body.pace = this.mood === 'travel' ? (this.hurried ? 1 : STROLL_PACE) : this.mood === 'flee' ? FLEE_PACE : FIGHT_PACE;
-    this.body.sitting = this.mood === 'travel' && this.settled && !this.waiting;
+    this.body.sitting = this.rapt || (this.mood === 'travel' && this.settled && !this.waiting);
     this.body.update(seconds);
     // Giơ kiếm chờ sẵn cho tới lúc đòn tới.
     if (this.mood === 'windup') this.body.swinging = SWING_SECONDS;

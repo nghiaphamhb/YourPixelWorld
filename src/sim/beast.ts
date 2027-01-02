@@ -53,6 +53,10 @@ const MIRAGE_RING = 74;
 const EXPOSED_DAZE = 1.6;
 /** Yêu thú kém hơn một cảnh giới bị sóng thần thức quét trúng thì choáng chừng này giây. */
 const SCANNED_DAZE = 1;
+/** Đang nhắm người khác mà bị người chơi đánh thì quay sang người chơi chừng này giây. */
+const PROVOKED = 4;
+/** Hết chuyện thì bỏ chạy tản ra chừng này giây. */
+const SCATTER_SECONDS = 14;
 /** Đầu đàn mạnh hơn đồng loại chừng này bậc. */
 export const CHIEF_RANKS = 3;
 
@@ -99,6 +103,9 @@ export class Beast implements Target {
   /** Con thật, nếu đây chỉ là ảo ảnh. */
   readonly master: Beast | undefined;
 
+  /** Người nó bị dụ tới để hại, không phải người chơi. */
+  victim: Point | undefined;
+  private provoked = 0;
   private mood: Mood = 'roam';
   private move: Move = 'strike';
   /** Số giây còn lại của việc đang làm, và cả quãng lấy đà dài bao nhiêu. */
@@ -185,6 +192,10 @@ export class Beast implements Target {
     return !this.down && this.mood === 'roam';
   }
 
+  get quarry(): Point | undefined {
+    return this.provoked > 0 ? undefined : this.victim;
+  }
+
   /** Đang lao tới. */
   get rushing(): boolean {
     return this.dash !== undefined;
@@ -242,6 +253,7 @@ export class Beast implements Target {
     const { manner } = this.species;
     const dealt = manner?.kind === 'shell' && !this.isOpen ? amount * manner.share : amount;
     this.health = Math.max(0, this.health - dealt);
+    this.provoked = PROVOKED;
     if (this.down) {
       this.calm('roam');
       this.moving = false;
@@ -303,6 +315,7 @@ export class Beast implements Target {
     }
     this.alarm = Math.max(0, this.alarm - seconds);
     this.bound = Math.max(0, this.bound - seconds);
+    this.provoked = Math.max(0, this.provoked - seconds);
     this.striking = Math.max(0, this.striking - seconds);
     this.images = this.images.filter((image) => !image.down);
     if (this.master) {
@@ -363,6 +376,14 @@ export class Beast implements Target {
   /** Bị đánh động ngay trong tổ thì đuổi luôn, không cần nhìn thấy người. */
   rouse(): void {
     if (!this.down) this.startChase();
+  }
+
+  /** Hết thứ để nhắm: bỏ chạy tản ra, không đánh ai nữa. */
+  scatter(): void {
+    this.victim = undefined;
+    if (this.down) return;
+    this.hasFled = true;
+    this.calm('flee', SCATTER_SECONDS);
   }
 
   private startChase(): void {

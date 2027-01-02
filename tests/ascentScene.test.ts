@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { AscentScene, type GreatGate, LASTING } from '../src/render/ascentScene.ts';
-import { Trial, type GateKind } from '../src/sim/breakthrough.ts';
+import { AscentScene, LASTING } from '../src/render/ascentScene.ts';
+import { Trial, type GateKind, type GreatGate } from '../src/sim/breakthrough.ts';
 
 const KINDS: GreatGate[] = ['major', 'core', 'soul'];
 const trialOf = (kind: GateKind) => new Trial(kind, 50, 10, () => 0.5);

@@ -33,6 +33,10 @@ const CELL_Y = 28;
 const MAX_SIDE = 54;
 const MAX_TALL = 110;
 const ROAD_HALF = 9;
+/** Chỗ một người ngồi choán, để biết có bị che không. */
+const SITTER = { half: 14, height: 30 };
+/** Nhà ở xa hơn chừng này thì không che tới. */
+const NEARBY = 400;
 const SHADOW = 0.76;
 
 const DECALS: Record<string, { chance: number; shapes: string[][]; colors: Record<string, string> }> = {
@@ -113,6 +117,15 @@ export class DetailPainter {
     for (const i of items) if (i.shadow) this.castShadow(picture, i.x - left, i.y - top, i.shadow, i.flat);
     for (const i of items) this.place(picture, i.x - left, i.y - top, i.stamp, i.plant);
     return picture;
+  }
+
+  /** Người ngồi ở đây có bị cây hay nhà phía trước che không. */
+  isHidden(x: number, y: number): boolean {
+    const [left, top] = [x - SITTER.half, y - SITTER.height];
+    const [width, height] = [SITTER.half * 2, SITTER.height];
+    return [...this.plantsAround(left, top, width, height, []), ...this.buildingsAround(left, top, width, height, this.map.buildings.filter((b) => Math.hypot(b.x - x, b.y - y) < NEARBY))].some(
+      ({ x: at, y: foot, stamp }) => foot >= y && foot - stamp.height < y && at - stamp.footX < left + width && at - stamp.footX + stamp.width > left,
+    );
   }
 
   private paintGround(picture: Picture, left: number, top: number): void {
@@ -421,8 +434,8 @@ export class DetailPainter {
     return items;
   }
 
-  private buildingsAround(left: number, top: number, width: number, height: number): Item[] {
-    return this.map.buildings
+  private buildingsAround(left: number, top: number, width: number, height: number, among: readonly Building[] = this.map.buildings): Item[] {
+    return among
       .map((b) => ({ b, stamp: buildingStamp(b) }))
       .filter(
         ({ b, stamp }) =>
