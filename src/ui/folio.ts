@@ -7,6 +7,7 @@ export interface Page {
   id: PageId;
   name: string;
   key?: string;
+  /** Chỉ gọi khi ready: linh thú chưa nuôi thì không có gì để vẽ. */
   icon(): HTMLElement;
   panel: { readonly open: boolean; toggle(open?: boolean): void };
   /** Bảng rộng che gần hết màn hình: đi nơi khác thì tự đóng. */
@@ -47,7 +48,8 @@ export class Folio {
     const { page } = this.pages.find((p) => p.page.id === id)!;
     if (page.panel.open || page.ready?.() === false || page.prepare?.() === false) return;
     this.close();
-    for (const p of this.pages) p.tab.replaceChildren(p.page.icon());
+    // Hình có thể đã đổi từ lần mở trước; update vẽ lại cho những thẻ đang hiện.
+    for (const p of this.pages) p.tab.replaceChildren();
     page.panel.toggle(true);
     this.update();
   }
@@ -74,6 +76,7 @@ export class Folio {
     this.strip.hidden = !current;
     for (const { page, tab } of this.pages) {
       tab.hidden = page.id !== current && page.ready?.() === false;
+      if (!tab.hidden && !tab.firstChild) tab.append(page.icon());
       tab.classList.toggle('waiting', page.waiting?.() ?? false);
       if (page.id === current) tab.setAttribute('aria-current', 'page');
       else tab.removeAttribute('aria-current');

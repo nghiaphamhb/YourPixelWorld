@@ -1,5 +1,13 @@
 [
   {
+    "id": "sua-tui-do",
+    "date": "2027-01-02",
+    "title": "Sửa lỗi không mở được túi đồ",
+    "lines": [
+      "Người chưa nuôi linh thú bấm Túi đồ, Trang bị hay bảng nhân vật mà không thấy gì hiện ra. Giờ đã mở lại bình thường; đồ đạc và tiến trình không mất gì."
+    ]
+  },
+  {
     "id": "khung-trang-bi",
     "date": "2027-01-02",
     "title": "Khung trang bị mới, và cột thẻ nối các bảng",
