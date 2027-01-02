@@ -79,7 +79,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     heading: 'Thần thức',
     entries: [
       { title: 'Tầm nhìn', text: 'Chỉ thấy được trong phạm vi thần thức; tu vi và thần hồn càng cao càng xa. Bản đồ nhỏ nhớ những nơi đã đi qua.' },
-      { title: 'Tìm đường', text: 'Cuộn chuột (hoặc chụm hai ngón) để thu nhỏ: nơi đã khám phá hiện lại địa hình, mỗi địa danh đã biết có biểu tượng và tên. Nhấp vào đó là nhân vật tự đi tới. Trên bản đồ nhỏ, địa danh là chấm trắng viền sẫm.' },
+      { title: 'Tìm đường', text: 'Cuộn chuột (hoặc chụm hai ngón) để thu nhỏ: mỗi địa danh đã biết có biểu tượng và tên. Nhấp vào đó là nhân vật tự đi tới. Trên bản đồ nhỏ, địa danh là chấm trắng viền sẫm.' },
       { title: 'Ngày và đêm', text: 'Một ngày đêm dài 8 phút, ngồi thiền thì trôi nhanh hơn. Đêm chỉ tối trời, không làm thần thức hẹp lại hay yêu thú mạnh lên.' },
       { title: 'Thu hẹp', text: 'Thiền định và liễm tức làm thần thức hẹp lại, nên hãy chọn chỗ an toàn để ngồi.' },
       { title: 'Quét thần thức', text: 'Mở khi vào Luyện Khí: ấn E là một làn sóng toả ra xa gấp 2,5 lần tầm nhìn, đang đi, bay hay ngồi thiền đều dùng được. Mỗi lần tốn 25 thần thức. Yêu thú, tu sĩ, linh thảo bị quét trúng giữ dấu 20 giây, hiện cả trên bản đồ nhỏ; ở ngoài màn hình thì có mũi tên chỉ về.' },

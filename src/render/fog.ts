@@ -1,14 +1,13 @@
 /**
  * Ba mức nhìn, vẽ bằng một shader phủ lên bản đồ:
  *  - chưa khám phá: mây dày, hình dạng lấy từ Exploration
- *  - đã khám phá nhưng ngoài thần thức: tối kín, không thấy địa hình hay người; thu nhỏ làm bản đồ thì chỉ tối mờ, thấy lại địa hình
+ *  - đã khám phá nhưng ngoài thần thức: tối kín, không thấy địa hình hay người
  *  - trong thần thức: để nguyên
  */
 import { Mesh, MeshGeometry, Shader, Texture, UniformGroup } from 'pixi.js';
 import { FOG_CELL, type Exploration } from '../sim/exploration.ts';
 import { fadeOf, type SpiritSense } from '../sim/spiritSense.ts';
 import type { Camera } from './camera.ts';
-import { chartness } from './siteMarks.ts';
 
 const VERTEX = `#version 300 es
 in vec2 aPosition;
@@ -34,8 +33,6 @@ out vec4 finalColor;
 uniform sampler2D uMask;
 uniform float uTime;
 uniform float uDetail;
-/** Phần bóng tối được vén lên ở nơi đã khám phá, lúc thu nhỏ làm bản đồ. */
-uniform float uMemory;
 uniform vec2 uEye;
 /** x: bán kính vòng nhìn, y: đầu sóng thần thức, z và w: bề rộng dải mờ của hai thứ đó. */
 uniform vec4 uReach;
@@ -85,15 +82,12 @@ void main() {
     glow = floor(rim * uWave.y * 12.0 + 0.5) / 12.0;
   }
   alpha = floor(alpha * 6.0 + 0.5) / 6.0;
-  float dim = floor((1.0 - seen) * 12.0 + 0.5) / 12.0 * (1.0 - uMemory);
+  float dim = floor((1.0 - seen) * 12.0 + 0.5) / 12.0;
   // Chồng ba lớp: bóng tối, mây, rồi ánh thần thức trên cùng.
   vec4 result = vec4(vec3(0.03, 0.045, 0.08) * dim, dim);
   result = vec4(color * alpha, alpha) + result * (1.0 - alpha);
   finalColor = vec4(vec3(0.55, 0.95, 0.88) * glow, glow) + result * (1.0 - glow);
 }`;
-
-/** Thu nhỏ hẳn thì nơi đã khám phá sáng lại chừng này, vẫn tối hơn chỗ đang nhìn thấy. */
-const REMEMBERED = 0.65;
 
 /** Màu trung bình của mây, dùng cho bản đồ nhỏ. */
 const FLAT_COLOR = 45 | (55 << 8) | (77 << 16);
@@ -110,7 +104,6 @@ export class Fog {
   private readonly uniforms = new UniformGroup({
     uTime: { value: 0, type: 'f32' },
     uDetail: { value: 1, type: 'f32' },
-    uMemory: { value: 0, type: 'f32' },
     uEye: { value: new Float32Array(2), type: 'vec2<f32>' },
     uReach: { value: new Float32Array(4), type: 'vec4<f32>' },
     uWave: { value: new Float32Array(2), type: 'vec2<f32>' },
@@ -155,7 +148,6 @@ export class Fog {
     uniforms.uReach.set([range, front, fadeOf(range), Math.max(1, fadeOf(front))]);
     uniforms.uWave.set([light, this.still.matches ? 0 : light]);
     uniforms.uDetail = Math.max(0, Math.min(1, (camera.zoom - 0.15) / 0.5));
-    uniforms.uMemory = chartness(camera.zoom) * REMEMBERED;
     if (this.drawn === this.exploration.version) return;
     this.drawn = this.exploration.version;
     const { clarity, cols, rows } = this.exploration;

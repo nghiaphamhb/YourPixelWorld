@@ -1,11 +1,8 @@
 /** Biểu tượng và chỗ đặt tên của địa danh khi thu nhỏ bản đồ. */
 import type { SiteType } from '../world/map.ts';
 
-/** Zoom dưới mức này thì bản đồ thành tấm bản đồ để tìm đường: có biểu tượng, và thấy lại địa hình nơi đã đi qua. */
+/** Zoom dưới mức này thì địa danh hiện bằng biểu tượng, tên xếp cho khỏi đè nhau, để tìm đường. */
 export const CHART_ZOOM = 0.15;
-/** Từ đây trở xuống địa hình bắt đầu hiện lại, tới CHART_ZOOM thì hiện hẳn. */
-const CHART_FADE = 0.3;
-export const chartness = (zoom: number): number => Math.max(0, Math.min(1, (CHART_FADE - zoom) / (CHART_FADE - CHART_ZOOM)));
 
 /** Mỗi ký tự là một ô ICON_PIXEL pixel màn hình; k là viền tối. */
 export const ICON_PIXEL = 2;

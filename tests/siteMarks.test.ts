@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { arrange, type Box, CHART_ZOOM, chartness, ICON_SIZE, SITE_ICONS, SITE_RANK } from '../src/render/siteMarks.ts';
+import { arrange, type Box, ICON_SIZE, SITE_ICONS, SITE_RANK } from '../src/render/siteMarks.ts';
 import type { SiteType } from '../src/world/map.ts';
 
 const SITES: { name: string; type: SiteType; x: number; y: number }[] = JSON.parse(readFileSync('data/sites.json', 'utf8'));
@@ -42,10 +42,6 @@ test('tên vùng nhường chỗ cho địa danh', () => {
   const { regions } = arrange([place], [{ x: 100, y: 100, w: 90, h: 20 }]);
   expect(regions[0]).toBeDefined();
   expect(clash(regions[0]!, { ...place, w: ICON_SIZE, h: ICON_SIZE })).toBe(false);
-});
-
-test('chơi bình thường thì nơi ngoài thần thức vẫn tối kín, thu nhỏ hẳn mới thấy lại', () => {
-  expect([chartness(3), chartness(1), chartness(0.4), chartness(CHART_ZOOM), chartness(0.04)]).toEqual([0, 0, 0, 1, 1]);
 });
 
 test('biểu tượng nào cũng đều hàng và chỉ dùng màu đã khai báo', () => {
