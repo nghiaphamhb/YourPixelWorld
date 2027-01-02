@@ -6,16 +6,20 @@ import { HAS_ACCOUNTS } from '../storage/cloudConfig.ts';
 import { beastSprite, bossSprite } from '../render/beastSprites.ts';
 import { HERB_SPRITES } from '../render/herbSprites.ts';
 import { TREASURE_SPRITES } from '../render/treasureSprites.ts';
+import { ABODES, CLAIM_PRICE, GATHERING, MOVE_PRICE } from '../sim/abode.ts';
 import { RECIPES } from '../sim/alchemy.ts';
 import { beatenBy, CYCLE, describeSoul, elementById, ELEMENTS, MERGE_COUNT, OVERCOME, readSoul, soulId, TOP_SOUL } from '../sim/beastSouls.ts';
 import { BOSS_RESPAWN_DAYS, BOSSES } from '../sim/bosses.ts';
 import { AUCTIONEER, KNOCKS } from '../sim/auction.ts';
 import { WALK_SPEED } from '../sim/character.ts';
+import { GEAR } from '../sim/gear.ts';
 import { HERBS } from '../sim/herbs.ts';
 import { LORE } from '../sim/cultivation.ts';
 import { itemById, ITEMS } from '../sim/items.ts';
 import { MOST_TOMBS } from '../sim/legacy.ts';
 import { PEER_COUNT, WARD_ODDS } from '../sim/peers.ts';
+import { FODDER, PET_STAGES, PET_TOP, PETS, TAMER } from '../sim/pet.ts';
+import { SPAR_YIELD } from '../sim/spar.ts';
 import { WAIT_SECONDS, WAVE_COUNT } from '../sim/vigil.ts';
 import { EYE_SECONDS, REALM_LEVEL, REALM_YEARS, TRIP_SECONDS } from '../sim/secretRealm.ts';
 import { HAIL_SECONDS, SEARCH_SECONDS } from '../sim/rover.ts';
@@ -55,10 +59,11 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Điểm thuộc tính', text: 'Mỗi tầng tu vi lần đầu đạt tới được 1 điểm, từ phàm nhân tới Nguyên Anh tầng 10 là 40 điểm. Mở bảng nhân vật (C) để cộng vào Căn cốt (khí huyết), Lực đạo (sức đánh), Thần hồn (thần thức, linh lực) hoặc Thân pháp (tốc độ đi), mỗi thứ tối đa 20 điểm. Cộng rồi không rút lại được. Đột phá hỏng không mất điểm, nhưng leo lại tầng cũ cũng không được thêm.' },
       { title: 'Phần chữ ẩn', text: 'Lên Trúc Cơ, Kim Đan, rồi Nguyên Anh, mỗi lần cuốn sách hiện thêm ba thiên, đọc được một, không đổi lại được. Công pháp mở đầu vẫn còn nguyên, thiên mới cho thêm một nội công luôn có tác dụng, một kỹ năng và một cái giá. Bỏ qua lúc đó thì mở bảng nhân vật (C) để đọc sau. Mất thân xác mà rơi xuống dưới cảnh giới của thiên nào thì thiên ấy tạm khoá.' },
       { title: 'Chọn kỹ năng mang theo', text: 'Nút Kỹ năng công pháp trong bảng nhân vật (C): mang được ba kỹ năng, bấm số để gắn vào phím 1, 2, 3. Đổi bao nhiêu lần cũng được, nhưng phải yên 5 giây không đánh nhau và kỹ năng ở phím đó đã hồi xong.' },
+      { title: 'Công pháp đặc biệt', text: 'Ngoài ba bộ mở đầu còn bốn bộ hiếm. Hai bộ nằm ở tông môn: hỏi Tống Minh ở Thái Hư Kiếm Phái và Lãnh Thư ở Hàn Nguyệt Cung, đủ điều kiện thì được chép. Hai bộ giấu ngoài hoang dã, trong một phế tích và một mộ cổ, mỗi nhân vật một nơi khác, chỗ đó ánh lên màu tím; thầy bói Mù Thất ở Phường thị Bến Đá gieo quẻ cho biết hướng. Biết bao nhiêu bộ cũng được nhưng mỗi lúc chỉ vận một bộ: đổi trong bảng Kỹ năng công pháp (C), lúc không đánh nhau; đổi xong thì linh lực cạn sạch. Tầng tu vi và các thiên đã đọc giữ nguyên.' },
       { title: 'Thọ nguyên', text: 'Khi thiền, mỗi giây là 8 ngày. Còn 10 năm và còn 1 năm thì được báo, đang thiền sẽ tự đứng dậy. Hết thọ nguyên hoặc hết khí huyết là chết, phải tạo nhân vật mới, và để lại một ngôi mộ cho người đó. Chỉ Nguyên Anh mới có cơ hội thoát xác khi bị giết.' },
       { title: 'Truyền thừa', text: `Nhân vật chết thì để lại ngôi mộ gần chỗ ngã xuống. Nhân vật sau hỏi Lão Khương là biết mộ ở hướng nào; tới nơi, nhấp vào mộ thì nhận 30% linh thạch của người trước và chọn một trong ba: pháp bảo người đó đang cầm (kèm thú hồn đã khảm), hòm đan ba viên quý nhất, hoặc tâm đắc. Tâm đắc giúp tu nhanh hơn ${LORE.speed * 100}% và phá bình cảnh nhỏ dễ hơn ${LORE.odds}%, chỉ tới bậc cao nhất người trước từng đạt. Bản đồ giữ ${MOST_TOMBS} ngôi mộ mới nhất. Tự bấm Tạo nhân vật mới thì không có mộ.` },
       { title: 'Rời màn hình', text: 'Chuyển sang tab khác khi đang thiền thì nhân vật vẫn ngồi tiếp, cho tới khi chạm bình cảnh, sắp hết thọ nguyên hoặc bị yêu thú phát hiện. Làm việc khác thì game tạm dừng chờ bạn. Điện thoại khoá màn hình hay máy ngủ thì không tính.' },
-      { title: 'Đoạt xá', text: 'Nguyên Anh mất thân xác có thể cướp xác người khác, cả đời một lần duy nhất.', planned: true },
+      { title: 'Động phủ', text: `Ngoài hoang dã có ${ABODES.length} động phủ bỏ hoang. Từ Trúc Cơ, nhấp vào cửa động rồi trả ${CLAIM_PRICE} linh thạch là thành nhà mình; mỗi người giữ một nơi, dọn nhà mất ${MOVE_PRICE}. Ngồi giữa tụ linh trận thì linh khí dày như linh địa, nâng trận ở Kim Đan (${GATHERING[1].price} linh thạch) thì hơn 20%, ở Nguyên Anh (${GATHERING[2].price}) thì hơn 40%. Ở trong nhà thì không ai nhận ra bạn, trừ khi bạn vừa ra đòn, và động tĩnh lúc đột phá còn một nửa. Bốn luống đất trồng được linh thảo: gieo một cây, vài năm sau hái nhiều cây. Mọi trạm truyền tống đều đưa về nhà, không mất phí.` },
       { title: 'Hoá Thần', text: 'Có thể lĩnh ngộ đại đạo.', planned: true },
     ],
   },
@@ -80,11 +85,14 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     entries: [
       { title: 'Tầm nhìn', text: 'Chỉ thấy được trong phạm vi thần thức; tu vi và thần hồn càng cao càng xa. Bản đồ nhỏ nhớ những nơi đã đi qua.' },
       { title: 'Tìm đường', text: 'Cuộn chuột (hoặc chụm hai ngón) để thu nhỏ: mỗi địa danh đã biết có biểu tượng và tên. Nhấp vào đó là nhân vật tự đi tới. Trên bản đồ nhỏ, địa danh là chấm trắng viền sẫm.' },
+      { title: 'Cột chỉ đường', text: 'Đứng gần cột bên đường lớn thì hiện hai tấm biển ghi nơi mỗi ngả dẫn tới và còn bao nhiêu mét. Nơi bạn chưa biết thì chữ trên biển đã mờ, chỉ đọc được quãng đường.' },
+      { title: 'Trạm truyền tống', text: 'Ở phường thị, thành trấn, cảng, Thái Hư Kiếm Phái và Hàn Nguyệt Cung có viên đá khắc trận. Từ Luyện Khí, nhấp vào đá để chọn nơi tới: chỉ tới được viên bạn đã từng thấy, phí từ 20 linh thạch, càng xa càng đắt. Đang đánh nhau hay đang hộ tống thì không đi được.' },
       { title: 'Ngày và đêm', text: 'Một ngày đêm dài 8 phút, ngồi thiền thì trôi nhanh hơn. Đêm chỉ tối trời, không làm thần thức hẹp lại hay yêu thú mạnh lên.' },
       { title: 'Thu hẹp', text: 'Thiền định và liễm tức làm thần thức hẹp lại, nên hãy chọn chỗ an toàn để ngồi.' },
       { title: 'Quét thần thức', text: 'Mở khi vào Luyện Khí: ấn E là một làn sóng toả ra xa gấp 2,5 lần tầm nhìn, đang đi, bay hay ngồi thiền đều dùng được. Mỗi lần tốn 25 thần thức. Yêu thú, tu sĩ, linh thảo bị quét trúng giữ dấu 20 giây, hiện cả trên bản đồ nhỏ; ở ngoài màn hình thì có mũi tên chỉ về.' },
       { title: 'Màu của dấu', text: 'Xanh lá là yếu hơn bạn, vàng là ngang sức, đỏ là mạnh hơn, xanh ngọc là linh thảo. Người và yêu thú hơn kém chưa tới ba bậc thì tính là ngang sức.' },
       { title: 'Sóng làm lộ', text: 'Sa Hạt đang chui dưới cát bị quét trúng thì phải trồi lên, ảo ảnh của Huyễn Hồ thì tan. Từ Kim Đan, yêu thú kém bạn một cảnh giới còn choáng 1 giây; boss và tu sĩ thì không.' },
+      { title: 'Uy áp', text: 'Mở ở Trúc Cơ: khoá một kẻ trong 30 mét rồi ấn A, tốn 30 thần thức. Kém bạn từ ba tầng thì quỵ xuống 3 giây, kém cả cảnh giới thì 5 giây. Ngang sức thì chậm đi gần một nửa trong 6 giây. Hơn bạn từ ba tầng thì phản phệ, bạn mất 12% khí huyết. Boss chỉ chậm đôi chút. Đè người không gây sự thì coi như đã ra tay.' },
     ],
   },
   {
@@ -139,6 +147,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Gặp trên đường', text: 'Đi dọc các con đường lớn thì gặp tu sĩ khác, ở linh địa thì có người ngồi thiền. Nhấp vào họ để xem tên, cảnh giới và bắt chuyện. Ai hơn bạn từ 6 bậc trở lên thì không nhìn thấu.' },
       { title: 'Tán tu', text: 'Áo nhạt màu, không gây sự với ai. Bị đánh thì họ đánh trả, yếu máu thì bỏ chạy.' },
       { title: 'Đồng đạo', text: `Cùng thời với bạn có ${PEER_COUNT} tán tu cũng đang tu luyện. Tuổi bạn thêm một năm thì họ cũng sống một năm: lên tầng, đột phá, có người hỏng, có người chết. Bắt chuyện rồi thì thành người quen, ghi ở cuối bảng nhân vật (C) với cảnh giới lần cuối bạn gặp hoặc nghe nói. Người quen dễ gặp lại hơn, và tên hiện dưới chân. Giết hay đoạt xá họ là mất hẳn người đó.` },
+      { title: 'Luận bàn', text: `Bắt chuyện với người quen không thù bạn thì có nút Luận bàn, mỗi người mỗi năm một trận. Đánh thật, nhưng ai còn ${SPAR_YIELD * 100}% khí huyết thì hai bên thu tay, không ai chết, xong thì khí huyết trở lại như trước trận. Thắng thì được cảm ngộ bằng 3 tới 30% tu vi một tầng, đối thủ càng hơn bậc càng nhiều; thua cũng được 5%. Thắng ai lần đầu thì người đó tặng một viên đan. Chạy xa hay bay lên là bỏ dở.` },
       { title: 'Ơn', text: 'Bắt chuyện mà người đó sắp tới cửa ải, hoặc vừa đột phá hỏng, thì hiện bảng nói họ cần đan gì. Có đúng viên đó thì ấn G để tặng: họ dễ qua cửa ải hơn và mang ơn bạn. Dùng đan rồi mà gặp lại, họ trả ơn bằng linh thạch và một viên đan, cho viên đan càng quý thì trả càng nhiều. Người mang ơn dễ gặp lại hơn.' },
       { title: 'Hộ pháp', text: `Đang đi ngoài hoang dã mà chân trời loé sáng, có mũi tên tím và chấm nhấp nháy trên bản đồ nhỏ, là có đồng đạo sắp qua cửa ải lớn. Họ chờ ${WAIT_SECONDS} giây; tới gần thì họ bắt đầu xung quan ${WAVE_COUNT} lần, mỗi lần một đợt yêu thú kéo tới cắn họ. Đánh con nào thì con đó quay sang bạn một lúc. Giữ trọn một đợt thì họ thêm ${Math.round(WARD_ODDS * 100)}% cơ hội, họ bị cắn kiệt sức thì hỏng ngay. Tặng đúng viên đan họ cần (G) thì vẫn được cộng thêm. Yêu thú này không rơi gì.` },
       { title: 'Đáp lễ', text: 'Giữ được ít nhất một đợt thì qua hay hỏng họ cũng mang ơn: gặp lại thì trả linh thạch, và lần tới bạn qua cửa ải lớn, họ tới ngồi canh, động tĩnh chỉ còn một nửa. Người đang thù bạn mà được hộ pháp thì thôi thù. Bỏ đi thì không sao. Ra tay lúc họ xung quan thì họ gãy ngay và ghi thù.' },
@@ -185,16 +194,26 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   {
     heading: 'Phường thị',
     entries: [
-      { title: 'Bảng treo thưởng', text: `Tấm bảng mái ngói giữa chợ, nhấp vào để xem. Mỗi năm có ba tờ: hái thuốc, săn ác thú và hộ tống; cảnh giới càng cao thì tiền công càng nhiều. Mỗi lúc chỉ nhận được một việc, thẻ nhỏ dưới thẻ nhân vật nhắc bạn đang làm gì. Việc đã nhận không có hạn, bỏ dở không bị phạt nhưng tờ đó năm ấy không dán lại. Phàm nhân chỉ nhận được việc hái thuốc.` },
-      { title: 'Săn ác thú', text: 'Mũi tên và chấm màu cam chỉ tới nó. Nó to khoẻ như con đầu đàn, sức theo cảnh giới của bạn lúc nhận việc, và không rơi gì: hạ xong thì về bảng lĩnh linh thạch và một thú hồn. Chạy thoát cũng được, quay lại thì nó đã hồi đầy máu.' },
-      { title: 'Hộ tống', text: `Nhận là lên đường ngay, đi cùng thương nhân tới Cảng Vọng Hải. Tụt lại thì họ dừng chờ; cách quá ${LEASH / 8} mét trong ${LEFT_SECONDS} giây là hỏng việc. Dọc đường bị chặn hai lần: yêu thú nhắm vào thương nhân, đánh con nào thì con đó quay sang bạn; rồi một kiếp tu hơn bạn một bậc nhắm vào bạn, hạ hắn hoặc ấn G nộp linh thạch cho qua. Để thương nhân bị cắn kiệt sức, để mất dấu kiếp tu, hay tải lại trang giữa đường đều là hỏng. Tới nơi thì trả công tại chỗ.` },
+      { title: 'Bảng treo thưởng', text: `Tấm bảng mái ngói ở Phường thị Bến Đá, Vương trướng Thương Lang, Thành Toái Tinh và Thiên Đô, nhấp vào để xem. Mỗi nơi có việc riêng, mỗi năm có ba tờ: hái thuốc, săn ác thú và hộ tống; cảnh giới càng cao thì tiền công càng nhiều. Mỗi lúc chỉ nhận được một việc, thẻ nhỏ dưới thẻ nhân vật nhắc bạn đang làm gì. Việc đã nhận không có hạn, bỏ dở không bị phạt nhưng tờ đó năm ấy không dán lại. Phàm nhân chỉ nhận được việc hái thuốc.` },
+      { title: 'Săn ác thú', text: 'Mũi tên và chấm màu cam chỉ tới nó. Nó to khoẻ như con đầu đàn, sức theo cảnh giới của bạn lúc nhận việc, và không rơi gì: hạ xong thì tới bảng nào cũng lĩnh được linh thạch và một thú hồn. Chạy thoát cũng được, quay lại thì nó đã hồi đầy máu.' },
+      { title: 'Hộ tống', text: `Nhận là lên đường ngay. Từ Bến Đá thì đi Cảng Vọng Hải, từ Thiên Đô thì đi Thiên Trụ Sơn, từ Thương Lang thì đi Bến Đá: đường này dài nhất, bị chặn ba lần, trả công gần gấp đôi. Toái Tinh ở ngoài đảo nên không có việc này. Tụt lại thì họ dừng chờ; cách quá ${LEASH / 8} mét trong ${LEFT_SECONDS} giây là hỏng việc. Dọc đường bị chặn ít nhất hai lần: yêu thú nhắm vào thương nhân, đánh con nào thì con đó quay sang bạn; rồi một kiếp tu hơn bạn một bậc nhắm vào bạn, hạ hắn hoặc ấn G nộp linh thạch cho qua. Để thương nhân bị cắn kiệt sức, để mất dấu kiếp tu, hay tải lại trang giữa đường đều là hỏng. Tới nơi thì trả công tại chỗ.` },
       { title: 'Tìm chợ', text: 'Phường thị Bến Đá nằm phía đông nam Làng Thanh Thạch. Nhấp vào người đứng trước sạp để mua bán.' },
       { title: 'Chợ ở nơi khác', text: 'Vương trướng Thương Lang trên thảo nguyên, Thành Toái Tinh ngoài đảo và Thiên Đô ở phía đông cũng có một quầy đan dược và một quầy pháp bảo Trúc Cơ. Cùng giá với Bến Đá, mỗi nơi một kho riêng, và nơi nào cũng thu mua như nhau.' },
+      { title: 'Trang bị', text: `Giáp, ngọc bội và nhẫn, mỗi loại mặc một món: mở Túi đồ (L), chọn món, bấm Mặc hoặc Đeo. Bến Đá, Thương Lang, Toái Tinh và Thiên Đô mỗi nơi bán vài món, mua rồi thì không bán lại được. Mặc vào hay cởi ra lúc nào cũng được, nhưng phải đủ cảnh giới.` },
+      { title: 'Thần khí', text: `Boss nào cũng giữ một món thần khí, hạ nó là có. Ngoài chỉ số, mỗi món có một linh tính riêng: ${GEAR.filter((g) => g.boss).map((g) => `${itemById(g.id).name} của ${BOSSES.find((b) => b.id === g.boss)!.name}`).join(', ')}.` },
       { title: 'Lạc Chuỳ Lâu', text: `Lầu treo biển búa vàng ở quảng trường Thiên Đô, nơi duy nhất bán pháp bảo Kim Đan và Nguyên Anh. Mỗi năm một phiên ba món: pháp bảo bạn dùng được mà còn thiếu, và đan dược, nguyên liệu hiếm. Nhấp vào ${AUCTIONEER.name} để vào.` },
       { title: 'Đấu giá', text: `Giá mở ở sáu phần mười giá trị. Ấn Space để trả thêm; ${KNOCKS[2]} giây không ai trả nữa thì búa chốt. Mỗi vị khách có một mức cao nhất, sắp tới thì ngập ngừng, quá thì bỏ. Trả hụt không mất gì, pháp bảo đó năm sau bày lại. Đi khỏi hay đóng bảng là nhường.` },
       { title: 'Linh thạch', text: 'Tiền của người tu tiên. Bán da thú, yêu đan, linh thảo, đan dược để có linh thạch; số đang có hiện ở thẻ nhân vật và đầu Túi đồ.' },
       { title: 'Chuyến hàng', text: 'Mỗi món chỉ có vài cái, bán hết thì phải chờ chuyến hàng năm sau.' },
       { title: 'Buôn có lời', text: 'Mua nguyên liệu ở chợ về luyện rồi bán lại thì không lời. Tự hái linh thảo rồi luyện thành đan thì bán được giá hơn bán cây.' },
+    ],
+  },
+  {
+    heading: 'Linh thú',
+    entries: [
+      { title: 'Nhận nuôi', text: `${TAMER.name} ở Vương trướng Thương Lang bán thú non, từ Luyện Khí mới nuôi được, mỗi người một con. Muốn đổi con khác thì phải thả con đang nuôi, mà thả là nó đi hẳn. ${PETS.map((p) => `${p.name} (${p.price} linh thạch): ${p.text}`).join('. ')}.` },
+      { title: 'Đi cùng', text: 'Nó chỉ cắn kẻ bạn đang đánh, không tự gây sự và không ai đánh nó. Bạn bay lên hay vào trận luận bàn thì nó đứng ngoài. Cất đi hay gọi ra ở nút Linh thú trong bảng nhân vật (C).' },
+      { title: 'Nuôi lớn', text: `Có ${PET_TOP} bậc: ${PET_STAGES.join(', ')}. Mỗi năm nó lớn thêm một chút, cho ăn yêu đan thì nhanh hơn: hạ phẩm bằng ${FODDER['core-low']} năm, trung phẩm ${FODDER['core-high']}, thượng phẩm ${FODDER['core-top']}, cực phẩm ${FODDER['core-prime']}. Nó không lên quá cảnh giới của bạn: Trúc Cơ thì tới bậc hai, Kim Đan bậc ba, Nguyên Anh bậc bốn.` },
     ],
   },
   {
@@ -251,7 +270,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   {
     heading: 'Phím tắt',
     entries: [
-      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, E quét thần thức, Space nhảy, 1, 2, 3 kỹ năng công pháp, 4 đòn pháp bảo, F phi hành, D thuấn di, Z thiền định và đột phá, X liễm tức, V xuất khiếu. Thuấn di, Hoả Đạn, Phong Bộ, Ngự Kiếm, Cuồng Phong, Trấn Áp, Lôi Trận, Khai Đồ, Chiếu Nguyệt và các đòn bản mệnh của chúng hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt. Đang khoá mục tiêu thì đòn đánh hướng về nó; bấm nút Phong Bộ hay Thuấn di lúc đứng yên thì lùi xa nó.' },
+      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, E quét thần thức, Space nhảy, 1, 2, 3 kỹ năng công pháp, 4 đòn pháp bảo, A uy áp, F phi hành, D thuấn di, Z thiền định và đột phá, X liễm tức, V xuất khiếu. Thuấn di, Hoả Đạn, Phong Bộ, Ngự Kiếm, Cuồng Phong, Trấn Áp, Lôi Trận, Khai Đồ, Chiếu Nguyệt và các đòn bản mệnh của chúng hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt. Đang khoá mục tiêu thì đòn đánh hướng về nó; bấm nút Phong Bộ hay Thuấn di lúc đứng yên thì lùi xa nó.' },
       { title: 'Khác', text: 'C mở bảng nhân vật, L (hoặc B) mở túi đồ, trong đó có nút Luyện đan để luyện đan, ghép thú hồn và luyện bản mệnh, R uống Hồi Huyết Đan, T uống Hồi Linh Đan, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
     ],
   },

@@ -2217,7 +2217,7 @@ async function start(): Promise<void> {
     minimap.update();
   });
   if (opening) hud.showNotice(opening);
-  else if (isLayoutNew() && loaded && me.technique && matchMedia('(hover: hover)').matches) hud.showNotice('Phím T nay uống nhanh Hồi Linh Đan, thuấn di chuyển sang phím D. Phím L mở túi đồ, trong đó có nút Luyện đan');
+  else if (isLayoutNew() && loaded && me.technique && matchMedia('(hover: hover)').matches) hud.showNotice('Phím A là uy áp, mở từ Trúc Cơ. Phím T uống nhanh Hồi Linh Đan, thuấn di ở phím D, phím L mở túi đồ');
   else if (saveBroken) hud.showNotice('Không đọc được bản lưu cũ, bắt đầu lại từ đầu');
   else if (bounties.lapsed) hud.showNotice('Chuyến hộ tống lần trước bỏ dở giữa đường, thương nhân đã tự đi tiếp');
   else if (loaded && me.unread) hud.showNotice('Cuốn sách của tiên nhân vừa hiện thêm chữ. Ấn C, rồi bấm Đọc phần chữ ẩn trong sách');

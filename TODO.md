@@ -1,13 +1,16 @@
 # Việc còn lại
 
-Ghi ngày 2026-12-31. Làm xong mục nào thì xoá mục đó, và sửa phần "Chưa có" trong `CLAUDE.md`.
+Ghi ngày 2027-01-02. Làm xong mục nào thì xoá mục đó, và sửa phần "Chưa có" trong `CLAUDE.md`.
 
-## 1. Ý tưởng cảnh vật chưa duyệt
+## Cần người chơi thử
 
-Đứng gần cột chỉ đường thì thấy tên hai nơi nó chỉ (chỉ nơi đã khám phá).
-
-## 2. Cần người chơi thử
-
+- Linh thú: đáng nuôi không, hình có che mất kẻ địch không. Đo bằng máy (`npm run balance -- linh-thu`) thì nó góp thêm 7–13% sát thương ở bậc một, 12–23% ở bậc bốn; Thanh Lang đánh đau nhất mà lại rẻ nhất.
+- Trang bị và thần khí: linh tính nào thấy rõ trong trận, nhẫn Nha Nguyệt có lấn át Hư Không Giới không. Đo bằng máy (`npm run balance -- trang-bi`) thì mặc đủ bộ làm người biết đỡ hạ boss còn dư thêm 20–40% khí huyết.
+- Bốn bộ công pháp đặc biệt: đường lấy có quá khó không, bộ nào lấn át không. Đo bằng máy (`npm run balance -- dac-biet`) thì Thái Hư đánh đau ngang Xích Viêm và hơn khi có nhiều kẻ, U Minh tu nhanh nhất.
+- Uy áp: có dùng mãi một chiêu không. Đo bằng máy (`npm run balance -- uy-ap`) thì gặp kiếp tu ngang sức còn dư thêm 15–30% khí huyết.
+- Động phủ: 500 linh thạch có rẻ quá không, vườn thuốc (20–50 linh thạch mỗi năm) có đáng trồng không.
+- Trạm truyền tống: phí có làm việc đi bộ thành thừa không.
+- Luận bàn: mỗi năm một trận với từng người, cảm ngộ tới 30% một tầng có quá nhiều khi quen đông người không.
 - Cơ duyên: 34 nơi có dễ tìm không, tin đồn (một phần tư số năm) có quá thưa không, canh cấm chế có quá dễ không. Con canh hang mới chỉ đo bằng máy (`npm run balance -- co-duyen`): hang hạng hai vừa sức người đã đọc phần chữ ẩn, chưa đọc thì khó; không biết đỡ thì từ hạng hai trở lên là chết.
 - Truyền thừa: mất bao lâu thì đời sau tới được mộ, có ai chọn tâm đắc không (đo bằng máy thì nó rút chừng một phần sáu thời gian ngồi thiền, `npm run balance -- truyen-thua`), chết liền mấy lần lúc còn phàm nhân làm mất ngôi mộ quý có bực không.
 - Ba thiên Trúc Cơ: thiên nào cũng đáng chọn không, đỡ chuẩn (0,3 giây) có dễ quá không, Vân Tung có dễ đáp vào vùng đỏ không. Đo bằng máy (`npm run balance -- cong-phap`) thì Bàn Thạch Công lợi nhất với người hay đỡ, Liệt Phong Kiếm Quyết đánh nhanh nhất nhưng chịu đòn kém, Du Vân Bộ chỉ hơn khi né giỏi.
@@ -26,7 +29,7 @@ Ghi ngày 2026-12-31. Làm xong mục nào thì xoá mục đó, và sửa phầ
 - Sóng thần thức: ở Kim Đan làm choáng cả đàn 1 giây có quá mạnh không, dấu có rối mắt lúc zoom xa không.
 - Cuồng Huyết Đan, Kim Cương Đan có làm boss quá dễ không. Chưa đo bằng máy.
 - Ân oán: bốn phần mười đồng đạo lúc nào cũng đang cần đan, có quá dày không; quà trả ơn (30 cộng 5 mỗi `level`, cửa ải lớn gấp 4, kèm một viên đan) có đáng không; kẻ mang thù tìm tới có quá thưa hay quá dày không. Tốc độ ôm hận mới chỉ đo bằng máy.
-- Bảng treo thưởng: tiền công có đáng so với đi săn thường không, ác thú cách chợ 300–900 mét có xa quá không, hộ tống có chán không vì đường đi lúc nào cũng là Cảng Vọng Hải. Mới chỉ đo bằng máy (`npm run balance -- treo-thuong`): biết đỡ thì hạ ác thú còn 53–98% khí huyết, riêng Thiết Nha Trư và Huyết Bức đánh lâu tới 40–50 giây; hộ tống thì chuyến nào cũng tới nơi, thương nhân còn trên 80% khí huyết, có thể còn dễ.
+- Bảng treo thưởng: tiền công có đáng so với đi săn thường không, ác thú cách chợ 300–900 mét có xa quá không, hộ tống từ Thương Lang (ba lần chặn, chừng 2 phút) có dài quá không. Mới chỉ đo bằng máy (`npm run balance -- treo-thuong`): biết đỡ thì hạ ác thú còn 53–98% khí huyết, riêng Thiết Nha Trư và Huyết Bức đánh lâu tới 40–50 giây; hộ tống thì chuyến nào cũng tới nơi, thương nhân còn trên 80% khí huyết, có thể còn dễ.
 - Bí cảnh: 20 năm một lần có thưa quá không, 5 phút có gấp không (đo bằng máy thì xong cả ba linh nhãn mất chừng 165 giây, chưa kể lúc đi đường lạc), ba đàn yêu thú có vừa sức không: biết đỡ thì còn 38–67% khí huyết, không đỡ thì Kim Đan chết chừng một nửa (`npm run balance -- bi-canh`). Một chuyến được chừng 4 tầng ở Luyện Khí tầng 4, còn 2 tầng từ Kim Đan. Ý để sau: gặp đồng đạo ở trong đó.
 - Hộ pháp: gặp có quá thưa hay quá dày không (cách nhau ít nhất 10 năm, `CALL_GAP`), 45 giây có đủ để chạy tới không, ba đợt yêu thú có vừa sức không. Mới chỉ đo bằng máy (`npm run balance -- ho-phap`): Luyện Khí giữ được chừng 2 trên 3 đợt, từ Trúc Cơ gần như trọn.
 - Đồng đạo: có đủ hay gặp lại người quen không (một phần tư tán tu, `PEER_SHARE`), tin đồn có quá thưa hay quá dày không, họ lên tầng có quá nhanh không. Mới chỉ đo bằng máy (`npm run balance -- dong-dao`).
