@@ -2,6 +2,7 @@
  * Một tu sĩ: thân phận, chỉ số, tu vi, tuổi thọ và các kỹ năng đang dùng.
  * Gói cả thân xác (Character) và thần thức (SpiritSense) để các kỹ năng không giẫm lên nhau.
  */
+import { gatheredQi, isInside, shiftPlots, type Abode } from './abode.ts';
 import { Brew, type Recipe } from './alchemy.ts';
 import { activeElements, CYCLE, elementById, ELEMENTS, HEAVENLY_SOUL, MERGE_COUNT, nativeElement, readSoul, soulId, soulSlots, TOP_SOUL, type ElementId, type Setting, type SoulEffect, type SoulGrade } from './beastSouls.ts';
 import { BREAK_HEALTH, breakFactors, GATES, totalOdds, Trial, type GateKind } from './breakthrough.ts';
@@ -58,6 +59,8 @@ const HIDING_STEALTH = 0.35;
 const WARDED = 0.5;
 /** Ra đòn từ trên không thì lộ mình chừng này giây, dài hơn lúc chờ hồi đòn để không đánh mà không sợ trả đũa. */
 const ALOFT_EXPOSURE = 15;
+/** Ra tay ngay trước cửa động phủ thì chừng này giây kẻ địch thấy mình. */
+const HOME_EXPOSURE = 12;
 /** Dò linh địa gần nhất: mỗi bước, và xa nhất. */
 const HAVEN_STEP = 64;
 const HAVEN_SEARCH = 8400;
@@ -178,6 +181,8 @@ export class Cultivator {
   possessed = false;
   /** Tâm đắc nhận từ mộ đời trước: giúp tu luyện cho tới khi đạt bậc này. */
   lore: Stage | undefined;
+  /** Động phủ riêng. */
+  abode: Abode | undefined;
   /** Sổ cơ duyên: chỗ nào đã hưởng, cấm chế nào vừa động vào. */
   fortunes: Ledger = newLedger();
   /** Boss đã hạ; lần đầu thì được thưởng vĩnh viễn. */
@@ -257,7 +262,11 @@ export class Cultivator {
     this.ageDays = identity.age * DAYS_PER_YEAR;
     this.body = body;
     this.sense = sense;
-    this.groundAt = groundAt;
+    // Tụ linh trận của mình biến nền đất đó thành linh địa.
+    this.groundAt = (x, y) => {
+      const qi = gatheredQi(this.abode, { x, y });
+      return qi ? { key: 'spirit-land', qi } : groundAt(x, y);
+    };
     this.current = stage;
     this.highest = this.furthest = STAGES.indexOf(stage);
     sense.setStage(stage);
@@ -853,8 +862,14 @@ export class Cultivator {
   get stealth(): number {
     // Trên không thì không ai để ý, trừ khi vừa ra đòn.
     if (this.flying) return this.exposure > 0 ? 1 : 0;
-    if (this.attempt) return GATES[this.attempt.kind].loudness * (this.warded ? WARDED : 1);
+    if (this.attempt) return GATES[this.attempt.kind].loudness * (this.warded || this.atHome ? WARDED : 1);
+    if (this.atHome && !this.exposure) return 0;
     return this.feign || this.haze ? 0 : this.veiled ? HIDING_STEALTH : 1;
+  }
+
+  /** Đang ở trong khuôn viên động phủ của mình. */
+  get atHome(): boolean {
+    return isInside(this.abode, this.body);
   }
 
   /** Lần đột phá đang diễn ra. */
@@ -1488,6 +1503,7 @@ export class Cultivator {
     if (this.dead || this.flying || this.shielded) return false;
     this.halt();
     this.expose();
+    if (this.atHome) this.exposure = HOME_EXPOSURE;
     this.body.swing();
     return true;
   }
@@ -1497,6 +1513,7 @@ export class Cultivator {
     this.shielded = false;
     this.expose();
     if (this.flying) this.exposure = ALOFT_EXPOSURE;
+    else if (this.atHome) this.exposure = HOME_EXPOSURE;
     this.body.facingLeft = dx < 0;
   }
 
@@ -1742,7 +1759,9 @@ export class Cultivator {
     this.battles = 0;
     this.failures = 0;
     // Cảnh giới thấp hơn thì sống ngắn hơn, nên luôn chừa lại ít năm để còn gỡ.
+    const before = this.ageDays;
     this.ageDays = Math.min(this.age + years, this.lifespan - LEAST_YEARS) * DAYS_PER_YEAR;
+    shiftPlots(this.abode, this.ageDays - before);
     this.yearsLeft = undefined;
   }
 

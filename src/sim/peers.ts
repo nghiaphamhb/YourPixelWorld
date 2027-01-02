@@ -8,6 +8,7 @@ import { realmOf, STAGES } from './cultivation.ts';
 import { DAYS_PER_YEAR } from './cultivator.ts';
 import { itemById, type BreakPillId, type ItemId } from './items.ts';
 import { POOR_ROOT, START_STATS } from './origins.ts';
+import { insightOf, keepsakeOf, type SparOutcome } from './spar.ts';
 import { isVeiled, LINES, ROVER_ROBES, WORTH_ROBBING, type RoverDesign } from './rovers.ts';
 
 /** Điều người chơi biết về một người: bậc lần cuối gặp hoặc nghe nói tới, null là không nhìn thấu. */
@@ -57,6 +58,8 @@ export interface Peer {
   progress: number;
   known?: Known;
   bond?: Bond;
+  /** Năm gần nhất luận bàn với người chơi, và đã từng thua chưa. */
+  spar?: { at: number; beaten: boolean };
 }
 
 /** Hết thọ nguyên, bỏ mạng ngoài hoang dã, hay chết dưới tay người chơi. */
@@ -266,6 +269,32 @@ export class Peers {
           ? 'Ân nhân! Nhờ viên đan năm ấy mà ta qua được. Chút lòng thành, mong đạo hữu nhận cho.'
           : 'Ân nhân! Viên đan năm ấy ta dùng mà vẫn hỏng, nhưng ơn thì ta không quên. Xin nhận cho.',
     };
+  }
+
+  /** Có chịu luận bàn không: phải quen biết, không thù, và năm nay chưa đấu. */
+  spars(id: number): boolean {
+    const peer = this.byId(id);
+    return peer?.known !== undefined && peer.bond?.kind !== 'grudge' && this.calling?.id !== id && (peer.spar?.at ?? -1) < this.clock;
+  }
+
+  /** Vào trận: ghi ngay, để tải lại trang không đấu lại được. */
+  beginSpar(id: number): boolean {
+    if (!this.spars(id)) return false;
+    const peer = this.byId(id)!;
+    peer.spar = { at: this.clock, beaten: peer.spar?.beaten ?? false };
+    this.version++;
+    return true;
+  }
+
+  /** Xong trận: trả về phần tu vi được cảm ngộ, và món quà nếu thắng lần đầu. */
+  endSpar(id: number, outcome: SparOutcome, mine: number): { insight: number; item?: ItemId } {
+    const peer = this.byId(id);
+    if (!peer?.spar) return { insight: 0 };
+    const insight = insightOf(outcome, peer.rank - mine);
+    if (outcome !== 'won' || peer.spar.beaten) return { insight };
+    peer.spar.beaten = true;
+    this.version++;
+    return { insight, item: keepsakeOf(STAGES[peer.rank]) };
   }
 
   /** Người đang chờ độ kiếp, để đưa ra gần người chơi. */
@@ -561,7 +590,7 @@ export function isPeersRecord(record: PeersRecord): boolean {
     [clock, year, next, calledAt ?? 0].every(Number.isInteger) &&
     (calling === undefined || (living.some((p) => p.id === calling.id) && Number.isInteger(calling.since))) &&
     [living, departed, rumours].every(Array.isArray) &&
-    living.every((p) => person(p) && [p.talent, p.age, p.progress].every(Number.isFinite) && p.rank >= 1 && p.rank in STAGES && p.peak in STAGES && (p.known === undefined || known(p.known)) && (!p.bond || bond(p.bond))) &&
+    living.every((p) => person(p) && [p.talent, p.age, p.progress].every(Number.isFinite) && p.rank >= 1 && p.rank in STAGES && p.peak in STAGES && (p.known === undefined || known(p.known)) && (!p.bond || bond(p.bond)) && (!p.spar || (Number.isFinite(p.spar.at) && typeof p.spar.beaten === 'boolean'))) &&
     departed.every((p) => person(p) && known(p.known) && Number.isFinite(p.at) && ['aged', 'lost', 'slain'].includes(p.ending)) &&
     rumours.every((r) => Number.isFinite(r.at) && typeof r.name === 'string' && r.what in NEWS)
   );

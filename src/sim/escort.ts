@@ -1,5 +1,5 @@
 /**
- * Hộ tống: đi cùng một thương nhân dọc đường lớn, dọc đường bị chặn hai lần: một đàn yêu thú nhắm vào người đó, rồi một kiếp tu nhắm vào người chơi.
+ * Hộ tống: đi cùng một thương nhân dọc đường lớn, dọc đường bị chặn hai lần: một đàn yêu thú nhắm vào người đó, rồi một kiếp tu nhắm vào người chơi. Đường dài thì thêm một đàn nữa.
  * Ở đây chỉ có chuyến đi. Nhận việc và tiền công ở `bounties.ts`.
  */
 import type { Beast } from './beast.ts';
@@ -20,9 +20,15 @@ const WAIT_GAP = 170;
 export const LEASH = 420;
 export const LEFT_SECONDS = 8;
 /** Bị chặn khi đã đi được chừng này phần đường, ở ngoài nơi yên ổn, và người chơi đang ở gần hơn NEAR. */
-const AMBUSHES = [{ at: 0.3, by: 'beasts' }, { at: 0.62, by: 'robber' }] as const;
+type Ambush = { at: number; by: 'beasts' | 'robber' };
+const AMBUSHES: readonly Ambush[] = [{ at: 0.3, by: 'beasts' }, { at: 0.62, by: 'robber' }];
+/** Đường dài hơn chừng này pixel thì bị chặn thêm một lần. */
+const LONG_ROAD = 5000;
+const LONG_AMBUSHES: readonly Ambush[] = [{ at: 0.2, by: 'beasts' }, { at: 0.48, by: 'robber' }, { at: 0.74, by: 'beasts' }];
 const NEAR = 260;
 const LEAST_DIRECTIONS = 3;
+/** Đầu đường lớn cách chỗ nhận việc quá chừng này thì phải đi bộ ra đó. */
+const GATE_GAP = 400;
 /** Kiếp tu nhảy ra cách người chơi chừng này, và hơn người chơi mấy bậc. */
 const POUNCE = 120;
 const ROBBER_RANKS = 1;
@@ -40,6 +46,16 @@ export function trailBetween({ routes, costAt }: Pick<RoadLand, 'routes' | 'cost
   const trail = walkways({ routes: [route], costAt }).flat();
   return gap(route, from, to) <= gap(route, to, from) ? trail : trail.reverse();
 }
+
+/** Đường đi trọn vẹn giữa hai nơi. Cổng thành xa đường lớn thì thêm khúc đi bộ từ board, chỗ nhận việc, ra tới đường. */
+export function journeyFrom(land: Pick<RoadLand, 'routes' | 'costAt' | 'navigator'>, from: Point, to: Point, board: Point): Point[] {
+  const trail = trailBetween(land, from, to);
+  if (apart(trail[0], from) < GATE_GAP) return trail;
+  const { points } = land.navigator.findRoute(board, trail[0]);
+  return [...walkways({ routes: [[board, ...points]], costAt: land.costAt }).flat(), ...trail];
+}
+
+export const lengthOf = (trail: readonly Point[]): number => trail.reduce((sum, p, i) => sum + (i ? apart(trail[i - 1], p) : 0), 0);
 
 export interface EscortGround {
   canStand(x: number, y: number): boolean;
@@ -62,6 +78,7 @@ export class Escort {
   private readonly ground: EscortGround;
   private readonly random: () => number;
   private at = 0;
+  private readonly plan: readonly Ambush[];
   private ambushes = 0;
   private beset = false;
   private away = 0;
@@ -70,6 +87,7 @@ export class Escort {
 
   constructor(trail: readonly Point[], rank: number, ground: EscortGround, random: () => number) {
     this.trail = trail;
+    this.plan = lengthOf(trail) > LONG_ROAD ? LONG_AMBUSHES : AMBUSHES;
     this.rank = rank;
     this.ground = ground;
     this.random = random;
@@ -146,7 +164,7 @@ export class Escort {
       this.still = 0;
       if (next === last) return this.finish('delivered');
     }
-    const ambush = AMBUSHES[this.ambushes];
+    const ambush = this.plan[this.ambushes];
     if (!ambush || this.progress < ambush.at || distance > NEAR || ground.isCalm(rover) || ground.isCalm(me)) return;
     if (ambush.by === 'beasts') {
       if (approaches(rover, ground.canStand).length < LEAST_DIRECTIONS) return;

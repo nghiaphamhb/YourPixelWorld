@@ -181,13 +181,18 @@ export const LINES = {
   relieved: ['Chúc mừng đạo hữu! Ta đi trước đây.'],
   sorry: ['Đừng nản. Ta cũng từng hỏng rồi.'],
   /** Thương nhân thuê hộ tống: lúc lên đường, bị chặn, đi tiếp, chờ người tụt lại, tới nơi, và khi hỏng việc. */
-  hired: ['Có đạo hữu đi cùng thì ta yên tâm rồi. Lên đường thôi!', 'Ta tới Cảng Vọng Hải. Đạo hữu đi sát ta nhé!'],
+  hired: ['Có đạo hữu đi cùng thì ta yên tâm rồi. Lên đường thôi!', 'Hàng đã chất xong. Đạo hữu đi sát ta nhé!'],
   beset: ['Yêu thú! Đạo hữu cứu ta!', 'Trời ơi, chúng nhắm vào ta!'],
   waylaid: ['Có cướp! Nhờ đạo hữu cả đấy!', 'Kiếp tu! Ta nấp đây, đạo hữu lo liệu đi!'],
   onward: ['Hú vía! Đi tiếp thôi.', 'Đạo hữu giỏi quá. Mau đi cho khuất chỗ này.'],
   lagging: ['Đạo hữu ơi, đợi ta với!', 'Đừng bỏ ta lại đây!'],
-  delivered: ['Tới cảng rồi! Tiền công đây, đạo hữu cầm lấy.', 'Bình an vô sự! Lần sau ta lại nhờ.'],
+  delivered: ['Tới nơi rồi! Tiền công đây, đạo hữu cầm lấy.', 'Bình an vô sự! Lần sau ta lại nhờ.'],
   ruined: ['Thôi, ta về đây. Chuyến này coi như mất trắng.', 'Hết hàng rồi… Ta không đi nữa đâu.'],
+  /** Luận bàn: nhận lời, thua, thắng, và khi người chơi bỏ giữa chừng. */
+  spar: ['Mời! Điểm tới là dừng nhé.', 'Ta cũng đang ngứa tay. Xin chỉ giáo!'],
+  bested: ['Bội phục! Chiêu cuối ấy ta không đỡ nổi.', 'Ta thua rồi. Về phải luyện thêm mới được.'],
+  bettered: ['Đa tạ đã nhường. Chiêu thức của đạo hữu còn hở bên sườn.', 'Đạo hữu tiến bộ nhanh đấy. Lần sau lại đấu.'],
+  parted: ['Thôi, để khi khác vậy.'],
   /** Đồng đạo lên tầng hoặc đột phá hỏng ngay trước mắt người chơi. */
   risen: ['Thông rồi! Lại lên một tầng.', 'Hà… cuối cùng cũng qua được.'],
   fallen: ['Khụ… hỏng rồi. Lùi mất một tầng.'],

@@ -1,5 +1,6 @@
 /**
- * Bảng treo thưởng ở Phường thị Bến Đá: mỗi năm ba tờ, mỗi loại việc một tờ, mỗi lúc chỉ nhận một việc.
+ * Bảng treo thưởng ở phường thị và các thành: mỗi bảng mỗi năm ba tờ, mỗi loại việc một tờ. Mỗi lúc chỉ nhận một việc, xong thì lĩnh ở bảng nào cũng được.
+ * Chỗ đặt bảng ở `src/world/fixtures.ts`.
  * Việc nào được dán do nhân vật và năm quyết định, nên tải lại trang không đổi được. Chuyến hộ tống đi ra sao thì ở `escort.ts`.
  */
 import { Beast } from './beast.ts';
@@ -16,6 +17,14 @@ import { hash2 } from '../world/noise.ts';
 
 export const BOARD_SITE = MARKET_SITE;
 export const ESCORT_TO = 'cang-vong-hai';
+
+/** Mỗi bảng: số lệch để may rủi không trùng nhau, và chuyến hộ tống đi đâu, trả công gấp mấy. Thành Toái Tinh nằm trên đảo nhỏ: không có đường lớn nên không có chuyến nào, và ác thú ở gần hơn (`away`). Dời salt là đổi mọi tờ việc. */
+export const CONTRACTS: Record<string, { salt: number; to?: string; pay?: number; away?: readonly [number, number] }> = {
+  [BOARD_SITE]: { salt: 0, to: ESCORT_TO, pay: 1 },
+  'vuong-truong-thuong-lang': { salt: 1000, to: BOARD_SITE, pay: 1.8 },
+  'thien-do': { salt: 2000, to: 'thien-tru-son', pay: 1.2 },
+  'thanh-toai-tinh': { salt: 3000, away: [640, 1300] },
+};
 
 export type JobKind = 'gather' | 'hunt' | 'escort';
 export const JOB_KINDS: readonly JobKind[] = ['gather', 'hunt', 'escort'];
@@ -42,17 +51,27 @@ interface Hunt extends Point {
 
 interface Errand {
   kind: 'escort';
+  /** Mã nơi phải đưa tới. */
+  to: string;
   rank: number;
   stones: number;
 }
 
-export type Job = Gather | Hunt | Errand;
+/** site là nơi có tấm bảng đã dán tờ này. */
+export type Job = (Gather | Hunt | Errand) & { site: string };
+
+/** Một tấm bảng: tâm địa danh, và chỗ dựng bảng. */
+export interface Board extends Point {
+  id: string;
+  board: Point;
+}
 
 /** Phần treo thưởng trong bản lưu. */
 export interface BoardRecord {
   /** Năm của những tờ đã gỡ, theo đồng hồ thế gian (`Peers.clock`). */
   year: number;
-  gone: JobKind[];
+  /** Dạng `mã địa danh/loại việc`. */
+  gone: string[];
   job: Job | null;
 }
 export const newBoard = (): BoardRecord => ({ year: 0, gone: [], job: null });
@@ -90,6 +109,8 @@ export interface HuntGround {
   canStand(x: number, y: number): boolean;
   isCalm(p: Point): boolean;
   dens: readonly Point[];
+  /** Người chơi đã thấy chỗ này chưa; bảng chưa thấy thì không chỉ tới. */
+  knows?(p: Point): boolean;
 }
 
 /** mortal: phàm nhân chưa làm được; busy: đang nhận việc khác; gone: đã có người gỡ. */
@@ -105,18 +126,17 @@ export class Bounties {
   readonly lapsed: boolean;
 
   private year: number;
-  private gone: JobKind[];
+  private gone: string[];
   private readonly seed: number;
-  /** Tâm phường thị. */
-  private readonly market: Point;
+  private readonly boards: readonly Board[];
   private readonly ground: HuntGround;
   private beast: Beast | undefined;
-  /** Chỗ ác thú nằm đã tìm cho năm và bậc nào, vì tìm đường khá lâu. */
-  private found: { key: string; job: Hunt | undefined } | undefined;
+  /** Chỗ ác thú nằm đã tìm cho bảng, năm và bậc nào, vì tìm đường khá lâu. */
+  private readonly found = new Map<string, Hunt | undefined>();
 
-  constructor(hero: string, market: Point, ground: HuntGround, record: BoardRecord = newBoard()) {
+  constructor(hero: string, boards: readonly Board[], ground: HuntGround, record: BoardRecord = newBoard()) {
     this.seed = [...hero].reduce((h, c) => (Math.imul(h, 33) + c.charCodeAt(0)) | 0, 11);
-    this.market = { x: market.x, y: market.y };
+    this.boards = boards;
     this.ground = ground;
     this.year = record.year;
     this.gone = [...record.gone];
@@ -129,24 +149,24 @@ export class Bounties {
     return { year: this.year, gone: [...this.gone], job: this.job ? { ...this.job } : null };
   }
 
-  /** Ba tờ của năm nay, trừ những tờ đã gỡ. */
-  posts(me: Cultivator, year: number): Job[] {
-    return JOB_KINDS.filter((kind) => !this.isGone(kind, year)).flatMap((kind) => this.post(kind, me, year) ?? []);
+  /** Những tờ của năm nay trên một tấm bảng, trừ tờ đã gỡ. */
+  posts(me: Cultivator, year: number, site = BOARD_SITE): Job[] {
+    return JOB_KINDS.filter((kind) => !this.isGone(kind, year, site)).flatMap((kind) => this.post(kind, me, year, site) ?? []);
   }
 
-  takeBlock(me: Cultivator, kind: JobKind, year: number): TakeFailure | undefined {
+  takeBlock(me: Cultivator, kind: JobKind, year: number, site = BOARD_SITE): TakeFailure | undefined {
     if (this.job) return 'busy';
-    if (this.isGone(kind, year)) return 'gone';
+    if (this.isGone(kind, year, site)) return 'gone';
     return kind !== 'gather' && !me.stage.level ? 'mortal' : undefined;
   }
 
   /** Gỡ một tờ xuống. Từ lúc này tờ đó coi như đã dùng. */
-  take(me: Cultivator, kind: JobKind, year: number): Job | undefined {
-    if (me.dead || this.takeBlock(me, kind, year)) return undefined;
-    const job = this.post(kind, me, year);
+  take(me: Cultivator, kind: JobKind, year: number, site = BOARD_SITE): Job | undefined {
+    if (me.dead || this.takeBlock(me, kind, year, site)) return undefined;
+    const job = this.post(kind, me, year, site);
     if (!job) return undefined;
     if (this.year !== year) [this.year, this.gone] = [year, []];
-    this.gone.push(kind);
+    this.gone.push(`${site}/${kind}`);
     this.job = job;
     return job;
   }
@@ -188,7 +208,7 @@ export class Bounties {
   /** Nơi cần tới cho việc đang nhận; chuyến hộ tống thì nơi gọi tự chỉ. */
   target(me: Cultivator): Point | undefined {
     const { job } = this;
-    if (this.isReady(me)) return this.market;
+    if (this.isReady(me)) return this.nearest(me.body).board;
     if (job?.kind !== 'hunt') return undefined;
     return this.beast && !this.beast.down ? this.beast : job;
   }
@@ -211,8 +231,14 @@ export class Bounties {
     return undefined;
   }
 
-  private isGone(kind: JobKind, year: number): boolean {
-    return this.year === year && this.gone.includes(kind);
+  /** Tấm bảng gần nhất trong những tấm đã thấy; chưa thấy tấm nào thì là tấm đã nhận việc. */
+  private nearest(from: Point): Board {
+    const known = this.boards.filter((b) => b.id === this.job?.site || this.ground.knows?.(b.board));
+    return known.reduce((a, b) => (apart(b.board, from) < apart(a.board, from) ? b : a));
+  }
+
+  private isGone(kind: JobKind, year: number, site: string): boolean {
+    return this.year === year && this.gone.includes(`${site}/${kind}`);
   }
 
   private pay(me: Cultivator, job: Job): { stones: number; item?: ItemId } {
@@ -223,28 +249,34 @@ export class Bounties {
     return { stones: job.stones, item };
   }
 
-  private post(kind: JobKind, me: Cultivator, year: number): Job | undefined {
+  private post(kind: JobKind, me: Cultivator, year: number, site: string): Job | undefined {
     const rank = rankOf(me);
     const realm = Math.max(0, realmOf(me.stage));
-    if (kind === 'escort') return { kind, rank, stones: ESCORT_STONES[realm] };
-    if (kind === 'hunt') return this.hunt(rank, realm, year);
+    const { salt, to, pay = 1 } = CONTRACTS[site];
+    if (kind === 'escort') return to ? { kind, site, to, rank, stones: Math.round((ESCORT_STONES[realm] * pay) / 10) * 10 } : undefined;
+    if (kind === 'hunt') {
+      const hunt = this.hunt(rank, realm, year, site);
+      return hunt && { ...hunt, site };
+    }
     // Phàm nhân thì chỉ nhờ hái thứ mọc ngay đồng cỏ.
     const orders = rank ? ORDERS[realm] : ORDERS[0].slice(0, 1);
-    return { kind, ...orders[Math.floor(this.roll(year, 1) * orders.length)] };
+    return { kind, site, ...orders[Math.floor(this.roll(year, salt + 1) * orders.length)] };
   }
 
-  private hunt(rank: number, realm: number, year: number): Hunt | undefined {
-    const key = `${year},${rank}`;
-    if (this.found?.key !== key) this.found = { key, job: this.track(rank, realm, year) };
-    return this.found.job && { ...this.found.job };
+  private hunt(rank: number, realm: number, year: number, site: string): Hunt | undefined {
+    const key = `${site},${year},${rank}`;
+    if (!this.found.has(key)) this.found.set(key, this.track(rank, realm, year, site));
+    return this.found.get(key);
   }
 
   /** Tìm một chỗ ngoài hoang dã đi bộ tới được, và một loài sống ở đất đó. */
-  private track(rank: number, realm: number, year: number): Hunt | undefined {
-    const { market, ground } = this;
+  private track(rank: number, realm: number, year: number, site: string): Hunt | undefined {
+    const { ground } = this;
+    const market = this.boards.find((b) => b.id === site)!;
+    const { salt, away = AWAY } = CONTRACTS[site];
     for (let i = 0; i < TRIES; i++) {
-      const angle = this.roll(year, 10 + i * 3) * Math.PI * 2;
-      const far = AWAY[0] + this.roll(year, 11 + i * 3) * (AWAY[1] - AWAY[0]);
+      const angle = this.roll(year, salt + 10 + i * 3) * Math.PI * 2;
+      const far = away[0] + this.roll(year, salt + 11 + i * 3) * (away[1] - away[0]);
       const at = { x: Math.round(market.x + Math.cos(angle) * far), y: Math.round(market.y + Math.sin(angle) * far) };
       const biome = ground.biomeAt(at.x, at.y)?.key;
       if (!biome || !ground.canStand(at.x, at.y) || ground.isCalm(at) || ground.dens.some((d) => apart(d, at) < DEN_BERTH)) continue;
@@ -252,8 +284,8 @@ export class Bounties {
       if (!kinds.length) continue;
       const { points, end } = ground.navigator.findRoute(market, at);
       if (apart(end, at) > 12 || points.reduce((sum, p, j) => sum + (j ? apart(points[j - 1], p) : 0), 0) > far * DETOUR) continue;
-      const species = kinds[Math.floor(this.roll(year, 12 + i * 3) * kinds.length)];
-      const epithet = EPITHETS[Math.floor(this.roll(year, 2) * EPITHETS.length)];
+      const species = kinds[Math.floor(this.roll(year, salt + 12 + i * 3) * kinds.length)];
+      const epithet = EPITHETS[Math.floor(this.roll(year, salt + 2) * EPITHETS.length)];
       return { kind: 'hunt', species: species.id, epithet, rank: Math.max(1, rank), ...at, stones: HUNT_STONES[realm], soul: soulId(species.soul!.element, HUNT_SOULS[realm]), slain: false };
     }
     return undefined;
@@ -273,13 +305,25 @@ export const quarryName = ({ species, epithet }: Pick<Hunt, 'species' | 'epithet
 
 const isCount = (v: unknown) => Number.isInteger(v) && (v as number) >= 0;
 
+const isSheet = (key: unknown) => {
+  const [site, kind, ...rest] = String(key).split('/');
+  return !rest.length && site in CONTRACTS && JOB_KINDS.includes(kind as JobKind);
+};
+
+/** Bản lưu 27 chỉ có bảng ở Bến Đá, nên không ghi tên nơi. */
+export function nameBoards(record: BoardRecord): void {
+  record.gone = record.gone.map((kind) => `${BOARD_SITE}/${kind}`);
+  if (record.job) record.job.site = BOARD_SITE;
+  if (record.job?.kind === 'escort') record.job.to = ESCORT_TO;
+}
+
 /** Phần treo thưởng đọc từ bản lưu có lành lặn không. */
 export function isBoardRecord(record: BoardRecord | undefined): boolean {
-  if (!record || !isCount(record.year) || !Array.isArray(record.gone) || !record.gone.every((k) => JOB_KINDS.includes(k))) return false;
+  if (!record || !isCount(record.year) || !Array.isArray(record.gone) || !record.gone.every(isSheet)) return false;
   const { job } = record;
   if (job === null) return true;
-  if (!job || !isCount(job.stones)) return false;
+  if (!job || !isCount(job.stones) || !(job.site in CONTRACTS)) return false;
   if (job.kind === 'gather') return isCount(job.count) && Boolean(itemById(job.herb));
-  if (job.kind === 'escort') return job.rank in STAGES;
+  if (job.kind === 'escort') return job.rank in STAGES && typeof job.to === 'string';
   return job.kind === 'hunt' && SPECIES.some((s) => s.id === job.species) && typeof job.epithet === 'string' && job.rank in STAGES && [job.x, job.y].every(Number.isFinite) && typeof job.slain === 'boolean' && Boolean(itemById(job.soul));
 }

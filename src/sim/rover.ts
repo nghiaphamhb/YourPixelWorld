@@ -12,6 +12,7 @@ import { STAGES } from './cultivation.ts';
 import type { Navigator, Point } from './navigator.ts';
 import { LINES, realmOf, roverDamage, roverHealth, SIN, tollOf, WORTH_ROBBING, type RoverDesign } from './rovers.ts';
 import type { Host } from './soul.ts';
+import { SPAR_YIELD, type SparOutcome } from './spar.ts';
 
 type Mood = 'travel' | 'hail' | 'fight' | 'windup' | 'flee';
 /** Đòn đang lấy đà: chém, phóng kiếm, hay cao nhân giáng xuống. */
@@ -86,6 +87,7 @@ const DODGE_LENGTH = 60;
 const DODGE_EVERY = 7;
 const HEALING = 0.05;
 const SPEECH_SECONDS = 3.5;
+const TRUCE_SECONDS = 4;
 const CHAT_RANGE = 55;
 /** Hộ vệ đi cách chủ chừng này thì thôi bước, xa hơn STRAY thì rảo chân. */
 const ESCORT_GAP = 10;
@@ -133,6 +135,11 @@ export class Rover implements Target, Host {
   led: { to: Point | undefined } | undefined;
   /** Kiếp tu vừa nhận tiền, cho qua. */
   paid = false;
+  /** Đang luận bàn với người chơi (`spar.ts`): chưa ai chết được. Xong thì outcome có giá trị, nơi gọi đọc xong thì xoá. */
+  sparring = false;
+  outcome: SparOutcome | undefined;
+  /** Vừa thu tay: đòn còn đang bay tới thì không tính. */
+  private truce = 0;
 
   private mood: Mood = 'travel';
   private move: Move = 'slash';
@@ -269,7 +276,7 @@ export class Rover implements Target, Host {
 
   /** Đòn đầu của cao nhân chỉ để dạy cho một bài học. */
   get lethal(): boolean {
-    return this.design.kind !== 'elder' || this.smites > 1;
+    return !this.sparring && (this.design.kind !== 'elder' || this.smites > 1);
   }
 
   get bound(): number {
@@ -319,6 +326,30 @@ export class Rover implements Target, Host {
     this.lost = this.chatted = true;
     this.pause = 0;
     this.body.stop();
+  }
+
+  /** Nhận lời luận bàn. */
+  challenge(): boolean {
+    if (!this.peaceful || this.rapt || this.led || this.truce) return false;
+    this.health = this.maxHealth;
+    this.sparring = true;
+    this.outcome = undefined;
+    this.say(LINES.spar);
+    this.engage();
+    // Chừa cho người chơi một nhịp để rút kiếm.
+    this.rest = this.throwRest = 1.5;
+    return true;
+  }
+
+  /** Thu tay, kết thúc trận luận bàn. */
+  yield(outcome: SparOutcome): void {
+    if (!this.sparring) return;
+    this.sparring = false;
+    this.outcome = outcome;
+    this.truce = TRUCE_SECONDS;
+    this.calm();
+    this.health = Math.max(this.health, this.maxHealth * 0.5);
+    this.say(LINES[outcome === 'won' ? 'bested' : outcome === 'lost' ? 'bettered' : 'parted']);
   }
 
   /** Kiếp tu chặn đường ngay, không cần xem con mồi yếu hay mạnh. */
@@ -446,8 +477,9 @@ export class Rover implements Target, Host {
   }
 
   hurt(amount: number): number {
-    if (this.down) return 0;
-    const dealt = this.guard > 0 ? amount * GUARDED : amount;
+    if (this.down || this.truce > 0) return 0;
+    const full = this.guard > 0 ? amount * GUARDED : amount;
+    const dealt = this.sparring ? Math.min(full, Math.max(0, this.health - this.maxHealth * SPAR_YIELD)) : full;
     this.health = Math.max(0, this.health - dealt);
     for (const mate of this.mates) mate.rally();
     if (this.rapt) {
@@ -466,9 +498,15 @@ export class Rover implements Target, Host {
       if (this.mood !== 'windup') this.prepare('smite', this.seen, SMITE_WINDUP);
       return dealt;
     }
-    if (this.design.peer && this.design.kind === 'drifter' && !this.struck) this.verdict = 'wronged';
-    if (this.mood === 'travel' || this.mood === 'hail') this.resist();
-    this.struck = true;
+    if (this.sparring && this.health <= this.maxHealth * SPAR_YIELD + 1e-6) {
+      this.yield('won');
+      return dealt;
+    }
+    if (!this.sparring) {
+      if (this.design.peer && this.design.kind === 'drifter' && !this.struck) this.verdict = 'wronged';
+      if (this.mood === 'travel' || this.mood === 'hail') this.resist();
+      this.struck = true;
+    }
     this.combo = this.sinceHit < COMBO_SECONDS ? this.combo + 1 : 1;
     this.sinceHit = 0;
     if (this.mood !== 'fight') return dealt;
@@ -531,6 +569,7 @@ export class Rover implements Target, Host {
     this.throwRest = wane(this.throwRest);
     this.coolOff = wane(this.coolOff);
     this.waiting = wane(this.waiting);
+    this.truce = wane(this.truce);
     this.sinceHit += seconds;
     if (this.speech && (this.speech.left -= seconds) <= 0) this.speech = undefined;
   }
@@ -563,7 +602,7 @@ export class Rover implements Target, Host {
         return undefined;
       case 'fight':
         if (this.isLost(prey, distance, stealth)) this.giveUp(stealth);
-        else if ((this.design.kind === 'drifter' || this.design.kind === 'avenger') && this.health < this.maxHealth * FLEE_HEALTH) {
+        else if (!this.sparring && (this.design.kind === 'drifter' || this.design.kind === 'avenger') && this.health < this.maxHealth * FLEE_HEALTH) {
           this.run(LINES.flee);
         } else this.press(prey, distance, foe.aloft ?? false);
         return undefined;
@@ -618,10 +657,11 @@ export class Rover implements Target, Host {
 
   /** Mất dấu, đuổi quá xa, hoặc con mồi đã chạy được về nơi có người. Bị đánh thì ở đâu cũng đánh trả. */
   private isLost(prey: Point, distance: number, stealth: number): boolean {
-    return distance > LOSE * stealth || !stealth || apart(this, this.stand) > LEASH || (!this.struck && this.terrain.isCalm(prey));
+    return distance > LOSE * stealth || !stealth || apart(this, this.stand) > LEASH || (!this.struck && !this.sparring && this.terrain.isCalm(prey));
   }
 
   private giveUp(stealth: number): void {
+    if (this.sparring) return this.yield('off');
     // Con mồi chết hoặc giả chết trước mắt thì không có gì để hỏi.
     if (stealth) this.say(LINES.lost);
     this.calm();

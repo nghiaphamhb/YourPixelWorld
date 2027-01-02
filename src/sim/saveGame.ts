@@ -1,7 +1,8 @@
 /** Đóng gói tiến trình thành chữ để lưu, và đọc lại. Không biết chữ đó được cất ở đâu. */
+import { isAbode, type Abode } from './abode.ts';
 import { NO_AUCTION, worthOf, type AuctionRecord } from './auction.ts';
 import { ELEMENTS, SOUL_GRADES, type Setting } from './beastSouls.ts';
-import { isBoardRecord, newBoard, type BoardRecord } from './bounties.ts';
+import { isBoardRecord, nameBoards, newBoard, type BoardRecord } from './bounties.ts';
 import type { Trophies } from './bosses.ts';
 import { STAGES, stageById, type Stats } from './cultivation.ts';
 import { OLD_HERO, type Boost, type Cultivator, type Dose } from './cultivator.ts';
@@ -101,6 +102,8 @@ export interface SaveGame {
   realm: number | null;
   /** Bảng treo thưởng: tờ đã gỡ trong năm và việc đang nhận. */
   bounties: BoardRecord;
+  /** Động phủ riêng; null là chưa có. */
+  abode: Abode | null;
   explored: { cols: number; rows: number; cells: string };
 }
 
@@ -183,6 +186,7 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     fortunes: me.fortunes,
     realm: land.realm ?? null,
     bounties: land.bounties ?? newBoard(),
+    abode: me.abode ?? null,
     explored: { cols: exploration.cols, rows: exploration.rows, cells: pack(exploration.clarity) },
   };
   return JSON.stringify(save);
@@ -392,10 +396,12 @@ export function readSave(text: string): SaveGame {
     save.version = 27;
     save.bounties = newBoard();
   }
-  // Bản 27 chỉ giữ được một bộ công pháp.
+  // Bản 27 chỉ giữ được một bộ công pháp, chỉ có bảng treo thưởng ở Bến Đá, và chưa có động phủ.
   if (save?.version === 27) {
     save.version = 28;
     save.library = save.technique === null ? [] : [save.technique];
+    nameBoards(save.bounties);
+    save.abode = null;
   }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
   const numbers = [save.deathless, save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.lifePills, save.battles, save.failures, save.sin, save.stones, save.trade?.year, save.auction?.year];
@@ -441,6 +447,7 @@ export function readSave(text: string): SaveGame {
   if (save.lore !== null) stageById(save.lore);
   if (save.realm !== null && !Number.isFinite(save.realm)) throw new Error('Năm mở bí cảnh bị hỏng');
   if (!isBoardRecord(save.bounties)) throw new Error('Phần treo thưởng bị hỏng');
+  if (!isAbode(save.abode)) throw new Error('Động phủ bị hỏng');
   if (!isLedger(save.fortunes)) throw new Error('Sổ cơ duyên bị hỏng');
   unpack(save.explored.cells, save.explored.cols * save.explored.rows);
   return save;
@@ -461,6 +468,7 @@ export function applySave(save: SaveGame, me: Cultivator, exploration: Explorati
   me.possessed = save.possessed;
   me.lore = save.lore === null ? undefined : stageById(save.lore);
   me.fortunes = structuredClone(save.fortunes);
+  me.abode = structuredClone(save.abode) ?? undefined;
   me.setStage(stageById(save.stage), stageById(save.peak));
   me.recallTraits(save.traits, stageById(save.summit));
   Object.assign(me.boosts, save.boosts);
