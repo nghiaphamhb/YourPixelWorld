@@ -26,7 +26,7 @@ import { SPECIES } from '../sim/species.ts';
 import { LEASH, LEFT_SECONDS } from '../sim/escort.ts';
 import { MERCHANTS } from '../sim/market.ts';
 import { TREASURES } from '../sim/treasures.ts';
-import { SCRIPTURES, TECHNIQUES } from '../sim/techniques.ts';
+import { SCRIPTURES, SPECIALS, TECHNIQUES } from '../sim/techniques.ts';
 import { element } from './hud.ts';
 import { pixelCanvas } from './skillIcons.ts';
 
@@ -277,7 +277,7 @@ export class Guide {
       if (heading === 'Luyện đan') this.addSection('Linh thảo và đan phương', ...this.herbary(), this.list(this.recipes()));
       if (heading === 'Phường thị') this.addSection('Quầy hàng', this.list(MERCHANTS.map((m) => ({ title: `${m.shop} của ${m.name}, ${SITE_NAMES[m.site]}`, text: `Bán: ${m.sells.map((o) => `${itemById(o.item).name} (${o.price})`).join(', ')}. Thu mua: ${[...m.buys.filter((id) => !readSoul(id)).map((id) => itemById(id).name), ...(m.buys.some(readSoul) ? ['mọi loại thú hồn'] : [])].join(', ')}.` }))));
       if (heading === 'Pháp bảo và phi hành') this.addSection('Các pháp bảo', ...this.armoury());
-      if (heading === 'Chiến đấu') this.addSection('Kỹ năng công pháp', this.list([...TECHNIQUES.map((t) => ({ title: t.name, text: t.arts.map((a) => `Tầng ${a.level}, ${a.name}: ${a.description}`).join(' ') })), ...SCRIPTURES.map((s) => ({ title: `${s.name} (${GRADE_REALMS[s.grade]})`, text: `${[...s.gains, ...s.costs].join('. ')}. ${s.art.name}: ${s.art.description}` }))]));
+      if (heading === 'Chiến đấu') this.addSection('Kỹ năng công pháp', this.list([...[...TECHNIQUES, ...SPECIALS].map((t) => ({ title: t.name, text: t.arts.map((a) => `Tầng ${a.level}, ${a.name}: ${a.description}`).join(' ') })), ...SCRIPTURES.map((s) => ({ title: `${s.name} (${GRADE_REALMS[s.grade]})`, text: `${[...s.gains, ...s.costs].join('. ')}. ${s.art.name}: ${s.art.description}` }))]));
     }
     this.addSection('Vật phẩm', this.list(ITEMS.filter((i) => !readSoul(i.id)).map((i) => ({ title: i.name, text: i.description }))));
     this.panel.querySelector('details')!.open = true;

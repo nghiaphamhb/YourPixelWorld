@@ -97,7 +97,7 @@ export class SkillBar {
         button.classList.toggle('long', label.textContent!.length > 12);
       }
       const usable = !locked && !isGrounded(skill.id, me) && !isAway(skill.id, me) && !(skill.id === 'soul' && !me.spirit && me.soulBlock) && !(skill.id === 'scan' && !me.sense.ready) && !(art && me.mana < manaCost(art, me)) && !(art && 'sense' in art && art.sense && me.sense.energy < art.sense);
-      this.set(button, 'aria-pressed', String(active[skill.id] ?? (art && running[art.id]) ?? false));
+      this.set(button, 'aria-pressed', String(active[skill.id] ?? (art && (running[art.id] || combat.secret.isRunning(art.id))) ?? false));
       this.set(button, 'aria-disabled', String(!usable));
       // Đổi pháp bảo giữa chừng thì số giây còn lại có thể dài hơn lượt hồi của món mới.
       const wait = art ? Math.min(100, Math.ceil((combat.cooldowns[skill.id as ArtSlot] / art.cooldown) * 100)) : 0;

@@ -5,7 +5,8 @@
 import { CORE_LEVEL, FOUNDATION_LEVEL, SOUL_LEVEL } from './skills.ts';
 import type { Grade } from './treasures.ts';
 
-export type ArtId = 'heal' | 'bind' | 'feign' | 'firebolt' | 'flames' | 'blast' | 'dash' | 'decoy' | 'ambush' | 'flurry' | 'recoil' | 'vault' | 'detonate' | 'ignite' | 'puppet' | 'colossus' | 'nirvana' | 'mindblade';
+export type ArtId = 'heal' | 'bind' | 'feign' | 'firebolt' | 'flames' | 'blast' | 'dash' | 'decoy' | 'ambush' | 'flurry' | 'recoil' | 'vault' | 'detonate' | 'ignite' | 'puppet' | 'colossus' | 'nirvana' | 'mindblade'
+  | 'sword-wave' | 'sword-step' | 'sword-ring' | 'frost-bolt' | 'ice-shell' | 'deep-freeze' | 'earth-spike' | 'stone-skin' | 'earthquake' | 'soul-fire' | 'soul-drain' | 'mist-form';
 
 /** Kỹ năng riêng của công pháp, mở dần ở Luyện Khí tầng 1, 4 và 7; của thiên thì mở khi đọc. */
 export interface Art {
@@ -33,6 +34,8 @@ export interface Technique {
   health: number;
   healing: number;
   attack: number;
+  /** Hệ số tốc độ đi; bỏ trống là không đổi. */
+  pace?: number;
   /** Phần thần thức còn lại khi liễm tức. */
   hidingSense: number;
   gains: string[];
@@ -96,6 +99,87 @@ export const TECHNIQUES: Technique[] = [
       { id: 'dash', level: 1, name: 'Phong Bộ', description: 'Lướt nhanh một đoạn chừng 9 mét.', mana: 8, cooldown: 4 },
       { id: 'decoy', level: 4, name: 'Thế Thân', description: 'Để lại bóng giả 5 giây, yêu thú lao vào bóng thay vì vào bạn.', mana: 20, cooldown: 16 },
       { id: 'ambush', level: 7, name: 'Nhất Kích', description: 'Chỉ dùng khi đang liễm tức: một nhát chém mạnh gấp 3, vẫn có thể hụt.', mana: 25, cooldown: 8 },
+    ],
+  },
+];
+
+/** Bốn bộ đặc biệt, học thêm được nhưng mỗi lúc chỉ vận một bộ; tìm ở đâu thì xem manuals.ts. */
+export const SPECIALS: Technique[] = [
+  {
+    id: 'thai-hu',
+    name: 'Thái Hư Kiếm Kinh',
+    style: 'Kiếm khí, đâm xuyên',
+    speed: 1.2,
+    favours: { biomes: ['hill', 'mountain', 'high-mountain'], name: 'đồi và núi', qi: 1.5 },
+    lifespan: 0,
+    health: 0.85,
+    healing: 1,
+    attack: 1.25,
+    hidingSense: 0.5,
+    gains: ['Tu luyện nhanh hơn 20%', 'Sức đánh +25%', 'Linh khí ở đồi, núi +50%'],
+    costs: ['Khí huyết −15%'],
+    arts: [
+      { id: 'sword-wave', level: 1, name: 'Kiếm Khí', description: 'Chém ra một vầng kiếm khí bay xa 26 mét, xuyên qua mọi kẻ trên đường, mạnh gấp 1,7 đòn thường.', mana: 12, cooldown: 4 },
+      { id: 'sword-step', level: 4, name: 'Nhất Tự Trảm', description: 'Lướt thẳng tới, chém mọi kẻ lướt qua, mạnh gấp 2,2 đòn thường. Đang khoá ai thì xuyên qua kẻ đó.', mana: 20, cooldown: 9 },
+      { id: 'sword-ring', level: 7, name: 'Hộ Thân Kiếm', description: 'Sáu thanh kiếm xoay quanh người 8 giây, cứ 0,7 giây chém tối đa ba kẻ trong 6 mét, mỗi lần bằng 0,55 đòn thường.', mana: 35, cooldown: 20 },
+    ],
+  },
+  {
+    id: 'han-nguyet',
+    name: 'Hàn Nguyệt Tâm Kinh',
+    style: 'Làm chậm, đóng băng',
+    speed: 1.1,
+    favours: { biomes: ['tundra', 'ice', 'sea-ice', 'snow-peak'], name: 'đất băng tuyết', qi: 3 },
+    lifespan: 10,
+    health: 1,
+    healing: 1.5,
+    attack: 0.9,
+    hidingSense: 0.5,
+    gains: ['Tu luyện nhanh hơn 10%', 'Thọ nguyên +10 năm', 'Khí huyết hồi nhanh hơn 50%', 'Linh khí ở đất băng tuyết gấp 3'],
+    costs: ['Sức đánh −10%'],
+    arts: [
+      { id: 'frost-bolt', level: 1, name: 'Hàn Băng Tiễn', description: 'Mũi tên băng mạnh gấp 1,6 đòn thường, kẻ trúng chậm đi một nửa trong 4 giây. Boss chỉ chậm đôi chút.', mana: 10, cooldown: 3.5 },
+      { id: 'ice-shell', level: 4, name: 'Băng Giáp', description: 'Giáp băng 10 giây, đỡ thay lượng sát thương bằng 30% khí huyết tối đa. Vỡ thì mảnh băng văng ra, làm chậm kẻ đứng gần.', mana: 25, cooldown: 22 },
+      { id: 'deep-freeze', level: 7, name: 'Băng Phong', description: 'Đóng băng mọi kẻ trong 9 mét 2,5 giây, mạnh gấp 2 đòn thường. Boss không đóng băng, chỉ chậm lại.', mana: 40, cooldown: 25 },
+    ],
+  },
+  {
+    id: 'hau-tho',
+    name: 'Hậu Thổ Chân Kinh',
+    style: 'Vững như đất, lì đòn',
+    speed: 0.95,
+    favours: { biomes: ['savanna', 'grassland', 'hill'], name: 'đồng cỏ, thảo nguyên và đồi', qi: 1.8 },
+    lifespan: 15,
+    health: 1.35,
+    healing: 1,
+    attack: 1,
+    pace: 0.94,
+    hidingSense: 0.5,
+    gains: ['Khí huyết +35%', 'Thọ nguyên +15 năm', 'Linh khí ở đồng cỏ, thảo nguyên, đồi +80%'],
+    costs: ['Tu luyện chậm hơn 5%', 'Đi chậm hơn 6%'],
+    arts: [
+      { id: 'earth-spike', level: 1, name: 'Địa Thứ', description: 'Bốn cột đá trồi lên thành hàng dài 13 mét, mạnh gấp 2,4 đòn thường, kẻ trúng choáng nửa giây.', mana: 14, cooldown: 5 },
+      { id: 'stone-skin', level: 4, name: 'Thạch Phu', description: 'Da hoá đá 8 giây, chỉ chịu 60% sát thương.', mana: 20, cooldown: 20 },
+      { id: 'earthquake', level: 7, name: 'Địa Chấn', description: 'Dậm đất rung chuyển 11 mét quanh người, mạnh gấp 2,6 đòn thường, hất lùi và làm choáng 1,2 giây.', mana: 35, cooldown: 16 },
+    ],
+  },
+  {
+    id: 'u-minh',
+    name: 'U Minh Quyết',
+    style: 'Ma trơi, rút hồn',
+    speed: 1.45,
+    favours: { biomes: ['swamp', 'demon-land', 'blood-forest'], name: 'đầm lầy, ma thổ và huyết lâm', qi: 3 },
+    lifespan: -30,
+    health: 0.9,
+    healing: 1,
+    attack: 1.1,
+    hidingSense: 0.75,
+    gains: ['Tu luyện nhanh hơn 45%', 'Sức đánh +10%', 'Liễm tức chỉ giảm 25% thần thức', 'Linh khí ở đầm lầy, ma thổ, huyết lâm gấp 3'],
+    costs: ['Thọ nguyên −30 năm', 'Khí huyết −10%'],
+    arts: [
+      { id: 'soul-fire', level: 1, name: 'U Minh Hoả', description: 'Đốm ma trơi tự tìm tới kẻ địch rồi bám lấy nó 6 giây, tổng cộng mạnh gấp 3,3 đòn thường.', mana: 14, cooldown: 5 },
+      { id: 'soul-drain', level: 4, name: 'Nhiếp Hồn', description: 'Rút hồn kẻ đang khoá trong 20 mét suốt 3 giây, tổng cộng gấp 3,3 đòn thường, 60% thành khí huyết của mình. Chạy xa quá thì đứt.', mana: 25, cooldown: 16 },
+      { id: 'mist-form', level: 7, name: 'Hoá Vụ', description: 'Tan thành sương 3 giây: không đòn nào trúng, không ai thấy, đi nhanh hơn 30%. Ra đòn là hiện hình.', mana: 30, cooldown: 25 },
     ],
   },
 ];
@@ -248,7 +332,7 @@ export function scriptureById(id: string): Scripture {
 }
 
 export function techniqueById(id: string): Technique {
-  const technique = TECHNIQUES.find((t) => t.id === id);
+  const technique = [...TECHNIQUES, ...SPECIALS].find((t) => t.id === id);
   if (!technique) throw new Error(`Không có công pháp "${id}"`);
   return technique;
 }

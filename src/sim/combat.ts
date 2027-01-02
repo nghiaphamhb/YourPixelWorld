@@ -6,13 +6,14 @@
  */
 import { OVERCOME, overcomes, type ElementId } from './beastSouls.ts';
 import { STAGES } from './cultivation.ts';
-import type { Cultivator } from './cultivator.ts';
+import type { Cultivator, PractiseFailure } from './cultivator.ts';
 import type { Point } from './navigator.ts';
 import { BACKLASH, BACKLASH_SPARES, PRESS_RANGE, pressureOn } from './pressure.ts';
-import type { ArtId } from './techniques.ts';
+import type { ArtId, Technique } from './techniques.ts';
 import { NATAL_POWER, natalLevel, type StrikeId } from './treasures.ts';
 import { BLINK_RETREAT } from './soul.ts';
 import { REACH, SWEEP, TargetLock } from './targetLock.ts';
+import { isSecret, SecretArts } from './secretArts.ts';
 import { ART_SLOTS, artOf, isAway, isGrounded, lockReason, manaCost, moveOf, type SkillId } from './skills.ts';
 
 /** Một đòn giáng xuống người chơi; venom là số giây trúng độc kèm theo. */
@@ -139,6 +140,7 @@ export type Effect =
   | { kind: 'mind-cut'; x: number; y: number; height: number }
   | { kind: 'giant-slash'; x: number; y: number; left: boolean; reach: number }
   | { kind: 'collapse'; x: number; y: number; reach: number; hollow: number; matter?: 'jade' }
+  | { kind: 'frost-nova'; x: number; y: number; reach: number }
   | { kind: 'quake'; x: number; y: number; reach: number; matter?: 'venom' | 'fire' | 'jade' };
 
 export interface Bolt extends Point {
@@ -339,8 +341,9 @@ export interface Colossus {
   blows: { wait: number; damage: number; facingLeft: boolean }[];
 }
 
-/** Uy áp đang đè lên một kẻ; kneel là nó đã quỵ, không thì chỉ chậm còn pace. */
+/** Uy áp đang đè lên một kẻ, hoặc hơi lạnh đang ngấm vào nó (cold); kneel là nó đã quỵ, không thì chỉ chậm còn pace. */
 export interface Burden {
+  cold?: boolean;
   kneel: boolean;
   pace: number;
   left: number;
@@ -606,6 +609,8 @@ export class Combat {
   /** Kẻ vừa đánh trúng người chơi gần đây nhất. */
   lastFoe: string | undefined;
   readonly lock: TargetLock;
+  /** Kỹ năng của bốn bộ công pháp đặc biệt. */
+  readonly secret: SecretArts;
 
   private readonly me: Cultivator;
   private readonly targetsNow: () => Target[];
@@ -628,6 +633,19 @@ export class Combat {
     this.isMarked = isMarked;
     this.targetsNow = targetsNow;
     this.lock = new TargetLock(me, targetsNow);
+    this.secret = new SecretArts({
+      me,
+      lock: this.lock,
+      emit: (...effects) => void this.effects.push(...effects),
+      within: (range, from) => this.within(range, from),
+      inRing: (centre, radius) => this.inRing(centre, radius),
+      strike: (target, damage) => this.strike(target, damage),
+      chill: (target, pace, seconds) => {
+        // Đang bị uy áp đè nặng hơn thì thôi.
+        const now = this.burdens.get(target);
+        if (!now || now.cold || (!now.kneel && now.pace > pace)) this.burdens.set(target, { kneel: false, cold: true, pace, left: seconds });
+      },
+    });
   }
 
   /** Có đòn pháp bảo nào còn đang diễn ra không. */
@@ -641,6 +659,20 @@ export class Combat {
     const from = ART_SLOTS.findIndex((s) => artOf(s, this.me)?.id === id);
     if ([slot, from].some((s) => s >= 0 && this.cooldowns[ART_SLOTS[s]] > 0)) return 'cooldown';
     return this.me.assign(slot, id) ? undefined : 'unknown';
+  }
+
+  /** Đang là màn sương của Hoá Vụ. */
+  get misty(): boolean {
+    return this.me.misty;
+  }
+
+  /** Chuyển sang vận bộ công pháp khác; cũng phải yên một lúc và mọi kỹ năng đã hồi. */
+  practise(technique: Technique): AssignFailure | PractiseFailure | undefined {
+    const block = this.me.practiseBlock(technique);
+    if (block) return block;
+    if (this.quiet < QUIET_SECONDS) return 'fighting';
+    if (ART_SLOTS.some((s) => this.cooldowns[s] > 0)) return 'cooldown';
+    return this.me.practise(technique) ? undefined : 'unknown';
   }
 
   /** Gương trăng đang chiếu, đang đợi người lái chùm sáng. */
@@ -754,6 +786,7 @@ export class Combat {
     const chest = prey ? { x: prey.x, y: prey.y - prey.height / 2 } : aim;
     const foot = prey ?? aim;
     const here = { x: body.x, y: body.y };
+    if (isSecret(id)) return this.secret.perform(id, chest, foot, forward);
     switch (id) {
       case 'heal': {
         if (me.health >= me.maxHealth && !me.venom) return 'full-health';
@@ -1088,6 +1121,7 @@ export class Combat {
       this.flurry = this.recoil = this.puppet = this.colossus = undefined;
       this.brands.clear();
       this.burdens.clear();
+      this.secret.clear();
       this.pouncing = false;
       this.shades.length = 0;
       this.cyclone = this.seal = this.array = this.shell = this.casket = this.painting = this.beam = undefined;
@@ -1108,6 +1142,7 @@ export class Combat {
     for (const [t, burden] of this.burdens) if ((burden.left -= seconds) <= 0 || t.down) this.burdens.delete(t);
     this.movePuppet(seconds);
     this.moveColossus(seconds);
+    this.secret.update(seconds);
     if (this.pouncing && !me.body.dashing) {
       this.pouncing = false;
       this.recovery = 0;
@@ -1291,6 +1326,14 @@ export class Combat {
   private suffer(blow: Blow, from: Target): void {
     const { me } = this;
     const here = { x: me.body.x, y: me.body.y };
+    if (me.misty) {
+      // Khe nứt hay vũng độc đều lọt qua màn sương.
+      if (blow.damage && !blow.seeps) {
+        this.effects.push({ kind: 'dodged', ...here });
+        from.onLanding?.('dodged', 0);
+      }
+      return;
+    }
     if (blow.warp && me.body.lift < DODGE_LIFT && !me.nirvana && me.warp(blow.warp)) this.effects.push({ kind: 'blink', ...here }, { kind: 'blink', x: me.body.x, y: me.body.y });
     if (blow.warp && !blow.damage) return;
     if (blow.web) this.effects.push({ kind: 'web', x: from.x, y: from.y - from.height * 0.5, dx: here.x - from.x, dy: here.y - me.body.lift - HAND - from.y + from.height * 0.5 });
@@ -1309,7 +1352,8 @@ export class Combat {
       if (this.flames) this.strike(from, me.attackPower);
       return;
     }
-    const damage = from.lethal ? blow.damage : Math.min(blow.damage, me.health - me.maxHealth * SPARED_HEALTH);
+    const full = blow.damage * this.secret.armour;
+    const damage = from.lethal ? full : Math.min(full, me.health - me.maxHealth * SPARED_HEALTH);
     if (damage <= 0) return;
     this.quiet = 0;
     if (this.recoil && !blow.seeps) this.recoil.stored += damage;
@@ -1329,7 +1373,13 @@ export class Combat {
     }
     const guarded = me.guarding;
     this.lastFoe = from.name;
-    const amount = me.takeHit(damage);
+    const through = this.secret.absorb(damage);
+    if (!through) {
+      this.effects.push({ kind: 'frost-nova', x: here.x, y: here.y - HAND, reach: 14 });
+      from.onLanding?.('guarded', 0);
+      return;
+    }
+    const amount = me.takeHit(through);
     if (me.unharmed) this.effects.push({ kind: 'defied', ...here });
     this.effects.push({ kind: guarded ? 'blocked' : 'hurt', ...here, amount });
     from.onLanding?.(guarded ? 'guarded' : 'hit', amount);
@@ -1349,7 +1399,7 @@ export class Combat {
   }
 
   /** Mọi sát thương người chơi gây ra đều qua đây, nên tương khắc ngũ hành chỉ tính ở một chỗ này. */
-  private strike(target: Target, damage: number): void {
+  private strike(target: Target, damage: number): number {
     const keen = overcomes(this.me.strikeElement, target.element);
     const full = damage * (keen ? 1 + OVERCOME : 1);
     const amount = target.hurt(full);
@@ -1357,6 +1407,7 @@ export class Combat {
     if (amount) this.effects.push({ kind: 'hit', x: target.x, y: target.y, amount, dulled: amount < full, keen });
     // Gỗ đá và ảo ảnh thì không có máu mà hút.
     if (this.me.leech && !this.me.dead && target.lethal && !target.phantom && this.me.heal(amount * this.me.leech) > 0) this.effects.push({ kind: 'leech', x: target.x, y: target.y - target.height / 2 });
+    return amount;
   }
 
   /** Phi kiếm bay ra hết tầm rồi quay về tay; mỗi lượt trúng mỗi mục tiêu một lần. */

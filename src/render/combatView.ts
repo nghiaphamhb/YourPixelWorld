@@ -5,6 +5,7 @@ import { elementById } from '../sim/beastSouls.ts';
 import { CYCLONE_RANGE, GOURD_SECONDS, GUST_RANGE, PUPPET_BLOCKS, RECOIL_SECONDS, RIPOSTE_SECONDS, SHELL_REACH, SWALLOW_SECONDS, type Burden, type Combat, type Effect, type Omen, type Target } from '../sim/combat.ts';
 import { NIRVANA_SECONDS } from '../sim/cultivator.ts';
 import { drawPuppet } from './puppetArt.ts';
+import { drawChill, drawFrostNova, drawSecrets } from './secretArt.ts';
 import type { TrainingDummy } from '../sim/trainingDummy.ts';
 import type { Camera } from './camera.ts';
 import { DUMMY_SPRITE, type CharacterSprite } from './characterSprites.ts';
@@ -59,7 +60,7 @@ export class CombatView implements ActorView {
 
   private readonly combat: Combat;
   private readonly dummy: TrainingDummy;
-  private readonly player: { x: number; y: number; rooted: number };
+  private readonly player: { x: number; y: number; rooted: number; dashing: boolean };
   /** Dáng người chơi, để vẽ ảo ảnh. */
   hero: CharacterSprite;
   private readonly canSee: (p: { x: number; y: number }) => boolean;
@@ -70,7 +71,7 @@ export class CombatView implements ActorView {
   private readonly lockLabel = new Text({ style: { fontFamily: 'system-ui, sans-serif', fontSize: 13, fontWeight: '700', fill: LOCK_COLOR, stroke: { color: '#16283f', width: 4, join: 'round' } } });
   private readonly live: { effect: Effect; age: number; label?: Text }[] = [];
 
-  constructor(combat: Combat, dummy: TrainingDummy, player: { x: number; y: number; rooted: number }, hero: CharacterSprite, canSee: (p: { x: number; y: number }) => boolean) {
+  constructor(combat: Combat, dummy: TrainingDummy, player: { x: number; y: number; rooted: number; dashing: boolean }, hero: CharacterSprite, canSee: (p: { x: number; y: number }) => boolean) {
     this.combat = combat;
     this.dummy = dummy;
     this.player = player;
@@ -104,7 +105,7 @@ export class CombatView implements ActorView {
   /** Còn gì đang chuyển động để phải vẽ lại không. */
   get busy(): boolean {
     const { combat } = this;
-    return this.live.length > 0 || combat.bolts.length > 0 || combat.flames > 0 || combat.recoil !== undefined || combat.riposte > 0 || combat.puppet !== undefined || combat.colossus !== undefined || combat.nirvana > 0 || combat.brands.size > 0 || combat.burdens.size > 0 || combat.burning > 0 || combat.decoy !== undefined || combat.striking || combat.targets.some((t) => t.threat > 0 || t.dazed || t.zones?.length || t.aura || t.health < t.maxHealth) || this.player.rooted > 0;
+    return this.live.length > 0 || combat.bolts.length > 0 || combat.flames > 0 || combat.recoil !== undefined || combat.riposte > 0 || combat.puppet !== undefined || combat.colossus !== undefined || combat.nirvana > 0 || combat.brands.size > 0 || combat.burdens.size > 0 || combat.secret.busy || combat.burning > 0 || combat.decoy !== undefined || combat.striking || combat.targets.some((t) => t.threat > 0 || t.dazed || t.zones?.length || t.aura || t.health < t.maxHealth) || this.player.rooted > 0;
   }
 
   tick(seconds: number): void {
@@ -185,7 +186,8 @@ export class CombatView implements ActorView {
       if (t.bound > 0) this.drawVines(dot, t, 1);
       if (t.dazed) this.drawStars(dot, t, t.dazed);
       const burden = this.combat.burdens.get(t);
-      if (burden) this.drawBurden(dot, t, burden);
+      if (burden?.cold) drawChill(dot, t, burden.left);
+      else if (burden) this.drawBurden(dot, t, burden);
     }
     if (this.player.rooted > 0) this.drawWeb(dot, this.player, Math.min(1, this.player.rooted * 3));
 
@@ -218,6 +220,7 @@ export class CombatView implements ActorView {
     for (const shade of shades) this.drawBlade(dot, shade, '#ffd25e');
     this.drawGourd(dot);
     this.drawCyclone(dot);
+    drawSecrets(dot, this.combat.secret, this.player, this.combat.misty, this.still.matches ? 0 : performance.now() / 1000);
 
     for (const b of this.combat.bolts) {
       for (const row of [-1, 0, 1]) {
@@ -395,6 +398,7 @@ export class CombatView implements ActorView {
       if (effect.kind === 'beam' || effect.kind === 'gaze') this.drawBeam(dot, effect, age, effect.kind === 'gaze' ? ['#d890ff', '#7a30c8'] : ['#8cf2e0', '#2ab0b0']);
       if (effect.kind === 'rend') this.drawRend(dot, effect, age);
       if (effect.kind === 'collapse') this.drawCollapse(dot, effect, age);
+      if (effect.kind === 'frost-nova') drawFrostNova(dot, effect, age / EFFECT_SECONDS);
       if (effect.kind === 'spire') this.drawSpire(dot, effect, age);
       if (effect.kind === 'tongue') this.drawTongue(dot, effect, age);
       if (effect.kind === 'dart' && age < DART_SECONDS) {

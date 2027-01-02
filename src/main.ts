@@ -57,6 +57,8 @@ import { Dens, densOf } from './sim/dens.ts';
 import { Garden, type Herb } from './sim/herbs.ts';
 import { isTonic, itemById, type ItemId, type TreasureId } from './sim/items.ts';
 import { Auction, AUCTION_SITE, AUCTIONEER, type AuctionEvent } from './sim/auction.ts';
+import { bequestOf, copyManual, demandsOf, divine, manualAt, type Bequest } from './sim/manuals.ts';
+import { techniqueById } from './sim/techniques.ts';
 import { Market, MARKET_SITE, MERCHANTS, type Merchant } from './sim/market.ts';
 import { Bounties, ESCORT_TO, quarryName, type JobKind } from './sim/bounties.ts';
 import { Escort, trailBetween, type EscortEnd } from './sim/escort.ts';
@@ -81,6 +83,7 @@ import { AccountPanel } from './ui/accountPanel.ts';
 import { askWhichSave } from './ui/conflictPanel.ts';
 import { CharacterPanel, describeQi } from './ui/characterPanel.ts';
 import { ArtsPanel } from './ui/artsPanel.ts';
+import { ChoicePanel } from './ui/choicePanel.ts';
 import { AlchemyPanel } from './ui/alchemyPanel.ts';
 import { BreakPanel } from './ui/breakPanel.ts';
 import { AuctionPanel } from './ui/auctionPanel.ts';
@@ -94,6 +97,7 @@ import { GiftPanel } from './ui/giftPanel.ts';
 import { FortunePanel } from './ui/fortunePanel.ts';
 import { RealmPanel } from './ui/realmPanel.ts';
 import { Guide } from './ui/guide.ts';
+import { ICONS, pixelCanvas } from './ui/skillIcons.ts';
 import { LegacyPanel } from './ui/legacyPanel.ts';
 import { NewsPanel } from './ui/newsPanel.ts';
 import { PeersList } from './ui/peersList.ts';
@@ -137,6 +141,10 @@ const FORTUNE_LEAVE = 90;
 /** Chấm trên bản đồ nhỏ của chỗ còn và đã hết cơ duyên. */
 const FORTUNE_DOT = '#ffe14d';
 const SPENT_DOT = '#8f8a80';
+/** Viền của nơi giấu một bộ công pháp thất truyền. */
+const MANUAL_GLOW = '#c98aff';
+/** Người ở chợ gieo quẻ ra chỗ giấu sách. */
+const DIVINER = 'Mù Thất';
 /** Nhấp cách người hay cọc gỗ chừng này pixel bản đồ, hoặc màn hình, là trúng. */
 const GRAB_WORLD = 12;
 const GRAB_SCREEN = 20;
@@ -306,7 +314,11 @@ async function start(): Promise<void> {
       label: `${name}, ${role} (nhấp để nói chuyện)`,
       meet() {
         speaker = folk.who;
-        dialogue.play(name, spriteOf(name), folk.tell(me));
+        const bequest = me.technique && bequestOf(name);
+        if (bequest && !me.knows(techniqueById(bequest.technique))) return dialogue.play(name, spriteOf(name), [...folk.tell(me), bequest.offer], () => offerManual(bequest, folk.who));
+        // Năm nào thầy bói cũng chỉ thêm một quẻ về sách thất truyền.
+        const omen = name === DIVINER && me.technique ? divine(me, places, home, map.regions, peers.clock) : [];
+        dialogue.play(name, spriteOf(name), [...folk.tell(me), ...omen]);
       },
     });
   }
@@ -375,6 +387,17 @@ async function start(): Promise<void> {
     mapView.addActor(new TombView(tomb, isCovered));
     mapView.addActor(new NamePlate(tomb, () => canSee(tomb), `Mộ ${tomb.name}`));
   }
+  /** Nơi còn giấu công pháp thất truyền; chỉ tính lại khi vừa hưởng thêm một nơi hay có thêm sách. */
+  let hoardKey = '';
+  let hoardPlaces: Place[] = [];
+  const hoards = () => {
+    const key = `${Object.keys(me.fortunes.done).length},${me.techniques.length}`;
+    if (key !== hoardKey) {
+      hoardKey = key;
+      hoardPlaces = places.filter((p) => manualAt(me, places, p));
+    }
+    return hoardPlaces;
+  };
   const scentOf = (place: Place) => {
     const lair = keepers.lairOf(place);
     return lair && scan.marks.get(lair)?.kind;
@@ -382,7 +405,7 @@ async function start(): Promise<void> {
   for (const place of places) {
     const tint = () => {
       const scent = scentOf(place);
-      return scent && MARK_COLORS[scent];
+      return scent ? MARK_COLORS[scent] : hoards().includes(place) ? MANUAL_GLOW : undefined;
     };
     mapView.addActor(new FortuneView(place, isCovered, tint, () => isUntouched(place)));
     // Tên nằm trên nóc, kẻo đè lên người đứng trước cửa hang hay trước bia.
@@ -535,7 +558,42 @@ async function start(): Promise<void> {
     if (failure) return hud.showNotice(assignFailures[failure]);
     save();
     refresh();
+  }, (technique) => {
+    const failure = combat.practise(technique);
+    if (failure) return hud.showNotice(failure === 'cooldown' ? 'Còn kỹ năng chưa hồi xong, chờ một chút đã' : failure === 'fighting' ? 'Đang đánh nhau, yên một lúc rồi mới đổi công pháp được' : 'Lúc này không đổi công pháp được');
+    combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
+    hud.showNotice(`Đã chuyển sang vận ${technique.name}. Linh lực cạn sạch, ngồi thiền một lúc cho hồi lại`);
+    save();
+    refresh();
   });
+  const choice = new ChoicePanel(me);
+  /** Người giữ sách ở tông môn đưa ra điều kiện; nộp đủ thì chép được. */
+  const offerManual = (bequest: Bequest, keeper: Character) => {
+    const technique = techniqueById(bequest.technique);
+    choice.show(() => {
+      const demands = demandsOf(me, bequest);
+      const lacking = demands.filter((d) => !d.met);
+      return {
+        title: technique.name,
+        words: `${technique.style}. ${[...technique.gains, ...technique.costs].join('. ')}.`,
+        note: 'Chép xong thì mở bảng Kỹ năng công pháp (trong bảng nhân vật) để chuyển sang vận. Bộ đang dùng vẫn giữ lại, muốn đổi về lúc nào cũng được.',
+        rows: [
+          ...technique.arts.map((a) => ({ icon: () => pixelCanvas(ICONS[a.id].rows, ICONS[a.id].colors), title: a.name, text: `(tầng ${a.level}) ${a.description}` })),
+          {
+            title: 'Điều kiện', text: demands.map((d) => `${d.met ? '✓' : '✗'} ${d.text}`).join('. ') + '.', action: 'Chép sách', block: lacking.length ? 'Chưa đủ.' : undefined,
+            pick() {
+              if (!copyManual(me, bequest)) return;
+              choice.close();
+              combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
+              hud.showNotice(`Đã chép được ${technique.name}! Ấn C, mở Kỹ năng công pháp để chuyển sang vận`);
+              save(true);
+              refresh();
+            },
+          },
+        ],
+      };
+    }, keeper, TRADE_REACH);
+  };
   /** Còn thiên chưa đọc thì mở phần chữ ẩn; trả về false nếu không còn. */
   const readOn = () => {
     const grade = me.unread;
@@ -572,8 +630,11 @@ async function start(): Promise<void> {
   /** Trao quà ở chỗ này và báo cho người chơi; at là nơi hiện chữ bay lên. */
   const reap = (place: Place, deed: Deed, soul?: ItemId, at: { x: number; y: number } = player): string | undefined => {
     const before = me.sin;
+    const manual = manualAt(me, places, place);
     const spoils = grant(me, place, deed, soul);
     if (!spoils) return undefined;
+    const found = manual && me.acquire(manual) ? `Có cả một bộ sách thất truyền: ${manual.name}! Ấn C, mở Kỹ năng công pháp để chuyển sang vận` : '';
+    if (found) combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
     const { stones, items, cultivation, sin } = spoils;
     const notes = [stones && `+${stones} linh thạch`, ...items.map(({ item, count }) => `+${count} ${itemById(item).name}`), cultivation && `+${cultivation} tu vi`, sin && `${sin > 0 ? '+' : '−'}${Math.ceil(Math.abs(sin))} sát nghiệp`].filter((t) => typeof t === 'string');
     notes.forEach((text, i) => combat.effects.push({ kind: 'note', x: at.x, y: at.y - i * 8, text }));
@@ -588,7 +649,7 @@ async function start(): Promise<void> {
     };
     save(true);
     refresh();
-    return words[deed]();
+    return [words[deed](), found].filter(Boolean).join('. ');
   };
   const doDeed = (place: Place, deed: Deed) => {
     if (deedBlock(me, place, deed)) return;
@@ -670,7 +731,7 @@ async function start(): Promise<void> {
 
   /** Đi nơi khác thì thôi mọi cuộc trò chuyện, mua bán đang mở. */
   const closeTalks = () => {
-    for (const panel of [postings, passage, dialogue, will, fortune, stall, hammer]) panel.close();
+    for (const panel of [choice, postings, passage, dialogue, will, fortune, stall, hammer]) panel.close();
   };
   attachControls(view, camera, {
     onChange: refresh,
@@ -1912,6 +1973,7 @@ async function start(): Promise<void> {
     stall.update(me);
     will.update(TRADE_REACH);
     fortune.update(FORTUNE_LEAVE);
+    choice.update();
     postings.update(peers.clock, Math.hypot(board.x - player.x, board.y - player.y) < TRADE_REACH, escort?.going ? escort : undefined);
     if (hammer.open && (me.dead || Math.hypot(crier.x - player.x, crier.y - player.y) > TRADE_REACH)) hammer.close();
     hammer.update(me);

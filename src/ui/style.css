@@ -331,21 +331,25 @@ button:disabled { opacity: 0.45; cursor: default; }
 #struggle { z-index: 1; bottom: 108px; left: 50%; transform: translateX(-50%); display: grid; gap: 7px; width: min(360px, calc(100vw - 20px)); padding: 7px 12px 9px; text-align: center; }
 #struggle[hidden] { display: none; }
 #struggle b { font-family: var(--title); font-size: 15px; color: #ff9a8a; }
-#dialogue-close, #book-close, #arts-close, #legacy-close { position: absolute; top: 8px; right: 8px; }
+#dialogue-close, #book-close, #arts-close, #legacy-close, #choice-close { position: absolute; top: 8px; right: 8px; }
 #book { z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(860px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); overflow-y: auto; padding: 13px 15px 15px; }
-#arts, #legacy { z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); overflow-y: auto; padding: 13px 15px 15px; }
-#arts > p, #legacy > p { margin: 0 0 8px; }
-#legacy > p { text-align: center; }
+#arts, #legacy, #choice { z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); overflow-y: auto; padding: 13px 15px 15px; }
+#arts > p, #legacy > p, #choice > p, #arts-library p { margin: 0 0 8px; }
+#arts-library { margin-top: 12px; }
+#arts-library h3 { margin: 0 0 4px; font-size: 15px; color: var(--gold); }
+#choice #choice-note { margin: 8px 0 0; color: var(--dim); font-size: 13px; }
+#choice #choice-note:empty { display: none; }
+#legacy > p, #choice-words { text-align: center; }
 #gate-words { margin: 0 0 8px; text-align: center; }
 #gate-rules { margin: 0 0 10px; padding-left: 20px; }
 #gate-rules li { margin: 3px 0; }
 #gate .actions { display: flex; gap: 8px; }
 #gate .actions button { flex: 1; padding: 10px; }
-#legacy-words, #fortune-words, #gate-words, #bounty-words { color: var(--gold); }
+#legacy-words, #fortune-words, #gate-words, #bounty-words, #choice-words { color: var(--gold); }
 #fortune-words, #bounty-words { margin: 0 0 8px; text-align: center; }
 #bounty-note { margin: 8px 0 0; color: var(--dim); font-size: 13px; }
 #bounty-note:empty { display: none; }
-#bounty-list .held { --line: var(--rim); }
+#bounty-list .held, .goods .held { --line: var(--rim); }
 #bounty-list .side { display: grid; gap: 6px; flex: none; }
 #legacy-note .pixels { display: inline-block; width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
 .keys { display: flex; flex: none; gap: 5px; }

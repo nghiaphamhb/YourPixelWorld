@@ -21,7 +21,7 @@ import { MAX_ENERGY } from './spiritSense.ts';
 import { scriptureById, techniqueById, type ArtId } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 27;
+const VERSION = 28;
 
 export interface SaveGame {
   version: number;
@@ -45,6 +45,8 @@ export interface SaveGame {
   breaking: boolean;
   /** Mã công pháp; null là chưa học. */
   technique: string | null;
+  /** Mọi bộ công pháp đang giữ. */
+  library: string[];
   /** Mã các thiên đã đọc, và mã kỹ năng gắn ở phím 1, 2, 3. */
   scriptures: string[];
   arts: ArtId[];
@@ -145,6 +147,7 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     traits: me.traits,
     breaking: me.trial !== undefined,
     technique: me.technique?.id ?? null,
+    library: me.techniques.map((t) => t.id),
     scriptures: me.scriptures.map((s) => s.id),
     arts: me.loadout.map((a) => a.id),
     deathless: me.deathlessWait,
@@ -389,6 +392,11 @@ export function readSave(text: string): SaveGame {
     save.version = 27;
     save.bounties = newBoard();
   }
+  // Bản 27 chỉ giữ được một bộ công pháp.
+  if (save?.version === 27) {
+    save.version = 28;
+    save.library = save.technique === null ? [] : [save.technique];
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
   const numbers = [save.deathless, save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.lifePills, save.battles, save.failures, save.sin, save.stones, save.trade?.year, save.auction?.year];
   const { bone, wit, soul, agility } = save.stats ?? {};
@@ -399,6 +407,8 @@ export function readSave(text: string): SaveGame {
   if (summit < STAGES.indexOf(stageById(save.peak))) throw new Error('Bậc cao nhất cả đời bị hỏng');
   if (!save.traits || !TRAITS.every(({ id }) => Number.isInteger(save.traits[id]) && save.traits[id] >= 0 && save.traits[id] <= TRAIT_MOST) || spentOn(save.traits) > summit) throw new Error('Điểm thuộc tính bị hỏng');
   rootById(save.root);
+  if (!Array.isArray(save.library) || (save.technique !== null && !save.library.includes(save.technique))) throw new Error('Các bộ công pháp bị hỏng');
+  save.library.forEach(techniqueById);
   if (!Array.isArray(save.scriptures) || !Array.isArray(save.arts)) throw new Error('Phần công pháp bị hỏng');
   const read = save.scriptures.map(scriptureById);
   const known = save.technique === null ? [] : [...techniqueById(save.technique).arts, ...read.map((s) => s.art)].map((a) => a.id);
@@ -440,6 +450,7 @@ export function readSave(text: string): SaveGame {
 export function applySave(save: SaveGame, me: Cultivator, exploration: Exploration, canStand: (x: number, y: number) => boolean): void {
   const between = (v: number, max: number) => Math.max(0, Math.min(max, v));
   Object.assign(me.trophies, save.trophies);
+  for (const id of save.library) me.acquire(techniqueById(id));
   if (save.technique !== null) me.learn(techniqueById(save.technique));
   me.recallArts(save.scriptures.map(scriptureById), save.arts);
   me.deathlessWait = Math.max(0, save.deathless);

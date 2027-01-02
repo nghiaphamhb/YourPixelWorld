@@ -94,6 +94,54 @@ export const ICONS: Record<IconId, Icon> = {
     colors: { a: '#8cf2e0', w: '#ffffff', c: '#2f6f6a', g: '#ffd25e', k: '#16283f' },
     rows: ['.....gg.....', '....gggg....', '.....wa.....', '.....wa.....', '..aaawaaaa..', '.accwwaccca.', 'acckkwakkcca', '.accwwaccca.', '..aaawaaaa..', '.....wa.....', '.....wa.....', '.....w......'],
   },
+  'sword-wave': {
+    colors: { w: '#ffffff', a: '#bfe9ff', b: '#5e9cf0', c: '#3468cc' },
+    rows: ['......wwa...', '.......wwa..', 'c.......wab.', '.cc.....wwab', '..b......wab', 'bb.ccc...wab', '..b......wab', '.cc.....wwab', 'c.......wab.', '.......wwab.', '......wwab..', '.....aab....'],
+  },
+  'sword-step': {
+    colors: { a: '#e8eef5', b: '#8d93a3', g: '#e0b04c', k: '#4b3122', c: '#5e9cf0', w: '#ffffff' },
+    rows: ['............', '..........w.', 'c.c......aw.', '........aab.', '.c.c...aab..', '......aab...', 'c.c..aab....', '...gaab..c..', '....gb..c...', '...kg.g.....', '..kk....c.c.', '.kk...c.....'],
+  },
+  'sword-ring': {
+    colors: { a: '#e8eef5', b: '#8d93a3', g: '#e0b04c', k: '#4b3122', c: '#5e9cf0', w: '#ffffff' },
+    rows: ['.....w......', '.....a...ww.', '.w...a..aa..', '..a.ggg.a...', '...a.k.g....', '....g..cgaaw', 'waagc..g....', '....g.k.a...', '...a.ggg.a..', '..aa..a...w.', '.ww...a.....', '......w.....'],
+  },
+  'frost-bolt': {
+    colors: { w: '#ffffff', a: '#c6f1ff', b: '#7cc4f0', c: '#4a86c8' },
+    rows: ['........wwww', '........waaw', '.......waabw', '......waab..', '.....waab...', 'c...waab....', '.c.waab..c..', '..baab..c...', '.bbab.c.....', '..bb.c......', 'c..b........', '.c..c.......'],
+  },
+  'ice-shell': {
+    colors: { w: '#ffffff', a: '#c6f1ff', b: '#7cc4f0', c: '#4a86c8' },
+    rows: ['.....ww.....', '...wwaabb...', '.wwaaaabbbb.', '.waaawaabbc.', '.waawaaabbc.', '.waaaaabbbc.', '.waaaawbbbc.', '.aaaawabbbc.', '..aaaaabbc..', '...aaabbc...', '....abbc....', '.....cc.....'],
+  },
+  'deep-freeze': {
+    colors: { w: '#ffffff', a: '#c6f1ff', b: '#7cc4f0', c: '#4a86c8' },
+    rows: ['.....ww.....', '..w..ab..w..', '...a.ab.a...', '....aaba....', '.w..waab..w.', 'waaaawwbbbbw', 'wbaaaawbbbcw', '.w..aabb..w.', '....abbb....', '...b.ab.b...', '..w..ab..w..', '.....ww.....'],
+  },
+  'earth-spike': {
+    colors: { a: '#e6d3a0', b: '#b39a72', c: '#7d6a50', d: '#4a3f36', g: '#ffd25e', s: '#f3c9a0', h: '#241d2e' },
+    rows: ['.........a..', '.........ab.', '.....a..aab.', '.....ab.aabc', '.....ab.aabc', '..a.aab.abbc', '..a.aabcabbc', '.aabaabcabbc', '.aabaabbabbc', '.abbabbcabcc', 'dabcdabcdbcd', '.dddddddddd.'],
+  },
+  'stone-skin': {
+    colors: { a: '#e6d3a0', b: '#b39a72', c: '#7d6a50', d: '#4a3f36', g: '#ffd25e', s: '#f3c9a0', h: '#241d2e' },
+    rows: ['....hhhh....', '...hhhhh....', '...hassb....', '...hasab....', '....abb.....', '..aabbbbcc..', '.aabaabbccc.', '.ab.abbb.cc.', '.bb.babc.cc.', '.bc.bbcc.cd.', '....bb.cc...', '....bc.cd...'],
+  },
+  earthquake: {
+    colors: { a: '#e6d3a0', b: '#b39a72', c: '#7d6a50', d: '#4a3f36', g: '#ffd25e', s: '#f3c9a0', h: '#241d2e' },
+    rows: ['....g..g....', '..g......g..', '............', '.a...ab...a.', '..a..ab..b..', '...a.bc.b...', 'aabb.cd.bbcc', 'abbbcdd.bbcc', 'bbbc.d.bbccc', 'bbccd...bccd', 'bccd..d..ccd', 'cdd..ddd..dd'],
+  },
+  'soul-fire': {
+    colors: { w: '#eafff2', a: '#7df0b4', b: '#2fa886', c: '#1c5f5a', s: '#c3cedb', k: '#241d2e' },
+    rows: ['......a.....', '.....aa.....', '..a..aba....', '..a.aabb..a.', '.ba.abab.ab.', '.baaaaabaab.', '.baawwaaaab.', '..bawwwaab..', '..bawkwaab..', '..cbawwabc..', '...cbaabc...', '....cccc....'],
+  },
+  'soul-drain': {
+    colors: { w: '#eafff2', a: '#7df0b4', b: '#2fa886', c: '#1c5f5a', s: '#c3cedb', k: '#241d2e' },
+    rows: ['..........s.', '........sss.', '.......skskw', '..aa...ssssa', '.a..a...sska', 'a....a.a.aa.', '......a.a...', 'b..b.a...b..', '.bb.b..bb.b.', '..c..cc....c', '.ccc........', '..c.........'],
+  },
+  'mist-form': {
+    colors: { w: '#eafff2', a: '#7df0b4', b: '#2fa886', c: '#1c5f5a', s: '#c3cedb', k: '#241d2e' },
+    rows: ['............', '....aaa.....', '...awwwab...', '..aww.wwab..', '..aw.wwwabb.', '.aawwwwaabb.', 'aawwaaaabbb.', '.aaaabbbb.cc', 'bb.bbbb.ccc.', '..ccccccc...', '.cc...cc..c.', '............'],
+  },
   scan: {
     colors: { a: '#8cf2e0', b: '#f3ecd6', c: '#2f6f6a', d: '#16283f' },
     rows: ['............', '............', '....aaaa....', '..aabbbbaa..', '.abbbccbbba.', 'abbbcddcbbba', 'abbbcddcbbba', '.abbbccbbba.', '..aabbbbaa..', '....aaaa....', '............', '............'],
