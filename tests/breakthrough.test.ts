@@ -51,6 +51,36 @@ test('đầy tu vi ở bình cảnh thì dừng lại, báo một lần, không 
   expect([me.stage.level, me.progress, me.meditating, me.meditationBlock]).toEqual([3, me.stage.need, false, 'bottleneck']);
 });
 
+test('đầy tu vi mà cạn linh lực thì vẫn ngồi hồi được; đang ngồi thì đột phá luôn được, đầy rồi thì tự đứng dậy', () => {
+  for (const id of ['luyen-khi-3', 'luyen-khi-10', 'truc-co-10']) {
+    const me = hero(id);
+    expect([me.rested, me.meditationBlock, canBreak(me)]).toEqual([true, 'bottleneck', true]);
+    me.mana = 0;
+    // Ô Z lúc này là Thiền định, ngồi xuống rồi mới thành Đột phá.
+    expect([me.meditationBlock, canBreak(me), me.meditate(), canBreak(me)]).toEqual([undefined, false, true, true]);
+    const events = [];
+    const { progress } = me;
+    for (let t = 0; t < 2000 && me.meditating; t++) events.push(...me.update(1 / 10).events);
+    expect(events).toEqual(['bottleneck']);
+    expect([me.mana, me.progress, me.meditating, canBreak(me)]).toEqual([me.maxMana, progress, false, true]);
+    me.mana = 0;
+    me.meditate();
+    expect(me.startBreak(false, half)).toBe(true);
+  }
+});
+
+test('đang tích tu vi mà chạm bình cảnh thì dừng ngay, dù linh lực chưa đầy', () => {
+  const me = hero('luyen-khi-3');
+  me.progress = me.stage.need! - 1;
+  me.mana = 0;
+  me.meditate();
+  const events = [];
+  for (let t = 0; t < 60 && me.meditating; t++) events.push(...me.update(1 / 30).events);
+  expect(events).toEqual(['bottleneck']);
+  expect(me.mana).toBeLessThan(me.maxMana);
+  expect(me.meditate()).toBe(true);
+});
+
 test('cơ hội cộng từ linh khí, thực chiến, cảm ngộ và đan dược, có trần', () => {
   const plain = hero('luyen-khi-10');
   expect(totalOdds(breakFactors(plain, 'major', false))).toBe(POOR_ROOT.odds);

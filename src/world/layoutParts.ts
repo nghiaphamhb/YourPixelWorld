@@ -14,7 +14,7 @@ export type BuildingKind =
   | 'hall' | 'pavilion' | 'cauldron' | 'ledge' | 'screen' | 'lion' | 'stele' | 'rack' | 'target' | 'pond' | 'banner' | 'planter'
   | 'gatehouse' | 'auction' | 'sword' | 'blade' | 'spire' | 'cave' | 'crystal'
   // Cảnh sinh hoạt ở làng và phường thị, xem towns.ts
-  | 'fence' | 'scarecrow' | 'clothesline' | 'trellis' | 'teatable'
+  | 'fence' | 'scarecrow' | 'clothesline' | 'trellis' | 'teatable' | 'noticeboard'
   // Cảnh vật ngoài địa danh, xem scenery.ts
   | 'railing' | 'signpost' | 'shrine' | 'resthouse' | 'cart' | 'campfire' | 'ashes' | 'log'
   | 'ruinwall' | 'ruingate' | 'column' | 'turtle' | 'tomb' | 'grave' | 'cavern' | 'ancient-tree';

@@ -154,7 +154,8 @@ export class Beast implements Target {
   }
 
   get name(): string {
-    return this.chief ? `${this.species.name} đầu đàn` : this.species.name;
+    const { name, epithet } = this.species;
+    return epithet ? `${name} ${epithet}` : this.chief ? `${name} đầu đàn` : name;
   }
 
   get maxHealth(): number {

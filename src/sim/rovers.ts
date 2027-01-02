@@ -180,6 +180,14 @@ export const LINES = {
   sentinel: ['Ta nhớ lời hứa. Đạo hữu cứ yên tâm xung quan, động tĩnh để ta che cho.'],
   relieved: ['Chúc mừng đạo hữu! Ta đi trước đây.'],
   sorry: ['Đừng nản. Ta cũng từng hỏng rồi.'],
+  /** Thương nhân thuê hộ tống: lúc lên đường, bị chặn, đi tiếp, chờ người tụt lại, tới nơi, và khi hỏng việc. */
+  hired: ['Có đạo hữu đi cùng thì ta yên tâm rồi. Lên đường thôi!', 'Ta tới Cảng Vọng Hải. Đạo hữu đi sát ta nhé!'],
+  beset: ['Yêu thú! Đạo hữu cứu ta!', 'Trời ơi, chúng nhắm vào ta!'],
+  waylaid: ['Có cướp! Nhờ đạo hữu cả đấy!', 'Kiếp tu! Ta nấp đây, đạo hữu lo liệu đi!'],
+  onward: ['Hú vía! Đi tiếp thôi.', 'Đạo hữu giỏi quá. Mau đi cho khuất chỗ này.'],
+  lagging: ['Đạo hữu ơi, đợi ta với!', 'Đừng bỏ ta lại đây!'],
+  delivered: ['Tới cảng rồi! Tiền công đây, đạo hữu cầm lấy.', 'Bình an vô sự! Lần sau ta lại nhờ.'],
+  ruined: ['Thôi, ta về đây. Chuyến này coi như mất trắng.', 'Hết hàng rồi… Ta không đi nữa đâu.'],
   /** Đồng đạo lên tầng hoặc đột phá hỏng ngay trước mắt người chơi. */
   risen: ['Thông rồi! Lại lên một tầng.', 'Hà… cuối cùng cũng qua được.'],
   fallen: ['Khụ… hỏng rồi. Lùi mất một tầng.'],

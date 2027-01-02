@@ -8,7 +8,7 @@ import { ActorPool } from './render/actorPool.ts';
 import { MountView } from './render/mountView.ts';
 import { AscentScene } from './render/ascentScene.ts';
 import type { DetailPainter } from './render/detail/painter.ts';
-import { OMEN_COLOR, OmenView } from './render/omenView.ts';
+import { BOUNTY_COLOR, OMEN_COLOR, OmenView } from './render/omenView.ts';
 import { EyeView, GATE, GateView, REALM_COLOR, VeilView } from './render/realmView.ts';
 import { AscentView } from './render/ascentView.ts';
 import { SoulView } from './render/soulView.ts';
@@ -58,6 +58,8 @@ import { Garden, type Herb } from './sim/herbs.ts';
 import { isTonic, itemById, type ItemId, type TreasureId } from './sim/items.ts';
 import { Auction, AUCTION_SITE, AUCTIONEER, type AuctionEvent } from './sim/auction.ts';
 import { Market, MARKET_SITE, MERCHANTS } from './sim/market.ts';
+import { Bounties, ESCORT_TO, quarryName, type JobKind } from './sim/bounties.ts';
+import { Escort, trailBetween, type EscortEnd } from './sim/escort.ts';
 import { isTreasure, NATAL_TOP, natalLevel } from './sim/treasures.ts';
 import { rollLoot } from './sim/species.ts';
 import { Wilds, type Land } from './sim/wilds.ts';
@@ -82,6 +84,7 @@ import { ArtsPanel } from './ui/artsPanel.ts';
 import { AlchemyPanel } from './ui/alchemyPanel.ts';
 import { BreakPanel } from './ui/breakPanel.ts';
 import { AuctionPanel } from './ui/auctionPanel.ts';
+import { BountyPanel } from './ui/bountyPanel.ts';
 import { MarketPanel } from './ui/marketPanel.ts';
 import { BagPanel } from './ui/bagPanel.ts';
 import { DevPanel } from './ui/devPanel.ts';
@@ -102,6 +105,7 @@ import { TechniqueBook } from './ui/techniqueBook.ts';
 import { StrugglePanel } from './ui/strugglePanel.ts';
 import { TollPanel } from './ui/tollPanel.ts';
 import { isleOf, onIsle } from './world/isle.ts';
+import { BOARD } from './world/towns.ts';
 import { DETAIL, loadMapFiles, WorldMap, type Site } from './world/map.ts';
 
 const START_SITE = 'lang-thanh-thach';
@@ -315,12 +319,17 @@ async function start(): Promise<void> {
   const lairs = () => keepers.lairs.filter((l) => isUntouched(l.place) && !keepers.isOut(l));
   /** Trận hộ pháp đang diễn ra, hoặc vừa xong mà yêu thú còn chưa chạy hết. */
   let vigil: Vigil | undefined;
-  /** Yêu thú thường, con canh hang đang ở ngoài, những con kéo tới phá người độ kiếp, và đàn giữ linh nhãn. */
-  const beasts = () => [...wilds.beasts, ...keepers.beasts, ...(vigil?.beasts ?? []), ...realm.beasts];
+  /** Chuyến hộ tống đang đi, hoặc vừa xong mà yêu thú còn chưa chạy hết. */
+  let escort: Escort | undefined;
+  /** Yêu thú thường, con canh hang đang ở ngoài, những con kéo tới phá người độ kiếp hay chặn thương nhân, đàn giữ linh nhãn, và con đang bị treo thưởng. */
+  const beasts = () => [...wilds.beasts, ...keepers.beasts, ...(vigil?.beasts ?? []), ...(escort?.beasts ?? []), ...realm.beasts, ...bounties.beasts];
   const garden = new Garden({ ...land, canStand: (x, y) => land.canStand(x, y) && !map.isPaved(x, y) }, loaded?.picked);
   const dens = new Dens(homes, land.canStand, me.trophies);
   const peers = new Peers(me.hero, me.ageDays, loaded?.peers);
   const roads = new Roads({ navigator, costAt: (x, y) => map.moveCostAt(x, y), biomeAt: land.biomeAt, routes: map.routes, havens: map.havens, dens: land.dens }, Math.random, (rank, present, random) => peers.passerby(rank, present, random), (rank, present) => peers.avenger(rank, present));
+  const bounties = new Bounties(me.hero, bazaar, { navigator, biomeAt: land.biomeAt, canStand: land.canStand, isCalm: (p) => roads.isCalm(p), dens: land.dens ?? [] }, loaded?.bounties);
+  /** Tấm bảng treo thưởng giữa chợ. */
+  const board = { x: bazaar.x + BOARD.dx, y: bazaar.y + BOARD.dy, posts: true };
   /** Người đi ngang này là người quen. */
   const isFamiliar = ({ design }: Rover) => design.peer !== undefined && peers.byId(design.peer.id)?.known !== undefined;
   /** Người này với mình có chuyện gì, để ghi cạnh tên. */
@@ -374,6 +383,7 @@ async function start(): Promise<void> {
     // Tên nằm trên nóc, kẻo đè lên người đứng trước cửa hang hay trước bia.
     mapView.addActor(new NamePlate({ x: place.x, y: place.y - sizeOf(place).height - 18 }, () => isUntouched(place) && canSee(place), FORTUNE_NAMES[place.kind]));
   }
+  mapView.addActor(new NamePlate(board, () => canSee(board), 'Bảng treo thưởng'));
   mapView.addActor(combatView);
   /** Khung nhìn có đang bám theo nhân vật không. Tự kéo bản đồ thì thôi bám. */
   let following = true;
@@ -385,10 +395,12 @@ async function start(): Promise<void> {
     camera,
     eye,
     () => [
+      ...[...known].flatMap(({ x, y }) => [{ x, y, color: '#16283f', size: 5 }, { x, y, color: '#ffffff', size: 3 }]),
       ...places.filter((p) => exploration.isExplored(p.x, p.y)).map((p) => ({ x: p.x, y: p.y, color: isUntouched(p) ? FORTUNE_DOT : SPENT_DOT })),
       ...[...scan.marks].map(([{ x, y }, { kind }]) => ({ x, y, color: MARK_COLORS[kind] })),
       // Chấm của người độ kiếp thì nháy.
       ...(vigil?.going && performance.now() % 800 < 520 ? [{ ...altar, color: OMEN_COLOR }] : []),
+      ...[bountyTarget()].filter((p) => p !== undefined).map(({ x, y }) => ({ x, y, color: BOUNTY_COLOR })),
       ...[realm.gate ?? realm.target].filter((p) => p !== undefined).map(({ x, y }) => ({ x, y, color: REALM_COLOR })),
     ],
     () => {
@@ -419,8 +431,8 @@ async function start(): Promise<void> {
     revealedAt = me.eye.travelled;
     sinceReveal = 0;
     exploration.reveal(eye.x, eye.y, sense);
-    // Thấy được tâm, hoặc đã đứng trong đó, là biết tên; thần thức yếu thì vào cổng vẫn chưa thấy tâm.
-    const reached = (s: Site) => exploration.isExplored(s.x, s.y) || Math.hypot(s.x - eye.x, s.y - eye.y) < Math.max(s.size * 100, map.yardOf(s) * 0.6);
+    // Đã thấy một phần khuôn viên là biết tên; thần thức yếu thì vào cổng vẫn chưa thấy tâm. Hỏi vùng đã khám phá để mở lại game vẫn còn nhớ.
+    const reached = (s: Site) => exploration.hasGlimpsed(s.x, s.y, Math.max(s.size * 100, map.yardOf(s) * 0.6));
     const found = sites.filter((s) => !known.has(s) && reached(s));
     if (!found.length) return;
     for (const s of found) known.add(s);
@@ -434,8 +446,8 @@ async function start(): Promise<void> {
     leadsOut: boolean;
   }
   let doorway: Doorway | undefined;
-  /** Đang đi tới để gặp một người, hái một cây, đọc bia mộ, tìm cơ duyên, hoặc tới cửa bí cảnh. */
-  let errand: Character | Herb | Tomb | Place | Doorway | undefined;
+  /** Đang đi tới để gặp một người, hái một cây, đọc bia mộ, tìm cơ duyên, xem bảng treo thưởng, hoặc tới cửa bí cảnh. */
+  let errand: Character | Herb | Tomb | Place | Doorway | typeof board | undefined;
   /** Chỗ con trỏ đang chỉ trên màn hình. */
   let pointer: [number, number] | undefined;
   /** Con trỏ đã nhúc nhích từ lúc gương trăng chiếu chưa; bấm nút trên màn hình thì chưa, chùm sáng tự theo kẻ đang khoá. */
@@ -456,6 +468,10 @@ async function start(): Promise<void> {
   const doorAt = (x: number, y: number) => {
     const grab = GRAB_SCREEN / camera.zoom;
     return doorway && canSee(doorway) && Math.abs(doorway.x - x) < Math.max(GATE.width / 2, grab) && y < doorway.y + 6 && y > doorway.y - Math.max(GATE.height, grab) ? doorway : undefined;
+  };
+  const boardAt = (x: number, y: number) => {
+    const grab = GRAB_SCREEN / camera.zoom;
+    return canSee(board) && Math.abs(board.x - x) < Math.max(BOARD.width / 2, grab) && y < board.y + 6 && y > board.y - Math.max(BOARD.height, grab) ? board : undefined;
   };
   const localAt = (x: number, y: number) => locals.find((l) => isNear(l.who, x, y));
   const targetAt = (x: number, y: number, grab?: number) =>
@@ -630,7 +646,7 @@ async function start(): Promise<void> {
     if (!errand) return;
     const away = Math.hypot(errand.x - player.x, errand.y - player.y);
     const local = localOf(errand);
-    const near = away < ('rank' in errand ? FORTUNE_REACH : local || 'hero' in errand || 'leadsOut' in errand ? TALK_REACH : PICK_REACH);
+    const near = away < ('rank' in errand ? FORTUNE_REACH : local || 'hero' in errand || 'leadsOut' in errand || 'posts' in errand ? TALK_REACH : PICK_REACH);
     // Đang bay thì đáp xuống đã rồi mới gặp người hay hái cây.
     if (near && me.flying) {
       if (!player.destination) me.land();
@@ -641,11 +657,16 @@ async function start(): Promise<void> {
         if (!player.destination) visitPlace(errand);
       } else if ('hero' in errand) visitTomb(errand);
       else if ('leadsOut' in errand) visitDoor();
+      else if ('posts' in errand) visitBoard();
       else pickHerb(errand as Herb);
     }
     else if (!player.destination) errand = undefined;
   };
 
+  /** Đi nơi khác thì thôi mọi cuộc trò chuyện, mua bán đang mở. */
+  const closeTalks = () => {
+    for (const panel of [postings, passage, dialogue, will, fortune, stall, hammer]) panel.close();
+  };
   attachControls(view, camera, {
     onChange: refresh,
     onPan() {
@@ -672,19 +693,25 @@ async function start(): Promise<void> {
         if (!me.fleeing && Math.hypot(end.x - wx, end.y - wy) > NEAR_ENOUGH) hud.showNotice('Nguyên anh chỉ rời thân xác được tới đó');
         return refresh();
       }
+      // Thu nhỏ thành bản đồ thì nhấp vào địa danh là đi tới đúng nơi đó.
+      const goal = mapView.siteAt(x, y);
+      if (goal) {
+        errand = undefined;
+        closeTalks();
+        select(goal);
+        const end = me.walkTo(goal);
+        const there = Math.hypot(end.x - goal.x, end.y - goal.y) < SITE_REACH;
+        return hud.showNotice(there ? `Đang tới ${goal.name}` : `Không đi bộ tới ${goal.name} được, sẽ dừng ở chỗ gần nhất`);
+      }
       const local = localAt(wx, wy);
       const target = local ? undefined : targetAt(wx, wy, touch ? GRAB_TOUCH : undefined);
       const herb = local || target ? undefined : herbAt(wx, wy);
       const tomb = local || target || herb ? undefined : tombAt(wx, wy);
       const place = local || target || herb || tomb ? undefined : placeAt(wx, wy);
       const door = local || target || herb || tomb || place ? undefined : doorAt(wx, wy);
-      errand = local?.who ?? herb ?? tomb ?? place ?? door;
-      passage.close();
-      dialogue.close();
-      will.close();
-      fortune.close();
-      stall.close();
-      hammer.close();
+      const notice = local || target || herb || tomb || place || door ? undefined : boardAt(wx, wy);
+      errand = local?.who ?? herb ?? tomb ?? place ?? door ?? notice;
+      closeTalks();
       if (target) {
         select(undefined);
         pickTarget(target);
@@ -719,6 +746,11 @@ async function start(): Promise<void> {
         me.walkTo({ x: door.x, y: door.y + 12 });
         return;
       }
+      if (notice) {
+        select(undefined);
+        me.walkTo({ x: notice.x, y: notice.y + 10 });
+        return;
+      }
       const reach = Math.max(16, SITE_REACH * camera.zoom);
       const distance = (s: Site) => {
         const [sx, sy] = camera.toScreen(s.x, s.y);
@@ -744,21 +776,29 @@ async function start(): Promise<void> {
         view.style.cursor = host ? 'pointer' : '';
         return hud.showBiome(host ? `${host.title} (nhấp để đoạt xá)` : 'Nhấp để đưa nguyên anh tới');
       }
+      const goal = mapView.siteAt(x, y);
+      if (goal) {
+        view.style.cursor = 'pointer';
+        return hud.showBiome(`${goal.name} (nhấp để đi tới)`);
+      }
       const local = localAt(wx, wy);
       const target = local ? undefined : targetAt(wx, wy);
       const herb = local || target ? undefined : herbAt(wx, wy);
       const tomb = local || target || herb ? undefined : tombAt(wx, wy);
       const place = local || target || herb || tomb ? undefined : placeAt(wx, wy);
       const door = local || target || herb || tomb || place ? undefined : doorAt(wx, wy);
-      view.style.cursor = local || target || herb || tomb || place || door ? 'pointer' : '';
+      const notice = local || target || herb || tomb || place || door ? undefined : boardAt(wx, wy);
+      view.style.cursor = local || target || herb || tomb || place || door || notice ? 'pointer' : '';
       if (local) return hud.showBiome(local.label);
       if (target instanceof Rover && target.rapt) return hud.showBiome(`${target.name}, đang độ kiếp (nhấp để bắt chuyện)`);
+      if (target && target === escort?.rover && escort.going) return hud.showBiome(`${target.name}, bạn đang hộ tống`);
       if (target?.peaceful) return hud.showBiome(target instanceof Rover && isFamiliar(target) ? `${target.name}, ${tiesOf(target)} (nhấp để bắt chuyện)` : 'Tu sĩ qua đường (nhấp để bắt chuyện)');
       if (target) return hud.showBiome(`${target.name} (${combat.lock.target === target ? 'nhấp để bỏ khoá' : 'nhấp để khoá'})`);
       if (herb) return hud.showBiome(`${herb.name} (nhấp để hái)`);
       if (tomb) return hud.showBiome(`Mộ ${tomb.name} (nhấp để đọc bia)`);
       if (place) return hud.showBiome(`${FORTUNE_NAMES[place.kind]} (nhấp để tới xem)`);
       if (door) return hud.showBiome(door.leadsOut ? 'Lối ra (nhấp để rời bí cảnh)' : 'Cửa bí cảnh (nhấp để tới xem)');
+      if (notice) return hud.showBiome('Bảng treo thưởng (nhấp để tới xem)');
       const biome = map.biomeAt(wx, wy);
       hud.showBiome(!biome ? 'Ngoài thế giới' : exploration.isExplored(wx, wy) ? biome.name : 'Chưa khám phá');
     },
@@ -767,7 +807,7 @@ async function start(): Promise<void> {
   /** Việc lớn thì gửi lên mạng ngay, không chờ tới lượt. Trả về true nếu đã ghi được trên máy này. */
   const save = (urgent = false): boolean => {
     if (me.dead && !me.fleeing) return false;
-    const text = writeSave(me, exploration, { slain: wilds.remembered(me.ageDays), picked: garden.remembered(me.ageDays), trade: market.remembered(), auction: auction.remembered(), peers: peers.record(), tombs, realm: realm.next });
+    const text = writeSave(me, exploration, { slain: wilds.remembered(me.ageDays), picked: garden.remembered(me.ageDays), trade: market.remembered(), auction: auction.remembered(), peers: peers.record(), tombs, realm: realm.next, bounties: bounties.remembered() });
     // Không để một bản lưu đọc không được đè lên bản còn tốt.
     try {
       readSave(text);
@@ -1028,6 +1068,7 @@ async function start(): Promise<void> {
     // Bấm nhầm phím giữa chừng không được làm hỏng mẻ đan hay lần đột phá; muốn bỏ thì đóng bảng.
     if (me.dead || me.occupied || auction.lot) return;
     fortune.close();
+    postings.close();
     breaking.toggle(false);
     dialogue.close();
     stall.close();
@@ -1175,7 +1216,7 @@ async function start(): Promise<void> {
   /** Người chơi rảnh tay được bao nhiêu giây rồi; đủ lâu thì người đang chờ mới độ kiếp. */
   let idle = 0;
   const IDLE_SECONDS = 6;
-  const atEase = () => !me.dead && !me.spirit && !me.flying && !me.occupied && !me.feigning && !combat.fighting && !dialogue.open && !auction.lot && !dens.fighting && !ascent.busy && !realm.trip && !hunted();
+  const atEase = () => !me.dead && !me.spirit && !me.flying && !me.occupied && !me.feigning && !combat.fighting && !dialogue.open && !auction.lot && !dens.fighting && !ascent.busy && !realm.trip && !escort?.going && !hunted();
   const canCall = () =>
     atEase() && !me.meditating && !roads.isCalm(player) && !roads.rovers.some((r) => r.hostile || r.tracking);
   /** Chỉ để hỏi chỗ nào bị cây che; vẽ mặt đất là việc của luồng nền. Nạp khi có người chờ độ kiếp, thường là lúc đang thiền, nên không làm khựng hình. */
@@ -1236,6 +1277,82 @@ async function start(): Promise<void> {
     if (going && !vigil.going) closeVigil(vigil);
     if (!vigil.going && !vigil.beasts.length) vigil = undefined;
   };
+  /** Nơi việc treo thưởng đang nhận chỉ tới: con ác thú, thương nhân đang đi cùng, hoặc tấm bảng lúc đã xong việc. */
+  const bountyTarget = () => (me.dead || realm.trip ? undefined : escort?.going ? escort.rover : bounties.target(me));
+  const pay = ({ stones, item }: { stones: number; item?: ItemId }) =>
+    [`+${stones} linh thạch`, ...(item ? [`+1 ${itemById(item).name}`] : [])].forEach((text, i) => combat.effects.push({ kind: 'note', x: player.x, y: player.y - i * 8, text }));
+  let trail: { x: number; y: number }[] | undefined;
+  const takeJob = (kind: JobKind) => {
+    const job = bounties.take(me, kind, peers.clock);
+    if (!job) return;
+    if (job.kind === 'escort') {
+      const harbour = sites.find((s) => s.id === ESCORT_TO)!;
+      trail ??= trailBetween({ routes: map.routes, costAt: (x, y) => map.moveCostAt(x, y) }, bazaar, harbour);
+      escort = new Escort(trail, job.rank, { canStand: land.canStand, isCalm: (p) => roads.isCalm(p), bring: (design, path) => roads.bring(design, path) }, Math.random);
+      postings.close();
+      hud.showNotice(`${escort.rover.name} đang chờ giữa chợ. Đi sát bên, tụt lại thì họ dừng chờ; bỏ đi quá xa là hỏng việc`);
+    } else if (job.kind === 'hunt') {
+      postings.close();
+      hud.showNotice(`Đã nhận việc. Theo mũi tên màu cam mà tìm ${quarryName(job)}`);
+    } else hud.showNotice('Đã nhận việc. Hái đủ thì mang về đây nộp');
+    save();
+    refresh();
+  };
+  const collectJob = () => {
+    const paid = bounties.collect(me);
+    if (!paid) return;
+    pay(paid);
+    hud.showNotice(`Lĩnh thưởng ${describeGifts(paid.stones, paid.item ? [{ item: paid.item, count: 1 }] : [])}`);
+    save(true);
+    refresh();
+  };
+  const dropJob = () => {
+    if (escort?.going) escort.abandon();
+    else {
+      bounties.drop();
+      hud.showNotice('Đã bỏ việc. Tờ này năm nay không dán lại nữa');
+    }
+    save();
+    refresh();
+  };
+  const postings = new BountyPanel(me, bounties, map, { onTake: takeJob, onCollect: collectJob, onDrop: dropJob });
+  const visitBoard = () => {
+    errand = undefined;
+    player.stop();
+    for (const close of [panel, bag, alchemy, breaking]) close.toggle(false);
+    stall.close();
+    dialogue.close();
+    postings.show(peers.clock);
+    refresh();
+  };
+  const escortNews: Record<EscortEnd, (name: string) => string> = {
+    delivered: () => '',
+    mauled: (name) => `Yêu thú cắn ${name} bị thương nặng, hàng đổ hết. Chuyến hộ tống hỏng rồi`,
+    robbed: (name) => `Mất dấu bạn, kiếp tu quay sang vét sạch hàng của ${name}. Chuyến hộ tống hỏng rồi`,
+    left: (name) => `Bạn bỏ ${name} lại giữa đường. Chuyến hộ tống hỏng rồi`,
+    betrayed: () => 'Bạn ra tay với chính người thuê mình. Chuyến hộ tống coi như bỏ',
+  };
+  /** Việc treo thưởng: con ác thú, và chuyến hộ tống. */
+  const keepBounties = (seconds: number) => {
+    const slain = bounties.update([player, eye]);
+    if (slain) {
+      me.battles++;
+      hud.showNotice(`Đã hạ ${slain.name}! Về bảng ở Bến Đá lĩnh thưởng`);
+      save(true);
+    }
+    if (!escort) return;
+    const { going, ambushed, slack, rover } = escort;
+    me.battles += escort.update(seconds, player, !me.dead).length;
+    if (!ambushed && escort.ambushed) hud.showNotice(escort.ambushed === 'beasts' ? `Yêu thú lao ra, nhắm vào ${rover.name}! Đánh con nào thì con đó quay sang bạn` : 'Kiếp tu chặn đường! Hạ hắn, hoặc ấn G nộp linh thạch cho qua. Đừng bỏ chạy hay giấu khí tức, hắn sẽ cướp thương nhân');
+    else if (escort.going && slack === undefined && escort.slack !== undefined) hud.showNotice(`Bạn đi quá xa ${rover.name} rồi, quay lại mau!`);
+    if (going && !escort.going) {
+      const paid = bounties.conclude(me, escort.ending!);
+      if (paid) pay(paid);
+      if (!me.dead) hud.showNotice(paid ? `Đã đưa ${rover.name} tới nơi bình an, được trả ${paid.stones} linh thạch` : escortNews[escort.ending!](rover.name));
+      save(true);
+    }
+    if (!escort.going && !escort.beasts.length) escort = undefined;
+  };
   /** Đưa khung nhìn theo người vừa bước qua cửa bí cảnh. */
   const arrive = () => {
     following = true;
@@ -1243,6 +1360,7 @@ async function start(): Promise<void> {
     combat.lock.release();
     for (const close of [alchemy, breaking, bag, panel]) close.toggle(false);
     fortune.close();
+    postings.close();
     stall.close();
     hammer.close();
     dialogue.close();
@@ -1389,7 +1507,7 @@ async function start(): Promise<void> {
       hailed = undefined;
     }
     settleScores(seconds);
-    travellerNames.sync(roads.rovers.filter((r) => !r.down && isFamiliar(r)));
+    travellerNames.sync(roads.rovers.filter((r) => !r.down && (isFamiliar(r) || (r === escort?.rover && escort.going))));
   };
   /** Những loài và boss đã báo mẹo trong lần chơi này. */
   const met = new Set<string>();
@@ -1417,9 +1535,9 @@ async function start(): Promise<void> {
     rifts.sync(dens.bosses.flatMap((b) => b.rifts));
     for (const beast of beasts()) {
       const { alarm, species, name, chief } = beast;
-      if (!alarm || met.has(name) || vigil?.beasts.includes(beast) || realm.beasts.includes(beast)) continue;
+      if (!alarm || met.has(name) || vigil?.beasts.includes(beast) || escort?.beasts.includes(beast) || realm.beasts.includes(beast)) continue;
       met.add(name);
-      hud.showNotice(`${name} đã phát hiện ra bạn! ${chief ? `Con này to khoẻ hơn hẳn đồng loại, ${keepers.beasts.includes(beast) ? 'chạy đủ xa thì nó về hang' : 'nhưng hạ được thì đồ rơi cũng quý hơn'}. ` : ''}${species.tip}`);
+      hud.showNotice(`${name} đã phát hiện ra bạn! ${species.epithet ? 'Chính là con đang bị treo thưởng! ' : chief ? `Con này to khoẻ hơn hẳn đồng loại, ${keepers.beasts.includes(beast) ? 'chạy đủ xa thì nó về hang' : 'nhưng hạ được thì đồ rơi cũng quý hơn'}. ` : ''}${species.tip}`);
     }
   };
   /** Báo vì sao còn khoá; trả về true nếu khoá. */
@@ -1483,10 +1601,11 @@ async function start(): Promise<void> {
         hammer.close();
         alchemy.toggle(false);
         fortune.close();
+        postings.close();
         bag.toggle(false);
         breaking.toggle();
       } else if (me.meditating) me.stopMeditating();
-      else if (me.meditate()) hud.showNotice(me.gate && !me.nurturing ? 'Ngồi xuống dưỡng thương trước khi đột phá' : me.nurturing && (me.gate || me.peaked) ? `Ngồi xuống ôn dưỡng pháp bảo bản mệnh, linh khí ở đây ${describeQi(me.qi)}` : me.peaked ? 'Ngồi xuống dưỡng thương và hồi linh lực' : me.stage.level ? `Bắt đầu thiền định, linh khí ở đây ${describeQi(me.qi)}` : 'Ngồi yên dẫn khí nhập thể…');
+      else if (me.meditate()) hud.showNotice(canBreak(me) ? 'Ngồi xuống hồi khí huyết và linh lực. Ấn Z lần nữa để mở bảng đột phá' : me.gate && !me.nurturing ? 'Ngồi xuống dưỡng thương trước khi đột phá' : me.nurturing && (me.gate || me.peaked) ? `Ngồi xuống ôn dưỡng pháp bảo bản mệnh, linh khí ở đây ${describeQi(me.qi)}` : me.peaked ? 'Ngồi xuống dưỡng thương và hồi linh lực' : me.stage.level ? `Bắt đầu thiền định, linh khí ở đây ${describeQi(me.qi)}` : 'Ngồi yên dẫn khí nhập thể…');
       else if (me.meditationBlock === 'peak') hud.showNotice(me.natal && natalLevel(me.natal) < NATAL_TOP ? 'Ở đây không có linh khí để ôn dưỡng pháp bảo' : 'Khí huyết và linh lực đang đầy. Con đường sau Nguyên Anh chưa có trong bản này');
       else hud.showNotice('Không ngồi thiền ở đây được');
     } else if (id === 'hide') {
@@ -1526,6 +1645,7 @@ async function start(): Promise<void> {
     KeyL: toggleBag,
     KeyG: () => (mugger() ? payToll() : giveGift()),
     KeyR: () => useItem('mend-pill'),
+    KeyT: () => useItem('mana-pill'),
     KeyC: () => toggleSheet(),
     // Phím cũ của túi đồ, giữ lại cho người quen tay.
     KeyB: toggleBag,
@@ -1544,6 +1664,7 @@ async function start(): Promise<void> {
       will.close();
       fortune.close();
       passage.close();
+      postings.close();
       arts.close();
     },
   };
@@ -1571,7 +1692,7 @@ async function start(): Promise<void> {
   const report: Record<CultivatorEvent, () => void> = {
     advanced: () => hud.showNotice(me.stage.level === 1 ? 'Dẫn khí thành công! Đã vào Luyện Khí, mở Thiền định, Liễm tức, Quét thần thức (E) và kỹ năng công pháp' : `Tu vi tăng tiến: ${me.stage.name}${spare()}`),
     peaked: () => hud.showNotice('Nguyên Anh đại viên mãn! Con đường sau Nguyên Anh chưa có trong bản này'),
-    bottleneck: () => hud.showNotice(me.gate === 'major' ? 'Luyện Khí đại viên mãn, đã sẵn sàng đột phá Trúc Cơ. Ấn Z để xem cơ hội' : me.gate === 'core' ? 'Trúc Cơ viên mãn, đã sẵn sàng kết Kim Đan. Ấn Z để xem cơ hội' : me.gate === 'soul' ? (me.breakBlock === 'natal' ? 'Kim Đan viên mãn, nhưng muốn kết anh thì pháp bảo bản mệnh phải đạt cấp 3' : 'Kim Đan viên mãn, đã sẵn sàng kết Nguyên Anh. Ấn Z để xem cơ hội') : 'Chạm bình cảnh! Ngồi thêm cũng vô ích, ấn Z để đột phá'),
+    bottleneck: () => hud.showNotice(me.gate === 'major' ? 'Luyện Khí đại viên mãn, đã sẵn sàng đột phá Trúc Cơ. Ấn Z để xem cơ hội' : me.gate === 'core' ? 'Trúc Cơ viên mãn, đã sẵn sàng kết Kim Đan. Ấn Z để xem cơ hội' : me.gate === 'soul' ? (me.breakBlock === 'natal' ? 'Kim Đan viên mãn, nhưng muốn kết anh thì pháp bảo bản mệnh phải đạt cấp 3' : 'Kim Đan viên mãn, đã sẵn sàng kết Nguyên Anh. Ấn Z để xem cơ hội') : 'Chạm bình cảnh! Ngồi thêm tu vi cũng không tăng, ấn Z để đột phá'),
     'broke-through'() {
       combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
       hud.showNotice(`Đột phá thành công: ${me.stage.name}${me.stage.tier === TIERS ? '. Tích đầy tầng này là tới tận cùng cảnh giới' : ''}${spare()}`);
@@ -1586,7 +1707,7 @@ async function start(): Promise<void> {
       save(true);
     },
     'soul-formed'() {
-      ascend('soul', `${me.name} kết Nguyên Anh năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Ấn V cho nguyên anh xuất khiếu đi do thám, ấn T để thuấn di. ${me.possessed ? 'Nhưng đã đoạt xá một lần nên thân xác bị huỷ vẫn là chết hẳn.' : 'Từ nay thân xác bị huỷ chưa phải là hết: nguyên anh bay kịp tới linh địa thì dựng lại được, hoặc đoạt xá một tu sĩ qua đường.'} Sách lại hiện ba thiên cuối, chỉ đọc được một. Nguyên Anh vẫn còn mười tầng để tu tiếp.`, 'Kết anh thành công', readOn);
+      ascend('soul', `${me.name} kết Nguyên Anh năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Ấn V cho nguyên anh xuất khiếu đi do thám, ấn D để thuấn di. ${me.possessed ? 'Nhưng đã đoạt xá một lần nên thân xác bị huỷ vẫn là chết hẳn.' : 'Từ nay thân xác bị huỷ chưa phải là hết: nguyên anh bay kịp tới linh địa thì dựng lại được, hoặc đoạt xá một tu sĩ qua đường.'} Sách lại hiện ba thiên cuối, chỉ đọc được một. Nguyên Anh vẫn còn mười tầng để tu tiếp.`, 'Kết anh thành công', readOn);
       save(true);
     },
     'death-defied': () => hud.showNotice('Bất Diệt Thể giữ lại một hơi thở cuối! Ba phút nữa mới cứu được lần nữa'),
@@ -1699,7 +1820,7 @@ async function start(): Promise<void> {
     scan.update(seconds, me, combat.targets, garden.herbs, lairs());
     combat.update(seconds);
     hearAuction(seconds);
-    const animating = scan.marks.size > 0 || townsfolk.near.some((f) => f.moving && canSee(f.who)) || ascent.busy || rite.busy || vigil !== undefined || realm.trip !== undefined || (realm.gate !== undefined && canSee(realm.gate)) || me.trial !== undefined || me.seal !== undefined || me.pondering !== undefined || combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || relics.busy || wrath > 0 || beasts().some(canSee) || dens.targets.some(canSee) || roads.rovers.some((r) => r.moving && canSee(r)) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
+    const animating = scan.marks.size > 0 || townsfolk.near.some((f) => f.moving && canSee(f.who)) || ascent.busy || rite.busy || vigil !== undefined || escort !== undefined || realm.trip !== undefined || (realm.gate !== undefined && canSee(realm.gate)) || me.trial !== undefined || me.seal !== undefined || me.pondering !== undefined || combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || relics.busy || wrath > 0 || beasts().some(canSee) || dens.targets.some(canSee) || roads.rovers.some((r) => r.moving && canSee(r)) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
     combatView.tick(seconds);
     relics.tick(seconds);
     runErrand();
@@ -1707,6 +1828,7 @@ async function start(): Promise<void> {
     if (me.dead) ascent.cancel();
     ascent.tick(seconds, me.trial);
     keepVigil(seconds);
+    keepBounties(seconds);
     keepRealm(seconds);
     rite.tick(seconds, vigil?.going ? vigil : undefined);
     sinceReveal += seconds;
@@ -1751,7 +1873,9 @@ async function start(): Promise<void> {
   };
   const stillness = matchMedia('(prefers-reduced-motion: reduce)');
   mapView.addActor(new OmenView(() => (vigil?.going ? altar : undefined), () => stillness.matches));
-  mapView.addActor(new OmenView(() => (realm.trip ? realm.target : pointing ? realm.gate : undefined), () => stillness.matches, REALM_COLOR));
+  mapView.addActor(new OmenView(() => (realm.trip ? realm.target : pointing ? realm.gate : undefined), () => stillness.matches, REALM_COLOR, 'arch'));
+  // Việc đã nhận không có hạn, nên lúc ngồi thiền thì mũi tên ẩn đi cho đỡ vướng.
+  mapView.addActor(new OmenView(() => (me.meditating ? undefined : bountyTarget()), () => stillness.matches, BOUNTY_COLOR, 'scroll'));
   app.ticker.add((ticker) => {
     fog.drift(ticker.elapsedMS / 1000);
     // Chuyển tab rồi quay lại không làm nhân vật nhảy một quãng dài.
@@ -1780,12 +1904,13 @@ async function start(): Promise<void> {
     stall.update(me);
     will.update(TRADE_REACH);
     fortune.update(FORTUNE_LEAVE);
+    postings.update(peers.clock, Math.hypot(board.x - player.x, board.y - player.y) < TRADE_REACH, escort?.going ? escort : undefined);
     if (hammer.open && (me.dead || Math.hypot(crier.x - player.x, crier.y - player.y) > TRADE_REACH)) hammer.close();
     hammer.update(me);
     dev?.update();
     autosave(seconds);
     skills.update(me, combat);
-    toll.update(me, mugger());
+    toll.update(me, mugger(), escort?.robber !== undefined && escort.robber === mugger());
     gift.update(me, needy());
     struggle.update(me);
     stele.update(me);
@@ -1802,8 +1927,9 @@ async function start(): Promise<void> {
     minimap.update();
   });
   if (opening) hud.showNotice(opening);
-  else if (isLayoutNew() && loaded && me.technique && matchMedia('(hover: hover)').matches) hud.showNotice('Phím L nay mở túi đồ. Muốn luyện đan, ghép thú hồn hay luyện bản mệnh thì bấm nút Luyện đan trong túi đồ');
+  else if (isLayoutNew() && loaded && me.technique && matchMedia('(hover: hover)').matches) hud.showNotice('Phím T nay uống nhanh Hồi Linh Đan, thuấn di chuyển sang phím D. Phím L mở túi đồ, trong đó có nút Luyện đan');
   else if (saveBroken) hud.showNotice('Không đọc được bản lưu cũ, bắt đầu lại từ đầu');
+  else if (bounties.lapsed) hud.showNotice('Chuyến hộ tống lần trước bỏ dở giữa đường, thương nhân đã tự đi tiếp');
   else if (loaded && me.unread) hud.showNotice('Cuốn sách của tiên nhân vừa hiện thêm chữ. Ấn C, rồi bấm Đọc phần chữ ẩn trong sách');
   else if (loaded && me.technique) hud.showNotice(`Chào mừng trở lại, ${me.name}`);
   else hud.showNotice(`Ông lão trong làng có chuyện muốn nói với bạn${tombs.some((t) => !t.taken) ? ', có cả chuyện một ngôi mộ mới' : ''}`);
@@ -1820,7 +1946,7 @@ async function start(): Promise<void> {
       camera.centerOn(player.x, player.y, comfortableZoom(sense.range));
       refresh();
     });
-    Object.assign(window, { game: { app, ascent, rite, get vigil() { return vigil; }, realm, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, peers, garden, market, auction, bazaar, townsfolk, tombs, places, keepers } });
+    Object.assign(window, { game: { app, ascent, rite, get vigil() { return vigil; }, realm, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, peers, garden, market, auction, bazaar, townsfolk, tombs, places, keepers, bounties, board, get escort() { return escort; } } });
   }
 }
 

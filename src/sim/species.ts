@@ -28,6 +28,8 @@ export type Manner =
 export interface Species {
   id: SpeciesId;
   name: string;
+  /** Biệt danh của một con có treo thưởng, đứng sau tên loài; con đó không gọi là đầu đàn. */
+  epithet?: string;
   /** Bậc tu vi mà người biết đỡ đánh với nó là vừa sức, theo `npm run balance`. Để thần thức cho biết nó mạnh hay yếu. */
   stage: string;
   /** Mã các vùng đất nó làm tổ, và cách gọi cho người chơi. */

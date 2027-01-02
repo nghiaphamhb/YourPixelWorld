@@ -129,6 +129,10 @@ export class Rover implements Target, Host {
   /** Đang ngồi độ kiếp: không đi đâu, không tự hồi khí huyết. Bị người chơi đánh thì tắt, và disturbed bật lên. */
   rapt = false;
   disturbed = false;
+  /** Đang đi theo người hộ tống (`escort.ts`): chỗ cần tới, không có thì đứng yên. Lúc này không tự hồi khí huyết, không nghỉ chân. */
+  led: { to: Point | undefined } | undefined;
+  /** Kiếp tu vừa nhận tiền, cho qua. */
+  paid = false;
 
   private mood: Mood = 'travel';
   private move: Move = 'slash';
@@ -161,6 +165,8 @@ export class Rover implements Target, Host {
   private way: 1 | -1;
   private pause = 0;
   private lost = false;
+  /** Chỗ đang được dẫn tới. */
+  private heading: Point | undefined;
   private readonly terrain: Terrain;
   private readonly random: () => number;
 
@@ -307,6 +313,19 @@ export class Rover implements Target, Host {
     if (!passed && !this.down) this.health = Math.min(this.health, this.maxHealth * BACKLASH);
   }
 
+  /** Thôi đi theo người hộ tống, từ giờ tự đi đường của mình. */
+  dismiss(): void {
+    this.led = undefined;
+    this.lost = this.chatted = true;
+    this.pause = 0;
+    this.body.stop();
+  }
+
+  /** Kiếp tu chặn đường ngay, không cần xem con mồi yếu hay mạnh. */
+  waylay(): void {
+    if (!this.down && this.mood === 'travel') this.hail();
+  }
+
   /** Tới ngồi ở một chỗ, rồi ở yên đó. */
   settleAt(seat: Point): void {
     this.path = [seat];
@@ -421,6 +440,7 @@ export class Rover implements Target, Host {
       return price;
     }
     this.calm();
+    this.paid = true;
     this.say(LINES.paid);
     return price;
   }
@@ -520,6 +540,10 @@ export class Rover implements Target, Host {
     const stealth = foe.lure ? 1 : foe.stealth;
     switch (this.mood) {
       case 'travel':
+        if (this.led) {
+          this.follow(this.led.to);
+          return undefined;
+        }
         this.health = Math.min(this.maxHealth, this.health + this.maxHealth * HEALING * seconds);
         if (this.covets(foe, distance, stealth)) this.hail();
         else if (this.stalking) this.stalk(seconds, foe, stealth);
@@ -709,7 +733,7 @@ export class Rover implements Target, Host {
 
   /** Ngồi thiền một chỗ, và đang ở đúng chỗ đó. */
   private get settled(): boolean {
-    return this.path.length === 1 && !this.stalking && apart(this, this.path[0]) < 4;
+    return this.path.length === 1 && !this.led && !this.stalking && apart(this, this.path[0]) < 4;
   }
 
   /** Đang lần theo người chơi. */
@@ -724,7 +748,14 @@ export class Rover implements Target, Host {
 
   /** Hộ vệ tụt lại, hoặc người truy sát đang đuổi theo dấu. */
   private get hurried(): boolean {
-    return this.stalking || (this.master !== undefined && apart(this, this.master) > STRAY);
+    return this.led !== undefined || this.stalking || (this.master !== undefined && apart(this, this.master) > STRAY);
+  }
+
+  /** Đi tới chỗ người hộ tống dẫn. */
+  private follow(to: Point | undefined): void {
+    if (!to) this.body.stop();
+    else if (!this.body.destination || this.heading !== to) this.walk(to);
+    this.heading = to;
   }
 
   /** Lần theo người chơi. Người chơi giấu khí tức thì chỉ lùng quanh một vùng đoán chừng rồi bỏ về; ở nơi yên ổn thì chờ bên ngoài. */

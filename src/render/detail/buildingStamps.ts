@@ -8,7 +8,7 @@ import { FLAME, GOLD, LAMP, LAMP_TOP, PLASTER, RED, ROOF, roof, STONE, STONE_DAR
 import { ancientTree, cavern, fallenColumn, grave, ruinGate, ruinWall, tomb, turtle } from './wildStamps.ts';
 import { ashes, campfire, cart, logSeat, railing, restHouse, shrine, signpost } from './roadsideStamps.ts';
 import { hex, Stamp, tint } from './stamp.ts';
-import { clothesline, fence, fenceSide, scarecrow, stand, teaTable, trellis } from './townStamps.ts';
+import { clothesline, fence, fenceSide, noticeBoard, scarecrow, stand, teaTable, trellis } from './townStamps.ts';
 
 export type RoofColor = keyof typeof ROOF;
 /** Màu cột và tường đi với màu mái; không có ở đây thì cột đỏ, tường vàng nhạt. */
@@ -1038,6 +1038,7 @@ export function buildingStamp({ kind, w, d, flip = false, stone = 'grey', goods,
       : kind === 'clothesline' ? clothesline()
       : kind === 'trellis' ? trellis()
       : kind === 'teatable' ? teaTable()
+      : kind === 'noticeboard' ? noticeBoard()
       : kind === 'railing' ? railing(flip ? -w : w, -d)
       : kind === 'signpost' ? signpost()
       : kind === 'shrine' ? shrine()

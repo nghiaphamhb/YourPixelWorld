@@ -1,7 +1,7 @@
 /** Cảnh sinh hoạt ở làng và phường thị: ruộng vườn, hàng rào, sào phơi, sạp hàng, quán nước. */
 import type { Goods, GroundPatch } from '../../world/layoutParts.ts';
 import { hash2 } from '../../world/noise.ts';
-import { FLAME, GOLD, LAMP, RED, STONE, STONE_DARK, STONE_LIGHT, WOOD, WOOD_LIGHT, WOOD_PALE } from './buildingParts.ts';
+import { FLAME, GOLD, LAMP, RED, ROOF, roof, STONE, STONE_DARK, STONE_LIGHT, WOOD, WOOD_LIGHT, WOOD_PALE } from './buildingParts.ts';
 import { hex, Stamp, tint } from './stamp.ts';
 
 const [BAMBOO_L, BAMBOO, BAMBOO_D] = ['dcc684', 'b89a58', '7f6636'].map(hex);
@@ -344,5 +344,41 @@ export function sheetOf({ kind, w, h }: GroundPatch): Stamp | undefined {
   const key = `${kind}|${w}|${h}`;
   let s = sheets.get(key);
   if (!s) sheets.set(key, (s = draw(w, h)));
+  return s;
+}
+
+/** Bảng treo thưởng: hai cột đỏ, mái ngói nhỏ, mặt ván dán kín giấy, có tờ đóng triện son. */
+export function noticeBoard(): Stamp {
+  const s = new Stamp(54, 48);
+  const cx = s.footX;
+  const [post, postLit, postDark] = [hex('8f3a2c'), hex('b4503c'), hex('5f241c')];
+  for (const x of [cx - 20, cx + 17]) {
+    s.rect(x, 10, 4, 36, post);
+    s.rect(x, 10, 1, 36, postLit);
+    s.rect(x + 3, 10, 1, 36, postDark);
+    s.rect(x - 1, 44, 6, 3, STONE);
+    s.rect(x - 1, 44, 6, 1, STONE_LIGHT);
+    s.rect(x - 1, 47, 6, 1, STONE_DARK);
+  }
+  s.rect(cx - 16, 13, 33, 24, WOOD_LIGHT);
+  for (const y of [13, 21, 29]) s.rect(cx - 16, y, 33, 1, WOOD_PALE);
+  for (const y of [20, 28, 36]) s.rect(cx - 16, y, 33, 1, WOOD);
+  s.rect(cx - 16, 38, 33, 2, post);
+  s.rect(cx - 16, 40, 33, 1, postDark);
+  const [ink, paper, old, edge, seal] = ['6b5138', 'f6ecd0', 'e2cf9e', 'bfa877', 'd0402c'].map(hex);
+  const sheet = (x: number, y: number, w: number, h: number, color: number, stamped: boolean) => {
+    s.rect(x, y, w, h, color);
+    s.rect(x + w - 1, y + 1, 1, h - 1, edge);
+    s.rect(x, y + h - 1, w, 1, edge);
+    for (let j = y + 2; j < y + h - 3; j += 2) s.rect(x + 2, j, w - 4 - ((j + x) % 3), 1, ink);
+    if (stamped) s.rect(x + w - 4, y + h - 4, 2, 2, seal);
+    s.put(x + (w >> 1), y, STONE_DARK);
+  };
+  sheet(cx - 14, 16, 9, 12, paper, true);
+  sheet(cx - 3, 15, 10, 15, paper, true);
+  sheet(cx + 9, 17, 7, 9, old, false);
+  sheet(cx - 12, 29, 7, 7, old, false);
+  sheet(cx + 7, 27, 8, 9, paper, true);
+  roof(s, cx, 11, 22, 7, ROOF.slate);
   return s;
 }

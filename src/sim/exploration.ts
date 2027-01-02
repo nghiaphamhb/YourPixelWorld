@@ -52,6 +52,20 @@ export class Exploration {
     return i >= 0 && j >= 0 && i < this.cols && j < this.rows && this.clarity[j * this.cols + i] >= SEEN;
   }
 
+  /** Trong vòng bán kính này quanh (x, y) đã có chỗ nào khám phá chưa? */
+  hasGlimpsed(x: number, y: number, radius: number): boolean {
+    const top = Math.max(0, Math.floor((y - radius) / FOG_CELL));
+    const bottom = Math.min(this.rows - 1, Math.floor((y + radius) / FOG_CELL));
+    const left = Math.max(0, Math.floor((x - radius) / FOG_CELL));
+    const right = Math.min(this.cols - 1, Math.floor((x + radius) / FOG_CELL));
+    for (let j = top; j <= bottom; j++) {
+      for (let i = left; i <= right; i++) {
+        if (this.clarity[j * this.cols + i] >= SEEN && Math.hypot((i + 0.5) * FOG_CELL - x, (j + 0.5) * FOG_CELL - y) <= radius) return true;
+      }
+    }
+    return false;
+  }
+
   /** Khung size×size có góc ở (x, y) có chỗ nào không bị sương che kín? */
   touches(x: number, y: number, size: number): boolean {
     // Nới một ô vì sương được làm mờ giữa các ô kề nhau.

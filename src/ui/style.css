@@ -31,6 +31,13 @@ body { margin: 0; height: 100dvh; overflow: hidden; background: #2d5c9e; }
 button.panel { font-family: var(--title); font-weight: 700; }
 button.panel:hover { background: linear-gradient(#4f3726, #35241b) padding-box; }
 #biome { padding: 2px 8px; pointer-events: none; }
+/* Việc treo thưởng đang nhận. */
+#job { display: flex; align-items: center; gap: 8px; width: 252px; padding: 3px 6px 3px 8px; font-size: 13px; line-height: 1.35; }
+#job[hidden] { display: none; }
+#job p { flex: 1; margin: 0; }
+#job b { color: #ffb454; }
+#job.alert span { color: #ff9a8a; }
+#job button { flex: none; padding: 2px 8px; font-size: 12px; pointer-events: auto; touch-action: manipulation; }
 #notice { z-index: 1; top: 64px; left: 50%; transform: translateX(-50%); padding: 3px 10px; width: max-content; max-width: max(320px, calc(100vw - 640px)); pointer-events: none; }
 /* Thanh máu boss, vạch giữa là lúc nó đổi cách đánh. */
 #boss { z-index: 1; top: 10px; left: 50%; transform: translateX(-50%); width: min(360px, calc(100vw - 20px)); padding: 3px 10px 7px; text-align: center; pointer-events: none; }
@@ -252,8 +259,8 @@ button.panel:hover { background: linear-gradient(#4f3726, #35241b) padding-box; 
 .skill[aria-pressed='true'] { background: #2f6f6a; border-color: var(--jade); }
 .skill[aria-disabled='true'] .pixels, .skill[aria-disabled='true'] span { opacity: 0.45; }
 .skill::after { content: ''; position: absolute; inset: auto 0 0; height: var(--wait, 0%); background: #0d0805b8; pointer-events: none; }
-#alchemy, #breakthrough, #market, #auction, #fortune, #gate { bottom: 108px; left: 50%; transform: translateX(-50%); width: min(480px, calc(100vw - 20px)); max-height: calc(100dvh - 218px); overflow-y: auto; padding: 9px 12px 11px; }
-#market-close, #auction-close, #alchemy-close, #breakthrough-close, #fortune-close, #gate-close { position: absolute; top: 8px; right: 8px; }
+#alchemy, #breakthrough, #market, #auction, #fortune, #gate, #bounty { bottom: 108px; left: 50%; transform: translateX(-50%); width: min(480px, calc(100vw - 20px)); max-height: calc(100dvh - 218px); overflow-y: auto; padding: 9px 12px 11px; }
+#market-close, #auction-close, #alchemy-close, #breakthrough-close, #fortune-close, #gate-close, #bounty-close { position: absolute; top: 8px; right: 8px; }
 .goods > div { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13px; }
 .goods p { margin: 0; color: var(--soft); }
 .goods b { color: var(--paper); font-size: 14px; }
@@ -334,8 +341,12 @@ button:disabled { opacity: 0.45; cursor: default; }
 #gate-rules li { margin: 3px 0; }
 #gate .actions { display: flex; gap: 8px; }
 #gate .actions button { flex: 1; padding: 10px; }
-#legacy-words, #fortune-words, #gate-words { color: var(--gold); }
-#fortune-words { margin: 0 0 8px; text-align: center; }
+#legacy-words, #fortune-words, #gate-words, #bounty-words { color: var(--gold); }
+#fortune-words, #bounty-words { margin: 0 0 8px; text-align: center; }
+#bounty-note { margin: 8px 0 0; color: var(--dim); font-size: 13px; }
+#bounty-note:empty { display: none; }
+#bounty-list .held { --line: var(--rim); }
+#bounty-list .side { display: grid; gap: 6px; flex: none; }
 #legacy-note .pixels { display: inline-block; width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
 .keys { display: flex; flex: none; gap: 5px; }
 .keys button { width: 34px; height: 34px; padding: 0; font-weight: 700; touch-action: manipulation; }
@@ -510,7 +521,7 @@ button[aria-pressed='false'] { opacity: 0.6; }
   .skill.long .pixels { width: 24px; height: 24px; }
   /* Thanh kỹ năng cao dần theo số kỹ năng đã mở; main.ts ghi chiều cao vào --bar. */
   #dialogue, #toll, #gift, #struggle { bottom: calc(var(--bar, 200px) + 20px); }
-  #alchemy, #breakthrough, #market, #auction, #fortune, #gate { bottom: calc(var(--bar, 200px) + 20px); max-height: calc(100dvh - var(--bar, 200px) - 190px); }
+  #alchemy, #breakthrough, #market, #auction, #fortune, #gate, #bounty { bottom: calc(var(--bar, 200px) + 20px); max-height: calc(100dvh - var(--bar, 200px) - 190px); }
   #furnace .stage { --scale: 4; }
   #book-pages { grid-template-columns: 1fr; }
   #creation-roots { grid-template-columns: repeat(3, 1fr); }
