@@ -37,6 +37,11 @@
       <b></b>
       <span class="meter health" role="meter" aria-valuemin="0" aria-valuemax="100"></span>
     </div>
+    <section id="realm" class="panel" aria-label="Bí cảnh" hidden>
+      <b></b>
+      <span class="meter" aria-hidden="true"></span>
+      <div><small role="status"></small><button id="realm-leave">Rời đi</button></div>
+    </section>
     <div id="notice" class="panel" role="status" hidden></div>
     <section id="site" class="panel" aria-live="polite" hidden>
       <button id="site-close" aria-label="Đóng">×</button>
@@ -296,6 +301,13 @@
         <button id="fortune-strike" data-hotkey="Space">Điểm phá (Space)</button>
         <small></small>
       </div>
+    </section>
+    <section id="gate" class="panel" role="dialog" aria-labelledby="gate-title" hidden>
+      <button id="gate-close" aria-label="Đóng">×</button>
+      <h2 id="gate-title"></h2>
+      <p id="gate-words"></p>
+      <ul id="gate-rules"></ul>
+      <div class="actions"><button id="gate-enter"></button><button id="gate-later">Để sau</button></div>
     </section>
     <section id="ascended" class="panel" role="dialog" aria-labelledby="ascended-title" hidden>
       <h2 id="ascended-title">Trúc Cơ thành công</h2>

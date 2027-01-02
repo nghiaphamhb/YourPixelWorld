@@ -1,5 +1,6 @@
 /** Từ thiết kế (đất, núi, khí hậu) ra vùng đất cho từng pixel. */
 import { ID, isHighland, isSea, type MapDesign } from './design.ts';
+import { ISLE, ISLE_SEA, ISLE_SHALLOWS } from '../../src/world/isle.ts';
 import type { Noise } from '../../src/world/noise.ts';
 
 export interface Terrain {
@@ -104,6 +105,20 @@ function flatBiome(temperature: number, wetness: number): number {
   if (wetness < 0.16) return ID.savanna;
   if (wetness < 0.55) return ID.grassland;
   return wetness < 0.9 ? ID.forest : ID.swamp;
+}
+
+/** Đảo bí cảnh đè lên biển trống. Làm sau khi sông đã chảy xong, kẻo cả bản đồ đổi dòng. */
+export function addIsle(t: Terrain, noise: Noise): void {
+  const { x: cx, y: cy, rx, ry } = ISLE;
+  for (let y = cy - 2 * ry; y <= Math.min(t.height - 1, cy + 2 * ry); y++) {
+    for (let x = Math.max(0, cx - 2 * rx); x <= cx + 2 * rx; x++) {
+      const d = Math.hypot((x - cx) / rx, (y - cy) / ry) + (noise.fbm(x / 14, y / 14, 3) - 0.5) * 0.5;
+      const p = y * t.width + x;
+      if (d >= ISLE_SEA) continue;
+      if (!isSea(t.biome[p])) throw new Error(`Đảo bí cảnh đè lên đất liền ở ${x},${y}`);
+      t.biome[p] = d < 0.94 ? ID.spiritLand : d < 1 ? ID.beach : d < ISLE_SHALLOWS ? ID.shallows : ID.ocean;
+    }
+  }
 }
 
 /** Núi lửa, linh địa, rừng máu: các mảng tròn viền răng cưa đè lên vùng đất có sẵn. */

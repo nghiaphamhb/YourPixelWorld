@@ -9,7 +9,7 @@ import { DETAIL } from '../../src/world/map.ts';
 import { scenery } from '../../src/world/scenery.ts';
 import { layoutSprite } from './sprites.ts';
 import { siteLayout } from '../../src/world/buildings.ts';
-import { addSpecialLands, buildTerrain, type Terrain } from './terrain.ts';
+import { addIsle, addSpecialLands, buildTerrain, type Terrain } from './terrain.ts';
 
 export interface BuiltMap {
   terrain: Terrain;
@@ -23,6 +23,7 @@ export function buildMap(): BuiltMap {
   const terrain = buildTerrain(design, noise);
   carveRivers(terrain, noise, yardsOf(sites));
   addSpecialLands(terrain, design, noise);
+  addIsle(terrain, noise);
 
   const canvas = new MapCanvas(design.width, design.height);
   paintGround(canvas, terrain, biomes, noise);

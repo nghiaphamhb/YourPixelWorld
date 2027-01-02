@@ -1,4 +1,4 @@
-/** Điềm có người độ kiếp ở ngoài màn hình: chân trời phía đó thỉnh thoảng loé lên, và một mũi tên chỉ hướng. */
+/** Mũi tên chỉ về nơi đáng tới ở ngoài màn hình. Có người độ kiếp thì chân trời phía đó thỉnh thoảng loé lên; bí cảnh thì chỉ có mũi tên. */
 import { Container, Graphics } from 'pixi.js';
 import type { Camera } from './camera.ts';
 import type { ActorView } from './mapView.ts';
@@ -19,8 +19,10 @@ export class OmenView implements ActorView {
 
   private readonly at: () => { x: number; y: number } | undefined;
   private readonly isStill: () => boolean;
+  private readonly color: string;
 
-  constructor(at: () => { x: number; y: number } | undefined, isStill: () => boolean) {
+  constructor(at: () => { x: number; y: number } | undefined, isStill: () => boolean, color = OMEN_COLOR) {
+    this.color = color;
     this.at = at;
     this.isStill = isStill;
   }
@@ -36,7 +38,8 @@ export class OmenView implements ActorView {
     const away = Math.hypot(x - w / 2, y - h / 2);
     const [ux, uy] = [(x - w / 2) / away, (y - h / 2) / away];
     const time = performance.now() / 1000;
-    const lit = !this.isStill() && time % EVERY < FLASH;
+    const stormy = this.color === OMEN_COLOR;
+    const lit = stormy && !this.isStill() && time % EVERY < FLASH;
     if (lit) {
       // Loé ở mép màn hình phía đó, càng ra rìa càng sáng.
       const edge = Math.min(Math.abs(w / 2 / (ux || 1e-6)), Math.abs(h / 2 / (uy || 1e-6)));
@@ -45,9 +48,14 @@ export class OmenView implements ActorView {
     }
     const ring = 1 / Math.hypot(ux / (w * ACROSS), uy / (uy > 0 ? Math.min(h * DOWN, Math.max(60, h / 2 - BAR)) : h * DOWN));
     const point = (along: number, side: number) => [w / 2 + ux * (ring + along) - uy * side, h / 2 + uy * (ring + along) + ux * side];
-    marks.poly([...point(15, 0), ...point(-8, 11), ...point(-3, 0), ...point(-8, -11)]).fill(lit ? '#ffffff' : OMEN_COLOR).stroke({ color: '#1a162b', width: 2 });
-    // Tia sét nhỏ bên trong mũi tên, để khác với mũi tên của thần thức.
+    marks.poly([...point(15, 0), ...point(-8, 11), ...point(-3, 0), ...point(-8, -11)]).fill(lit ? '#ffffff' : this.color).stroke({ color: '#1a162b', width: 2 });
+    // Hình nhỏ bên trong mũi tên, để khác với mũi tên của thần thức: tia sét, hoặc vòm cửa.
     const [cx, cy] = point(-24, 0);
+    if (!stormy) {
+      marks.poly([cx - 7, cy + 9, cx - 7, cy - 3, cx - 4, cy - 8, cx + 4, cy - 8, cx + 7, cy - 3, cx + 7, cy + 9]).fill('#e9fff9').stroke({ color: '#1a162b', width: 1 });
+      marks.poly([cx - 3, cy + 9, cx - 3, cy - 1, cx, cy - 4, cx + 3, cy - 1, cx + 3, cy + 9]).fill('#1f8f93');
+      return;
+    }
     marks.poly([cx + 2, cy - 10, cx - 6, cy + 2, cx - 1, cy + 2, cx - 3, cy + 10, cx + 6, cy - 3, cx + 1, cy - 3, cx + 5, cy - 10]).fill(lit ? '#ffffff' : '#ffd25e').stroke({ color: '#1a162b', width: 1 });
   }
 }

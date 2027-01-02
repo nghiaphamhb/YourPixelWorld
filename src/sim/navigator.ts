@@ -35,8 +35,11 @@ export class Navigator {
   private readonly spent: Float32Array;
   private readonly previous: Int32Array;
   private readonly done: Uint8Array;
+  /** Chỗ không ai tự đáp xuống được, như đảo bí cảnh. */
+  readonly isSealed: (x: number, y: number) => boolean;
 
-  constructor(width: number, height: number, areaCost: AreaCost) {
+  constructor(width: number, height: number, areaCost: AreaCost, isSealed: (x: number, y: number) => boolean = () => false) {
+    this.isSealed = isSealed;
     this.cols = Math.floor(width / CELL);
     this.rows = Math.floor(height / CELL);
     this.cost = new Float32Array(this.cols * this.rows);
@@ -67,9 +70,12 @@ export class Navigator {
     return { x: within(p.x, this.cols), y: within(p.y, this.rows) };
   }
 
-  /** Chỗ đứng được gần nhất: chính ô đang ở trên, hoặc tâm ô trống gần nhất. */
+  /** Chỗ đứng được gần nhất, trừ nơi bị phong: chính ô đang ở trên, hoặc tâm ô trống gần nhất. */
   nearestGround(p: Point): Point {
-    const cell = this.nearestCell(p, () => true);
+    const cell = this.nearestCell(p, (i) => {
+      const { x, y } = this.center(i);
+      return !this.isSealed(x, y);
+    });
     return cell < 0 || cell === this.cellAt(p) ? { x: p.x, y: p.y } : this.center(cell);
   }
 

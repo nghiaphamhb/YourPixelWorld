@@ -116,11 +116,11 @@ export type ForgeFailure = 'level' | 'rank' | 'owned' | 'base' | 'ingredients' |
 /** Vì sao chưa khảm được: chưa Trúc Cơ, chưa có viên nào, trái hệ với Thiên linh căn, hết chỗ, đã có viên ngang hoặc hơn. */
 export type InlayFailure = 'level' | 'none' | 'alien' | 'full' | 'better';
 
-export type FlightFailure = 'locked' | 'mana';
+export type FlightFailure = 'locked' | 'mana' | 'veiled';
 
 export type BreakFailure = 'no-gate' | 'weak' | 'natal' | 'busy';
 
-export type SoulFailure = 'locked' | 'flying' | 'busy' | 'energy';
+export type SoulFailure = 'locked' | 'flying' | 'busy' | 'energy' | 'veiled';
 export type SeizeFailure = 'not-fleeing' | 'too-strong';
 
 export type MeditationBlock = 'dead' | 'no-technique' | 'peak' | 'bottleneck' | 'no-qi';
@@ -230,6 +230,8 @@ export class Cultivator {
   private host: Host | undefined;
   private struggle: Gauge | undefined;
   private newStruggle: (() => Gauge) | undefined;
+  /** Đang ở trong bí cảnh: chỗ đã bước vào ở bên ngoài, lúc về hay lúc chết thì trở lại đó. */
+  private door: Point | undefined;
   /** Chỗ nhìn vừa nhảy từ thân xác sang nguyên anh hay ngược lại. */
   private eyeMoved = false;
   /** Việc xảy ra giữa hai lần cập nhật, báo ở lần sau. */
@@ -597,6 +599,11 @@ export class Cultivator {
     return this.body.flight !== undefined;
   }
 
+  /** Đang bay tới chỗ đáp. */
+  get landing(): boolean {
+    return this.descending;
+  }
+
   /** Tự bay, không đứng trên pháp bảo. */
   get soaring(): boolean {
     return this.flying && this.current.level >= CORE_LEVEL;
@@ -763,6 +770,7 @@ export class Cultivator {
   takeOff(): FlightFailure | undefined {
     const { wings } = this;
     if (this.dead || this.flying || !wings || lockReason('fly', this)) return 'locked';
+    if (this.door) return 'veiled';
     if (this.mana < TAKEOFF_MANA) return 'mana';
     this.halt();
     this.expose();
@@ -976,6 +984,7 @@ export class Cultivator {
   get soulBlock(): SoulFailure | undefined {
     if (this.dead || lockReason('soul', this)) return 'locked';
     if (this.flying) return 'flying';
+    if (this.door) return 'veiled';
     if (this.occupied) return 'busy';
     return this.sense.energy < SOUL_ENERGY || this.sense.blocked ? 'energy' : undefined;
   }
@@ -1020,6 +1029,19 @@ export class Cultivator {
     if (this.dead || this.flying || !this.body.blink(to, Infinity)) return false;
     this.expose();
     this.eyeMoved = true;
+    return true;
+  }
+
+  /** Chỗ sẽ trở về khi rời bí cảnh; undefined là đang ở ngoài đời. */
+  get outside(): Point | undefined {
+    return this.door;
+  }
+
+  /** Bước qua cửa bí cảnh tới to. outside là chỗ sẽ trở về; không có thì là đang đi ra. */
+  cross(to: Point, outside?: Point): boolean {
+    if (!this.warp(to)) return false;
+    this.stopMeditating();
+    this.door = outside;
     return true;
   }
 
@@ -1539,6 +1561,12 @@ export class Cultivator {
     else if (this.dead) {
       this.shielded = false;
       this.body.stop();
+      // Bí cảnh không giữ người chết: thân xác trôi ra ngoài cửa.
+      if (this.door) {
+        Object.assign(this.body, this.door);
+        this.door = undefined;
+        this.eyeMoved = true;
+      }
       this.touchDown();
       this.stopMeditating();
       this.setHiding(false);

@@ -7,6 +7,7 @@
  * WorldMap đổi sang toạ độ thế giới ngay khi tạo; phần còn lại của game chỉ biết toạ độ thế giới.
  */
 import { hasOwnLayout, siteLayout, solidParts, type Building, type GroundPatch, type Rect } from './buildings.ts';
+import { isleGrounds } from './isle.ts';
 import { createNoise } from './noise.ts';
 import { railings, scenery } from './scenery.ts';
 
@@ -142,6 +143,9 @@ export class WorldMap {
     this.buildings.push(...scenes.buildings, ...railings(this.roads, (x, y) => this.biomeAt(x, y)?.key === 'river'));
     this.patches.push(...scenes.patches);
     this.clearings.push(...scenes.clearings);
+    const isle = isleGrounds(DETAIL);
+    this.patches.push(...isle.patches);
+    this.clearings.push(...isle.clearings);
     this.solids = new RectIndex(this.buildings.flatMap(solidParts));
     this.floors = new RectIndex(this.patches.filter((p) => p.kind === 'paving' || p.kind === 'stairs' || p.kind === 'mire'));
     this.piers = new RectIndex(this.patches.filter((p) => p.kind === 'pier'));
