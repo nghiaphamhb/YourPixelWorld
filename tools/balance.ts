@@ -2,10 +2,12 @@
  * Đo cân bằng, không cần mở game: ngồi thiền bao lâu, và đánh yêu thú còn lại bao nhiêu máu.
  * Chạy: npm run balance
  */
+import { Battle, RESPITE } from '../src/sim/battle.ts';
 import { Beast } from '../src/sim/beast.ts';
 import { CYCLE, ELEMENTS, OVERCOME, overcomes, soulId, type ElementId, type SoulGrade } from '../src/sim/beastSouls.ts';
 import { covers } from '../src/sim/boss.ts';
 import { wanted } from '../src/sim/bounties.ts';
+import { Duty, DUTY_NAMES } from '../src/sim/duties.ts';
 import { Escort } from '../src/sim/escort.ts';
 import { BOSSES, type BossDesign, type BossId } from '../src/sim/bosses.ts';
 import { createBoss } from '../src/sim/dens.ts';
@@ -21,6 +23,7 @@ import { PEER_COUNT, Peers, type Peer } from '../src/sim/peers.ts';
 import { Rover } from '../src/sim/rover.ts';
 import { Vigil, WAVE_COUNT } from '../src/sim/vigil.ts';
 import { meetRover, rollSpoils } from '../src/sim/rovers.ts';
+import { DUTIES, Sects, type DutyKind, type WarKind } from '../src/sim/sects.ts';
 import { SPECIES, type Species } from '../src/sim/species.ts';
 import { SpiritSense } from '../src/sim/spiritSense.ts';
 import { REACH } from '../src/sim/targetLock.ts';
@@ -32,6 +35,7 @@ import { itemById, type GearId } from '../src/sim/items.ts';
 import { petCap, PETS, type PetKind } from '../src/sim/pet.ts';
 import { SCRIPTURES, SPECIALS, TECHNIQUES, type Scripture, type Technique } from '../src/sim/techniques.ts';
 import type { TraitId } from '../src/sim/traits.ts';
+import { fellow, fieldOf, gatherForces, raider } from '../src/sim/warband.ts';
 import { natalLevel, NURTURE_MARKS, TREASURES, type Grade, type Treasure } from '../src/sim/treasures.ts';
 import { DETAIL } from '../src/world/map.ts';
 import { hash2 } from '../src/world/noise.ts';
@@ -746,6 +750,144 @@ function walkMerchant(rank: number, scriptures: Scripture[], seed: number, guard
   return { ending: me.dead ? 'chết' : (escort.ending ?? 'kẹt'), seconds: time, left: me.health / me.maxHealth, theirs: escort.rover.health / escort.rover.maxHealth };
 }
 
+/**
+ * Một bước của người máy giữa đám đông: thấy đòn sắp tới thì đỡ hoặc bước ra khỏi đường kiếm, không thì áp sát kẻ gần nhất mà chém.
+ * brawl: các việc đánh nhau có cả hai phe.
+ */
+function brawl(me: Cultivator, combat: Combat, foe: Target | undefined, foes: readonly Rover[], scriptures: Scripture[], guards: boolean, post: Point): void {
+  const { body } = me;
+  const aims = foes.filter((f) => !f.down && !f.quarry);
+  const lane = aims.some((f) => f.omen && covers(f.omen, body));
+  const danger = guards && aims.some((f) => f.threat > 0 && f.threat < 0.35 && Math.hypot(f.x - body.x, f.y - body.y) < 60);
+  if (danger !== me.guarding) me.setGuard(danger);
+  if (guards && lane && !me.guarding) me.walkTo({ x: body.x, y: body.y + 34 });
+  else if (foe && !me.guarding && body.swinging <= 0 && !combat.flurry && !body.dashing) {
+    const dx = foe.x - body.x;
+    if (Math.abs(dx) < REACH + foe.girth - 2 && Math.abs(foe.y - body.y) < 9) {
+      body.stop();
+      body.facingLeft = dx < 0;
+      performed(combat, foe, scriptures, (s) => worthwhile(s, me, combat, foe));
+      combat.attack();
+    } else me.walkTo({ x: foe.x - Math.sign(dx || 1) * (REACH + foe.girth - 10), y: foe.y });
+  } else if (!foe && !me.guarding && Math.hypot(post.x - body.x, post.y - body.y) > 50) me.walkTo(post);
+}
+
+const nearestTo = <T extends Point>(p: Point, list: T[]): T | undefined => list.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+
+interface WarRun {
+  ending: string;
+  seconds: number;
+  left: number;
+  ours: number;
+  pillars: number;
+  stages: string;
+}
+
+/** Một trận đại chiến. idle: người chơi chỉ đứng nhìn, để biết trận tự ngã ngũ ra sao. powers là thế lực tông môn và phe tà tu. */
+function wage(rank: number, scriptures: Scripture[], seed: number, style: 'đỡ' | 'lao' | 'đứng nhìn', kind: WarKind, powers: [number, number] = [56, 55]): WarRun {
+  luck = seed;
+  const me = hero(STAGES[rank], TECHNIQUES[seed % TECHNIQUES.length]);
+  study(me, scriptures);
+  const { body } = me;
+  const random = dice(seed * 31 + rank * 50);
+  const people: Rover[] = [];
+  const ground = { navigator: flat, costAt: () => 1, isCalm: () => true };
+  const sects = new Sects('đo');
+  sects.record.powers['han-nguyet-cung'] = powers[0];
+  sects.record.powers['hac-uyen-giao'] = powers[1];
+  const war = { year: 0, sect: 'han-nguyet-cung' as const, kind };
+  const field = fieldOf([{ id: kind === 'defend' ? war.sect : 'hac-uyen-giao', x: 2000, y: 1400 }], war);
+  Object.assign(body, field.entry);
+  const battle = new Battle(war, field, gatherForces(sects, war, rank, { ours: [], theirs: [] }, random), { canStand: () => true, bring: (design, at) => people[people.push(new Rover(design, [at], 0, 1, ground, random)) - 1] }, random);
+  const combat = new Combat(me, () => [...people, ...battle.pillars]);
+  let time = 0;
+  let pillars = 3;
+  const marks: string[] = [];
+  let stage = '';
+  for (; battle.stage !== 'over' && !me.dead && time < 600; time += STEP) {
+    if (stage !== battle.stage) marks.push(`${(stage = battle.stage)} ${time.toFixed(0)}`);
+    if (battle.stage === 'pillars') pillars = battle.pillarsLeft;
+    const foes = battle.standing('theirs').filter((f) => !f.troop!.hold);
+    const marked = battle.chief && !battle.chief.down ? [battle.chief, ...foes.filter((f) => !f.quarry)] : foes;
+    const walls = battle.defending ? [] : battle.pillars.filter((p) => !p.down);
+    const close = nearestTo(body, marked);
+    const foe: Target | undefined = walls.length && !(close && Math.hypot(close.x - body.x, close.y - body.y) < 120) ? nearestTo(body, walls) : close;
+    if (style !== 'đứng nhìn') brawl(me, combat, foe, foes, scriptures, style === 'đỡ', field.ours);
+    me.update(STEP);
+    combat.update(STEP);
+    combat.effects = [];
+    battle.update(STEP, { x: body.x, y: body.y, dead: me.dead });
+    if (battle.respite) {
+      battle.respite = false;
+      me.heal(me.maxHealth * RESPITE);
+    }
+  }
+  return { ending: me.dead ? 'chết' : battle.won ? 'thắng' : battle.stage === 'over' ? 'thua' : 'kẹt', seconds: time, left: me.health / me.maxHealth, ours: battle.standing('ours').length, pillars, stages: marks.join(', ') };
+}
+
+const readUpTo = (rank: number) => SCRIPTURES.filter((s) => GRADE_LEVELS[s.grade] <= STAGES[rank].level && SCRIPTURES.find((o) => o.grade === s.grade) === s);
+
+/** Đại chiến ở từng bậc. Đo riêng: npm run balance -- dai-chien */
+function measureWars(): void {
+  const few = process.argv.includes('ky');
+  const only = (['defend', 'assault'] as const).filter((k) => process.argv.includes(k));
+  for (const kind of only.length ? only : (['defend', 'assault'] as const)) {
+    console.log(kind === 'defend' ? 'GIỮ SƠN MÔN, không uống đan' : '\nĐÁNH LÊN HẮC UYÊN GIÁO, không uống đan');
+    for (const rank of few ? [6, 15, 25] : [4, 7, 10, 11, 15, 20, 21, 25, 30, 31, 36, 40]) {
+      const say = (style: Parameters<typeof wage>[3]) => {
+        const runs = Array.from({ length: few ? 3 : 8 }, (_, i) => wage(rank, readUpTo(rank), i, style, kind));
+        const mean = (f: (r: WarRun) => number) => runs.reduce((a, r) => a + f(r), 0) / runs.length;
+        return `${[...new Set(runs.map((r) => r.ending))].map((e) => `${e} ${runs.filter((r) => r.ending === e).length}`).join(', ')}; ${mean((r) => r.seconds).toFixed(0)} giây, máu ${(mean((r) => r.left) * 100).toFixed(0)}%, trụ ${mean((r) => r.pillars).toFixed(1)}, phe mình còn ${mean((r) => r.ours).toFixed(1)}${few ? ` [${runs[0].stages}]` : ''}`;
+      };
+      console.log(`${STAGES[rank].name}\n  biết đỡ: ${say('đỡ')}\n  lao vào: ${say('lao')}${rank % 5 ? '' : `\n  đứng nhìn: ${say('đứng nhìn')}`}`);
+    }
+  }
+}
+
+/** Một việc tông môn trên đất trống: cổng ở giữa, linh mạch cách 900 pixel. */
+function serve(kind: DutyKind, rank: number, scriptures: Scripture[], seed: number, guards: boolean): { ending: string; seconds: number; left: number; theirs: number } {
+  luck = seed;
+  const me = hero(STAGES[rank], TECHNIQUES[seed % TECHNIQUES.length]);
+  study(me, scriptures);
+  const { body } = me;
+  const random = dice(seed * 17 + rank * 50);
+  const people: Rover[] = [];
+  const gate = { x: 1600, y: 1500 };
+  const isCalm = (p: Point) => Math.hypot(p.x - gate.x, p.y - gate.y) < 520;
+  const ground = { navigator: flat, costAt: () => 1, isCalm };
+  const sects = new Sects('đo');
+  Object.assign(body, { x: gate.x + 20, y: gate.y + 10 });
+  const duty = new Duty(kind, { gate, vein: { x: 2500, y: 1500 }, canStand: () => true, isReachable: () => true, isCalm, bring: (design, at) => people[people.push(new Rover(design, [at], 0, 1, ground, random)) - 1], foe: () => raider(rank, random), mate: () => fellow(sects, 'van-an-tong', rank, random) }, random);
+  const combat = new Combat(me, () => [...people, ...(duty.pillar ? [duty.pillar] : [])]);
+  let time = 0;
+  for (; !duty.ending && !me.dead && time < 240; time += STEP) {
+    const foe = nearestTo(body, duty.foes.filter((f) => !f.down && Math.hypot(f.x - body.x, f.y - body.y) < 420));
+    brawl(me, combat, foe, duty.foes, scriptures, guards, kind === 'escort' ? { x: duty.mark!.x - 20, y: duty.mark!.y + 8 } : duty.mark ?? gate);
+    me.update(STEP);
+    combat.update(STEP);
+    combat.effects = [];
+    duty.update(STEP, { x: body.x, y: body.y, dead: me.dead });
+  }
+  return { ending: me.dead ? 'chết' : (duty.ending ?? 'kẹt'), seconds: time, left: me.health / me.maxHealth, theirs: duty.guarded ?? 1 };
+}
+
+/** Việc tông môn ở từng bậc. Đo riêng: npm run balance -- tong-mon */
+function measureDuties(): void {
+  // Thêm mã một việc (patrol, escort, vein) thì chỉ đo việc đó, để chạy song song cho nhanh.
+  const only = DUTIES.filter((d) => process.argv.includes(d));
+  for (const kind of only.length ? only : DUTIES) {
+    console.log(`\n${DUTY_NAMES[kind].toUpperCase()}, không uống đan`);
+    for (const rank of [1, 3, 6, 10, 11, 15, 20, 25, 30, 36]) {
+      const say = (guards: boolean) => {
+        const runs = Array.from({ length: 10 }, (_, i) => serve(kind, rank, readUpTo(rank), i, guards));
+        const mean = (f: (r: (typeof runs)[number]) => number) => runs.reduce((a, r) => a + f(r), 0) / runs.length;
+        return `${[...new Set(runs.map((r) => r.ending))].map((e) => `${e} ${runs.filter((r) => r.ending === e).length}`).join(', ')}; ${mean((r) => r.seconds).toFixed(0)} giây, máu ${(mean((r) => r.left) * 100).toFixed(0)}%, thứ phải giữ còn ${(mean((r) => r.theirs) * 100).toFixed(0)}%`;
+      };
+      console.log(`${STAGES[rank].name}: biết đỡ ${say(true)} | lao vào ${say(false)}`);
+    }
+  }
+}
+
 /** Việc treo thưởng ở từng bậc. Đo riêng: npm run balance -- treo-thuong */
 function measureBounties(): void {
   console.log('ÁC THÚ bị treo thưởng: máu còn lại và số giây. Loài nào còn quá sức người mới thì không dán');
@@ -909,6 +1051,14 @@ if (process.argv.includes('trang-bi')) {
 }
 if (process.argv.includes('dac-biet')) {
   measureSpecials();
+  process.exit();
+}
+if (process.argv.includes('dai-chien')) {
+  measureWars();
+  process.exit();
+}
+if (process.argv.includes('tong-mon')) {
+  measureDuties();
   process.exit();
 }
 if (process.argv.includes('treo-thuong')) {

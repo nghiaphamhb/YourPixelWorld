@@ -15,6 +15,7 @@ import { BOOSTS, itemById, TOLERANCES, type Bag, type BoostId, type DulledId, ty
 import type { Sales } from './market.ts';
 import { isTomb, MOST_TOMBS, type Tomb } from './legacy.ts';
 import { rootById } from './origins.ts';
+import { isSectsRecord, perksOf, type SectsRecord } from './sects.ts';
 import { isPeersRecord, type PeersRecord } from './peers.ts';
 import { MOST_SIN } from './rovers.ts';
 import { noTraits, spentOn, TRAIT_MOST, TRAITS, type Traits } from './traits.ts';
@@ -24,7 +25,7 @@ import { MAX_ENERGY } from './spiritSense.ts';
 import { scriptureById, techniqueById, type ArtId } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 28;
+const VERSION = 29;
 
 export interface SaveGame {
   version: number;
@@ -109,6 +110,8 @@ export interface SaveGame {
   /** Linh thú đang nuôi, và trang bị đang mặc. */
   pet: Pet | null;
   outfit: Outfit;
+  /** Chức vị trong tông môn, thế lực các phe, và tông môn tự lập; null là chưa tính năm nào. */
+  sects: SectsRecord | null;
   explored: { cols: number; rows: number; cells: string };
 }
 
@@ -137,7 +140,7 @@ function unpack(text: string, length: number): Uint8Array {
   return cells;
 }
 
-export function writeSave(me: Cultivator, exploration: Exploration, land: { slain: Slain; picked: Picked; trade: Sales; auction?: AuctionRecord; peers?: PeersRecord; tombs?: Tomb[]; realm?: number | null; bounties?: BoardRecord }): string {
+export function writeSave(me: Cultivator, exploration: Exploration, land: { slain: Slain; picked: Picked; trade: Sales; auction?: AuctionRecord; peers?: PeersRecord; tombs?: Tomb[]; realm?: number | null; bounties?: BoardRecord; sects?: SectsRecord }): string {
   // Đang bay thì lưu chỗ đáp được, để mở lại không rơi giữa biển; trong bí cảnh thì lưu chỗ cửa vào, mở lại là đã ra ngoài.
   const { x, y } = me.outside ?? (me.flying ? me.body.ground : me.body);
   const save: SaveGame = {
@@ -194,6 +197,7 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     abode: me.abode ?? null,
     pet: me.pet ?? null,
     outfit: me.outfit,
+    sects: land.sects ?? null,
     explored: { cols: exploration.cols, rows: exploration.rows, cells: pack(exploration.clarity) },
   };
   return JSON.stringify(save);
@@ -411,6 +415,11 @@ export function readSave(text: string): SaveGame {
     save.abode = save.pet = null;
     save.outfit = {};
   }
+  // Bản 28 chưa có tông môn: ai cũng là tán tu.
+  if (save?.version === 28) {
+    save.version = 29;
+    save.sects = null;
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
   const numbers = [save.deathless, save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.lifePills, save.battles, save.failures, save.sin, save.stones, save.trade?.year, save.auction?.year];
   const { bone, wit, soul, agility } = save.stats ?? {};
@@ -455,6 +464,7 @@ export function readSave(text: string): SaveGame {
   if (save.lore !== null) stageById(save.lore);
   if (save.realm !== null && !Number.isFinite(save.realm)) throw new Error('Năm mở bí cảnh bị hỏng');
   if (!isBoardRecord(save.bounties)) throw new Error('Phần treo thưởng bị hỏng');
+  if (save.sects !== null && !isSectsRecord(save.sects)) throw new Error('Phần tông môn bị hỏng');
   if (!isPet(save.pet)) throw new Error('Linh thú bị hỏng');
   if (!isOutfit(save.outfit)) throw new Error('Trang bị bị hỏng');
   if (!isAbode(save.abode)) throw new Error('Động phủ bị hỏng');
@@ -471,6 +481,8 @@ export function applySave(save: SaveGame, me: Cultivator, exploration: Explorati
   if (save.technique !== null) me.learn(techniqueById(save.technique));
   me.recallArts(save.scriptures.map(scriptureById), save.arts);
   me.deathlessWait = Math.max(0, save.deathless);
+  // Trước khi đặt linh lực, vì chức vị làm linh lực tối đa đổi.
+  if (save.sects) me.setPerks(perksOf(save.sects));
   me.lifePills = save.lifePills;
   me.battles = save.battles;
   me.failures = save.failures;

@@ -3,7 +3,7 @@ import { CHIEF, type SpeciesId } from '../sim/species.ts';
 import { hex, mix, NONE, type Drawing, type Pose } from './beasts/brush.ts';
 import type { BossId } from '../sim/bosses.ts';
 import { apeKing } from './beasts/ape.ts';
-import { pillar, stoneKing } from './beasts/golem.ts';
+import { cultPillar, pillar, sectPillar, stoneKing } from './beasts/golem.ts';
 import { wolfKing } from './beasts/bosses.ts';
 import { bat, crab, eagle, mound, scorpion, snake, spider, wyrm } from './beasts/crawlers.ts';
 import { toadKing } from './beasts/toad.ts';
@@ -92,8 +92,8 @@ export const petSprite = (kind: PetKind, level: number): BeastSprite => remember
 
 export const bossSprite = (id: BossId): BeastSprite => remember(`boss|${id}`, () => spriteOf(BOSS_DRAWINGS[id]));
 
-/** Trụ trận của Thạch Khôi, yêu đan của Yêu Hoàng. */
-export const pillarSprite = (kind: PillarKind): BeastSprite => remember(kind, () => spriteOf({ pillar, pearl }[kind]));
+/** Trụ trận của Thạch Khôi, yêu đan của Yêu Hoàng, trụ của hai phe trong đại chiến tông môn. */
+export const pillarSprite = (kind: PillarKind): BeastSprite => remember(kind, () => spriteOf({ pillar, pearl, 'sect-pillar': sectPillar, 'cult-pillar': cultPillar }[kind]));
 
 /** Đụn cát thay cho con vật đang chui dưới đất. */
 export const moundSprite = (): BeastSprite => remember('mound', () => spriteOf(mound));

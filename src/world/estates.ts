@@ -329,10 +329,86 @@ function pillarMountain(): SiteLayout {
   return { buildings, patches, clearings: clearingsOf(buildings, patches) };
 }
 
+/** Các phần của sơn môn đổ nát, dựng lại lần lượt; 'main' là đại điện và sân, dựng ngay lúc lập tông. Mã khác trùng với `HALLS` trong `src/sim/ownSect.ts`. */
+export type SectPart = 'main' | 'alchemy' | 'library' | 'arena' | 'array';
+
+/**
+ * Di chỉ Lạc Hà Môn: sơn môn bỏ hoang giữa rừng, người chơi dựng lại thành tông môn của mình.
+ * Lúc đầu nhà nào cũng đổ nát (`worn`), vẫn chắn đường như khi còn lành nên đường đi không đổi.
+ */
+function lostSect(): SiteLayout {
+  const of = (part: SectPart, ...list: Building[]) => list.map((b): Building => ({ ...b, part, worn: true }));
+  const floor = (part: SectPart, ...list: GroundPatch[]) => list.map((p): GroundPatch => ({ ...p, part, worn: true }));
+  const buildings: Building[] = [
+    ...of('main',
+      prop('hall', 0, -178, 160, 40, 'red'),
+      ledge(-170, -38, -100), ledge(38, 170, -100),
+      lantern(-56, -124), lantern(56, -124),
+      prop('statue', 0, -46, 26, 12),
+      ...pair((x) => prop('banner', x, -64, 8, 8, 'red'), 104),
+      ...pair((x) => lantern(x, 72), 72),
+      ...pair((x) => prop('planter', x, 20, 22, 12), 150),
+      prop('gate', 0, 204, 112, 20, 'red'),
+      screen(-132, -60, 200, 'red'), screen(60, 132, 200, 'red'),
+      ...pair((x) => prop('lion', x, 222, 16, 10), 72),
+      house(-250, 118, 'red'), house(-176, 158, 'red'),
+    ),
+    ...of('alchemy', house(-240, -44, 'red', 84), prop('cauldron', -240, 4, 30, 14), crate(-188, -2)),
+    ...of('library', prop('pagoda', 240, -60, 88, 32, 'red'), prop('stele', 190, -34, 22, 10)),
+    ...of('arena', prop('rack', 196, 66, 30, 8), prop('rack', 240, 66, 30, 8), prop('target', 290, 92, 12, 6), prop('target', 290, 120, 12, 6), prop('target', 290, 148, 12, 6)),
+    ...of('array', ...pair((x) => prop('crystal', x, -196, 20, 10), 214), ...pair((x) => prop('crystal', x, 196, 20, 10), 206)),
+  ];
+  const patches: GroundPatch[] = [
+    ...floor('main',
+      { kind: 'paving', ...around(170, -262, -100) },
+      { kind: 'paving', ...around(170, -100, 88) },
+      { kind: 'paving', ...around(34, 88, 260) },
+      { kind: 'stairs', ...around(38, -118, -80) },
+      { kind: 'paving', x: -214, y: 96, w: 180, h: 26 },
+    ),
+    ...floor('alchemy', { kind: 'paving', x: -296, y: -44, w: 126, h: 70 }),
+    ...floor('library', { kind: 'paving', x: 170, y: -60, w: 126, h: 48 }),
+    { kind: 'dirt', x: 156, y: 44, w: 160, h: 126, part: 'arena' },
+  ];
+  return { buildings, patches, clearings: clearingsOf(buildings, patches) };
+}
+
+/**
+ * Hắc Uyên Giáo: đàn tế giữa đất ma, nhà mái tím than, chậu lửa tím thay cho đèn lồng, cổng mở về phía nam.
+ * Sân giữa để trống vì đó là chiến địa khi các tông môn kéo tới.
+ */
+function darkCult(): SiteLayout {
+  const brazier = (x: number, y: number) => prop('brazier', x, y, 14, 8);
+  const buildings: Building[] = [
+    prop('hall', 0, -186, 184, 44, 'violet'),
+    ledge(-220, -38, -104), ledge(38, 220, -104),
+    ...pair((x) => prop('pagoda', x, -150, 88, 32, 'violet'), 196),
+    ...pair((x) => brazier(x, -124), 60),
+    ...pair((x) => prop('pillar', x, -66, 14, 10), 224),
+    ...pair((x) => prop('pillar', x, 116, 14, 10), 224),
+    ...pair((x) => brazier(x, 24), 232),
+    ...pair((x) => prop('banner', x, -78, 8, 8, 'violet'), 120, 176),
+    ...pair((x) => house(x, 212, 'violet', 72), 160),
+    prop('gate', 0, 226, 112, 20, 'violet'),
+    screen(-118, -60, 222, 'violet'), screen(60, 118, 222, 'violet'),
+    ...pair((x) => brazier(x, 246), 78),
+  ];
+  const patches: GroundPatch[] = [
+    { kind: 'paving', ...around(244, -272, -104), tone: 'dark' },
+    { kind: 'paving', ...around(244, -104, 140), tone: 'dark' },
+    { kind: 'paving', ...around(38, 140, 284), tone: 'dark' },
+    { kind: 'stairs', ...around(38, -122, -84), tone: 'dark' },
+    { kind: 'ruins', ...around(92, -52, 100) },
+  ];
+  return { buildings, patches, clearings: clearingsOf(buildings, patches) };
+}
+
 export const ESTATES: Record<string, () => SiteLayout> = {
   'van-an-tong': cloudSect,
   'thien-do': capital,
   'thai-hu-kiem-phai': swordSect,
   'han-nguyet-cung': moonPalace,
   'thien-tru-son': pillarMountain,
+  'hac-uyen-giao': darkCult,
+  'di-chi-lac-ha': lostSect,
 };

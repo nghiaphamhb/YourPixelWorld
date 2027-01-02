@@ -38,8 +38,9 @@ export const RECIPES: Recipe[] = [
 export class Brew extends Gauge {
   readonly recipe: Recipe;
 
-  constructor(recipe: Recipe, wit: number, random: () => number) {
-    super(wit, random);
+  /** wide nhân vào bề rộng vùng vàng, cho người được tông môn dạy luyện đan. */
+  constructor(recipe: Recipe, wit: number, random: () => number, wide = 1) {
+    super(wit, random, wide);
     this.recipe = recipe;
   }
 }

@@ -1,7 +1,7 @@
 /** Bảng màu và mái ngói dùng chung cho nhà cửa và cảnh vật. */
 import { hex, tint, type Stamp } from './stamp.ts';
 
-export const ROOF = { brown: hex('8c4a35'), red: hex('a8483a'), slate: hex('5d6a78'), teal: hex('2f6f6a'), ice: hex('8fb8d6'), gold: hex('cf9a34'), indigo: hex('3f4f86') };
+export const ROOF = { brown: hex('8c4a35'), red: hex('a8483a'), slate: hex('5d6a78'), teal: hex('2f6f6a'), ice: hex('8fb8d6'), gold: hex('cf9a34'), indigo: hex('3f4f86'), violet: hex('4a2f66') };
 export const PLASTER = hex('ead9b2');
 export const WOOD = hex('4b3122');
 export const WOOD_LIGHT = hex('8a5a38');

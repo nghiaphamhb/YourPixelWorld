@@ -27,6 +27,13 @@ const HUNT_RETRY = 10;
 /** Đồng đạo mang thù: lần đầu tìm tới sau chừng này giây, những lần sau cách nhau từng này. */
 const FIRST_REVENGE = 75;
 const REVENGE_WAIT = 300;
+/** Tông môn cũ cho người đi bắt kẻ phản môn: lần đầu, và những lần sau. */
+const FIRST_ARREST = 60;
+const ARREST_WAIT = 260;
+/** Quanh sào huyệt Hắc Uyên Giáo lúc nào cũng có chừng này giáo đồ canh, mỗi lúc thêm một người. */
+const SENTRIES = 4;
+const SENTRY_WAIT = 6;
+const SENTRY_RANGE = 1100;
 const GUARDS = 2;
 /** Quanh nơi có người ở chừng này thì không ai gây sự. */
 export const CALM_RADIUS = 520;
@@ -47,8 +54,10 @@ export type Avenger = (rank: number, present: ReadonlySet<number>) => RoverDesig
 export interface RoadLand extends Omit<Terrain, 'isCalm'> {
   /** Mỗi con đường là một dãy điểm. */
   routes: readonly (readonly Point[])[];
-  havens: readonly (Point & { reach?: number })[];
+  havens: readonly (Point & { reach?: number; hostile?: boolean })[];
   dens?: readonly Point[];
+  /** Sào huyệt Hắc Uyên Giáo. */
+  lair?: Point & { reach: number };
   biomeAt(x: number, y: number): { key: string } | undefined;
 }
 
@@ -97,6 +106,16 @@ export class Roads {
   private robberWait = 0;
   private huntWait = FIRST_HUNT;
   private revengeWait = FIRST_REVENGE;
+  private arrestWait = FIRST_ARREST;
+  private sentryWait = 0;
+  /** Đang có đại chiến: không ai khác tới, kẻ lần theo cũng chờ. */
+  closed = false;
+  /** Phần kiếp tu thay bằng giáo đồ Hắc Uyên Giáo, khi người chơi là đệ tử một tông môn. */
+  feud = 0;
+  /** Tông môn cũ đang cho người đi bắt người chơi; và số người tới rồi mà không bắt được, nơi gọi đọc xong thì trả về 0. */
+  wanted = false;
+  evaded = 0;
+  private readonly settled = new WeakSet<Rover>();
 
   constructor(land: RoadLand, random: () => number, passerby?: Passerby, avenger?: Avenger) {
     this.land = land;
@@ -114,7 +133,7 @@ export class Roads {
   }
 
   isCalm(p: Point): boolean {
-    return this.land.havens.some((h) => apart(h, p) < Math.max(CALM_RADIUS, h.reach ?? 0));
+    return this.land.havens.some((h) => !h.hostile && apart(h, p) < Math.max(CALM_RADIUS, h.reach ?? 0));
   }
 
   /** Thêm bớt người theo chỗ đứng; trả về những người vừa bị hạ. Hành động của từng người do Combat gọi. */
@@ -124,6 +143,12 @@ export class Roads {
     const inner = Math.max(UNSEEN, reach + 60);
     const felled = rovers.filter((r) => r.down && !r.counted);
     for (const r of felled) r.counted = true;
+    for (const r of rovers) {
+      if (r.design.kind !== 'enforcer' || (!r.down && !r.retired) || this.settled.has(r)) continue;
+      this.settled.add(r);
+      this.evaded++;
+    }
+    if (this.closed) return felled;
     for (let i = rovers.length - 1; i >= 0; i--) {
       const far = away(rovers[i]);
       if (rovers[i].fallen > CORPSE_SECONDS || (rovers[i].retired && !rovers[i].hostile && far > inner) || far > inner + BAND + FADE) rovers.splice(i, 1);
@@ -134,7 +159,9 @@ export class Roads {
     if (stealth >= 1) {
       this.hunt(seconds, eyes[0], rank, inner, away, sin);
       this.avenge(seconds, eyes[0], rank, inner, away);
+      if (this.wanted) this.arrest(seconds, eyes[0], rank, inner, away);
     }
+    this.keepLair(seconds, eyes[0], rank, inner, away);
     this.wait -= seconds;
     if (this.wait <= 0) {
       this.wait = WAIT[0] + this.random() * WAIT[1];
@@ -196,6 +223,42 @@ export class Roads {
     this.bring(design, [spot]);
   }
 
+  /** Người của tông môn cũ cũng lần theo như thế. */
+  private arrest(seconds: number, prey: Point, rank: number, inner: number, away: (p: Point) => number): void {
+    if (this.isCalm(prey) || this.rovers.some((r) => r.tracking)) return;
+    this.arrestWait -= seconds;
+    if (this.arrestWait > 0) return;
+    const spot = this.findTrailhead(prey, inner, away);
+    this.arrestWait = spot ? ARREST_WAIT : HUNT_RETRY;
+    if (spot) this.place('enforcer', rank, [spot]);
+  }
+
+  /** Giáo đồ canh quanh sào huyệt. */
+  private keepLair(seconds: number, eye: Point, rank: number, inner: number, away: (p: Point) => number): void {
+    const { lair } = this.land;
+    if (!lair || apart(eye, lair) > SENTRY_RANGE + inner || (this.sentryWait -= seconds) > 0) return;
+    this.sentryWait = SENTRY_WAIT;
+    const post = () => {
+      for (let i = 0; i < 12; i++) {
+        const angle = this.random() * Math.PI * 2;
+        const far = 60 + this.random() * lair.reach;
+        const p = { x: lair.x + Math.cos(angle) * far, y: lair.y + Math.sin(angle) * far };
+        if (this.land.costAt(p.x, p.y) > 0) return p;
+      }
+      return undefined;
+    };
+    if (this.rovers.filter((r) => r.design.kind === 'cultist' && !r.down && apart(r, lair) < lair.reach * 1.6).length >= SENTRIES) return;
+    const [from, to] = [post(), post()];
+    if (!from || !to || away(from) < inner) return;
+    // Người ngồi tế đàn, người đi tuần.
+    this.place('cultist', rank, this.random() < 0.4 ? [from] : Array.from({ length: 9 }, (_, i) => ({ x: from.x + ((to.x - from.x) * i) / 8, y: from.y + ((to.y - from.y) * i) / 8 })));
+  }
+
+  /** Cho những người này biến khỏi bản đồ. */
+  clear(gone: readonly Rover[]): void {
+    for (let i = this.rovers.length - 1; i >= 0; i--) if (gone.includes(this.rovers[i])) this.rovers.splice(i, 1);
+  }
+
   /** Một chỗ ngoài tầm nhìn mà từ đó đi bộ tới được chỗ người chơi. */
   private findTrailhead(prey: Point, inner: number, away: (p: Point) => number): Point | undefined {
     const { land, random } = this;
@@ -229,8 +292,9 @@ export class Roads {
       this.placeCaravan(rank, path, at, way);
       return;
     }
-    const kind = roll < 0.03 ? 'elder' : roll < 0.38 + 0.3 * guilt && !this.robberWait ? 'robber' : 'drifter';
-    if (kind === 'robber') this.robberWait = ROBBER_WAIT;
+    const foe = roll >= 0.03 && roll < 0.38 + 0.3 * guilt && !this.robberWait;
+    const kind = roll < 0.03 ? 'elder' : !foe ? 'drifter' : this.feud && random() < this.feud ? 'cultist' : 'robber';
+    if (foe) this.robberWait = ROBBER_WAIT;
     if (kind === 'drifter') this.placeDrifter(rank, path, at, way);
     else this.place(kind, rank, path, at, way);
   }

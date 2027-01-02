@@ -157,7 +157,7 @@ export const stoneKing: Drawing = {
 };
 
 /** Trụ trận: bệ, thân khắc trận văn, ngọc trên đỉnh. Dáng ra đòn là lúc sáng lên để bắn, dáng nằm là đã vỡ. */
-export const pillar: Drawing = {
+const pillarIn = (glow: typeof rune, body = stone): Drawing => ({
   footX: 13,
   draw(pose, scale) {
     const a = new Art(27, 46, scale);
@@ -165,22 +165,26 @@ export const pillar: Drawing = {
     const lit = pose === 'strike';
     if (pose === 'down') {
       block(a, slate, 3, g - 6, 21, 7, 2, 61);
-      block(a, stone, 7, g - 13, 12, 8, 2, 62);
-      block(a, stone, 17, g - 5, 8, 6, 2, 63);
+      block(a, body, 7, g - 13, 12, 8, 2, 62);
+      block(a, body, 17, g - 5, 8, 6, 2, 63);
       block(a, slate, 1, g - 3, 5, 4, 1, 64);
       a.outline();
       return a;
     }
     block(a, slate, 3, g - 6, 21, 7, 2, 61);
-    block(a, stone, 7, g - 31, 13, 26, 2, 62);
+    block(a, body, 7, g - 31, 13, 26, 2, 62);
     block(a, slate, 5, g - 34, 17, 5, 1, 63);
     a.part(brass, [poly([[8, g - 33], [10, g - 38], [17, g - 38], [19, g - 33]])]);
-    a.part(rune, [ell(13.4, g - 39, lit ? 4.4 : 3.2)], { lift: lit ? 0.45 : 0 });
+    a.part(glow, [ell(13.4, g - 39, lit ? 4.4 : 3.2)], { lift: lit ? 0.45 : 0 });
     // Trận văn dọc thân.
-    const mark = lit ? rune[1] : rune[2];
+    const mark = lit ? glow[1] : glow[2];
     for (const y of [27, 19, 11]) a.dots([[13, g - y], [12, g - y + 1], [14, g - y + 1], [11, g - y + 2], [15, g - y + 2], [13, g - y + 3]], mark);
     a.outline();
-    if (lit) for (const [x, y] of [[13, 1], [6, 4], [20, 4], [4, 9], [23, 9]]) if (a.isEmpty(x, y)) a.put(x, y, rune[1]);
+    if (lit) for (const [x, y] of [[13, 1], [6, 4], [20, 4], [4, 9], [23, 9]]) if (a.isEmpty(x, y)) a.put(x, y, glow[1]);
     return a;
   },
-};
+});
+export const pillar = pillarIn(rune);
+/** Trụ của hai phe trong đại chiến: bên tông môn ánh vàng, bên Hắc Uyên Giáo ánh tím. */
+export const sectPillar = pillarIn(['ffffff', 'fff2c0', 'ffd25e', 'd09a30', '8a5a20'].map(hex));
+export const cultPillar = pillarIn(['ffffff', 'f2d0ff', 'd070ff', '9a35d0', '5a1a86'].map(hex), ramp('5f4f70', 'e6d0ff', '1a1028'));

@@ -45,6 +45,8 @@ export interface PanelEvents {
   onArts(): void;
   /** Mở bảng linh thú. */
   onPet(): void;
+  /** Mở bảng thế cục các tông môn. */
+  onSect(): void;
   /** Bỏ nhân vật này, tạo người mới. */
   onRestart(): void;
 }
@@ -80,6 +82,7 @@ export class CharacterPanel {
     this.attachRestart(events.onRestart);
     this.artsButton.addEventListener('click', () => events.onArts());
     this.petButton.addEventListener('click', () => events.onPet());
+    element('#sect-open').addEventListener('click', () => events.onSect());
     this.nameInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === 'Escape') this.nameInput.blur();
     });
@@ -105,7 +108,7 @@ export class CharacterPanel {
         if (!me.train(id)) return;
         // Bấm bằng chuột thì trả bàn phím lại cho game.
         if (e.detail) button.blur();
-        this.update(me);
+        this.updateTraits(me);
         onTrain();
       });
       const rate = Object.assign(document.createElement('i'), { textContent: `mỗi điểm ${gains.map((g) => `+${number(g.percent, 2)}%`).join(' và ')}` });
@@ -155,7 +158,8 @@ export class CharacterPanel {
     if (document.activeElement === this.card) this.card.blur();
   }
 
-  update(me: Cultivator): void {
+  /** sect: đang ở tông môn nào, chức gì. */
+  update(me: Cultivator, sect: string): void {
     const { stage, stats, sense } = me;
     this.text('name', me.name);
     this.text('stage', stage.name);
@@ -176,6 +180,7 @@ export class CharacterPanel {
     this.updateTraits(me);
     this.text('lifespan', `${Math.floor(me.age)} / ${me.lifespan} tuổi`);
     this.text('origin', me.origin);
+    this.text('sect', sect);
     this.text('fate', me.possessed ? 'Chết hẳn, vì đã đoạt xá' : me.stage.level >= SOUL_LEVEL ? 'Nguyên anh thoát xác được' : 'Chết hẳn');
     this.text('sin', !me.sin ? 'Không' : `${Math.ceil(me.sin)}/${MOST_SIN}, ${me.sin < HUNTED_FROM ? 'chưa ai để ý' : 'đang bị truy sát'}`);
     this.text('trophies', BOSSES.filter((b) => b.id in me.trophies).map((b) => `${b.trophy.name}, ${b.trophy.text}`).join('; ') || 'Chưa có');

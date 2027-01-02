@@ -12,11 +12,12 @@ export const SITE_ICONS: Record<SiteType, { rows: string[]; colors: Record<strin
   sect: { rows: ['....k....', '...ktk...', '.kktttkk.', 'ktttttttk', '.kkwwwkk.', '.ktttttk.', 'ktttttttk', '.kwwdwwk.', '.kkkkkkk.'], colors: { k: '#16283f', t: '#4fb8a4', w: '#f3ecd6', d: '#6b4a2a' } },
   port: { rows: ['...kkk...', '...kbk...', '.kkkbkkk.', '.kbbbbbk.', '.kkkbkkk.', 'kbkkbkkbk', 'kbbkbkbbk', '.kbbbbbk.', '..kkkkk..'], colors: { k: '#16283f', b: '#8fd0ff' } },
   ruin: { rows: ['.kkkk....', '.kppk....', '.kppkkkk.', '.kppkppk.', '.kppkppk.', '.kppkppk.', 'kkkkkkkkk', 'kpppppppk', 'kkkkkkkkk'], colors: { k: '#16283f', p: '#d79bff' } },
+  cult: { rows: ['k.......k', 'kvk...kvk', 'kvvkkkvvk', '.kvvvvvk.', '.kvrvrvk.', '.kvvvvvk.', '..kvkvk..', '..kvvvk..', '...kkk...'], colors: { k: '#16283f', v: '#a04be0', r: '#ffe27a' } },
 };
 export const ICON_SIZE = 9 * ICON_PIXEL;
 
 /** Chỗ nào quan trọng hơn thì được giữ tên khi chật. */
-export const SITE_RANK: Record<SiteType, number> = { city: 0, village: 1, sect: 2, port: 3, ruin: 4 };
+export const SITE_RANK: Record<SiteType, number> = { city: 0, village: 1, sect: 2, port: 3, ruin: 4, cult: 2 };
 
 export interface Box {
   x: number;

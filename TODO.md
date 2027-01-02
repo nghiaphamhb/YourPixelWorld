@@ -4,6 +4,9 @@ Ghi ngày 2027-01-02. Làm xong mục nào thì xoá mục đó, và sửa phầ
 
 ## Cần người chơi thử
 
+- Tông môn: ba việc mỗi năm có lặp lại chán không, 50, 140, 300 cống hiến để lên chức có lâu quá không, làm tán tu có thấy thiệt không. Mới chỉ đo bằng máy (`npm run balance -- tong-mon`): biết đỡ thì gần như việc nào cũng xong, 40–85 giây một việc, có thể còn dễ.
+- Đại chiến: 30 năm một lần có thưa quá không, người mới có hiểu phải làm gì ở từng chặng không, có đông người quá mà rối mắt không. Đo bằng máy (`npm run balance -- dai-chien`) thì biết đỡ thắng 5–8 trên 8 trận ở mọi bậc, một trận chừng 1,5–2 phút, ngắn hơn mức 4–5 phút dự định; không biết đỡ thì gần như trận nào cũng chết.
+- Tông môn của mình: kho có hay cạn quá không khi không cho ai đi săn hay giữ linh mạch, đệ tử lên tầng có chậm quá không, lòng trung thành có dễ đoán không, lấy lại chức chưởng môn ở đời sau có đáng công không.
 - Linh thú: đáng nuôi không, hình có che mất kẻ địch không. Đo bằng máy (`npm run balance -- linh-thu`) thì nó góp thêm 7–13% sát thương ở bậc một, 12–23% ở bậc bốn; Thanh Lang đánh đau nhất mà lại rẻ nhất.
 - Trang bị và thần khí: linh tính nào thấy rõ trong trận, nhẫn Nha Nguyệt có lấn át Hư Không Giới không. Đo bằng máy (`npm run balance -- trang-bi`) thì mặc đủ bộ làm người biết đỡ hạ boss còn dư thêm 20–40% khí huyết.
 - Bốn bộ công pháp đặc biệt: đường lấy có quá khó không, bộ nào lấn át không. Đo bằng máy (`npm run balance -- dac-biet`) thì Thái Hư đánh đau ngang Xích Viêm và hơn khi có nhiều kẻ, U Minh tu nhanh nhất.
@@ -37,4 +40,4 @@ Ghi ngày 2027-01-02. Làm xong mục nào thì xoá mục đó, và sửa phầ
 
 ## Để sau MVP
 
-Gia nhập tông môn, đường tu luyện sau Nguyên Anh.
+Đường tu luyện sau Nguyên Anh. Cho tông môn: đại hội tỷ thí, tranh linh mạch giữa các tông, nhận sư phụ, nội gián của Hắc Uyên Giáo.

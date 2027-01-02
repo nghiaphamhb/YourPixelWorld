@@ -12,7 +12,7 @@ import { prop, type Building, type GroundPatch, type Rect, type SiteLayout } fro
 
 export type SceneKind =
   | 'signpost' | 'camp' | 'ashes' | 'shrine' | 'resthouse' | 'cart'
-  | 'ruin' | 'sand-ruin' | 'stele' | 'tomb' | 'cavern' | 'ancient-tree' | 'abode';
+  | 'ruin' | 'sand-ruin' | 'stele' | 'tomb' | 'cavern' | 'ancient-tree' | 'abode' | 'vein';
 
 type Spot = readonly [x: number, y: number];
 
@@ -31,6 +31,8 @@ export const SPOTS: Record<SceneKind, Spot[]> = {
   'ancient-tree': [[1412.25, 709.75], [859.25, 601.5], [366.75, 1008.25], [548.75, 125.25], [1802.5, 385], [103.75, 593.75], [1193.5, 246.25]],
   // Động phủ bỏ hoang, luật ở src/sim/abode.ts
   abode: [[530, 688], [786, 500], [1458, 628]],
+  // Linh mạch của bốn tông môn, xem sectGrounds.ts
+  vein: [[402.5, 844.5], [1696.5, 643.5], [945, 188.5], [738.5, 747]],
 };
 
 /** Trong một động phủ, lệch so với chỗ đặt: chỗ đứng trước cửa, tâm trận tụ linh, đá truyền tống, và bốn luống đất. */
@@ -80,6 +82,11 @@ const LAYOUTS: Record<SceneKind, (n: number) => { buildings: Building[]; patches
       { kind: 'waypad', x: ABODE.stone[0] - 31, y: ABODE.stone[1] - 23, w: 62, h: 42 },
       ...ABODE.beds.map(([x, y]): GroundPatch => ({ kind: 'soil', x: x - ABODE.bed.w / 2, y: y - ABODE.bed.h / 2, ...ABODE.bed })),
     ],
+  }),
+  // Tâm để trống: đó là chỗ dựng trụ khi phải giữ linh mạch.
+  vein: () => ({
+    buildings: [prop('crystal', -58, -22, 20, 10), prop('crystal', 62, -16, 16, 8), prop('crystal', -46, 30, 12, 6), prop('banner', 44, 34, 8, 8)],
+    patches: [{ kind: 'array', x: -40, y: -34, w: 80, h: 68 }],
   }),
 };
 

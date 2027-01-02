@@ -5,6 +5,8 @@ import type { ActorView } from './mapView.ts';
 
 export const OMEN_COLOR = '#b9a2ff';
 export const BOUNTY_COLOR = '#ffb454';
+export const SECT_COLOR = '#8fb8ff';
+type Glyph = 'bolt' | 'arch' | 'scroll' | 'banner';
 /** Cứ chừng này giây loé một lần, mỗi lần loé chừng này giây. */
 const EVERY = 2.4;
 const FLASH = 0.22;
@@ -21,9 +23,9 @@ export class OmenView implements ActorView {
   private readonly at: () => { x: number; y: number } | undefined;
   private readonly isStill: () => boolean;
   private readonly color: string;
-  private readonly glyph: 'bolt' | 'arch' | 'scroll';
+  private readonly glyph: Glyph;
 
-  constructor(at: () => { x: number; y: number } | undefined, isStill: () => boolean, color = OMEN_COLOR, glyph: 'bolt' | 'arch' | 'scroll' = 'bolt') {
+  constructor(at: () => { x: number; y: number } | undefined, isStill: () => boolean, color = OMEN_COLOR, glyph: Glyph = 'bolt') {
     this.glyph = glyph;
     this.color = color;
     this.at = at;
@@ -52,12 +54,17 @@ export class OmenView implements ActorView {
     const ring = 1 / Math.hypot(ux / (w * ACROSS), uy / (uy > 0 ? Math.min(h * DOWN, Math.max(60, h / 2 - BAR)) : h * DOWN));
     const point = (along: number, side: number) => [w / 2 + ux * (ring + along) - uy * side, h / 2 + uy * (ring + along) + ux * side];
     marks.poly([...point(15, 0), ...point(-8, 11), ...point(-3, 0), ...point(-8, -11)]).fill(lit ? '#ffffff' : this.color).stroke({ color: '#1a162b', width: 2 });
-    // Hình nhỏ bên trong mũi tên, để khác với mũi tên của thần thức: tia sét, vòm cửa, hoặc tờ giấy có triện.
+    // Hình nhỏ bên trong mũi tên, để khác với mũi tên của thần thức: tia sét, vòm cửa, tờ giấy có triện, hoặc lá cờ.
     const [cx, cy] = point(-24, 0);
     if (this.glyph === 'scroll') {
       marks.rect(cx - 6, cy - 8, 12, 16).fill('#f6ecd0').stroke({ color: '#1a162b', width: 1 });
       for (const y of [-5, -2, 1]) marks.rect(cx - 4, cy + y, 8, 1).fill('#6b5138');
       marks.rect(cx + 1, cy + 4, 3, 3).fill('#d0402c');
+      return;
+    }
+    if (this.glyph === 'banner') {
+      marks.rect(cx - 6, cy - 9, 2, 19).fill('#e8d9b8').stroke({ color: '#1a162b', width: 1 });
+      marks.poly([cx - 4, cy - 8, cx + 8, cy - 8, cx + 5, cy - 3, cx + 8, cy + 2, cx - 4, cy + 2]).fill(this.color).stroke({ color: '#1a162b', width: 1 });
       return;
     }
     if (!stormy) {

@@ -292,6 +292,13 @@ export class DetailPainter {
           // Mép đất nện ăn nham nhở vào cỏ.
           if (edge < this.noise.value(wx / 10, wy / 10) * 18) continue;
           color = tint(hex('cdb07c'), speck > 0.92 ? 12 : speck < 0.08 ? -14 : this.noise.value(wx / 9, wy / 9) > 0.6 ? -7 : 0);
+        } else if (r.worn) {
+          // Sân của sơn môn bỏ hoang: gạch lở từng mảng, cỏ mọc lấn vào khe.
+          const row = Math.floor(v / 9);
+          const slip = u + (row & 1) * 8;
+          const gone = this.noise.value(wx / 17 + 40, wy / 13) + (edge < 14 ? 0.2 : 0);
+          if (gone > 0.56 || hash2(slip >> 4, row + r.y, 90) > 0.86 || v % 9 === 8 || slip % 16 === 15) continue;
+          color = tint(hex('a09b8c'), Math.floor(hash2(slip >> 4, row, 33) * 20) - 12 + (speck > 0.94 ? -18 : 0));
         } else if (r.kind === 'paving') {
           const row = Math.floor(v / 9);
           const column = Math.floor((u + (row & 1) * 8) / 16);

@@ -81,12 +81,12 @@ const people = [
   // Linh thú: bốn bậc, rồi dáng lấy đà và ra đòn ở bậc hai.
   ...PETS.flatMap(({ kind }) => [...[1, 2, 3, 4].map((level) => stampOf(petSprite(kind, level).rows('stand'), petSprite(kind, level).colors)), ...(['windup', 'strike', 'down'] as const).map((pose) => stampOf(petSprite(kind, 2).rows(pose), petSprite(kind, 2).colors))]),
   ...BOSSES.flatMap(({ id }) => POSES.map((pose) => stampOf(bossSprite(id).rows(pose), bossSprite(id).colors))),
-  ...(['pillar', 'pearl'] as const).flatMap((kind) => (['stand', 'strike', 'down'] as const).map((pose) => stampOf(pillarSprite(kind).rows(pose), pillarSprite(kind).colors))),
+  ...(['pillar', 'pearl', 'sect-pillar', 'cult-pillar'] as const).flatMap((kind) => (['stand', 'strike', 'down'] as const).map((pose) => stampOf(pillarSprite(kind).rows(pose), pillarSprite(kind).colors))),
   stampOf(moundSprite().rows('stand'), moundSprite().colors),
 ];
 
 const ROW = 100;
-const near = new MapCanvas(1300, flora.length * ROW + 3460);
+const near = new MapCanvas(1300, flora.length * ROW + 3620);
 near.groundRect(0, 0, near.width, near.height, '86ba4d');
 flora.forEach(([key, { plants }], i) => {
   near.groundRect(0, i * ROW, near.width, ROW, biomes.find((b) => b.key === key)!.color);

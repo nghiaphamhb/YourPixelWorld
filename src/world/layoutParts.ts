@@ -15,6 +15,8 @@ export type BuildingKind =
   | 'gatehouse' | 'auction' | 'sword' | 'blade' | 'spire' | 'cave' | 'crystal'
   // Cảnh sinh hoạt ở làng và phường thị, xem towns.ts
   | 'waystone' | 'abode'
+  // Tông môn: tượng người lập ra, chậu lửa tím của tà tu, tinh thể linh mạch
+  | 'statue' | 'brazier'
   | 'fence' | 'scarecrow' | 'clothesline' | 'trellis' | 'teatable' | 'noticeboard'
   // Cảnh vật ngoài địa danh, xem scenery.ts
   | 'railing' | 'signpost' | 'shrine' | 'resthouse' | 'cart' | 'campfire' | 'ashes' | 'log'
@@ -32,19 +34,26 @@ export interface Building {
   w: number;
   d: number;
   /** Màu mái; cột và tường đổi theo. */
-  roof?: 'brown' | 'red' | 'slate' | 'teal' | 'ice' | 'gold' | 'indigo';
+  roof?: 'brown' | 'red' | 'slate' | 'teal' | 'ice' | 'gold' | 'indigo' | 'violet';
   /** Hình lật ngược trái phải. */
   flip?: boolean;
   /** Màu đá của phế tích và bia cổ; mặc định là xám. */
   stone?: 'grey' | 'sand';
   /** Hàng trên sạp; không có thì là quầy của người bán thật. */
   goods?: Goods;
+  /** Thuộc phần nào của sơn môn đổ nát; worn là còn đổ nát, người chơi dựng lại thì tắt (`WorldMap.rebuild`). */
+  part?: string;
+  worn?: boolean;
+  /** Tượng ai: mã kiểu người và màu áo, cách nhau bằng dấu gạch đứng; không có thì chỉ còn bệ. */
+  figure?: string;
 }
 
 export interface GroundPatch extends Rect {
   kind: 'dirt' | 'paving' | 'paddy' | 'rice' | 'garden' | 'trays' | 'mat' | 'ruins' | 'pier' | 'stairs' | 'emblem' | 'herbs' | 'frozen' | 'moon' | 'swords' | 'array' | 'mire' | 'flagstones' | 'waypad' | 'soil';
   /** Màu đá, cho sân lát, bậc thềm và sân phế tích. */
   tone?: 'plain' | 'ice' | 'dark' | 'royal' | 'sand';
+  part?: string;
+  worn?: boolean;
 }
 
 export interface SiteLayout {

@@ -28,6 +28,7 @@
       </button>
       <div id="biome" class="panel">Đang mở bản đồ…</div>
       <div id="job" class="panel" role="status" hidden><p><b></b><span></span></p><button type="button">Bỏ</button></div>
+      <div id="duty" class="panel" role="status" hidden><p><b></b><span></span></p><button type="button">Bỏ</button></div>
     </div>
     <button id="news-open" class="panel" aria-label="Thông báo" title="Thông báo cập nhật" aria-expanded="false" aria-controls="news"><b aria-hidden="true" hidden></b></button>
     <button id="guide-open" class="panel" aria-label="Hướng dẫn" aria-expanded="false" aria-controls="guide"></button>
@@ -42,6 +43,11 @@
       <b></b>
       <span class="meter" aria-hidden="true"></span>
       <div><small role="status"></small><button id="realm-leave">Rời đi</button></div>
+    </section>
+    <section id="war" class="panel" aria-label="Đại chiến" hidden>
+      <b></b>
+      <span class="meter" aria-hidden="true"></span>
+      <div><small role="status"></small><button id="war-leave">Rút lui</button></div>
     </section>
     <div id="notice" class="panel" role="status" hidden></div>
     <section id="site" class="panel" aria-live="polite" hidden>
@@ -64,6 +70,7 @@
       <dl>
         <dt>Tuổi / thọ nguyên</dt><dd data-field="lifespan"></dd>
         <dt>Xuất thân</dt><dd data-field="origin"></dd>
+        <dt>Tông môn</dt><dd data-field="sect"></dd>
         <dt>Chiến tích</dt><dd data-field="trophies"></dd>
         <dt>Cơ duyên</dt><dd data-field="fortunes"></dd>
         <dt>Sát nghiệp</dt><dd data-field="sin"></dd>
@@ -81,7 +88,7 @@
         <dt>Linh khí ở đây</dt><dd data-field="qi"></dd>
         <dt>Thiền ở đây</dt><dd data-field="pace"></dd>
       </dl>
-      <div class="actions"><button id="arts-open" hidden></button><button id="pet-open" hidden>Linh thú</button></div>
+      <div class="actions"><button id="arts-open" hidden></button><button id="pet-open" hidden>Linh thú</button><button id="sect-open">Tông môn</button></div>
       <h3>Thể trạng</h3>
       <dl>
         <dt>Khí huyết</dt><dd><span class="meter health" data-field="health" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Khí huyết"><span data-field="health-text"></span></span></dd>
@@ -302,6 +309,19 @@
       <p id="choice-words"></p>
       <div id="choice-list" class="goods"></div>
       <p id="choice-note"></p>
+    </section>
+    <section id="found" class="panel" role="dialog" aria-labelledby="found-title" hidden>
+      <button id="found-close" aria-label="Đóng">×</button>
+      <h2 id="found-title">Khai tông lập phái</h2>
+      <p id="found-words"></p>
+      <form autocomplete="off">
+        <label for="found-name">Tên tông môn</label>
+        <input id="found-name" maxlength="24" placeholder="Ví dụ: Thanh Vân Môn" spellcheck="false" />
+        <p class="label">Màu áo đệ tử</p>
+        <div id="found-robes" role="group" aria-label="Màu áo đệ tử"></div>
+        <p id="found-note" role="status"></p>
+        <button id="found-start">Dựng sơn môn</button>
+      </form>
     </section>
     <section id="fortune" class="panel" role="dialog" aria-labelledby="fortune-title" hidden>
       <button id="fortune-close" aria-label="Đóng">×</button>

@@ -8,7 +8,7 @@ import type { Camera } from './camera.ts';
 import type { Light } from './sky.ts';
 import { CHUNK, chunkId, chunkOrigin, chunksFor } from './chunkPlan.ts';
 import { airUniforms, chunkGeometry, chunkShader } from './chunkShader.ts';
-import type { PaintReply, PaintRequest } from './detail/worker.ts';
+import type { PaintReply, PaintRequest, RebuildOrder } from './detail/worker.ts';
 
 /** Zoom nhỏ hơn mức này thì chỉ dùng ảnh toàn cảnh. */
 export const DETAIL_ZOOM = 0.4;
@@ -33,6 +33,8 @@ export class ChunkLayer {
   private readonly workers: { worker: Worker; busy: number }[] = [];
   private readonly requested = new Set<number>();
   private wanted: number[] = [];
+  /** Tăng mỗi lần có nhà dựng thêm; ô xin vẽ từ trước thì bỏ. */
+  private age = 0;
   private readonly isOpen: (x: number, y: number, size: number) => boolean;
   private readonly onReady: () => void;
 
@@ -89,21 +91,34 @@ export class ChunkLayer {
     return d > 0 && y + d - 1 > footY;
   }
 
+  /** Nhà quanh chỗ này vừa đổi hình: vẽ lại các ô ở đó. */
+  rebuild(order: RebuildOrder, at: { x: number; y: number }, reach: number): void {
+    this.age++;
+    for (const { worker } of this.workers) worker.postMessage(order);
+    for (const [id, chunk] of this.chunks) {
+      const [x, y] = chunkOrigin(id);
+      if (x > at.x + reach || y > at.y + reach || x + CHUNK < at.x - reach || y + CHUNK < at.y - reach) continue;
+      this.drop(id, chunk);
+    }
+    this.onReady();
+  }
+
   private request(): void {
     for (const id of this.wanted) {
       if (this.chunks.has(id) || this.requested.has(id)) continue;
       const free = this.workers.reduce((a, b) => (b.busy < a.busy ? b : a));
       if (free.busy >= QUEUED) return;
       const [x, y] = chunkOrigin(id);
-      const message: PaintRequest = { id, x, y, size: CHUNK };
+      const message: PaintRequest = { id, age: this.age, x, y, size: CHUNK };
       free.worker.postMessage(message);
       free.busy++;
       this.requested.add(id);
     }
   }
 
-  private receive({ id, picture }: PaintReply): void {
+  private receive({ id, age, picture }: PaintReply): void {
     this.requested.delete(id);
+    if (age !== this.age) return this.onReady();
     const source = new BufferImageSource({
       resource: picture.pixels,
       width: picture.width,
@@ -128,11 +143,15 @@ export class ChunkLayer {
     for (const [id, { mesh, source }] of this.chunks) {
       if (this.chunks.size <= needed.size + SPARE) return;
       if (needed.has(id)) continue;
-      const { shader } = mesh;
-      mesh.destroy();
-      shader?.destroy();
-      source.destroy();
-      this.chunks.delete(id);
+      this.drop(id, { mesh, source });
     }
+  }
+
+  private drop(id: number, { mesh, source }: Pick<Chunk, 'mesh' | 'source'>): void {
+    const { shader } = mesh;
+    mesh.destroy();
+    shader?.destroy();
+    source.destroy();
+    this.chunks.delete(id);
   }
 }

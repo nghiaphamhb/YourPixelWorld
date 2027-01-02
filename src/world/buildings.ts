@@ -75,10 +75,14 @@ const MIRES: Record<string, GroundPatch[]> = {
   'van-doc-trach': [{ kind: 'mire', x: -290, y: 410, w: 740, h: 580 }],
 };
 
+/** Trước cổng các tông môn là chiến địa (`sectGrounds.ts`), không có cây che. */
+const BATTLE_GATES: Record<string, number> = { 'van-an-tong': 340, 'thai-hu-kiem-phai': 400, 'han-nguyet-cung': 380, 'di-chi-lac-ha': 204 };
+
 export const hasOwnLayout = (id: string) => id in ESTATES;
 
 export function siteLayout(type: SiteType, size: number, id = ''): SiteLayout {
-  return furnish(id, plainLayout(type, size, id));
+  const layout = furnish(id, plainLayout(type, size, id));
+  return BATTLE_GATES[id] === undefined ? layout : { ...layout, clearings: [...layout.clearings, around(250, BATTLE_GATES[id] + 40, BATTLE_GATES[id] + 470)] };
 }
 
 /** Bố cục chưa kể trạm truyền tống và bảng treo thưởng. */
@@ -107,6 +111,9 @@ function plainLayout(type: SiteType, size: number, id: string): SiteLayout {
         ],
         clearings: [around(208, -190, 200)],
       };
+    case 'cult':
+      // Chỉ có một nơi, và nơi đó có bố cục riêng.
+      return ESTATES['hac-uyen-giao']();
     case 'city':
       return id === 'phuong-thi-ben-da' ? bazaar(city(size)) : city(size);
     case 'ruin':

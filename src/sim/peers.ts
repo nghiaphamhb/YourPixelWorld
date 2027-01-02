@@ -148,6 +148,9 @@ export const describeRumour = ({ name, what }: Rumour): string => `${name} ${NEW
 
 const pick = <T>(list: readonly T[], roll: number): T => list[Math.floor(roll * list.length)];
 
+/** Ra trận thì hơn kém người chơi nhiều nhất chừng này bậc. */
+const WAR_GAP = 5;
+
 export class Peers {
   readonly living: Peer[];
   readonly departed: Departed[];
@@ -396,6 +399,20 @@ export class Peers {
     let roll = random() * chances.reduce((a, b) => a + b, 0);
     const peer = free.find((_, i) => (roll -= chances[i]) < 0);
     return peer && this.appear(peer, mine, 'drifter');
+  }
+
+  /**
+   * Ai ra trận khi có đại chiến: người quen không thù thì đứng bên người chơi, thiếu thì một người chưa quen; kẻ đang thù thì đứng bên kia.
+   * Chọn theo năm, và ai ngã trong trận là chết thật (`slay`).
+   */
+  recruits(mine: number, present: ReadonlySet<number> = new Set()): { ours: RoverDesign[]; theirs: RoverDesign[] } {
+    const free = this.living.filter((p) => !present.has(p.id) && p.id !== this.calling?.id && Math.abs(p.rank - mine) <= WAR_GAP);
+    const order = (p: Peer) => this.roll(p.id, 71) + (p.bond?.kind === 'favour' ? 2 : p.bond?.kind === 'repaid' ? 1 : p.known ? 0.5 : 0);
+    const foes = free.filter((p) => p.bond?.kind === 'grudge').slice(0, 1);
+    const mates = free.filter((p) => p.bond?.kind !== 'grudge').sort((a, b) => order(b) - order(a));
+    const friends = mates.filter((p) => p.known).slice(0, 2);
+    const ours = friends.length ? friends : mates.slice(0, 1);
+    return { ours: ours.map((p) => this.appear(p, mine, 'drifter')), theirs: foes.map((p) => this.appear(p, mine, 'avenger')) };
   }
 
   private appear(peer: Peer, mine: number, kind: 'drifter' | 'avenger'): RoverDesign {

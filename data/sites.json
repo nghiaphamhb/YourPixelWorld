@@ -15,5 +15,7 @@
   { "id": "han-nguyet-cung", "name": "Hàn Nguyệt Cung", "type": "sect", "x": 994, "y": 142, "realm": "Nguyên Anh", "description": "Cung điện trên băng, giữ công pháp hàn băng." },
   { "id": "thanh-toai-tinh", "name": "Thành Toái Tinh", "type": "city", "x": 1080, "y": 945, "realm": "Trúc Cơ", "description": "Đảo trung tâm, luật lệ do kẻ mạnh đặt ra." },
   { "id": "co-tran-truyen-tong", "name": "Cổ trận truyền tống", "type": "ruin", "x": 1340, "y": 1080, "realm": "Kết Đan", "description": "Trận pháp hỏng, từng nối hai bờ thế giới." },
-  { "id": "dao-van-thu", "name": "Đảo Vạn Thú", "type": "ruin", "x": 1790, "y": 1110, "realm": "Nguyên Anh", "description": "Lãnh địa của yêu thú đã khai linh trí." }
+  { "id": "dao-van-thu", "name": "Đảo Vạn Thú", "type": "ruin", "x": 1790, "y": 1110, "realm": "Nguyên Anh", "description": "Lãnh địa của yêu thú đã khai linh trí." },
+  { "id": "hac-uyen-giao", "name": "Hắc Uyên Giáo", "type": "cult", "x": 276, "y": 361, "realm": "Trúc Cơ", "description": "Đàn tế của tà tu giữa đất ma. Người lạ tới gần là bị đánh." },
+  { "id": "di-chi-lac-ha", "name": "Di chỉ Lạc Hà Môn", "type": "sect", "x": 682, "y": 751, "realm": "Kim Đan", "description": "Sơn môn bỏ hoang đã lâu. Nền điện còn đó, chờ người dựng lại." }
 ]
