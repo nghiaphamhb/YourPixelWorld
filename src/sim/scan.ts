@@ -23,11 +23,11 @@ export class Scan {
   private readonly reached = new Set<Point>();
   private wave = 0;
 
-  /** Gọi sau khi sóng đã lan thêm một bước. targets và herbs là mọi thứ đang có mặt quanh đây. */
-  update(seconds: number, me: Cultivator, targets: readonly Target[], herbs: readonly Point[]): void {
+  /** Gọi sau khi sóng đã lan thêm một bước. targets và herbs là mọi thứ đang có mặt quanh đây, lairs là những hang còn con canh. */
+  update(seconds: number, me: Cultivator, targets: readonly Target[], herbs: readonly Point[], lairs: readonly (Point & { rank: number })[] = []): void {
     const { sense, eye } = me;
     if (this.marks.size) {
-      const present = new Set<Point>([...targets.filter((t) => !t.down), ...herbs]);
+      const present = new Set<Point>([...targets.filter((t) => !t.down), ...herbs, ...lairs]);
       for (const [thing, mark] of this.marks) {
         mark.left -= seconds;
         if (mark.left <= 0 || !present.has(thing)) this.marks.delete(thing);
@@ -45,14 +45,15 @@ export class Scan {
       return true;
     };
     const mine = STAGES.indexOf(me.stage);
+    const judge = (rank: number): MarkKind => (rank - mine >= GAP ? 'strong' : rank - mine <= -GAP ? 'weak' : 'even');
     for (const t of targets) {
       // Cọc gỗ, trụ trận không có bậc thì không để lại dấu.
       if (t.rank === undefined || t.down || !sweeps(t)) continue;
       t.exposed?.(me.stage.level >= CORE_LEVEL && t.rank < STAGES.length && realmOf(STAGES[t.rank]) < realmOf(me.stage));
       if (t.down) continue;
-      const gap = t.rank - mine;
-      this.marks.set(t, { kind: gap >= GAP ? 'strong' : gap <= -GAP ? 'weak' : 'even', left: MARK_SECONDS });
+      this.marks.set(t, { kind: judge(t.rank), left: MARK_SECONDS });
     }
+    for (const l of lairs) if (sweeps(l)) this.marks.set(l, { kind: judge(l.rank), left: MARK_SECONDS });
     for (const h of herbs) if (sweeps(h)) this.marks.set(h, { kind: 'herb', left: MARK_SECONDS });
   }
 }

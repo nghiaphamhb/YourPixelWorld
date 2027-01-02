@@ -8,6 +8,8 @@ import { covers } from '../src/sim/boss.ts';
 import { BOSSES, type BossDesign, type BossId } from '../src/sim/bosses.ts';
 import { createBoss } from '../src/sim/dens.ts';
 import { Character } from '../src/sim/character.ts';
+import { placesOf, type FortuneRank } from '../src/sim/fortunes.ts';
+import { Keepers } from '../src/sim/keepers.ts';
 import { Combat, type Target, type Zone } from '../src/sim/combat.ts';
 import { nextStage, realmOf, stageById, STAGES, type Stage } from '../src/sim/cultivation.ts';
 import { POOR_ROOT, rootById, ROOTS } from '../src/sim/origins.ts';
@@ -24,7 +26,9 @@ import { ART_SLOTS, GRADE_LEVELS } from '../src/sim/skills.ts';
 import { SCRIPTURES, TECHNIQUES, type Scripture, type Technique } from '../src/sim/techniques.ts';
 import type { TraitId } from '../src/sim/traits.ts';
 import { natalLevel, NURTURE_MARKS, TREASURES, type Grade, type Treasure } from '../src/sim/treasures.ts';
+import { DETAIL } from '../src/world/map.ts';
 import { hash2 } from '../src/world/noise.ts';
+import { sites } from './build-map/design.ts';
 
 /** Điểm thuộc tính rải đều cho bốn thứ như một người chơi bình thường; thêm `-- khong-diem` thì đo như chưa cộng điểm nào, `-- don-diem` thì dồn vào sức đánh rồi tới khí huyết. */
 const SPREAD: TraitId[] = process.argv.includes('khong-diem') ? [] : process.argv.includes('don-diem') ? ['might', 'bone'] : ['might', 'bone', 'soul', 'agility'];
@@ -43,6 +47,8 @@ const LONGEST_FIGHT = 120;
 let luck = 0;
 
 const flat = new Navigator(4000, 3200, () => 1);
+/** Làng Thanh Thạch, để biết hang nào hạng nào. */
+const HOME = (({ x, y }) => ({ x: x * DETAIL, y: y * DETAIL }))(sites.find((s) => s.id === 'lang-thanh-thach')!);
 
 function hero(stage: Stage, technique: Technique, qi = 1, root = POOR_ROOT): Cultivator {
   const body = new Character({ x: 1000, y: 1000 }, flat, () => 1);
@@ -111,11 +117,11 @@ function marking(me: Cultivator): { isMarked: (t: Target) => boolean; update: (t
   };
 }
 
-function fight(species: Species, stage: Stage, technique: Technique, guards: boolean, scriptures: Scripture[] = [], leaps = false): string {
+function fight(species: Species, stage: Stage, technique: Technique, guards: boolean, scriptures: Scripture[] = [], leaps = false, chief = false): string {
   const me = hero(stage, technique);
   study(me, scriptures);
   const { body } = me;
-  const pack = Array.from({ length: species.flock?.[0] ?? 1 }, (_, i) => new Beast(species, `b${i}`, { x: 1080 + i * 9, y: 1000 }, 0, () => true));
+  const pack = Array.from({ length: species.flock?.[0] ?? 1 }, (_, i) => new Beast(species, `b${i}`, { x: 1080 + i * 9, y: 1000 }, 0, () => true, chief));
   const marks = marking(me);
   const combat = new Combat(me, () => pack.flatMap((b) => [b, ...b.images]), marks.isMarked);
   /** Người thật chỉ canh chuẩn được chừng một nửa số đòn: nửa kia thì giơ đỡ sớm, hoặc nhảy trượt. */
@@ -556,6 +562,33 @@ function measureLegacy(): void {
   }
 }
 
+/** Con canh từng hạng hang, cho người ở những bậc đáng ra phải tới đó. Đo riêng: npm run balance -- co-duyen */
+function measureKeepers(): void {
+  console.log('\nCON CANH HANG, đòn thường: máu còn lại và số giây');
+  const STAGES_BY_RANK: Record<FortuneRank, string[]> = {
+    1: ['luyen-khi-2', 'luyen-khi-4', 'luyen-khi-6', 'luyen-khi-8', 'luyen-khi-10'],
+    2: ['truc-co-1', 'truc-co-3', 'truc-co-5', 'truc-co-7', 'truc-co-10'],
+    3: ['kim-dan-1', 'kim-dan-3', 'kim-dan-5', 'kim-dan-7', 'kim-dan-10'],
+  };
+  const { lairs } = new Keepers(placesOf(HOME), () => true);
+  const kinds = new Map(lairs.map((l) => [`${l.place.rank}${l.species.id}`, l]));
+  for (const { place, species, rank } of [...kinds.values()].sort((a, b) => a.place.rank - b.place.rank)) {
+    console.log(`\n  Hạng ${place.rank}, ${species.name} đầu đàn (${STAGES[rank].name})`);
+    const row = (label: string, each: (stage: Stage) => string) => console.log(`    ${label.padEnd(50)}` + STAGES_BY_RANK[place.rank].map((id) => `${id}: ${each(stageById(id))}`.padEnd(26)).join(''));
+    for (const technique of TECHNIQUES) for (const guards of [false, true]) row(`${technique.name}, ${guards ? 'biết đỡ' : 'không đỡ'}`, (stage) => fight(species, stage, technique, guards, [], false, true));
+    // Từ Trúc Cơ thì người chơi đã đọc một thiên, lên Kim Đan thì hai.
+    const read = ([1, 2] as const).filter((grade) => grade < place.rank).map((grade) => SCRIPTURES.filter((s) => s.grade === grade));
+    for (const first of read[0] ?? []) for (const second of read[1] ?? [undefined]) {
+      const scriptures = [first, ...(second ? [second] : [])];
+      row(`${scriptures.map((s) => s.name).join(' + ')}, biết đỡ`, (stage) => fight(species, stage, TECHNIQUES[0], true, scriptures, true, true));
+    }
+  }
+}
+
+if (process.argv.includes('co-duyen')) {
+  measureKeepers();
+  process.exit();
+}
 if (process.argv.includes('truyen-thua')) {
   measureLegacy();
   process.exit();

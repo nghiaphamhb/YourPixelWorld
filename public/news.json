@@ -1,5 +1,25 @@
 [
   {
+    "id": "phim-l",
+    "date": "2027-01-02",
+    "title": "Phím L mở túi đồ",
+    "lines": [
+      "Phím L từ nay mở túi đồ. Phím B vẫn mở túi đồ như cũ.",
+      "Luyện đan, ghép thú hồn và luyện bản mệnh thì bấm nút Luyện đan ngay trong túi đồ.",
+      "Đang giữ lửa mà lỡ tay ấn L hay B thì mẻ đan vẫn còn nguyên."
+    ]
+  },
+  {
+    "id": "co-duyen",
+    "date": "2027-01-02",
+    "title": "Cơ duyên ngoài hoang dã",
+    "lines": [
+      "Hang động, phế tích, bia cổ, cổ thụ và mộ cổ giờ đều có thứ để tìm. Nơi chưa hưởng có viền sáng, nhấp vào là biết phải làm gì.",
+      "Hang có yêu thú đầu đàn canh giữ, phế tích phải phá cấm chế, bia cổ thì ngồi tham ngộ để dễ đột phá hơn, cổ thụ có linh quả. Gặp mộ cổ thì tự chọn: thắp hương, hay đào lên.",
+      "Càng xa Làng Thanh Thạch thì càng quý và càng nguy hiểm. Mỗi nhân vật hưởng mỗi nơi một lần, nhân vật đang chơi cũng được đủ cả."
+    ]
+  },
+  {
     "id": "truyen-thua",
     "date": "2027-01-02",
     "title": "Truyền thừa: mộ của đời trước",

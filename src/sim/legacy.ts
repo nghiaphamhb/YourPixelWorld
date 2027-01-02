@@ -175,14 +175,21 @@ export function describeLore(tomb: Tomb, me: Cultivator): string {
   return `Tu nhanh hơn ${LORE.speed * 100}%, bình cảnh nhỏ dễ qua hơn ${LORE.odds}%, cho tới ${name}.${teaches(tomb, me) ? '' : ' Bạn đã đi xa hơn hoặc có tâm đắc tốt hơn rồi, nhận cũng không giúp được gì.'}`;
 }
 
+/** Hướng đi từ home tới at, xa bao nhiêu pixel, và tên vùng lớn quanh đó; dùng để chỉ đường mà không lộ địa danh. */
+export function whereabouts(home: Point, at: Point, regions: readonly (Point & { name: string })[]): { wind: string; away: number; region: string } {
+  return {
+    wind: WINDS[(Math.round((Math.atan2(at.y - home.y, at.x - home.x) / Math.PI) * 4) + 8) % 8],
+    away: apart(at, home),
+    region: regions.reduce((a, b) => (apart(b, at) < apart(a, at) ? b : a)).name,
+  };
+}
+
 const WINDS = ['đông', 'đông nam', 'nam', 'tây nam', 'tây', 'tây bắc', 'bắc', 'đông bắc'];
 
 /** Lão Khương kể về những ngôi mộ chưa ai nhận, ngôi mới nhất trước. Chỉ nói hướng và tên vùng lớn, không nói địa danh. */
 export function tombTalk(tombs: readonly Tomb[], home: Point, regions: readonly (Point & { name: string })[]): string[] {
   return tombs.filter((t) => !t.taken).reverse().map((tomb) => {
-    const wind = WINDS[(Math.round((Math.atan2(tomb.y - home.y, tomb.x - home.x) / Math.PI) * 4) + 8) % 8];
-    const away = apart(tomb, home);
-    const region = regions.reduce((a, b) => (apart(b, tomb) < apart(a, tomb) ? b : a)).name;
+    const { wind, away, region } = whereabouts(home, tomb, regions);
     const far = away < 1500 ? 'không xa làng ta' : away < 7000 ? 'cách đây một quãng đường dài' : 'xa lắm';
     const { level, name } = stageById(tomb.stage);
     return `Ở phía ${wind}, ${far}, trong vùng ${region}, có một ngôi mộ tu sĩ, trên bia đề tên ${tomb.name}. ${level ? `Nghe đâu người ấy tu tới ${name}, đồ đạc vẫn nằm trong mộ chờ người có duyên` : 'Nghe đâu người ấy chưa kịp nhập môn, trong mộ chắc chẳng có gì nhiều'}.`;

@@ -90,6 +90,6 @@ export const BEAST_SOULS = ELEMENTS.flatMap(({ id, name, beats }) =>
   SOUL_GRADES.map((grade) => ({
     id: soulId(id, grade),
     name: `Thú hồn ${name} cấp ${grade}`,
-    description: `Khảm vào pháp bảo từ Trúc Cơ: ${describeSoul(id, grade)}. Đòn đánh hệ ${name} khắc hệ ${elementById(beats).name}.${grade < TOP_SOUL ? ` Ấn L, ghép ${MERGE_COUNT} viên thành một viên cấp ${grade + 1}.` : ''}`,
+    description: `Khảm vào pháp bảo từ Trúc Cơ: ${describeSoul(id, grade)}. Đòn đánh hệ ${name} khắc hệ ${elementById(beats).name}.${grade < TOP_SOUL ? ` Trong bảng Luyện đan, ghép ${MERGE_COUNT} viên thành một viên cấp ${grade + 1}.` : ''}`,
   })),
 );
