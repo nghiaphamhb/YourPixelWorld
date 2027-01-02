@@ -22,7 +22,7 @@ import { Gauge } from './gauge.ts';
 import { BLINK_LENGTH, ESCAPE_SECONDS, ESCAPE_SPEED, HAVEN_QI, LEAST_YEARS, REBIRTH_HEALTH, REBIRTH_STAGE, REBIRTH_YEARS, SEIZE_HEALTH, SEIZE_REACH, SEIZE_SIN, SEIZE_SLIP, SOUL_DRAIN, SOUL_ENERGY, SOUL_RANGE, SOUL_SPEED, type Host } from './soul.ts';
 import type { SpiritSense } from './spiritSense.ts';
 import { SCRIPTURES, type Art, type ArtId, type Scripture, type Technique } from './techniques.ts';
-import { CORE_WINGS, FORGE, Forging, isTreasure, NATAL_TOP, natalLevel, TAKEOFF_MANA, treasureById, type Grade, type Natal, type Strike, type Treasure, type Wings } from './treasures.ts';
+import { CORE_WINGS, FORGE, Forging, isTreasure, NATAL_TOP, natalLevel, TAKEOFF_MANA, treasureById, TREASURES, type Grade, type Natal, type Strike, type Treasure, type Wings } from './treasures.ts';
 import { noTraits, spentOn, TRAIT_MOST, traitFactor, type TraitId, type Traits } from './traits.ts';
 
 export const DAYS_PER_YEAR = 365;
@@ -54,6 +54,9 @@ const HEALING_PER_SECOND = 0.005;
 export const GUARDED_DAMAGE = 0.3;
 /** Giơ đỡ lại sớm hơn chừng này giây thì không tính là đỡ chuẩn, để nhấp liên tục không ăn may được. */
 const PARRY_REST = 0.8;
+
+/** Nhiều nhất mấy ô phụ bảo. */
+const MOST_SIDES = 2;
 
 /** Thọ nguyên còn đúng chừng này năm thì báo, và đứng dậy nếu đang thiền. */
 const AGE_WARNINGS = [10, 1];
@@ -152,6 +155,8 @@ export type SoulFailure = 'locked' | 'flying' | 'busy' | 'energy' | 'veiled';
 export type SeizeFailure = 'not-fleeing' | 'too-strong';
 
 /** unlearned là còn chưa học bộ mở đầu. */
+/** Vì sao chưa gắn được một món làm phụ bảo: chưa mở ô, chưa đủ cảnh giới cho món đó, hay nó đang là chủ bảo. */
+export type SideFailure = 'none' | 'level' | 'rank' | 'main';
 export type PractiseFailure = 'unknown' | 'unlearned' | 'busy' | 'lifespan';
 export type MeditationBlock = 'dead' | 'no-technique' | 'peak' | 'bottleneck' | 'no-qi';
 
@@ -244,6 +249,8 @@ export class Cultivator {
   /** Đã báo là chết rồi. */
   private buried = false;
   private chosen: Treasure | undefined;
+  /** Phụ bảo gắn ở từng ô, kể cả ô đang tạm khoá; undefined là còn trống. */
+  private flank: (TreasureId | undefined)[] = Array(MOST_SIDES).fill(undefined);
   /** Đang bay tới chỗ đáp. */
   private descending = false;
   private sitting = false;
@@ -961,11 +968,63 @@ export class Cultivator {
     return this.gear.some((g) => g.virtue === virtue);
   }
 
-  /** Đổi pháp bảo; phải có trong túi và đang ở dưới đất. */
+  /** Đổi pháp bảo; phải có trong túi và đang ở dưới đất. Món đó đang là phụ bảo thì đổi chỗ với món vừa cầm. */
   equip(id: ItemId): boolean {
     if (!isTreasure(id) || !this.bag[id] || this.flying || this.outranked(id)) return false;
+    const former = this.chosen?.id;
+    const slot = this.flank.indexOf(id);
     this.keepShares(() => (this.chosen = treasureById(id)));
+    if (slot >= 0) this.flank[slot] = former && this.bag[former] ? former : undefined;
     return true;
+  }
+
+  /** Mang được mấy phụ bảo ở cảnh giới này. */
+  get sideSlots(): number {
+    return this.current.level >= SOUL_LEVEL ? MOST_SIDES : this.current.level >= CORE_LEVEL ? 1 : 0;
+  }
+
+  /** Phụ bảo gắn ở từng ô, kể cả món đang tạm không ngự nổi. */
+  get sides(): readonly (TreasureId | undefined)[] {
+    return this.flank;
+  }
+
+  /** Những phụ bảo đang có tác dụng. */
+  get activeSides(): TreasureId[] {
+    return this.flank.slice(0, this.sideSlots).filter((id) => id !== undefined && !this.outranked(id) && this.bag[id]) as TreasureId[];
+  }
+
+  /** Món này là bản mệnh cấp mấy; 0 là không phải. */
+  sideNatal(id: TreasureId): number {
+    return this.natal?.id === id ? natalLevel(this.natal) : 0;
+  }
+
+  /** Vì sao chưa gắn được món này làm phụ bảo ở ô đó; undefined nếu được. */
+  sideBlock(slot: number, id: ItemId): SideFailure | undefined {
+    if (!isTreasure(id) || !this.bag[id] || this.dead) return 'none';
+    if (slot >= this.sideSlots) return 'level';
+    if (this.outranked(id)) return 'rank';
+    return this.chosen?.id === id ? 'main' : undefined;
+  }
+
+  /** Gắn một món vào ô phụ bảo; món đang ở ô kia thì hai ô đổi chỗ. Không nêu món nào là gỡ ra. Gọi qua Combat.setSide để không đổi giữa trận. */
+  setSide(slot: number, id?: TreasureId): SideFailure | undefined {
+    const block = id && this.sideBlock(slot, id);
+    if (block) return block;
+    const from = id ? this.flank.indexOf(id) : -1;
+    if (from >= 0) this.flank[from] = this.flank[slot];
+    this.flank[slot] = id;
+    return undefined;
+  }
+
+  /** Còn ô phụ bảo trống mà trong túi có món gắn được. */
+  get sideWaiting(): boolean {
+    const slot = this.flank.slice(0, this.sideSlots).indexOf(undefined);
+    return slot >= 0 && TREASURES.some(({ id }) => !this.flank.includes(id) && !this.sideBlock(slot, id));
+  }
+
+  /** Lấy lại phụ bảo từ bản lưu, sau khi túi đồ và pháp bảo đang cầm đã về chỗ. */
+  recallSides(sides: readonly (TreasureId | null)[]): void {
+    this.flank = this.flank.map((_, i) => (sides[i] && this.bag[sides[i]] && sides[i] !== this.chosen?.id ? sides[i] : undefined));
   }
 
   /** Bay lên. Trả về lý do nếu không được. */
@@ -1448,6 +1507,7 @@ export class Cultivator {
       this.keepShares(() => {
         if (!natal) return;
         this.bag[natal.id] = 0;
+        this.flank = this.flank.map((id) => (id === natal.id ? undefined : id));
         this.moveSouls(natal.id, forging.base);
       });
       this.natal = { id: forging.base, nurture: natal?.nurture ?? 0 };

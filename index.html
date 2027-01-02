@@ -31,6 +31,7 @@
       <div id="duty" class="panel" role="status" hidden><p><b></b><span></span></p><button type="button">Bỏ</button></div>
     </div>
     <button id="news-open" class="panel" aria-label="Thông báo" title="Thông báo cập nhật" aria-expanded="false" aria-controls="news"><b aria-hidden="true" hidden></b></button>
+    <button id="sound-open" class="panel" aria-expanded="false" aria-controls="sound"></button>
     <button id="guide-open" class="panel" aria-label="Hướng dẫn" aria-expanded="false" aria-controls="guide"></button>
     <button id="bag-open" class="panel" aria-label="Túi đồ" title="Túi đồ (phím L)" aria-expanded="false" aria-controls="bag"></button>
     <button id="ranks-open" class="panel" aria-label="Xếp hạng" title="Thiên Khung Bảng: năm mươi người đứng đầu" aria-expanded="false" aria-controls="stele" hidden></button>
@@ -189,6 +190,14 @@
     <section id="guide" class="panel" aria-labelledby="guide-title" hidden>
       <button id="guide-close" aria-label="Đóng">×</button>
       <h2 id="guide-title">Cẩm nang tu tiên</h2>
+    </section>
+    <section id="sound" class="panel" aria-labelledby="sound-title" hidden>
+      <button id="sound-close" aria-label="Đóng">×</button>
+      <h2 id="sound-title">Âm thanh</h2>
+      <label>Tiếng động <input type="range" name="effects" min="0" max="100" step="5"></label>
+      <label>Tiếng nền <input type="range" name="places" min="0" max="100" step="5"></label>
+      <label>Nhạc ngồi thiền <input type="range" name="music" min="0" max="100" step="5"></label>
+      <button id="sound-switch"></button>
     </section>
     <section id="news" class="panel" aria-labelledby="news-title" hidden>
       <button id="news-close" aria-label="Đóng">×</button>

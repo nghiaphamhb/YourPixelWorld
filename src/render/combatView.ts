@@ -4,8 +4,10 @@ import { hash2 } from '../world/noise.ts';
 import { elementById } from '../sim/beastSouls.ts';
 import { CYCLONE_RANGE, GOURD_SECONDS, GUST_RANGE, PUPPET_BLOCKS, RECOIL_SECONDS, RIPOSTE_SECONDS, SHELL_REACH, SWALLOW_SECONDS, type Combat, type Effect, type Omen, type Target } from '../sim/combat.ts';
 import { NIRVANA_SECONDS } from '../sim/cultivator.ts';
+import type { TreasureId } from '../sim/items.ts';
 import { drawPuppet } from './puppetArt.ts';
 import { drawChill, drawFrostNova, drawSecrets } from './secretArt.ts';
+import { drawErrands, drawMoonlit, drawSip, drawWhirl, orbitOf } from './sideRelicArt.ts';
 import type { TrainingDummy } from '../sim/trainingDummy.ts';
 import type { Camera } from './camera.ts';
 import { DUMMY_SPRITE, type CharacterSprite } from './characterSprites.ts';
@@ -105,7 +107,7 @@ export class CombatView implements ActorView {
   /** Còn gì đang chuyển động để phải vẽ lại không. */
   get busy(): boolean {
     const { combat } = this;
-    return this.live.length > 0 || combat.bolts.length > 0 || combat.flames > 0 || combat.recoil !== undefined || combat.riposte > 0 || combat.puppet !== undefined || combat.colossus !== undefined || combat.nirvana > 0 || combat.brands.size > 0 || combat.chills.size > 0 || combat.secret.busy || combat.burning > 0 || combat.decoy !== undefined || combat.striking || combat.targets.some((t) => t.threat > 0 || t.dazed || t.zones?.length || t.aura || t.health < t.maxHealth) || this.player.rooted > 0;
+    return this.live.length > 0 || combat.bolts.length > 0 || combat.flames > 0 || combat.recoil !== undefined || combat.riposte > 0 || combat.puppet !== undefined || combat.colossus !== undefined || combat.nirvana > 0 || combat.brands.size > 0 || combat.chills.size > 0 || combat.secret.busy || combat.side.busy || combat.burning > 0 || combat.decoy !== undefined || combat.striking || combat.targets.some((t) => t.threat > 0 || t.dazed || t.zones?.length || t.aura || t.health < t.maxHealth) || this.player.rooted > 0;
   }
 
   tick(seconds: number): void {
@@ -145,6 +147,7 @@ export class CombatView implements ActorView {
     this.body.zIndex = dummy.y;
     this.body.alpha = dummy.down ? 0.45 : 1;
 
+    const time = this.still.matches ? 0 : performance.now() / 1000;
     const locked = this.combat.lock.target;
     const runners: Runner[] = [];
     this.lockLabel.visible = locked !== undefined && !locked.down && !locked.mighty && this.canSee(locked);
@@ -187,6 +190,7 @@ export class CombatView implements ActorView {
       if (t.dazed) this.drawStars(dot, t, t.dazed);
       const chill = this.combat.chills.get(t);
       if (chill) drawChill(dot, t, chill.left);
+      if (this.combat.side.exposure(t)) drawMoonlit(dot, t, this.combat.side, time);
     }
     if (this.player.rooted > 0) this.drawWeb(dot, this.player, Math.min(1, this.player.rooted * 3));
 
@@ -219,7 +223,14 @@ export class CombatView implements ActorView {
     for (const shade of shades) this.drawBlade(dot, shade, '#ffd25e');
     this.drawGourd(dot);
     this.drawCyclone(dot);
-    drawSecrets(dot, this.combat.secret, this.player, this.combat.misty, this.still.matches ? 0 : performance.now() / 1000);
+    drawSecrets(dot, this.combat.secret, this.player, this.combat.misty, time);
+    const { side } = this.combat;
+    /** Chỗ một phụ bảo đang bay, để vẽ thứ từ nó phóng ra. */
+    const homeOf = (id: TreasureId) => {
+      const spot = orbitOf(Math.max(0, side.shown.indexOf(id)), side.shown.length, this.player, time);
+      return { x: spot.x, y: spot.y - spot.height };
+    };
+    drawErrands(dot, side.errands, homeOf);
 
     for (const b of this.combat.bolts) {
       for (const row of [-1, 0, 1]) {
@@ -371,6 +382,8 @@ export class CombatView implements ActorView {
           dot(x + (this.player.x - x) * at, y + (this.player.y - 10 - y) * at + bend, i ? '#e0384a' : '#ffc9c9', 1, i < 3 ? 2 : 1);
         }
       }
+      if (effect.kind === 'sip') drawSip(dot, homeOf('cloud-gourd'), this.player, age / EFFECT_SECONDS);
+      if (effect.kind === 'whirl') drawWhirl(dot, effect, age / EFFECT_SECONDS);
       if (effect.kind === 'giant-slash') this.drawGiantSlash(dot, effect, age);
       if (effect.kind === 'mind-cut') this.drawMindCut(dot, effect, age);
       if (effect.kind === 'lotus' || effect.kind === 'defied') {

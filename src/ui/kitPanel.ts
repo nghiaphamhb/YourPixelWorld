@@ -5,6 +5,7 @@ import type { Cultivator, Measures, Swap } from '../sim/cultivator.ts';
 import { GEAR, gearById, GEAR_SLOTS, isGear, VIRTUE_WORDS, type GearBonus, type GearSlot } from '../sim/gear.ts';
 import { itemById, type GearId, type ItemId, type TreasureId } from '../sim/items.ts';
 import { PET_STAGES, PET_TOP, petDesign } from '../sim/pet.ts';
+import { SIDE_FLOOR, SIDE_NATAL, SIDE_RELICS } from '../sim/sideRelics.ts';
 import { CORE_LEVEL, GRADE_REALMS } from '../sim/skills.ts';
 import { TRAITS } from '../sim/traits.ts';
 import { isTreasure, natalLevel, treasureById, TREASURES } from '../sim/treasures.ts';
@@ -15,7 +16,15 @@ import { pixelCanvas } from './skillIcons.ts';
 import { readSocket, type SocketEvents } from './soulSockets.ts';
 
 /** Ô đang xem. */
-type Spot = 'treasure' | GearSlot | 'pet' | ElementId;
+type Spot = 'treasure' | SideSpot | GearSlot | 'pet' | ElementId;
+
+/** Hai ô phụ bảo, và cảnh giới mở ô đó. */
+const SIDE_SPOTS = ['side1', 'side2'] as const;
+type SideSpot = (typeof SIDE_SPOTS)[number];
+const SIDE_REALMS = ['Kim Đan', 'Nguyên Anh'];
+/** Số thứ tự của ô phụ bảo; -1 nếu là ô khác. */
+const sideOf = (spot: Spot) => SIDE_SPOTS.indexOf(spot as SideSpot);
+const isSide = (spot: Spot): spot is SideSpot => sideOf(spot) >= 0;
 
 interface Figure {
   key: keyof Measures;
@@ -45,7 +54,7 @@ const BONUSES: [keyof GearBonus, string][] = [
 ];
 
 /** Hình mờ của ô còn trống. */
-const GHOSTS = { treasure: 'flying-sword', armour: 'vine-armour', jade: 'dew-jade', ring: 'copper-ring' } as const;
+const GHOSTS = { treasure: 'flying-sword', side: 'wind-fan', armour: 'vine-armour', jade: 'dew-jade', ring: 'copper-ring' } as const;
 
 const number = (v: number, digits = 0) => v.toLocaleString('vi-VN', { maximumFractionDigits: digits });
 const isSlot = (spot: Spot): spot is GearSlot => GEAR_SLOTS.some((s) => s.id === spot);
@@ -79,6 +88,8 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', classNam
 export interface KitEvents extends SocketEvents {
   /** Mặc, cởi, hay cầm món này. */
   onUse(id: ItemId): void;
+  /** Gắn một món làm phụ bảo, hoặc gỡ ô đó ra nếu không nêu món nào. */
+  onSide(slot: number, id?: TreasureId): void;
   /** Mở bảng linh thú. */
   onPet(): void;
 }
@@ -124,7 +135,7 @@ export class KitPanel {
     if (me.dead || share < this.share - 0.015) return this.toggle(false);
     this.share = Math.max(this.share, share);
     const { pet } = me;
-    const key = JSON.stringify([this.spot, this.look, me.measures, me.bag, me.stones, me.stage.id, me.name, me.traits, me.outfit, me.treasure?.id, me.settings, me.natal && [me.natal.id, natalLevel(me.natal)], me.flying, pet && [pet.kind, pet.level, pet.out]]);
+    const key = JSON.stringify([this.spot, this.look, me.measures, me.bag, me.stones, me.stage.id, me.name, me.traits, me.outfit, me.treasure?.id, me.sides, me.settings, me.natal && [me.natal.id, natalLevel(me.natal)], me.flying, pet && [pet.kind, pet.level, pet.out]]);
     if (key === this.shown) return;
     this.shown = key;
     this.draw(me);
@@ -149,7 +160,8 @@ export class KitPanel {
   /** Những món trong túi đặt vừa ô đang xem. */
   private choices(me: Cultivator): ItemId[] {
     const { spot } = this;
-    const all: ItemId[] = spot === 'treasure' ? TREASURES.map((t) => t.id) : GEAR.filter((g) => g.slot === spot).map((g) => g.id);
+    const side = sideOf(spot);
+    const all: ItemId[] = side >= 0 ? TREASURES.map((t) => t.id).filter((id) => id !== me.treasure?.id && (me.sides.indexOf(id) === side || !me.sides.includes(id))) : spot === 'treasure' ? TREASURES.map((t) => t.id) : GEAR.filter((g) => g.slot === spot).map((g) => g.id);
     return all.filter((id) => me.bag[id]);
   }
 
@@ -161,13 +173,14 @@ export class KitPanel {
   }
 
   private usedIn(me: Cultivator): ItemId | undefined {
-    return this.spot === 'treasure' ? me.treasure?.id : isSlot(this.spot) ? me.outfit[this.spot] : undefined;
+    const side = sideOf(this.spot);
+    return side >= 0 ? me.sides[side] : this.spot === 'treasure' ? me.treasure?.id : isSlot(this.spot) ? me.outfit[this.spot] : undefined;
   }
 
   /** Nút chính của ô đang xem sẽ đổi gì; đang xem món đang dùng thì không so. */
   private swapOf(me: Cultivator): Swap | undefined {
     const { spot, look } = this;
-    if (spot === 'pet' || (look && look === this.usedIn(me))) return undefined;
+    if (spot === 'pet' || isSide(spot) || (look && look === this.usedIn(me))) return undefined;
     if (look && isTreasure(look)) return { treasure: look };
     if (look && isGear(look)) return me.outranks(gearById(look)!.grade) ? undefined : { gear: look };
     if (!me.treasure || !ELEMENTS.some((e) => e.id === spot)) return undefined;
@@ -206,7 +219,15 @@ export class KitPanel {
   private drawCells(me: Cultivator, native: ElementId | undefined): void {
     const { treasure, pet, outfit } = me;
     this.worn.replaceChildren(
-      this.cell('treasure', 'Pháp bảo', itemIcon(treasure?.id ?? GHOSTS.treasure), treasure && itemById(treasure.id).name),
+      this.cell('treasure', 'Chủ bảo', itemIcon(treasure?.id ?? GHOSTS.treasure), treasure && itemById(treasure.id).name),
+      ...SIDE_SPOTS.map((spot, slot) => {
+        const id = me.sides[slot];
+        const cell = this.cell(spot, 'Phụ bảo', itemIcon(id ?? GHOSTS.side), id && itemById(id).name);
+        cell.classList.toggle('weak', Boolean(id && !me.activeSides.includes(id)));
+        cell.classList.toggle('shut', slot >= me.sideSlots);
+        if (slot >= me.sideSlots) cell.title = `${SIDE_REALMS[slot]} mới mở`;
+        return cell;
+      }),
       ...GEAR_SLOTS.map(({ id, name }) => {
         const worn = outfit[id];
         const cell = this.cell(id, name, itemIcon(worn ?? GHOSTS[id]), worn && itemById(worn).name);
@@ -267,6 +288,7 @@ export class KitPanel {
   private describe(me: Cultivator, now: Measures, then: Measures): HTMLElement[] {
     const { spot, look } = this;
     if (spot === 'pet') return this.describePet(me);
+    if (isSide(spot)) return this.describeSide(me, sideOf(spot), look);
     if (spot === 'treasure') return look && isTreasure(look) ? this.describeTreasure(me, look, now, then) : [make('h3', 'Chưa có pháp bảo'), make('p', 'Từ Trúc Cơ thì cầm pháp bảo mà bay, mà ra đòn riêng của nó, và khảm được thú hồn.')];
     if (isSlot(spot)) return look && isGear(look) ? this.describeGear(me, look, now, then) : [make('h3', `Chưa có ${GEAR_SLOTS.find((s) => s.id === spot)!.name.toLowerCase()}`), make('p', 'Các thành có bán, mỗi nơi vài món. Mỗi boss thì giữ một món thần khí, hạ nó là có.')];
     return this.describeSoul(me, spot, now, then);
@@ -301,7 +323,7 @@ export class KitPanel {
     const natal = me.natal?.id === id ? me.natal : undefined;
     const move = natal && me.stage.level >= CORE_LEVEL ? natalStrike : strike;
     const weak = me.outranked(id);
-    const label = me.treasure?.id === id ? 'Đang cầm' : weak ? `Cần ${GRADE_REALMS[grade]}` : me.flying ? 'Đáp xuống mới đổi được' : 'Cầm món này';
+    const label = me.treasure?.id === id ? 'Đang cầm' : weak ? `Cần ${GRADE_REALMS[grade]}` : me.flying ? 'Đáp xuống mới đổi được' : me.sides.includes(id) ? 'Lên làm chủ bảo' : 'Cầm món này';
     return [
       make('h3', itemById(id).name),
       this.need(grade, weak),
@@ -312,6 +334,38 @@ export class KitPanel {
       ...this.versus(now, then),
       this.spares(me, 'Pháp bảo trong túi'),
       this.acts(this.act(label, me.treasure?.id === id || weak || me.flying ? undefined : () => this.events.onUse(id))),
+    ];
+  }
+
+  /** Phụ bảo không đổi chỉ số, nên chỉ kể lúc nào nó ra tay và tốn gì. */
+  private describeSide(me: Cultivator, slot: number, look: ItemId | undefined): HTMLElement[] {
+    const shut = slot >= me.sideSlots;
+    if (!look || !isTreasure(look)) {
+      return [
+        make('h3', 'Ô phụ bảo'),
+        ...(shut ? [make('p', `Cảnh giới cần có: ${SIDE_REALMS[slot]}`, 'need')] : []),
+        make('p', 'Phụ bảo bay quanh người và tự ra tay theo việc bạn làm, không cần bấm phím. Trong túi chưa có món nào khác để gắn.'),
+      ];
+    }
+    const { when, deed, mana, rest } = SIDE_RELICS[look];
+    const { grade } = treasureById(look);
+    const weak = me.outranked(look);
+    const natal = me.sideNatal(look);
+    const on = me.sides[slot] === look;
+    return [
+      make('h3', itemById(look).name),
+      this.need(grade, weak),
+      make('p', 'Khi làm phụ bảo:', 'plus'),
+      make('p', `${when}: ${deed}`),
+      make('p', mana ? `Mỗi lần tốn ${mana} linh lực${rest ? `, nghỉ ${rest} giây` : ''}. Linh lực dưới ${number(SIDE_FLOOR * 100)}% thì thôi ra tay.` : 'Không tốn linh lực.'),
+      ...(natal ? [make('p', `Bản mệnh cấp ${natal}: mạnh gấp ${number(SIDE_NATAL[natal - 1], 2)}`, 'virtue')] : []),
+      ...(me.settings[look] ? [make('p', 'Thú hồn khảm trong món phụ tạm không có tác dụng.')] : []),
+      this.spares(me, 'Pháp bảo trong túi'),
+      this.acts(
+        shut || weak
+          ? this.act(`Cần ${shut ? SIDE_REALMS[slot] : GRADE_REALMS[grade]}`)
+          : this.act(on ? 'Gỡ ra' : me.sides[slot] ? 'Thay món này' : 'Gắn làm phụ bảo', () => this.events.onSide(slot, on ? undefined : look)),
+      ),
     ];
   }
 

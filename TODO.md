@@ -4,6 +4,8 @@ Ghi ngày 2027-01-02. Làm xong mục nào thì xoá mục đó, và sửa phầ
 
 ## Cần người chơi thử
 
+- Phụ bảo: có thấy rõ nó vừa ra tay không, hai món cùng bay có rối mắt không, món nào cũng đáng mang không, có thiếu linh lực cho kỹ năng không. Đo bằng máy (`npm run balance -- phu-bao`) thì một món thêm chừng 5–20% sát thương với boss, cặp mạnh nhất (Lôi Trận Kỳ với Thất Tinh Kiếm Hạp) thêm 23%, Thanh Đồng Chung bớt 11–38% khí huyết mất. Boss chưa tăng máu để bù.
+- Âm thanh: máy chỉ đo được độ to, cao độ và chỗ nối vòng, chưa ai nghe trong lúc chơi thật. Cần nghe xem tiếng nền có át tiếng đánh nhau không, đánh lâu có chói hay nhàm không, tiếng gầm có giúp nhận ra yêu thú sắp lao tới không, khúc nhạc lúc ngồi thiền 100 giây một lần có dày quá không, loa điện thoại có nghe được tiếng trầm không.
 - Tông môn: ba việc mỗi năm có lặp lại chán không, 50, 140, 300 cống hiến để lên chức có lâu quá không, làm tán tu có thấy thiệt không. Mới chỉ đo bằng máy (`npm run balance -- tong-mon`): biết đỡ thì gần như việc nào cũng xong, 40–85 giây một việc, có thể còn dễ.
 - Đại chiến: 30 năm một lần có thưa quá không, người mới có hiểu phải làm gì ở từng chặng không, có đông người quá mà rối mắt không. Đo bằng máy (`npm run balance -- dai-chien`) thì biết đỡ thắng 5–8 trên 8 trận ở mọi bậc, một trận chừng 1,5–2 phút, ngắn hơn mức 4–5 phút dự định; không biết đỡ thì gần như trận nào cũng chết.
 - Tông môn của mình: kho có hay cạn quá không khi không cho ai đi săn hay giữ linh mạch, đệ tử lên tầng có chậm quá không, lòng trung thành có dễ đoán không, lấy lại chức chưởng môn ở đời sau có đáng công không.

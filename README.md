@@ -64,6 +64,7 @@ Nước chảy, cây lay trong gió, đốm linh khí bay lên ở linh địa. 
 - **Vào bí cảnh.** Hai mươi năm một lần, cánh cửa màu ngọc mở ra gần chỗ bạn. Bên kia là hòn đảo giữa màn sương, linh khí dày gấp ba linh địa, và ba đàn yêu thú đang giữ ba linh nhãn. Bạn có năm phút: đánh được tới đâu thì ngồi thiền được tới đó.
 - **Bạn không tu luyện một mình.** Hai mươi bốn tán tu có tên sống cùng thời với bạn: bạn ngồi thiền mười năm thì họ cũng già đi mười năm, có người kết đan, có người nằm lại. Bắt chuyện một lần, mấy chục năm sau gặp lại họ vẫn nhớ. Tặng viên đan lúc họ kẹt bình cảnh thì có ngày được trả ơn. Thấy chân trời loé sáng thì chạy tới hộ pháp: ba đợt yêu thú kéo tới lúc họ xung quan, giữ được thì sau này họ tới canh lại cho bạn. Còn đánh họ rồi để họ chạy thì có ngày họ mạnh hơn mà tìm tới.
 - **Kết Nguyên Anh thì chết chưa phải là hết.** Nguyên anh rời xác đi do thám, thuấn di thoát hiểm, và khi thân xác bị huỷ thì còn 14 giây để bay tới linh địa mà dựng lại, hoặc đoạt xá một tu sĩ qua đường: mang luôn tu vi của người đó, nhưng cả đời chỉ một lần.
+- **Mang nhiều pháp bảo cùng lúc.** Từ Kim Đan, những món không cầm trên tay vẫn bay quanh người và tự ra tay theo lối đánh của bạn: người hay né thì quạt gió bật lại, người hay đỡ thì ấn đá nện xuống, chín món chín cách.
 - **Pháp bảo Nguyên Anh đổi cả bầu trời.** Thất Tinh Kiếm Hạp phóng bảy thanh kiếm rồi hợp thành một kiếm sao giáng xuống; Giang Sơn Đồ trải ra thành núi sông có rồng mực, nhốt kẻ địch vào trong; Minh Nguyệt Kính chiếu một chùm trăng đi theo con trỏ.
 
 ![Đêm ở Vân Ẩn Tông](docs/tong-mon.jpg)
@@ -96,6 +97,7 @@ Rồi mở http://localhost:5173.
 | `V` | Nguyên anh xuất khiếu |
 | `R` / `T` | Uống Hồi Huyết Đan / Hồi Linh Đan |
 | `C` / `K` / `L` | Bảng nhân vật / trang bị / túi đồ, trong đó có luyện đan |
+| `M` | Tắt hoặc bật tiếng |
 | `G` | Nộp linh thạch khi bị chặn đường, tặng đan cho đồng đạo đang cần |
 
 Chơi được trên điện thoại bằng các nút trên màn hình. Mọi thứ còn lại nằm trong nút **Hướng dẫn**.
@@ -106,7 +108,7 @@ Game đang phát triển. Bản này chơi trọn được từ phàm nhân tớ
 
 ## Dành cho người viết code
 
-TypeScript, [PixiJS](https://pixijs.com) và Vite. Không có file ảnh rời: người, thú, nhà, cây và mặt đất đều vẽ bằng code. Luật chơi tách khỏi phần hiển thị nên chạy và test được không cần màn hình.
+TypeScript, [PixiJS](https://pixijs.com) và Vite. Không có file ảnh hay âm thanh rời: người, thú, nhà, cây, mặt đất, tiếng động và tiếng nền đều tạo bằng code. Luật chơi tách khỏi phần hiển thị nên chạy và test được không cần màn hình.
 
 ```sh
 npm run check       # kiểm tra kiểu và chạy test

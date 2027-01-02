@@ -2,6 +2,8 @@ import { Application } from 'pixi.js';
 import { attachControls } from './input/controls.ts';
 import { attachHold } from './input/holdControls.ts';
 import { attachHotkeys } from './input/hotkeys.ts';
+import { CAST, Ear, EARNED, EVENTS, KNOCK, Mood, placeOf, SIP, SPOILED, TAP } from './audio/cues.ts';
+import { Speaker } from './audio/speaker.ts';
 import { Camera, comfortableZoom } from './render/camera.ts';
 import { CharacterView } from './render/characterView.ts';
 import { ActorPool } from './render/actorPool.ts';
@@ -21,6 +23,7 @@ import { RiftView } from './render/riftView.ts';
 import { HerbView } from './render/herbView.ts';
 import { MARK_COLORS, ScanView } from './render/scanView.ts';
 import { ColossusView } from './render/colossusView.ts';
+import { InkTrailView, SideRelicView } from './render/sideRelicView.ts';
 import { CombatView } from './render/combatView.ts';
 import { relicViews } from './render/relicView.ts';
 import { SoulRelicScene } from './render/soulRelicScene.ts';
@@ -33,7 +36,7 @@ import { canSitAway, LONGEST_STEP, sitAway } from './sim/away.ts';
 import { Character } from './sim/character.ts';
 import { Combat, type ArtFailure, type ArtSlot, type AssignFailure, type Pool, type Target } from './sim/combat.ts';
 import { STAGES, stageById } from './sim/cultivation.ts';
-import { Cultivator, type Identity, type PillFailure, type RefineFailure, type CultivatorEvent, type SoulFailure } from './sim/cultivator.ts';
+import { Cultivator, type Identity, type PillFailure, type RefineFailure, type CultivatorEvent, type SideFailure, type SoulFailure } from './sim/cultivator.ts';
 import { Exploration } from './sim/exploration.ts';
 import { bury, gather, graveSite, inherit, readTombs, teaches, tombTalk, whereabouts, type Keepsake, type Tomb } from './sim/legacy.ts';
 import { deedBlock, describeGifts, describeHearsay, FORTUNE_NAMES, grant, hearOf, HONOUR, placesOf, ROBBERY, SEAL, STELE, stelesRead, type Deed, type Place } from './sim/fortunes.ts';
@@ -101,7 +104,7 @@ import { AuctionPanel } from './ui/auctionPanel.ts';
 import { BountyPanel } from './ui/bountyPanel.ts';
 import { MarketPanel } from './ui/marketPanel.ts';
 import { BagPanel } from './ui/bagPanel.ts';
-import { Folio } from './ui/folio.ts';
+import { Folio, type PageId } from './ui/folio.ts';
 import { KitPanel } from './ui/kitPanel.ts';
 import { DevPanel } from './ui/devPanel.ts';
 import { CreationPanel } from './ui/creationPanel.ts';
@@ -120,6 +123,7 @@ import { PeersList } from './ui/peersList.ts';
 import { element, Hud } from './ui/hud.ts';
 import { Minimap } from './ui/minimap.ts';
 import { SkillBar } from './ui/skillBar.ts';
+import { SoundPanel } from './ui/soundPanel.ts';
 import { StelePanel } from './ui/stelePanel.ts';
 import { TechniqueBook } from './ui/techniqueBook.ts';
 import { StrugglePanel } from './ui/strugglePanel.ts';
@@ -176,6 +180,8 @@ const DOUBLE_TAP = 450;
 const WAVE_SECONDS = 0.1;
 /** Tự lưu sau mỗi chừng này giây. */
 const SAVE_SECONDS = 5;
+/** Đứng yên mà có phụ bảo lượn quanh thì chừng này giây vẽ lại một lần. */
+const DRIFT_SECONDS = 0.05;
 /** Quá chừng này mili giây không vẽ hình nào thì coi như người chơi không nhìn màn hình. */
 const STALL_MS = 500;
 
@@ -436,6 +442,8 @@ async function start(): Promise<void> {
   mapView.addActor(new VeilView(realm.isle));
   for (const view of relicViews(combat, player)) mapView.addActor(view);
   mapView.addActor(new ColossusView(combat, player));
+  for (const slot of [0, 1]) mapView.addActor(new SideRelicView(slot, combat.side, player, isCovered, () => (stillness.matches ? 0 : performance.now() / 1000)));
+  mapView.addActor(new InkTrailView(combat.side));
   const relics = new SoulRelicScene(combat, player);
   for (const layer of ['ground', 'front'] as const) mapView.addActor(new SoulRelicView(relics, layer));
   mapView.addActor(new MountView(me));
@@ -1064,6 +1072,7 @@ async function start(): Promise<void> {
       const before = me.health;
       const failure = me.swallow(id);
       hud.showNotice(failure ? pillFailures[failure] : `Đã uống ${itemById(id).name}`);
+      if (!failure) sounds.play(SIP);
       if (me.health > before) combat.effects.push({ kind: 'heal', x: player.x, y: player.y, amount: me.health - before });
     } else if (isTreasure(id)) {
       if (me.equip(id)) hud.showNotice(`Đang dùng ${itemById(id).name}${lockReason('fly', me) ? ', chờ Trúc Cơ là bay được' : ', ấn F để phi hành'}`);
@@ -1098,7 +1107,22 @@ async function start(): Promise<void> {
     },
   };
   const bag = new BagPanel({ ...sockets, onUse: useItem });
-  const kit = new KitPanel({ ...sockets, onUse: useItem, onPet: () => folio.open('pet') });
+  const sideFailures: Record<SideFailure | 'fighting', string> = {
+    none: 'Trong túi không còn món này', level: 'Chưa mở ô phụ bảo này', rank: 'Chưa đủ cảnh giới để ngự món này', main: 'Món này đang là chủ bảo',
+    fighting: 'Đang đánh nhau, yên rồi hãy đổi phụ bảo',
+  };
+  const kit = new KitPanel({
+    ...sockets,
+    onUse: useItem,
+    onPet: () => folio.open('pet'),
+    onSide(slot, id) {
+      const former = me.sides[slot];
+      const failure = combat.setSide(slot, id);
+      hud.showNotice(failure ? sideFailures[failure] : id ? `${itemById(id).name} giờ là phụ bảo, bay quanh người` : `Đã gỡ ${former ? itemById(former).name : 'phụ bảo'}`);
+      save();
+      refresh();
+    },
+  });
   /** Bảng rộng che giữa màn hình: đang dở tay thì không mở, còn không thì cất các bảng khác đi. */
   const clearDesk = () => {
     if (me.occupied || auction.lot) {
@@ -1120,7 +1144,7 @@ async function start(): Promise<void> {
         return true;
       },
     },
-    { id: 'kit', name: 'Trang bị', key: 'K', icon: () => itemIcon('turtle-armour'), panel: kit, wide: true, prepare: clearDesk },
+    { id: 'kit', name: 'Trang bị', key: 'K', icon: () => itemIcon('turtle-armour'), panel: kit, wide: true, waiting: () => me.sideWaiting, prepare: clearDesk },
     { id: 'sheet', name: 'Bảng nhân vật', key: 'C', icon: () => portrait(heroSprite(me.look, me.robe)), panel, waiting: () => me.traitsLeft > 0 },
     { id: 'arts', name: 'Kỹ năng công pháp', icon: () => pixelCanvas(ICONS['sword-wave'].rows, ICONS['sword-wave'].colors), panel: arts, wide: true, ready: () => me.technique !== undefined && !me.dead, waiting: () => me.unread !== undefined, prepare: () => !readOn() && clearDesk() },
     { id: 'pet', name: 'Linh thú', icon: () => petIcon(me.pet!), panel: { get open() { return stable.open; }, toggle: (open) => (open ? tendPet() : stable.close()) }, wide: true, ready: () => me.pet !== undefined && !me.dead, prepare: clearDesk },
@@ -1132,6 +1156,7 @@ async function start(): Promise<void> {
     if (forged) {
       const { name } = itemById(forged.base);
       if (forged.success) combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
+      else sounds.play(SPOILED);
       hud.showNotice(forged.success ? `${former ? `${itemById(former.id).name} đã tan vào ${name}, bản mệnh giữ nguyên cấp ${natalLevel(former)}! Ấn 4 để ra đòn mới` : `${name} đã thành pháp bảo bản mệnh! Ấn 4 để ra đòn mới, ngồi thiền để ôn dưỡng nó`}` : `Lửa không đều, nguyên liệu hỏng hết. ${former ? `${itemById(former.id).name} bản mệnh và ${name} đều còn` : `Phôi ${name} vẫn còn`}`);
       save();
       return refresh();
@@ -1139,6 +1164,7 @@ async function start(): Promise<void> {
     const batch = me.stoke();
     if (!batch) return;
     const { name } = itemById(batch.recipe.pill);
+    sounds.play(batch.hits ? EARNED : SPOILED);
     hud.showNotice(batch.hits ? `Thành đan: ${batch.hits} viên ${name}` : 'Lửa sai cả ba lần, mẻ đan thành tro');
     save();
     refresh();
@@ -1218,7 +1244,10 @@ async function start(): Promise<void> {
         save();
       },
     };
-    for (const event of auction.update(seconds, me)) said[event]?.();
+    for (const event of auction.update(seconds, me)) {
+      if (event !== 'bid') sounds.play(KNOCK);
+      said[event]?.();
+    }
   };
   const push = () => {
     me.pushBreak(Math.random);
@@ -1714,6 +1743,7 @@ async function start(): Promise<void> {
     me, sects, peers, roads, combat, map, home, hud, choice, tourney, centre: stage, save, refresh, arrive, settle: settleAt, atEase: () => atEase(),
     busy: () => (hub.engaged ? 'Đang dở việc tông môn.' : occupation()),
   });
+  combat.side.barred = () => arena.running;
   const passage = new RealmPanel(me, realm, {
     onEnter() {
       if (hub.engaged) return hud.showNotice('Đang dở việc tông môn, xong đã rồi hãy vào');
@@ -1922,6 +1952,7 @@ async function start(): Promise<void> {
       if (me.spirit) me.stopMeditating();
       else if (failure) hud.showNotice(soulFailures[failure]);
       else if (me.project()) {
+        sounds.play(CAST);
         following = true;
         stall.close();
         hammer.close();
@@ -1966,13 +1997,14 @@ async function start(): Promise<void> {
       steered = byKey;
       const failure = combat.useArt(id as ArtSlot, x === undefined || y === undefined ? undefined : { x, y });
       if (failure) hud.showNotice(artFailures[failure]);
+      else sounds.play(CAST);
     }
     refresh();
   };
   const skills = new SkillBar((id) => useSkill(id));
   /** Hai bảng ở góc phải nằm cùng một chỗ nên chỉ mở một. */
   const clearCorner = () => {
-    for (const other of [guide, news]) other.toggle(false);
+    for (const other of [guide, news, soundPanel]) other.toggle(false);
   };
   const guide = new Guide(clearCorner);
   const stele = new StelePanel(me, cloud, {
@@ -1980,6 +2012,14 @@ async function start(): Promise<void> {
     beforeCarve: () => save(true),
     onHurt: () => hud.showNotice('Đang bị đánh! Đã đóng Thiên Khung Bảng'),
   });
+  const soundPanel = new SoundPanel({
+    beforeOpen: clearCorner,
+    onChange: (settings) => sounds.tuneTo(settings),
+    onTry: () => sounds.play({ voice: 'hit' }),
+  });
+  const sounds = new Speaker(soundPanel.settings);
+  // Ô kỹ năng đã có tiếng của đòn đánh, không kêu thêm tiếng bấm nút.
+  document.addEventListener('click', ({ target }) => target instanceof Element && target.closest('button, summary') && !target.closest('#skills') && sounds.play(TAP), { capture: true });
   const news = new NewsPanel(born !== undefined, {
     beforeOpen: clearCorner,
     onFresh: (title) => hud.showNotice(`Game vừa cập nhật: ${title}. Bấm cái chuông để xem`),
@@ -1989,18 +2029,24 @@ async function start(): Promise<void> {
       location.reload();
     },
   });
+  /** Mở bảng bằng phím thì cũng kêu như bấm nút. */
+  const turnTo = (page: PageId) => {
+    folio.toggle(page);
+    sounds.play(TAP);
+  };
   const hotkeys: Record<string, () => void> = {
     // Phím của từng kỹ năng khai báo trong SKILLS; Space còn việc khác nên ghi đè ở dưới, phím giữ thì có attachHold lo.
     ...Object.fromEntries(SKILLS.filter((s) => !s.hold).map((s) => [s.code, () => useSkill(s.id, true)])),
     Space: () => (me.brew || me.forge ? stoke() : me.trial ? push() : me.seal ? strikeSeal() : me.resistance ? wrest() : auction.lot ? bid() : useSkill('jump')),
-    KeyL: () => folio.toggle('bag'),
-    KeyK: () => folio.toggle('kit'),
+    KeyL: () => turnTo('bag'),
+    KeyK: () => turnTo('kit'),
     KeyG: () => (mugger() ? payToll() : giveGift()),
     KeyR: () => useItem('mend-pill'),
     KeyT: () => useItem('mana-pill'),
-    KeyC: () => folio.toggle('sheet'),
+    KeyC: () => turnTo('sheet'),
+    KeyM: () => hud.showNotice(soundPanel.flip() ? 'Đã bật tiếng' : 'Đã tắt tiếng, ấn M để bật lại'),
     // Phím cũ của túi đồ, giữ lại cho người quen tay.
-    KeyB: () => folio.toggle('bag'),
+    KeyB: () => turnTo('bag'),
     Escape() {
       alchemy.toggle(false);
       breaking.toggle(false);
@@ -2008,6 +2054,7 @@ async function start(): Promise<void> {
       guide.toggle(false);
       stele.toggle(false);
       news.toggle(false);
+      soundPanel.toggle(false);
       stall.close();
       hammer.close();
       dialogue.close();
@@ -2055,11 +2102,11 @@ async function start(): Promise<void> {
       save(true);
     },
     'core-formed'() {
-      ascend('core', `${me.name} kết Kim Đan năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Từ nay ấn F là ngự không mà bay, không cần pháp bảo, và ra được đòn pháp bảo từ trên trời. Ấn L mở túi đồ, bấm Luyện đan để luyện một pháp bảo thành bản mệnh. Trong sách lại hiện thêm ba thiên, chỉ đọc được một. Kim Đan cũng có mười tầng, phía trước là Nguyên Anh.`, 'Kết đan thành công', readOn);
+      ascend('core', `${me.name} kết Kim Đan năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Từ nay ấn F là ngự không mà bay, không cần pháp bảo, và ra được đòn pháp bảo từ trên trời. Ấn L mở túi đồ, bấm Luyện đan để luyện một pháp bảo thành bản mệnh, và ấn K để gắn một pháp bảo khác làm phụ bảo bay quanh người. Trong sách lại hiện thêm ba thiên, chỉ đọc được một. Kim Đan cũng có mười tầng, phía trước là Nguyên Anh.`, 'Kết đan thành công', readOn);
       save(true);
     },
     'soul-formed'() {
-      ascend('soul', `${me.name} kết Nguyên Anh năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Ấn V cho nguyên anh xuất khiếu đi do thám, ấn D để thuấn di. ${me.possessed ? 'Nhưng đã đoạt xá một lần nên thân xác bị huỷ vẫn là chết hẳn.' : 'Từ nay thân xác bị huỷ chưa phải là hết: nguyên anh bay kịp tới linh địa thì dựng lại được, hoặc đoạt xá một tu sĩ qua đường.'} Sách lại hiện ba thiên cuối, chỉ đọc được một. Nguyên Anh vẫn còn mười tầng để tu tiếp.`, 'Kết anh thành công', readOn);
+      ascend('soul', `${me.name} kết Nguyên Anh năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Ấn V cho nguyên anh xuất khiếu đi do thám, ấn D để thuấn di, và mang được thêm một phụ bảo nữa (phím K). ${me.possessed ? 'Nhưng đã đoạt xá một lần nên thân xác bị huỷ vẫn là chết hẳn.' : 'Từ nay thân xác bị huỷ chưa phải là hết: nguyên anh bay kịp tới linh địa thì dựng lại được, hoặc đoạt xá một tu sĩ qua đường.'} Sách lại hiện ba thiên cuối, chỉ đọc được một. Nguyên Anh vẫn còn mười tầng để tu tiếp.`, 'Kết anh thành công', readOn);
       save(true);
     },
     'death-defied': () => hud.showNotice('Bất Diệt Thể giữ lại một hơi thở cuối! Ba phút nữa mới cứu được lần nữa'),
@@ -2082,7 +2129,7 @@ async function start(): Promise<void> {
       errand = undefined;
       combat.effects.push({ kind: 'blast', x: player.x, y: player.y });
       folio.close();
-      for (const close of [alchemy, breaking, guide, stele, news]) close.toggle(false);
+      for (const close of [alchemy, breaking, guide, stele, news, soundPanel]) close.toggle(false);
       hud.showNotice(`Thân xác đã bị huỷ, còn ${ESCAPE_SECONDS} giây! ${me.haven ? 'Nhấp theo mũi tên để tới linh địa, hoặc nhấp vào một tu sĩ qua đường để đoạt xá' : 'Quanh đây không có linh địa, chỉ còn cách nhấp vào một tu sĩ qua đường để đoạt xá'}`);
       save(true);
     },
@@ -2164,6 +2211,25 @@ async function start(): Promise<void> {
   camera.centerOn(eye.x, eye.y, comfortableZoom(sense.range));
   explore();
   let sinceSave = 0;
+  const ear = new Ear();
+  const mood = new Mood();
+  /** Đang chạy bù quãng người chơi không nhìn màn hình: im lặng. */
+  let away = false;
+  /** Nghe xem bước vừa rồi có gì cần kêu. Gọi trước khi phần vẽ dọn `effects` đi. */
+  const listen = (seconds: number) => {
+    const scene = { effects: combat.effects, targets: combat.targets, leaping: player.lift > 0 || player.dashing, flying: me.flying, waving: sense.spreading, gauge: me.trial ?? me.seal ?? me.brew ?? me.forge ?? me.resistance, bolts: ascent.bolts + rite.bolts };
+    for (const cue of ear.listen(scene)) {
+      const dx = (cue.x ?? eye.x) - eye.x, dy = (cue.y ?? eye.y) - eye.y;
+      // Nhìn không tới thì cũng không nghe thấy, kẻo tiếng động làm lộ thứ còn trong bóng tối.
+      const clear = sense.clarityAt(dx, dy);
+      sounds.play({ ...cue, gain: (cue.gain ?? 1) * clear * (1 - 0.6 * Math.min(1, Math.hypot(dx, dy) / sense.span)) }, Math.max(-0.7, Math.min(0.7, dx / sense.span)));
+    }
+    const { tunes } = mood;
+    mood.update(seconds, realm.trip ? 'stream' : placeOf(eye.x, eye.y, (x, y) => map.biomeAt(x, y), mapView.sky.lamps > 0.5), me.meditating && !me.dead);
+    sounds.setPlace(mood.place);
+    if (mood.tunes > tunes) sounds.startTune();
+    if (!me.meditating) sounds.stopTune();
+  };
   /** Luật chơi trôi đi một bước, không vẽ gì. */
   const advance = (seconds: number) => {
     const walking = me.eye.destination !== undefined || player.dashing;
@@ -2186,10 +2252,15 @@ async function start(): Promise<void> {
     hearAuction(seconds);
     const pet = combat.pets.companion;
     const animating = (pet && (pet.moving || pet.lunging || pet.threat > 0 || pet.kind === 'eagle')) || scan.marks.size > 0 || townsfolk.near.some((f) => f.moving && canSee(f.who)) || ascent.busy || rite.busy || vigil !== undefined || escort !== undefined || hub.engaged || arena.running || realm.trip !== undefined || (realm.gate !== undefined && canSee(realm.gate)) || me.trial !== undefined || me.seal !== undefined || me.pondering !== undefined || combat.lock.target !== undefined || me.spirit !== undefined || combatView.busy || relics.busy || wrath > 0 || beasts().some(canSee) || dens.targets.some(canSee) || roads.rovers.some((r) => r.moving && canSee(r)) || me.feigning || combat.effects.length > 0 || player.swinging > 0 || player.lift > 0 || player.altitude > 0;
+    if (!away) listen(seconds);
     combatView.tick(seconds);
     relics.tick(seconds);
     runErrand();
-    for (const event of events) report[event]();
+    for (const event of events) {
+      report[event]();
+      const cue = EVENTS[event];
+      if (cue && !away) sounds.play(cue);
+    }
     if (me.dead) ascent.cancel();
     ascent.tick(seconds, me.trial);
     keepVigil(seconds);
@@ -2209,6 +2280,8 @@ async function start(): Promise<void> {
     sinceSave = 0;
     save();
   };
+  /** Mấy giây từ lần vẽ gần nhất. */
+  let sinceDraw = 0;
   /** Lần cuối luật chơi chạy, để lúc vắng mặt không tính trùng quãng nào. */
   let ranAt = performance.now();
   /** Tuổi và đồng hồ lúc trình duyệt thôi vẽ; chỉ có khi lúc đó đang ngồi thiền. */
@@ -2219,7 +2292,9 @@ async function start(): Promise<void> {
     const now = performance.now();
     if (now - ranAt < STALL_MS) return;
     if (me.meditating) left ??= { ageDays: me.ageDays, at: ranAt };
+    away = true;
     const spent = sitAway(me, (now - ranAt) / 1000, hunted, advance);
+    away = false;
     ranAt = now;
     if (spent) autosave(spent);
   };
@@ -2291,7 +2366,11 @@ async function start(): Promise<void> {
     hud.showBoss(me.dead ? undefined : dens.fighting);
     hud.offerFollow(!following);
     raise(seconds);
-    if (!dirty && raised === 0 && !walking && !visionChanged && !me.meditating && !animating) return;
+    sinceDraw += seconds;
+    // Chỉ có phụ bảo lượn quanh người thì vẽ thưa thôi cho nhẹ máy.
+    const drifting = combat.side.shown.length > 0 && !stillness.matches && sinceDraw >= DRIFT_SECONDS;
+    if (!dirty && raised === 0 && !walking && !visionChanged && !me.meditating && !animating && !drifting) return;
+    sinceDraw = 0;
     if (following) camera.centerOn(eye.x, eye.y + raised / camera.zoom);
     dirty = false;
     if (ascent.busy) ascent.draw(stillness.matches);
@@ -2325,7 +2404,7 @@ async function start(): Promise<void> {
       camera.centerOn(player.x, player.y, comfortableZoom(sense.range));
       refresh();
     });
-    Object.assign(window, { game: { app, ascent, rite, get vigil() { return vigil; }, realm, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, peers, garden, market, auction, bazaar, townsfolk, tombs, places, keepers, bounties, boards, stations, fixtures, sects, hub, tourney, arena, stage, get bout() { return bout; }, get escort() { return escort; } } });
+    Object.assign(window, { game: { app, sounds, mood, ascent, rite, get vigil() { return vigil; }, realm, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, peers, garden, market, auction, bazaar, townsfolk, tombs, places, keepers, bounties, boards, stations, fixtures, sects, hub, tourney, arena, stage, get bout() { return bout; }, get escort() { return escort; } } });
   }
 }
 

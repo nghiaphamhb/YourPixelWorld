@@ -25,6 +25,7 @@ import { EYE_SECONDS, REALM_LEVEL, REALM_YEARS, TRIP_SECONDS } from '../sim/secr
 import { HAIL_SECONDS, SEARCH_SECONDS } from '../sim/rover.ts';
 import { HUNTED_FROM, SIN, SIN_FADE } from '../sim/rovers.ts';
 import { GRADE_REALMS } from '../sim/skills.ts';
+import { SIDE_FLOOR, SIDE_NATAL, SIDE_RELICS } from '../sim/sideRelics.ts';
 import { MATCH_SECONDS, RING_OUT } from '../sim/match.ts';
 import { ENTRY_YEARS, INSIGHTS, PRIZES, REGISTRAR, STARS, TOURNEY_EVERY, WIN_MERIT } from '../sim/tourney.ts';
 import { FOUND_PRICE, HALLS, INTERREGNUM, REVIVE_PRICE, WAGE } from '../sim/ownSect.ts';
@@ -186,7 +187,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     heading: 'Đại hội tỷ thí',
     entries: [
       { title: 'Ghi danh', text: `Cứ ${TOURNEY_EVERY} năm một kỳ, trên lôi đài ngoài cổng nam Thiên Đô. Tới kỳ thì có thiệp mời, nhận thì có mũi tên chỉ đường; nhấp vào ${REGISTRAR} cạnh đài để ghi danh, mở trong ${ENTRY_YEARS} năm. Phải từ Luyện Khí và sát nghiệp dưới ${HUNTED_FROM}. Không dự thì không mất gì, kỳ đó vẫn có người vô địch.` },
-      { title: 'Luật trên đài', text: `Tám người cùng cảnh giới, thắng ba trận là vô địch. Ai còn ${SPAR_YIELD * 100}% khí huyết thì thua, không ai chết. Ra khỏi đài quá ${RING_OUT} giây cũng thua; hết ${MATCH_SECONDS} giây thì ai còn nhiều phần khí huyết hơn là thắng. Kỹ năng, pháp bảo dùng được; cấm đan dược, linh thú, bay, thuấn di, xuất khiếu. Giữa hai trận được hồi đầy, chờ bao lâu cũng được. Tải lại trang giữa giải là xử thua.` },
+      { title: 'Luật trên đài', text: `Tám người cùng cảnh giới, thắng ba trận là vô địch. Ai còn ${SPAR_YIELD * 100}% khí huyết thì thua, không ai chết. Ra khỏi đài quá ${RING_OUT} giây cũng thua; hết ${MATCH_SECONDS} giây thì ai còn nhiều phần khí huyết hơn là thắng. Kỹ năng, pháp bảo dùng được; cấm đan dược, linh thú, phụ bảo, bay, thuấn di, xuất khiếu. Giữa hai trận được hồi đầy, chờ bao lâu cũng được. Tải lại trang giữa giải là xử thua.` },
       { title: 'Bốn thiên kiêu', text: `Kỳ nào cũng có họ, và họ nhớ lần trước ai thắng. ${STARS.map((s) => `${s.name} (${s.sect}): ${s.manner}`).join(' ')}` },
       { title: 'Người khác', text: 'Nhiều nhất ba đồng đạo ngang bậc bạn cũng dự, còn lại là tán tu; người quen thấp bậc hơn thì ngồi xem. Gặp người đang thù bạn trên đài thì đấu xong là hết thù, thắng hay thua cũng vậy. Đối thủ vòng đầu yếu hơn bạn một chút, tới chung kết thì hơn bạn một hai tầng.' },
       { title: 'Phần thưởng', text: `Thắng trận nào cũng được cảm ngộ, lần lượt ${INSIGHTS.map((i) => `${Math.round(i * 100)}%`).join(', ')} tu vi một tầng; người trong tông môn thêm ${WIN_MERIT} cống hiến mỗi trận. Từ Luyện Khí tới Nguyên Anh, vô địch được ${PRIZES.champion.join(', ')} linh thạch, á quân được ${PRIZES.second.join(', ')}. Vô địch còn chọn một viên đan cho cửa ải sắp tới (Nguyên Anh thì Diên Thọ Đan) hoặc một thú hồn hệ tuỳ ý.` },
@@ -285,6 +286,20 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     ],
   },
   {
+    heading: 'Phụ bảo',
+    entries: [
+      { title: 'Mang thêm pháp bảo', text: 'Món đang cầm là chủ bảo: phím 4, phi hành và thú hồn đều theo nó. Từ Kim Đan mang thêm được một phụ bảo, Nguyên Anh thì hai. Mở Trang bị (K), nhấp ô Phụ bảo rồi chọn món trong túi. Đang đánh nhau thì không đổi được.' },
+      { title: 'Tự ra tay', text: `Phụ bảo bay quanh người và ra tay theo việc bạn làm, không có phím riêng: chém, nhảy né, giơ đỡ, ra kỹ năng, mỗi món chờ một việc khác. Mỗi lần ra tay tốn một ít linh lực; linh lực xuống dưới ${SIDE_FLOOR * 100}% thì chúng nghỉ, để phần còn lại cho bạn. Món đang nghỉ thì tối màu đi.` },
+      { title: 'Chọn món nào', text: 'Hay đỡ thì mang Trấn Sơn Ấn, hay nhảy né thì Phong Phiến, hay quên đỡ thì Thanh Đồng Chung. Ra kỹ năng liên tục thì Lôi Trận Kỳ, hay cạn linh lực thì Vân Hồ Lô.' },
+      { title: 'Bản mệnh và thú hồn', text: `Bản mệnh làm phụ bảo cũng được, ở cấp 2 và cấp 3 thì mạnh gấp ${SIDE_NATAL.slice(1).map((n) => n.toLocaleString('vi-VN')).join(' và ')}. Thú hồn khảm trong món phụ không có tác dụng; đòn của nó mang hệ của chủ bảo.` },
+      { title: 'Khi nào không có', text: 'Liễm tức thì phụ bảo thu lại khỏi tầm mắt. Trên lôi đài đại hội thì bị cấm.' },
+      ...TREASURES.map(({ id }) => {
+        const { when, deed, mana, rest } = SIDE_RELICS[id];
+        return { title: itemById(id).name, text: `${when}: ${deed}${mana ? ` Tốn ${mana} linh lực${rest ? `, nghỉ ${rest} giây` : ''}.` : ''}` };
+      }),
+    ],
+  },
+  {
     heading: 'Thú hồn và ngũ hành',
     entries: [
       { title: 'Nhặt thú hồn', text: 'Yêu thú mang hệ nào thì thỉnh thoảng rơi thú hồn hệ đó, con đầu đàn và boss thì chắc chắn rơi. Loài mạnh rơi viên cấp cao hơn. Sói rừng không có hệ nên không rơi. Khoá một con thì thấy hệ của nó cạnh tên.' },
@@ -301,7 +316,14 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     heading: 'Phím tắt',
     entries: [
       { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, E quét thần thức, Space nhảy, 1, 2, 3 kỹ năng công pháp, 4 đòn pháp bảo, F phi hành, D thuấn di, Z thiền định và đột phá, X liễm tức, V xuất khiếu. Thuấn di, Hoả Đạn, Phong Bộ, Ngự Kiếm, Cuồng Phong, Trấn Áp, Lôi Trận, Khai Đồ, Chiếu Nguyệt và các đòn bản mệnh của chúng hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt. Đang khoá mục tiêu thì đòn đánh hướng về nó; bấm nút Phong Bộ hay Thuấn di lúc đứng yên thì lùi xa nó.' },
-      { title: 'Khác', text: 'C mở bảng nhân vật, K mở trang bị, L (hoặc B) mở túi đồ. Cạnh các bảng đó có cột thẻ để chuyển qua lại, thêm Kỹ năng công pháp và Linh thú khi đã có. Trong túi đồ có nút Luyện đan để luyện đan, ghép thú hồn và luyện bản mệnh, R uống Hồi Huyết Đan, T uống Hồi Linh Đan, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
+      { title: 'Khác', text: 'C mở bảng nhân vật, K mở trang bị, L (hoặc B) mở túi đồ. Cạnh các bảng đó có cột thẻ để chuyển qua lại, thêm Kỹ năng công pháp và Linh thú khi đã có. Trong túi đồ có nút Luyện đan để luyện đan, ghép thú hồn và luyện bản mệnh, R uống Hồi Huyết Đan, T uống Hồi Linh Đan, M tắt hay bật tiếng, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
+    ],
+  },
+  {
+    heading: 'Âm thanh',
+    entries: [
+      { title: 'Tắt tiếng', text: 'Ấn M, hoặc nút loa ở góc trên bên phải rồi bấm Tắt tiếng. Bảng đó còn chỉnh riêng tiếng động, tiếng nền và nhạc ngồi thiền. Trình duyệt này nhớ mức đã chọn.' },
+      { title: 'Nghe thấy gì', text: 'Chỉ nghe được thứ nằm trong thần thức, càng xa càng nhỏ, lệch trái hay phải theo phía nó đứng. Yêu thú vừa phát hiện ra bạn thì gầm lên một tiếng. Tiếng nền đổi theo vùng đất, gần nước thì nghe nước chảy, đêm xuống rừng có côn trùng.' },
     ],
   },
   {
