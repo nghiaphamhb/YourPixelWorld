@@ -587,7 +587,7 @@ async function start(): Promise<void> {
     player.stop();
     if (!garden.pick(herb, me.ageDays)) return;
     const { id } = herb.species;
-    if (me.bag[id] === undefined) hud.showNotice(`Hái được ${herb.name}. ${itemById(id).description} Ấn L để luyện đan.`);
+    if (me.bag[id] === undefined) hud.showNotice(`Hái được ${herb.name}. ${itemById(id).description} Ấn L mở túi đồ rồi bấm Luyện đan.`);
     me.take(id);
     combat.effects.push({ kind: 'note', x: herb.x, y: herb.y, text: `+1 ${herb.name}` });
     save();
@@ -865,6 +865,8 @@ async function start(): Promise<void> {
     panel.toggle(open);
   };
   const toggleBag = () => {
+    // Túi đồ mở ra thì lò phải cất đi, mà cất lúc đang giữ lửa là hỏng mẻ; muốn bỏ thì đóng bảng.
+    if (me.brew || me.forge) return;
     panel.toggle(false);
     bag.toggle();
     if (bag.open) alchemy.toggle(false);
@@ -1283,10 +1285,11 @@ async function start(): Promise<void> {
     // Phím của từng kỹ năng khai báo trong SKILLS; Space còn việc khác nên ghi đè ở dưới, phím giữ thì có attachHold lo.
     ...Object.fromEntries(SKILLS.filter((s) => !s.hold).map((s) => [s.code, () => useSkill(s.id, true)])),
     Space: () => (me.brew || me.forge ? stoke() : me.trial ? push() : me.seal ? strikeSeal() : me.resistance ? wrest() : auction.lot ? bid() : useSkill('jump')),
-    KeyL: openAlchemy,
+    KeyL: toggleBag,
     KeyG: () => (mugger() ? payToll() : giveGift()),
     KeyR: () => useItem('mend-pill'),
     KeyC: () => toggleSheet(),
+    // Phím cũ của túi đồ, giữ lại cho người quen tay.
     KeyB: toggleBag,
     Escape() {
       alchemy.toggle(false);
@@ -1340,7 +1343,7 @@ async function start(): Promise<void> {
       save(true);
     },
     'core-formed'() {
-      ascend('core', `${me.name} kết Kim Đan năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Từ nay ấn F là ngự không mà bay, không cần pháp bảo, và ra được đòn pháp bảo từ trên trời. Ấn L để luyện một pháp bảo thành bản mệnh. Trong sách lại hiện thêm ba thiên, chỉ đọc được một. Kim Đan cũng có mười tầng, phía trước là Nguyên Anh.`, 'Kết đan thành công', readOn);
+      ascend('core', `${me.name} kết Kim Đan năm ${Math.floor(me.age)} tuổi, thọ nguyên nay là ${me.lifespan} năm. Từ nay ấn F là ngự không mà bay, không cần pháp bảo, và ra được đòn pháp bảo từ trên trời. Ấn L mở túi đồ, bấm Luyện đan để luyện một pháp bảo thành bản mệnh. Trong sách lại hiện thêm ba thiên, chỉ đọc được một. Kim Đan cũng có mười tầng, phía trước là Nguyên Anh.`, 'Kết đan thành công', readOn);
       save(true);
     },
     'soul-formed'() {
@@ -1554,7 +1557,7 @@ async function start(): Promise<void> {
     minimap.update();
   });
   if (opening) hud.showNotice(opening);
-  else if (isLayoutNew() && loaded && me.technique && matchMedia('(hover: hover)').matches) hud.showNotice('Phím E nay chỉ cần bấm một cái: sóng thần thức toả ra quanh người, đánh dấu yêu thú, tu sĩ và linh thảo trong 20 giây');
+  else if (isLayoutNew() && loaded && me.technique && matchMedia('(hover: hover)').matches) hud.showNotice('Phím L nay mở túi đồ. Muốn luyện đan, ghép thú hồn hay luyện bản mệnh thì bấm nút Luyện đan trong túi đồ');
   else if (saveBroken) hud.showNotice('Không đọc được bản lưu cũ, bắt đầu lại từ đầu');
   else if (loaded && me.unread) hud.showNotice('Cuốn sách của tiên nhân vừa hiện thêm chữ. Ấn C, rồi bấm Đọc phần chữ ẩn trong sách');
   else if (loaded && me.technique) hud.showNotice(`Chào mừng trở lại, ${me.name}`);

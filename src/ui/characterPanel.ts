@@ -209,7 +209,7 @@ export class CharacterPanel {
   }
 
   private describeNatal({ natal, qi, stage }: Cultivator): string {
-    if (!natal) return stage.level >= CORE_LEVEL ? 'Chưa luyện, ấn L' : 'Cần Kim Đan';
+    if (!natal) return stage.level >= CORE_LEVEL ? 'Chưa luyện, mở Túi đồ (L), bấm Luyện đan' : 'Cần Kim Đan';
     const level = natalLevel(natal);
     const mark = NURTURE_MARKS[level - 1];
     const next = mark === undefined ? 'đã tới đỉnh' : qi > 0 ? `thiền ở đây ${describeDays((mark - natal.nurture) / qi)} nữa lên cấp` : 'ở đây không có linh khí để ôn dưỡng';

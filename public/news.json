@@ -1,5 +1,15 @@
 [
   {
+    "id": "phim-l",
+    "date": "2027-01-02",
+    "title": "Phím L mở túi đồ",
+    "lines": [
+      "Phím L từ nay mở túi đồ. Phím B vẫn mở túi đồ như cũ.",
+      "Luyện đan, ghép thú hồn và luyện bản mệnh thì bấm nút Luyện đan ngay trong túi đồ.",
+      "Đang giữ lửa mà lỡ tay ấn L hay B thì mẻ đan vẫn còn nguyên."
+    ]
+  },
+  {
     "id": "co-duyen",
     "date": "2027-01-02",
     "title": "Cơ duyên ngoài hoang dã",
