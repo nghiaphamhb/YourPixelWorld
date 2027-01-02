@@ -354,6 +354,25 @@ button:disabled { opacity: 0.45; cursor: default; }
 #found-robes .pixels { width: 36px; height: 41px; }
 #found-note { min-height: 20px; margin: 8px 0 !important; font-size: 13px; color: var(--dim); }
 #found-start { width: 100%; padding: 8px; font-weight: 700; }
+/* Nhánh đấu: bốn cột, cột sau thưa gấp đôi cột trước. */
+#contest { z-index: 3; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(600px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; padding: 13px 15px 15px; }
+#contest > p { margin: 0 0 10px; text-align: center; color: var(--gold); }
+#contest-tree { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+#contest [hidden] { display: none; }
+#contest-tree ol { display: flex; flex-direction: column; justify-content: space-around; gap: 3px; margin: 0; padding: 0; list-style: none; }
+#contest-tree li { min-height: 24px; padding: 2px 6px; overflow: hidden; font-size: 13px; line-height: 18px; white-space: nowrap; text-overflow: ellipsis; background: var(--well); border: 1px solid var(--line); }
+#contest-tree .me { color: var(--gold); border-color: var(--rim); font-weight: 700; }
+#contest-tree .out { color: var(--dim); text-decoration: line-through; }
+#contest-tree .crown { color: #241711; background: var(--gold); font-weight: 700; }
+@media (min-width: 600px) {
+  #contest-prizes { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
+}
+#contest-next p { margin: 0 0 4px; color: var(--soft); }
+#contest-next b { color: var(--paper); }
+#contest .choices { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+#contest .choices button { padding: 6px 18px; touch-action: manipulation; }
+.crown:is(em) { flex: none; align-self: center; padding: 0 5px; line-height: 16px; border-radius: 2px; color: #241711; background: var(--gold); font-size: 11px; font-style: normal; font-weight: 700; }
+.crown:is(em):empty { display: none; }
 #choice #choice-note { margin: 8px 0 0; color: var(--dim); font-size: 13px; }
 #choice #choice-note:empty { display: none; }
 #legacy > p, #choice-words { text-align: center; }

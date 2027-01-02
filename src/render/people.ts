@@ -46,6 +46,7 @@ export function heroSprite(lookId: string, robeId: string): CharacterSprite {
 export const PEOPLE: Record<string, Spec> = {
   // Làng và phường thị
   'Lão Khương': { hair: 'bun', hc: white, orn: '8a5a38', beard: 'long', wrinkle: true, skin: 'e6bd94', shut: true, smile: true, fit: 'robe', c: '9a7450', in: 'e8d9b8', sash: 'c9b27a', item: 'crooked' },
+  'Ngô Bá Khánh': { hair: 'topknot', hat: 'official', hatc: '8c2a2a', beard: 'goatee', smile: true, fit: 'robe', c: 'b8432f', in: 'f3ecd6', trim: 'ffd25e', sash: '3a3040', item: 'scroll' },
   'Bà Lục': { hair: 'bun', hc: '6a5a60', orn: '6fae5a', lash: true, wrinkle: true, smile: true, fit: 'apron', c: '6aa35a', in: 'f3ecd6', sash: '43763f', item: 'herb', ic: 'f0a5c4' },
   'Thạch Tam': { hair: 'short', hc: '2a2026', hat: 'band', hatc: 'c9513d', beard: 'full', heavy: true, skin: 'd9a273', fit: 'apron', c: 'ead9b2', in: '8a5a34', sash: '5f3c22', stout: true, item: 'hammer' },
   'Lê Điền': { hair: 'short', hat: 'straw', hatc: 'd9b45a', skin: 'c98f62', beard: 'stubble', smile: true, fit: 'short', c: '7d8f5e', sash: '5a4630', pants: '6b5a44', item: 'pole' },
@@ -164,6 +165,11 @@ export const ROVERS: Record<string, Spec> = {
   novice: { hair: 'topknot', orn: 'f3ecd6', smile: true, fit: 'robe', c: '', in: 'f3ecd6', trim: 'f3ecd6', sash: '4a5568', item: 'sword' },
   acolyte: { hair: 'twinbuns', orn: 'f0a5c4', lash: true, smile: true, fit: 'dress', c: '', trim: 'f3ecd6', sash: '4a5568', back: 'sword' },
   swordling: { hair: 'pony', orn: 'c9b27a', heavy: true, fit: 'coat', c: '', in: 'f3ecd6', trim: 'f3ecd6', sash: '3a3040', back: 'sword' },
+  // Thiên kiêu ở đại hội: áo sang, màu theo tông môn.
+  'star-alchemist': { hair: 'coiffure', orn: 'ff9a4a', lash: true, smile: true, mark: 'ff9a4a', fit: 'dress', c: '3f9a8c', trim: 'ffd25e', sash: 'c9513d', back: 'gourd' },
+  'star-sword': { hair: 'pony', orn: 'dfe3ea', heavy: true, hat: 'band', hatc: 'dfe3ea', fit: 'coat', c: '3a4f9e', in: 'dfe3ea', trim: 'ffd25e', sash: 'dfe3ea', item: 'sword' },
+  'star-frost': { hair: 'long', hc: 'b8cce4', orn: '6cc0ec', lash: true, blush: false, mark: '6cc0ec', fit: 'dress', c: 'dcecf8', trim: '6cc0ec', sash: '8cb4dc', item: 'fan', ic: '8cd4f4' },
+  'star-mountain': { hair: 'topknot', orn: 'c98a30', heavy: true, beard: 'stubble', skin: 'cf9a6c', stout: true, fit: 'armor', c: '8a6a3e', in: '5c4630', trim: 'e0b040', sash: '4b3122' },
   // Hắc Uyên Giáo: áo tím than, viền tím sáng, mắt tím.
   zealot: { hair: 'long', hat: 'hood', hatc: '3a2450', eye: 'c77be8', skin: 'd4c2cc', fit: 'cape', c: '3a2450', in: '20142e', trim: 'a04be0', sash: '7a35b0', item: 'sword' },
   witch: { hair: 'wild', hc: '4a2a5e', orn: 'd68cff', eye: 'c77be8', lash: true, blush: false, mark: 'd68cff', skin: 'e0d0d8', fit: 'dress', c: '4a2a62', trim: 'a04be0', sash: '20142e', back: 'twin' },

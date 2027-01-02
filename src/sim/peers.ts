@@ -415,6 +415,19 @@ export class Peers {
     return { ours: ours.map((p) => this.appear(p, mine, 'drifter')), theirs: foes.map((p) => this.appear(p, mine, 'avenger')) };
   }
 
+  /** Ai lên lôi đài ở đại hội được: hơn kém không quá gap tầng. Kẻ đang thù đứng đầu, rồi tới người quen. */
+  contenders(mine: number, gap: number): RoverDesign[] {
+    const order = (p: Peer) => this.roll(p.id, 72) + (p.bond?.kind === 'grudge' ? 2 : p.known ? 1 : 0);
+    const fit = this.living.filter((p) => p.id !== this.calling?.id && Math.abs(p.rank - mine) <= gap);
+    return fit.sort((a, b) => order(b) - order(a)).map((p) => this.appear(p, mine, 'drifter'));
+  }
+
+  /** Người quen kém bậc người chơi và không thù: tới ngồi xem. */
+  audience(mine: number, most: number): RoverDesign[] {
+    const fans = this.acquaintances.filter((p) => p.id !== this.calling?.id && p.rank < mine && p.bond?.kind !== 'grudge');
+    return fans.slice(0, most).map((p) => this.appear(p, mine, 'drifter'));
+  }
+
   private appear(peer: Peer, mine: number, kind: 'drifter' | 'avenger'): RoverDesign {
     const { id, name, look, robe, rank } = peer;
     return { kind, name, look, robe, rank, level: STAGES[rank].level, peer: { id, lines: linesOf(peer, mine, this.clock), grudging: peer.bond?.kind === 'grudge' } };

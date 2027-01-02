@@ -119,7 +119,7 @@ test('ngón riêng của từng con; cất đi hay đang bay thì nó không có
     const best = Math.max(...foe.taken) / (me.attackPower * petShare(me.pet!));
     if (trick === 'rend') expect(best).toBeCloseTo(3, 5);
     if (trick === 'maul') expect(foe.dazes).toBeGreaterThan(0);
-    if (trick === 'chill') expect(combat.burdens.size + Number(best > 0)).toBeGreaterThan(0);
+    if (trick === 'chill') expect(combat.chills.size + Number(best > 0)).toBeGreaterThan(0);
     expect(beside.taken.length > 0).toBe(trick === 'swoop');
     me.callPet(false);
     run(combat, me, 0.1);

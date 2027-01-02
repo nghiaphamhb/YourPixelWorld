@@ -158,10 +158,11 @@ export class CharacterPanel {
     if (document.activeElement === this.card) this.card.blur();
   }
 
-  /** sect: đang ở tông môn nào, chức gì. */
-  update(me: Cultivator, sect: string): void {
+  /** sect: đang ở tông môn nào, chức gì; crown: danh hiệu đang giữ. */
+  update(me: Cultivator, sect: string, crown = ''): void {
     const { stage, stats, sense } = me;
     this.text('name', me.name);
+    this.text('crown', crown);
     this.text('stage', stage.name);
     this.text('age', `${Math.floor(me.age)} tuổi`);
     this.meter('health', me.health, me.maxHealth);
@@ -246,6 +247,7 @@ export class CharacterPanel {
       me.guarding && 'Đang phòng thủ',
       me.feigning && 'Đang giả chết',
       me.venom > 0 && 'Trúng độc',
+      me.numbed > 0 && 'Rét cóng, chậm chân',
       me.brew && 'Đang luyện đan',
       me.forge && 'Đang luyện pháp bảo',
       me.trial && 'Đang đột phá',

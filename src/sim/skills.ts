@@ -1,11 +1,10 @@
 /** Các ô trên thanh kỹ năng, theo thứ tự: tên, phím, và điều kiện mở khoá. */
 import type { Cultivator } from './cultivator.ts';
 import type { Art } from './techniques.ts';
-import { PRESS, type PressMove } from './pressure.ts';
 import { BLINK, type BlinkMove } from './soul.ts';
 import { ALOFT_COST, TREASURES, type Grade, type Strike } from './treasures.ts';
 
-export type SkillId = 'attack' | 'guard' | 'jump' | 'meditate' | 'hide' | 'art1' | 'art2' | 'art3' | 'scan' | 'fly' | 'strike' | 'blink' | 'soul' | 'press';
+export type SkillId = 'attack' | 'guard' | 'jump' | 'meditate' | 'hide' | 'art1' | 'art2' | 'art3' | 'scan' | 'fly' | 'strike' | 'blink' | 'soul';
 
 export interface Skill {
   id: SkillId;
@@ -32,7 +31,6 @@ export const SKILLS: Skill[] = [
   { id: 'strike', name: 'Pháp bảo', code: 'Digit4', key: '4', description: 'Đòn riêng của pháp bảo đang dùng.' },
   { id: 'soul', name: 'Xuất khiếu', code: 'KeyV', key: 'V', description: 'Nguyên anh rời xác bay đi do thám, xuyên qua mọi thứ, không ai thấy. Tốn thần thức, và thân xác ngồi lại không tự vệ được. Bấm lần nữa để về ngay.' },
   { id: 'blink', name: BLINK.name, code: 'KeyD', key: 'D', description: BLINK.description },
-  { id: 'press', name: PRESS.name, code: 'KeyA', key: 'A', description: PRESS.description },
 ];
 
 const QI_LEVEL = 1;
@@ -52,15 +50,15 @@ export function artOf(id: SkillId, me: Cultivator): Art | undefined {
   return me.loadout[(ART_SLOTS as readonly SkillId[]).indexOf(id)];
 }
 
-/** Kỹ năng tốn linh lực và phải hồi ở ô này: của công pháp, của pháp bảo đang dùng, thuấn di, hoặc uy áp. */
-export type Move = Art | Strike | BlinkMove | PressMove;
-export const moveOf = (id: SkillId, me: Cultivator): Move | undefined => (id === 'strike' ? me.strike : id === 'blink' ? BLINK : id === 'press' ? PRESS : artOf(id, me));
+/** Kỹ năng tốn linh lực và phải hồi ở ô này: của công pháp, của pháp bảo đang dùng, hoặc thuấn di. */
+export type Move = Art | Strike | BlinkMove;
+export const moveOf = (id: SkillId, me: Cultivator): Move | undefined => (id === 'strike' ? me.strike : id === 'blink' ? BLINK : artOf(id, me));
 
 /** Linh lực phải trả cho một đòn lúc này; ra đòn trên không thì tốn hơn. */
 export const manaCost = (move: Move, me: Cultivator): number => move.mana * me.tollOf(move.id) * (!me.flying ? 1 : move === me.strike ? (me.treasure?.aloft ?? ALOFT_COST) : ALOFT_COST);
 
-/** Đang bay nên không dùng được ô này. Ngự không thì tay rảnh, vẫn ra đòn pháp bảo, thuấn di và uy áp được. */
-export const isGrounded = (id: SkillId, me: Cultivator): boolean => me.flying && id !== 'fly' && id !== 'scan' && !((id === 'strike' || id === 'blink' || id === 'press') && me.soaring);
+/** Đang bay nên không dùng được ô này. Ngự không thì tay rảnh, vẫn ra đòn pháp bảo và thuấn di được. */
+export const isGrounded = (id: SkillId, me: Cultivator): boolean => me.flying && id !== 'fly' && id !== 'scan' && !((id === 'strike' || id === 'blink') && me.soaring);
 
 /** Nguyên anh đang ở ngoài nên không dùng được ô này; chỉ còn gọi nó về. */
 export const isAway = (id: SkillId, me: Cultivator): boolean => me.spirit !== undefined && id !== 'soul';
@@ -98,8 +96,6 @@ export function lockReason(id: SkillId, me: Cultivator): string | undefined {
     case 'soul':
     case 'blink':
       return level >= SOUL_LEVEL ? undefined : 'Mở khi kết Nguyên Anh';
-    case 'press':
-      return level >= FOUNDATION_LEVEL ? undefined : 'Mở khi đạt Trúc Cơ';
     case 'scan':
       return level >= QI_LEVEL ? undefined : 'Mở khi vào Luyện Khí';
   }

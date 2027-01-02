@@ -1,5 +1,23 @@
 [
   {
+    "id": "dai-hoi",
+    "date": "2027-01-02",
+    "title": "Đại hội tỷ thí ở Thiên Đô",
+    "lines": [
+      "Cứ 12 năm một kỳ, tám người cùng cảnh giới đấu loại ba vòng trên lôi đài ngoài cổng nam Thiên Đô. Từ Luyện Khí là dự được; tới kỳ sẽ có thiệp mời và mũi tên chỉ đường.",
+      "Bốn thiên kiêu của bốn tông môn, mỗi người một lối đánh, và họ nhớ lần trước ai thắng. Không ai chết trên đài, gặp người đang thù bạn thì đấu xong là hết thù.",
+      "Thắng trận nào cũng được tu vi. Vô địch được linh thạch, chọn một viên đan đột phá hoặc một thú hồn, và mang hai chữ Khôi thủ cạnh tên tới kỳ sau."
+    ]
+  },
+  {
+    "id": "bo-uy-ap",
+    "date": "2027-01-02",
+    "title": "Bỏ uy áp",
+    "lines": [
+      "Chiêu uy áp ít ai dùng tới nên đã bỏ, phím A không còn tác dụng. Thần thức để dành cho quét, xuất khiếu và Thần Niệm Trảm."
+    ]
+  },
+  {
     "id": "lap-tong-mon",
     "date": "2027-01-02",
     "title": "Tự lập tông môn, truyền qua nhiều đời",

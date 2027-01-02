@@ -59,6 +59,7 @@ Nước chảy, cây lay trong gió, đốm linh khí bay lên ở linh địa. 
 - **Mặc thần khí.** Mỗi boss giữ một món có linh tính riêng: nhẫn nanh sói đánh đau kẻ sắp gục, giáp vượn dội lại đòn đánh vào mình.
 - **Vào một tông môn, hoặc cứ làm tán tu.** Ba tông môn nhận đệ tử, mỗi nơi một bài thử. Tuần sơn, hộ tống đồng môn, giữ linh mạch để lấy cống hiến, đổi đan dược và công pháp, lên dần tới trưởng lão.
 - **Ra trận.** Chừng ba mươi năm một lần, Hắc Uyên Giáo đánh lên một tông môn. Giữ trụ hộ sơn, giáp lá cà cùng đồng môn, rồi một mình bước ra đấu với kẻ cầm đầu.
+- **Lên lôi đài.** Mười hai năm một lần, Thiên Đô mở đại hội tỷ thí: tám người cùng cảnh giới, ba vòng, không ai chết. Bốn thiên kiêu mỗi người một lối đánh, và họ nhớ lần trước ai thắng. Vô địch thì được chọn phần thưởng và mang hai chữ Khôi thủ cạnh tên suốt mười hai năm.
 - **Dựng lại một sơn môn bỏ hoang.** Từ Kim Đan, tự đặt tên tông môn, nhận đệ tử, xây từng toà nhà. Bạn chết thì nó vẫn còn: nhân vật sau tìm về, thấy tượng của bạn trước đại điện.
 - **Vào bí cảnh.** Hai mươi năm một lần, cánh cửa màu ngọc mở ra gần chỗ bạn. Bên kia là hòn đảo giữa màn sương, linh khí dày gấp ba linh địa, và ba đàn yêu thú đang giữ ba linh nhãn. Bạn có năm phút: đánh được tới đâu thì ngồi thiền được tới đó.
 - **Bạn không tu luyện một mình.** Hai mươi bốn tán tu có tên sống cùng thời với bạn: bạn ngồi thiền mười năm thì họ cũng già đi mười năm, có người kết đan, có người nằm lại. Bắt chuyện một lần, mấy chục năm sau gặp lại họ vẫn nhớ. Tặng viên đan lúc họ kẹt bình cảnh thì có ngày được trả ơn. Thấy chân trời loé sáng thì chạy tới hộ pháp: ba đợt yêu thú kéo tới lúc họ xung quan, giữ được thì sau này họ tới canh lại cho bạn. Còn đánh họ rồi để họ chạy thì có ngày họ mạnh hơn mà tìm tới.
@@ -88,7 +89,7 @@ Rồi mở http://localhost:5173.
 |---|---|
 | Nhấp chuột | Đi, nói chuyện, hái thuốc, khoá mục tiêu |
 | `Q` / giữ `W` / `Space` | Đánh / đỡ / nhảy né |
-| `E` / `A` | Quét thần thức / uy áp |
+| `E` | Quét thần thức |
 | `1` `2` `3` / `4` | Kỹ năng công pháp / đòn pháp bảo |
 | `F` / `D` | Phi hành / thuấn di |
 | `Z` / `X` | Thiền định, đột phá / liễm tức |

@@ -14,7 +14,7 @@
       <button id="self" class="panel" aria-expanded="false" aria-controls="sheet" title="Mở bảng nhân vật (phím C)">
         <span class="portrait"></span>
         <span class="summary">
-          <span class="line"><b data-field="name"></b><span data-field="age"></span></span>
+          <span class="line"><b data-field="name"></b><em class="crown" data-field="crown"></em><span data-field="age"></span></span>
           <span class="line"><span data-field="stage"></span><b class="spare" data-field="spare" title="Điểm thuộc tính chưa cộng"></b></span>
           <span class="meter health" data-field="health" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Khí huyết"><span data-field="health-text"></span></span>
           <span class="meter mana" data-field="mana" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Linh lực"><span data-field="mana-text"></span></span>
@@ -44,7 +44,7 @@
       <span class="meter" aria-hidden="true"></span>
       <div><small role="status"></small><button id="realm-leave">Rời đi</button></div>
     </section>
-    <section id="war" class="panel" aria-label="Đại chiến" hidden>
+    <section id="war" class="panel" aria-label="Thế trận" hidden>
       <b></b>
       <span class="meter" aria-hidden="true"></span>
       <div><small role="status"></small><button id="war-leave">Rút lui</button></div>
@@ -63,7 +63,7 @@
         <span class="portrait"></span>
         <div>
           <input id="name" maxlength="20" aria-label="Tên nhân vật" title="Nhấp để đổi tên" autocomplete="off" spellcheck="false" />
-          <p data-field="stage"></p>
+          <p><span data-field="stage"></span><em class="crown" data-field="crown"></em></p>
           <p class="state" data-field="state"></p>
         </div>
       </header>
@@ -309,6 +309,14 @@
       <p id="choice-words"></p>
       <div id="choice-list" class="goods"></div>
       <p id="choice-note"></p>
+    </section>
+    <section id="contest" class="panel" role="dialog" aria-labelledby="contest-title" hidden>
+      <h2 id="contest-title"></h2>
+      <p id="contest-words" role="status"></p>
+      <div id="contest-tree"></div>
+      <div id="contest-next"></div>
+      <div id="contest-prizes" class="goods"></div>
+      <div class="choices"><button id="contest-quit" type="button">Bỏ cuộc</button><button id="contest-go" type="button">Lên đài</button></div>
     </section>
     <section id="found" class="panel" role="dialog" aria-labelledby="found-title" hidden>
       <button id="found-close" aria-label="Đóng">×</button>

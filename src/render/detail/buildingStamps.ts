@@ -9,7 +9,7 @@ import { ancientTree, cavern, fallenColumn, grave, ruinGate, ruinWall, tomb, tur
 import { ashes, campfire, cart, logSeat, railing, restHouse, shrine, signpost } from './roadsideStamps.ts';
 import { heroSprite } from '../people.ts';
 import { hex, Stamp, tint } from './stamp.ts';
-import { clothesline, fence, fenceSide, abode, noticeBoard, scarecrow, stand, teaTable, waystone, trellis } from './townStamps.ts';
+import { bench, clothesline, drum, fence, fenceSide, abode, noticeBoard, scarecrow, stand, teaTable, waystone, trellis } from './townStamps.ts';
 
 export type RoofColor = keyof typeof ROOF;
 /** Màu cột và tường đi với màu mái; không có ở đây thì cột đỏ, tường vàng nhạt. */
@@ -1124,6 +1124,8 @@ function soundStamp({ kind, w, d, flip = false, stone = 'grey', goods, figure, r
       : kind === 'campfire' ? campfire()
       : kind === 'ashes' ? ashes()
       : kind === 'log' ? logSeat()
+      : kind === 'bench' ? bench(w)
+      : kind === 'drum' ? drum()
       : kind === 'ruinwall' ? ruinWall(stone, flip)
       : kind === 'ruingate' ? ruinGate(stone)
       : kind === 'column' ? fallenColumn(stone)

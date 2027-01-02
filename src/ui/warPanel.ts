@@ -1,4 +1,4 @@
-/** Hai thứ luôn hiện khi có việc tông môn: thẻ nhắc việc dưới thẻ nhân vật, và thanh thế trận ở đầu màn hình lúc đại chiến. */
+/** Thẻ nhắc việc dưới thẻ nhân vật, và thanh thế trận ở đầu màn hình: dùng cho việc tông môn, đại chiến, và đại hội tỷ thí. */
 import type { Battle } from '../sim/battle.ts';
 import { element } from './hud.ts';
 
@@ -18,6 +18,15 @@ export interface Reminder {
   act(): void;
 }
 
+/** Thanh ở đầu màn hình. foe là tô đỏ; leave là nút bỏ cuộc, phải bấm hai lần. */
+export interface Bar {
+  title: string;
+  status: string;
+  fill: number;
+  foe?: boolean;
+  leave?: { label: string; sure: string; act(): void };
+}
+
 export class WarPanel {
   private readonly card = element('#duty');
   private readonly cardTitle = element('#duty b');
@@ -31,8 +40,9 @@ export class WarPanel {
   private reminder: Reminder | undefined;
   private sure = 0;
   private quitting = 0;
+  private leave: Bar['leave'];
 
-  constructor(onRetreat: () => void) {
+  constructor() {
     this.cardButton.addEventListener('click', () => {
       const { reminder } = this;
       if (!reminder) return;
@@ -49,11 +59,11 @@ export class WarPanel {
         return;
       }
       this.quitting = 0;
-      onRetreat();
+      this.leave?.act();
     });
   }
 
-  update(reminder: Reminder | undefined, battle: Battle | undefined): void {
+  update(reminder: Reminder | undefined, bar: Bar | undefined): void {
     this.reminder = reminder;
     this.card.hidden = !reminder;
     if (reminder) {
@@ -62,24 +72,33 @@ export class WarPanel {
       write(this.cardButton, reminder.sure && performance.now() < this.sure ? 'Bỏ thật?' : reminder.action);
       this.card.classList.toggle('alert', reminder.alert === true);
     }
-    this.bar.hidden = !battle;
-    if (battle) this.draw(battle);
+    this.bar.hidden = !bar;
+    this.leave = bar?.leave;
+    if (!bar) return;
+    write(this.title, bar.title);
+    write(this.status, bar.status);
+    this.meter.style.setProperty('--fill', `${Math.round(Math.max(0, bar.fill) * 100)}%`);
+    this.bar.classList.toggle('foe', bar.foe === true);
+    this.quit.hidden = !bar.leave;
+    if (bar.leave) write(this.quit, performance.now() < this.quitting ? bar.leave.sure : bar.leave.label);
   }
+}
 
-  private draw(battle: Battle): void {
-    const { stage, chief, defending } = battle;
-    const [ours, theirs] = [battle.standing('ours').length, battle.standing('theirs').length];
-    const walls = battle.pillars.reduce((sum, p) => sum + Math.max(0, p.health) / p.maxHealth, 0) / battle.pillars.length;
-    const fill = stage === 'duel' ? (chief?.vigor ?? 0) : stage === 'melee' ? ours / Math.max(1, ours + theirs) : walls;
-    const titles = {
-      muster: 'Hai bên đang dàn quân', pillars: defending ? `Giữ trụ hộ sơn, còn ${battle.pillarsLeft}/${battle.pillars.length}` : `Phá trụ huyết trận, còn ${battle.pillarsLeft}/${battle.pillars.length}`,
-      melee: 'Giáp lá cà', duel: chief?.name ?? '', over: battle.won ? 'Đại thắng!' : 'Thua trận',
-    };
-    write(this.title, titles[stage]);
-    write(this.status, stage === 'muster' ? 'Đứng cạnh đồng môn mà chờ lệnh' : stage === 'over' ? 'Sắp về lại chỗ cũ' : stage === 'duel' ? `Hạ kẻ này là thắng. Phe ta còn ${ours} người` : `Phe ta ${ours}, phe địch ${theirs}${stage === 'pillars' && battle.remaining ? `, còn ${Math.ceil(battle.remaining)} giây` : ''}`);
-    this.meter.style.setProperty('--fill', `${Math.round(Math.max(0, fill) * 100)}%`);
-    this.bar.classList.toggle('foe', stage === 'duel' || (stage === 'pillars' && !defending));
-    this.quit.hidden = stage === 'over';
-    write(this.quit, performance.now() < this.quitting ? 'Rút thật?' : 'Rút lui');
-  }
+/** Thế trận của một trận đại chiến. */
+export function battleBar(battle: Battle, onRetreat: () => void): Bar {
+  const { stage, chief, defending } = battle;
+  const [ours, theirs] = [battle.standing('ours').length, battle.standing('theirs').length];
+  const walls = battle.pillars.reduce((sum, p) => sum + Math.max(0, p.health) / p.maxHealth, 0) / battle.pillars.length;
+  const fill = stage === 'duel' ? (chief?.vigor ?? 0) : stage === 'melee' ? ours / Math.max(1, ours + theirs) : walls;
+  const titles = {
+    muster: 'Hai bên đang dàn quân', pillars: defending ? `Giữ trụ hộ sơn, còn ${battle.pillarsLeft}/${battle.pillars.length}` : `Phá trụ huyết trận, còn ${battle.pillarsLeft}/${battle.pillars.length}`,
+    melee: 'Giáp lá cà', duel: chief?.name ?? '', over: battle.won ? 'Đại thắng!' : 'Thua trận',
+  };
+  return {
+    title: titles[stage],
+    status: stage === 'muster' ? 'Đứng cạnh đồng môn mà chờ lệnh' : stage === 'over' ? 'Sắp về lại chỗ cũ' : stage === 'duel' ? `Hạ kẻ này là thắng. Phe ta còn ${ours} người` : `Phe ta ${ours}, phe địch ${theirs}${stage === 'pillars' && battle.remaining ? `, còn ${Math.ceil(battle.remaining)} giây` : ''}`,
+    fill,
+    foe: stage === 'duel' || (stage === 'pillars' && !defending),
+    ...(stage !== 'over' && { leave: { label: 'Rút lui', sure: 'Rút thật?', act: onRetreat } }),
+  };
 }

@@ -40,6 +40,8 @@ export const MEDITATION_SENSE = 0.35;
 export /** Hoá thành sương thì đi nhanh hơn. */
 const MIST_PACE = 1.3;
 const HIDING_PACE = 0.5;
+/** Đang rét cóng thì bước chậm chừng này. */
+const NUMB_PACE = 0.5;
 /** Linh lực mỗi giây. */
 const HIDING_MANA = 2;
 const MANA_RECOVERY = 1;
@@ -160,8 +162,9 @@ export class Cultivator {
   readonly bag: Bag = {};
   /** Linh thạch, để mua bán ở phường thị. */
   stones = 0;
-  /** Số giây còn trúng độc. */
+  /** Số giây còn trúng độc, còn rét cóng. */
   venom = 0;
+  numbed = 0;
   /** Đan dược đang có tác dụng. */
   readonly boosts: Partial<Record<BoostId, Boost>> = {};
   /** Số giây Nhiên Huyết còn cháy; không lưu. */
@@ -1526,14 +1529,14 @@ export class Cultivator {
     return amount;
   }
 
-  /** Uy áp dội ngược: mất chừng này phần khí huyết tối đa, giáp hay đan không đỡ được, nhưng luôn chừa lại spares. Trả về số đã mất. */
-  backfire(share: number, spares: number): number {
-    return this.lose(Math.max(0, Math.min(this.maxHealth * share, this.health - this.maxHealth * spares)));
-  }
-
   /** Bị tơ trói chân; nơi định tới thì vẫn nhớ, đứt tơ là đi tiếp. */
   snare(seconds: number): void {
     if (!this.dead) this.body.rooted = Math.max(this.body.rooted, seconds);
+  }
+
+  /** Rét cóng: chậm chân một lúc. */
+  numb(seconds: number): void {
+    if (!this.dead) this.numbed = Math.max(this.numbed, seconds);
   }
 
   /** Trúng độc thêm chừng này giây; độc mới không cộng dồn mà chỉ kéo dài. */
@@ -1646,6 +1649,7 @@ export class Cultivator {
     this.ageDays += days;
     if (this.beast && rear(this.beast, days / DAYS_PER_YEAR, this.current)) events.push('pet-grown');
     this.sin = Math.max(0, this.sin - (days / DAYS_PER_YEAR) * SIN_FADE);
+    this.numbed = Math.max(0, this.numbed - seconds);
     if (this.venom > 0) {
       this.lose(this.maxHealth * VENOM_DAMAGE * Math.min(seconds, this.venom));
       this.venom = Math.max(0, this.venom - seconds);
@@ -1913,7 +1917,7 @@ export class Cultivator {
     this.sense.multiplier = (this.stats.soul / 10) * (1 + trophyBonus(this.trophies, 'insight')) * traitFactor(this.traits, 'sense') * (1 + this.boostOf('sense-pill')) * (1 + ((this.beast?.out && petDesign(this.beast.kind).sight) || 0));
     this.sense.recovery = this.scriptureFactor('focus');
     this.sense.scale = this.sitting ? MEDITATION_SENSE : this.veiled ? (this.art?.hidingSense ?? HIDING_SENSE) : 1;
-    this.body.pace = (this.stats.agility / 10) * (1 + trophyBonus(this.trophies, 'pace')) * traitFactor(this.traits, 'pace') * this.scriptureFactor('pace') * (this.art?.pace ?? 1) * (this.haze ? MIST_PACE : 1) * (this.veiled ? HIDING_PACE : 1);
+    this.body.pace = (this.stats.agility / 10) * (1 + trophyBonus(this.trophies, 'pace')) * traitFactor(this.traits, 'pace') * this.scriptureFactor('pace') * (this.art?.pace ?? 1) * (this.haze ? MIST_PACE : 1) * (this.veiled ? HIDING_PACE : 1) * (this.numbed ? NUMB_PACE : 1);
     this.body.sitting = this.sitting || this.lotus > 0 || this.batch !== undefined || this.forging !== undefined || this.attempt !== undefined || this.breach !== undefined || this.vision !== undefined || (this.soul !== undefined && !this.escape);
     this.body.veiled = this.veiled || this.haze > 0;
     this.body.guarding = this.shielded;

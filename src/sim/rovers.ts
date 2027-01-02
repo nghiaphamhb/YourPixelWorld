@@ -185,6 +185,10 @@ export const LINES = {
   cultist: ['Kẻ nào dám bước vào đất thánh giáo?', 'Lại một kẻ tự tới nộp hồn!', 'Giáo chủ muốn máu của ngươi.'],
   /** Người đi bắt kẻ phản môn. */
   enforcer: ['Phản môn mà còn dám đi giữa đường? Theo ta về chịu tội!', 'Môn quy như núi. Rút kiếm đi!', 'Tông môn nuôi dạy ngươi, ngươi trả ơn thế này sao?'],
+  /** Trên lôi đài: dừng lại vận công; người ngồi xem. */
+  mend: ['Hồi Xuân!', 'Để ta thở một hơi đã.'],
+  cheer: ['Đánh hay lắm!', 'Cẩn thận dưới chân kìa!', 'Ôi, hụt mất rồi!', 'Giơ đỡ đi, đỡ đi!', 'Ta mà lên đài thì chắc rớt từ vòng đầu.', 'Trận này đáng công đi đường xa.'],
+  applaud: ['Hay!', 'Hảo công phu!', 'Trận này kể lại được mười năm!'],
   /** Ra trận. */
   charge: ['Giết!', 'Giữ vững hàng ngũ!', 'Vì tông môn!'],
   curse: ['Máu! Máu!', 'Dâng hồn cho giáo chủ!', 'San phẳng nơi này!'],

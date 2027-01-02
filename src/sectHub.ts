@@ -25,7 +25,7 @@ import type { ChoicePanel, Menu } from './ui/choicePanel.ts';
 import { FoundPanel } from './ui/foundPanel.ts';
 import type { Hud } from './ui/hud.ts';
 import { bookMenu, buildMenu, giftMenu, joinMenu, leaderMenu, legacyMenu, memberMenu, pupilMenu, pupilsMenu, ruinMenu, shopMenu, statueMenu, warMenu, warPay, workMenu, worldMenu, type HallEvents, type SectState } from './ui/sectMenus.ts';
-import { WarPanel, type Reminder } from './ui/warPanel.ts';
+import { battleBar, WarPanel, type Bar, type Reminder } from './ui/warPanel.ts';
 import type { Site, WorldMap } from './world/map.ts';
 import { GROUNDS, SEATS } from './world/sectGrounds.ts';
 
@@ -132,7 +132,7 @@ export class SectHub {
     this.ctx = ctx;
     this.ownSite = ctx.map.sites.find((s) => s.id === OWN_SITE)!;
     this.found = new FoundPanel(ctx.me, (name, robe) => this.establish(name, robe));
-    this.war = new WarPanel(() => this.battle?.retreat());
+    this.war = new WarPanel();
     if (ctx.sects.own) this.dress();
   }
 
@@ -205,10 +205,12 @@ export class SectHub {
     this.keepYard();
   }
 
-  /** Thẻ nhắc việc và thanh thế trận. */
-  draw(): void {
+  /** Thẻ nhắc việc và thanh thế trận. Không có việc tông môn thì chỗ đó cho nơi khác (đại hội tỷ thí) dùng. */
+  draw(reminder?: Reminder, bar?: Bar): void {
     this.found.update();
-    this.war.update(this.ctx.me.dead ? undefined : this.reminder(), this.ctx.me.dead ? undefined : this.battle);
+    const { battle } = this;
+    if (this.ctx.me.dead) this.war.update(undefined, undefined);
+    else this.war.update(this.reminder() ?? reminder, battle ? battleBar(battle, () => battle.retreat()) : bar);
   }
 
   close(): void {

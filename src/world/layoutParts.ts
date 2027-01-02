@@ -17,6 +17,8 @@ export type BuildingKind =
   | 'waystone' | 'abode'
   // Tông môn: tượng người lập ra, chậu lửa tím của tà tu, tinh thể linh mạch
   | 'statue' | 'brazier'
+  // Lôi đài ngoài cổng nam Thiên Đô: ghế khán đài, trống trận
+  | 'bench' | 'drum'
   | 'fence' | 'scarecrow' | 'clothesline' | 'trellis' | 'teatable' | 'noticeboard'
   // Cảnh vật ngoài địa danh, xem scenery.ts
   | 'railing' | 'signpost' | 'shrine' | 'resthouse' | 'cart' | 'campfire' | 'ashes' | 'log'
@@ -49,7 +51,7 @@ export interface Building {
 }
 
 export interface GroundPatch extends Rect {
-  kind: 'dirt' | 'paving' | 'paddy' | 'rice' | 'garden' | 'trays' | 'mat' | 'ruins' | 'pier' | 'stairs' | 'emblem' | 'herbs' | 'frozen' | 'moon' | 'swords' | 'array' | 'mire' | 'flagstones' | 'waypad' | 'soil';
+  kind: 'dirt' | 'paving' | 'paddy' | 'rice' | 'garden' | 'trays' | 'mat' | 'ruins' | 'pier' | 'stairs' | 'emblem' | 'herbs' | 'frozen' | 'moon' | 'swords' | 'array' | 'mire' | 'flagstones' | 'waypad' | 'soil' | 'arena';
   /** Màu đá, cho sân lát, bậc thềm và sân phế tích. */
   tone?: 'plain' | 'ice' | 'dark' | 'royal' | 'sand';
   part?: string;

@@ -25,6 +25,8 @@ import { EYE_SECONDS, REALM_LEVEL, REALM_YEARS, TRIP_SECONDS } from '../sim/secr
 import { HAIL_SECONDS, SEARCH_SECONDS } from '../sim/rover.ts';
 import { HUNTED_FROM, SIN, SIN_FADE } from '../sim/rovers.ts';
 import { GRADE_REALMS } from '../sim/skills.ts';
+import { MATCH_SECONDS, RING_OUT } from '../sim/match.ts';
+import { ENTRY_YEARS, INSIGHTS, PRIZES, REGISTRAR, STARS, TOURNEY_EVERY, WIN_MERIT } from '../sim/tourney.ts';
 import { FOUND_PRICE, HALLS, INTERREGNUM, REVIVE_PRICE, WAGE } from '../sim/ownSect.ts';
 import { ABSENT_MERIT, DUTY_MERIT, GIFT_MOST, MANUAL_MERIT, OUTRAGE_HUNTERS, PARDON_STONES, RANKS, SECTS, stageName, WAR_MERIT, WAR_PATIENCE, WARD_MERIT } from '../sim/sects.ts';
 import { SEIZE_SIN, SEIZE_SLIP } from '../sim/soul.ts';
@@ -94,7 +96,6 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Quét thần thức', text: 'Mở khi vào Luyện Khí: ấn E là một làn sóng toả ra xa gấp 2,5 lần tầm nhìn, đang đi, bay hay ngồi thiền đều dùng được. Mỗi lần tốn 25 thần thức. Yêu thú, tu sĩ, linh thảo bị quét trúng giữ dấu 20 giây, hiện cả trên bản đồ nhỏ; ở ngoài màn hình thì có mũi tên chỉ về.' },
       { title: 'Màu của dấu', text: 'Xanh lá là yếu hơn bạn, vàng là ngang sức, đỏ là mạnh hơn, xanh ngọc là linh thảo. Người và yêu thú hơn kém chưa tới ba bậc thì tính là ngang sức.' },
       { title: 'Sóng làm lộ', text: 'Sa Hạt đang chui dưới cát bị quét trúng thì phải trồi lên, ảo ảnh của Huyễn Hồ thì tan. Từ Kim Đan, yêu thú kém bạn một cảnh giới còn choáng 1 giây; boss và tu sĩ thì không.' },
-      { title: 'Uy áp', text: 'Mở ở Trúc Cơ: khoá một kẻ trong 30 mét rồi ấn A, tốn 30 thần thức. Kém bạn từ ba tầng thì quỵ xuống 3 giây, kém cả cảnh giới thì 5 giây. Ngang sức thì chậm đi gần một nửa trong 6 giây. Hơn bạn từ ba tầng thì phản phệ, bạn mất 12% khí huyết. Boss chỉ chậm đôi chút. Đè người không gây sự thì coi như đã ra tay.' },
     ],
   },
   {
@@ -179,6 +180,17 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Lập tông môn', text: `Từ Kim Đan, tới Di chỉ Lạc Hà Môn, trả ${FOUND_PRICE} linh thạch là dựng lại sơn môn: tự đặt tên, chọn màu áo, hai đệ tử đầu tiên theo vào ngay. Đang ở tông môn khác thì phải là chân truyền mới được tiễn đi. ${HALLS.map((h) => `${h.name} (${h.price}): ${h.text}`).join('. ')}.` },
       { title: 'Đệ tử', text: `Vài năm lại có người tới xin. Nhấp vào họ trong sân, hoặc mở mục Đệ tử trước đại điện: cắt đặt việc, mỗi năm chỉ điểm một lần, thưởng đan. Họ lên tầng, đột phá, già đi, và cùng bạn ra trận. Mỗi người ăn ${WAGE} linh thạch một năm lấy từ kho; kho cạn thì lòng người lung lay, có ngày bỏ sang Hắc Uyên Giáo, và bạn sẽ gặp lại họ ngoài chiến trường. Nên có người đi săn hay giữ linh mạch, hoặc tự bỏ thêm linh thạch vào kho.` },
       { title: 'Qua nhiều đời', text: `Bạn không còn thì tông môn vẫn còn: đệ tử mạnh nhất đứng ra lo liệu. Nhân vật sau ra đời khi nơi đó đã qua ${INTERREGNUM} năm, hỏi Lão Khương là biết hướng, vào được ngay không phải thử, và thấy tượng của người lập ra. Lên chân truyền và đạt Trúc Cơ thì được thách đấu để lấy lại chức chưởng môn, mỗi năm một lần. Nơi không còn ai thì từ Trúc Cơ, ${REVIVE_PRICE} linh thạch là gọi được người về. Tự bỏ nhân vật thì tông môn cũng vẫn còn.` },
+    ],
+  },
+  {
+    heading: 'Đại hội tỷ thí',
+    entries: [
+      { title: 'Ghi danh', text: `Cứ ${TOURNEY_EVERY} năm một kỳ, trên lôi đài ngoài cổng nam Thiên Đô. Tới kỳ thì có thiệp mời, nhận thì có mũi tên chỉ đường; nhấp vào ${REGISTRAR} cạnh đài để ghi danh, mở trong ${ENTRY_YEARS} năm. Phải từ Luyện Khí và sát nghiệp dưới ${HUNTED_FROM}. Không dự thì không mất gì, kỳ đó vẫn có người vô địch.` },
+      { title: 'Luật trên đài', text: `Tám người cùng cảnh giới, thắng ba trận là vô địch. Ai còn ${SPAR_YIELD * 100}% khí huyết thì thua, không ai chết. Ra khỏi đài quá ${RING_OUT} giây cũng thua; hết ${MATCH_SECONDS} giây thì ai còn nhiều phần khí huyết hơn là thắng. Kỹ năng, pháp bảo dùng được; cấm đan dược, linh thú, bay, thuấn di, xuất khiếu. Giữa hai trận được hồi đầy, chờ bao lâu cũng được. Tải lại trang giữa giải là xử thua.` },
+      { title: 'Bốn thiên kiêu', text: `Kỳ nào cũng có họ, và họ nhớ lần trước ai thắng. ${STARS.map((s) => `${s.name} (${s.sect}): ${s.manner}`).join(' ')}` },
+      { title: 'Người khác', text: 'Nhiều nhất ba đồng đạo ngang bậc bạn cũng dự, còn lại là tán tu; người quen thấp bậc hơn thì ngồi xem. Gặp người đang thù bạn trên đài thì đấu xong là hết thù, thắng hay thua cũng vậy. Đối thủ vòng đầu yếu hơn bạn một chút, tới chung kết thì hơn bạn một hai tầng.' },
+      { title: 'Phần thưởng', text: `Thắng trận nào cũng được cảm ngộ, lần lượt ${INSIGHTS.map((i) => `${Math.round(i * 100)}%`).join(', ')} tu vi một tầng; người trong tông môn thêm ${WIN_MERIT} cống hiến mỗi trận. Từ Luyện Khí tới Nguyên Anh, vô địch được ${PRIZES.champion.join(', ')} linh thạch, á quân được ${PRIZES.second.join(', ')}. Vô địch còn chọn một viên đan cho cửa ải sắp tới (Nguyên Anh thì Diên Thọ Đan) hoặc một thú hồn hệ tuỳ ý.` },
+      { title: 'Khôi thủ', text: 'Vô địch thì có hai chữ Khôi thủ cạnh tên tới kỳ sau, và kiếp tu chặn đường ít đi một nửa.' },
     ],
   },
   {
@@ -288,7 +300,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   {
     heading: 'Phím tắt',
     entries: [
-      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, E quét thần thức, Space nhảy, 1, 2, 3 kỹ năng công pháp, 4 đòn pháp bảo, A uy áp, F phi hành, D thuấn di, Z thiền định và đột phá, X liễm tức, V xuất khiếu. Thuấn di, Hoả Đạn, Phong Bộ, Ngự Kiếm, Cuồng Phong, Trấn Áp, Lôi Trận, Khai Đồ, Chiếu Nguyệt và các đòn bản mệnh của chúng hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt. Đang khoá mục tiêu thì đòn đánh hướng về nó; bấm nút Phong Bộ hay Thuấn di lúc đứng yên thì lùi xa nó.' },
+      { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, E quét thần thức, Space nhảy, 1, 2, 3 kỹ năng công pháp, 4 đòn pháp bảo, F phi hành, D thuấn di, Z thiền định và đột phá, X liễm tức, V xuất khiếu. Thuấn di, Hoả Đạn, Phong Bộ, Ngự Kiếm, Cuồng Phong, Trấn Áp, Lôi Trận, Khai Đồ, Chiếu Nguyệt và các đòn bản mệnh của chúng hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt. Đang khoá mục tiêu thì đòn đánh hướng về nó; bấm nút Phong Bộ hay Thuấn di lúc đứng yên thì lùi xa nó.' },
       { title: 'Khác', text: 'C mở bảng nhân vật, L (hoặc B) mở túi đồ, trong đó có nút Luyện đan để luyện đan, ghép thú hồn và luyện bản mệnh, R uống Hồi Huyết Đan, T uống Hồi Linh Đan, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
     ],
   },

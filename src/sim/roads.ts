@@ -110,6 +110,8 @@ export class Roads {
   private sentryWait = 0;
   /** Đang có đại chiến: không ai khác tới, kẻ lần theo cũng chờ. */
   closed = false;
+  /** Người chơi đang là Khôi thủ đại hội: kiếp tu ngại, chặn đường ít đi chừng này lần. */
+  awe = 1;
   /** Phần kiếp tu thay bằng giáo đồ Hắc Uyên Giáo, khi người chơi là đệ tử một tông môn. */
   feud = 0;
   /** Tông môn cũ đang cho người đi bắt người chơi; và số người tới rồi mà không bắt được, nơi gọi đọc xong thì trả về 0. */
@@ -155,7 +157,7 @@ export class Roads {
     }
     // Sát nghiệp nặng thì kiếp tu ngửi thấy mà tìm tới, dày gấp ba; giấu khí tức thì không ai ngửi thấy.
     const guilt = stealth < 1 ? 0 : Math.min(1, sin / MOST_SIN);
-    this.robberWait = Math.max(0, this.robberWait - seconds * (1 + 2 * guilt));
+    this.robberWait = Math.max(0, this.robberWait - (seconds * (1 + 2 * guilt)) / this.awe);
     if (stealth >= 1) {
       this.hunt(seconds, eyes[0], rank, inner, away, sin);
       this.avenge(seconds, eyes[0], rank, inner, away);
@@ -292,7 +294,7 @@ export class Roads {
       this.placeCaravan(rank, path, at, way);
       return;
     }
-    const foe = roll >= 0.03 && roll < 0.38 + 0.3 * guilt && !this.robberWait;
+    const foe = roll >= 0.03 && roll < 0.03 + (0.35 + 0.3 * guilt) / this.awe && !this.robberWait;
     const kind = roll < 0.03 ? 'elder' : !foe ? 'drifter' : this.feud && random() < this.feud ? 'cultist' : 'robber';
     if (foe) this.robberWait = ROBBER_WAIT;
     if (kind === 'drifter') this.placeDrifter(rank, path, at, way);

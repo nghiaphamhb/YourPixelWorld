@@ -5,19 +5,21 @@
  * Thương nhân bị đánh thì bỏ chạy, hộ vệ đánh thay. Người truy sát lần theo người chơi, thấy là đánh, không nhận tiền.
  * Đồng đạo mang thù (avenger) cũng lần theo như thế, nhưng chịu nhận tiền đền, và thua mà được tha thì bỏ qua chuyện cũ.
  * Giáo đồ Hắc Uyên Giáo thấy ai cũng đánh. Người đang ra trận thì có `troop`: đánh kẻ được chỉ cho, không theo luật nào ở trên.
+ * Người đang thượng đài ở đại hội thì có `duel`: không ra khỏi mặt đài, và có lối đánh riêng của tông môn mình (`styles.ts`).
  */
 import { covers } from './boss.ts';
 import { Character, SWING_SECONDS } from './character.ts';
-import type { Blow, Effect, Foe, Omen, Target } from './combat.ts';
+import type { Blow, Effect, Foe, Omen, Pool, Target } from './combat.ts';
 import { STAGES } from './cultivation.ts';
 import type { Navigator, Point } from './navigator.ts';
 import { LINES, realmOf, roverDamage, roverHealth, SIN, tollOf, WORTH_ROBBING, type RoverDesign, type RoverKind } from './rovers.ts';
 import type { Host } from './soul.ts';
 import { SPAR_YIELD, type SparOutcome } from './spar.ts';
+import { clampToRing, inRing, STYLES, type Duel } from './styles.ts';
 
 type Mood = 'travel' | 'hail' | 'fight' | 'windup' | 'flee';
-/** Đòn đang lấy đà: chém, phóng kiếm, hay cao nhân giáng xuống. */
-type Move = 'slash' | 'throw' | 'smite';
+/** Đòn đang lấy đà: chém, phóng kiếm, cao nhân giáng xuống, hay đòn riêng trên lôi đài: kiếm khí, vòng băng, dội đòn, ném lò. */
+type Move = 'slash' | 'throw' | 'smite' | 'pierce' | 'frost' | 'rebound' | 'furnace';
 
 /** Chuyện ân oán với một đồng đạo vừa đổi: bị người chơi đánh, chạy thoát được, hoặc thôi không thù nữa (được đền, được tha). */
 export type Verdict = 'wronged' | 'escaped' | 'paid' | 'spared';
@@ -130,6 +132,8 @@ const ESCORT_GAP = 10;
 const STRAY = 45;
 /** Mỗi chặng đi qua chừng này điểm của đường. */
 const LEG = 4;
+/** Trên lôi đài thì đứng cách mép ít nhất chừng này. */
+const EDGE = 10;
 
 /** Những hạng nói một câu rồi đánh luôn, không thương lượng. */
 const BLUNT: readonly RoverKind[] = ['hunter', 'cultist', 'enforcer'];
@@ -181,6 +185,18 @@ export class Rover implements Target, Host {
   outcome: SparOutcome | undefined;
   /** Đang ra trận. */
   troop: Troop | undefined;
+  /** Đang thượng đài ở đại hội; và những đám lửa mình để lại trên đài. */
+  duel: Duel | undefined;
+  readonly pools: Pool[] = [];
+  /** Chờ tới đòn riêng kế tiếp; thế thủ còn mấy giây và đã dồn bao nhiêu phần khí huyết; kiếm khí còn đâm tiếp mấy lần. */
+  private artRest = 0;
+  private brace = 0;
+  private stored = 0;
+  private volley = 0;
+  /** Đang vận công hồi khí huyết; và đã dùng lượt đó chưa. */
+  private mending = 0;
+  private mended = false;
+  private burnRest = 0;
   /** Vừa bị người chơi đánh: bỏ đối thủ mà quay sang người chơi trong chừng này giây. */
   private anger = 0;
   /** Lệch dọc khi áp sát, để nhiều người đánh một chỗ không chồng lên nhau. */
@@ -391,8 +407,17 @@ export class Rover implements Target, Host {
   get omen(): Omen | undefined {
     if (this.mood !== 'windup') return undefined;
     const { x, y } = this.mark;
-    if (this.move === 'smite') return { kind: 'ring', x, y, radius: SMITE_RADIUS };
-    return this.move === 'throw' ? { kind: 'lane', x: this.x, y: this.y, dx: x - this.x, dy: y - this.y, width: THROW_WIDTH } : undefined;
+    const lane = (width: number): Omen => ({ kind: 'lane', x: this.x, y: this.y, dx: x - this.x, dy: y - this.y, width });
+    const ring = (radius: number): Omen => ({ kind: 'ring', x, y, radius });
+    switch (this.move) {
+      case 'slash': return undefined;
+      case 'throw': return lane(THROW_WIDTH);
+      case 'smite': return ring(SMITE_RADIUS);
+      case 'pierce': return lane(STYLES.pierce.width);
+      case 'frost': return ring(STYLES.frost.radius);
+      case 'rebound': return ring(STYLES.bulwark.radius);
+      case 'furnace': return ring(STYLES.furnace.radius);
+    }
   }
 
   /** Còn cử động nên phải vẽ lại. */
@@ -442,10 +467,28 @@ export class Rover implements Target, Host {
     return true;
   }
 
+  /** Thượng đài ở đại hội: như luận bàn, nhưng trong khuôn mặt đài và có đòn riêng. */
+  takeStage(duel: Duel): void {
+    this.troop = undefined;
+    this.duel = duel;
+    this.maxHealth = Math.round(roverHealth(this.design) * (duel.stamina ?? 1));
+    this.health = this.maxHealth;
+    this.sparring = true;
+    this.outcome = undefined;
+    this.truce = this.brace = this.stored = this.volley = this.mending = this.guard = this.guardRest = 0;
+    this.mended = false;
+    this.artRest = duel.style ? STYLES[duel.style].first : 0;
+    this.engage();
+    this.throwRest = 1.5;
+  }
+
   /** Thu tay, kết thúc trận luận bàn. */
   yield(outcome: SparOutcome): void {
     if (!this.sparring) return;
     this.sparring = false;
+    this.duel = undefined;
+    this.brace = this.mending = 0;
+    this.pools.length = 0;
     this.outcome = outcome;
     this.truce = TRUCE_SECONDS;
     this.calm();
@@ -579,7 +622,9 @@ export class Rover implements Target, Host {
 
   hurt(amount: number): number {
     if (this.down || this.truce > 0 || this.sheltered) return 0;
-    const full = this.guard > 0 ? amount * GUARDED : amount;
+    const full = amount * (this.brace > 0 ? STYLES.bulwark.guard : this.guard > 0 ? GUARDED : 1);
+    if (this.brace > 0) this.stored += amount / this.maxHealth;
+    this.mending = 0;
     const dealt = this.sparring ? Math.min(full, Math.max(0, this.health - this.maxHealth * SPAR_YIELD)) : full;
     this.health = Math.max(0, this.health - dealt);
     for (const mate of this.mates) mate.rally();
@@ -608,7 +653,7 @@ export class Rover implements Target, Host {
     }
     this.combo = this.sinceHit < COMBO_SECONDS ? this.combo + 1 : 1;
     this.sinceHit = 0;
-    if (this.mood !== 'fight') return dealt;
+    if (this.mood !== 'fight' || this.brace > 0) return dealt;
     if (dealt > this.maxHealth * HEAVY && !this.dodgeRest && !this.bound && !this.dazed) this.sidestep();
     else if (this.combo >= GUARD_AFTER && !this.guardRest && !this.dazed) this.raiseGuard();
     return dealt;
@@ -621,7 +666,7 @@ export class Rover implements Target, Host {
   shove(dx: number, dy: number, daze: number): void {
     if (this.down || this.design.kind === 'elder' || this.mighty || this.sheltered) return;
     this.dazed = Math.max(this.dazed, daze);
-    this.guard = 0;
+    this.guard = this.brace = this.stored = this.volley = this.mending = 0;
     if (this.mood === 'windup') this.mood = 'fight';
     this.body.stop();
     const steps = Math.ceil(Math.hypot(dx, dy) / 3);
@@ -643,8 +688,8 @@ export class Rover implements Target, Host {
     const { troop } = this;
     const prey: Point = troop?.side === 'ours' ? (troop.rival ?? troop.post ?? this) : (foe.lure ?? foe);
     this.seen = { x: prey.x, y: prey.y };
-    const blow = this.dazed > 0 || this.rapt ? undefined : troop ? this.serve(seconds, troop, foe, prey) : this.act(seconds, foe, prey);
-    this.body.guarding = this.guard > 0;
+    const blow = (this.dazed > 0 || this.rapt ? undefined : troop ? this.serve(seconds, troop, foe, prey) : this.act(seconds, foe, prey)) ?? this.scorch(seconds, foe);
+    this.body.guarding = this.guard > 0 || this.brace > 0;
     this.body.pace = this.mood === 'travel' ? (this.hurried ? 1 : STROLL_PACE) : this.mood === 'flee' ? FLEE_PACE : FIGHT_PACE;
     this.body.sitting = this.rapt || (this.mood === 'travel' && this.settled && !this.waiting);
     this.body.update(seconds);
@@ -668,6 +713,7 @@ export class Rover implements Target, Host {
     this.truce = wane(this.truce);
     this.anger = wane(this.anger);
     this.quakeRest = wane(this.quakeRest);
+    this.artRest = wane(this.artRest);
     this.sinceHit += seconds;
     if (this.speech && (this.speech.left -= seconds) <= 0) this.speech = undefined;
   }
@@ -710,7 +756,8 @@ export class Rover implements Target, Host {
 
   private act(seconds: number, foe: Foe, prey: Point): Blow | undefined {
     const distance = apart(this, prey);
-    const stealth = foe.lure ? 1 : foe.stealth;
+    // Trên lôi đài thì không ai trốn được ai.
+    const stealth = foe.lure || this.duel ? 1 : foe.stealth;
     switch (this.mood) {
       case 'travel':
         if (this.led) {
@@ -735,7 +782,8 @@ export class Rover implements Target, Host {
         }
         return undefined;
       case 'fight':
-        if (this.isLost(prey, distance, stealth)) this.giveUp(stealth);
+        if (this.duel) this.contend(seconds, this.duel, prey, distance, foe.aloft ?? false);
+        else if (this.isLost(prey, distance, stealth)) this.giveUp(stealth);
         else if (!this.sparring && SHY.includes(this.design.kind) && this.health < this.maxHealth * FLEE_HEALTH) {
           this.run(LINES.flee);
         } else this.press(prey, distance, foe.aloft ?? false);
@@ -823,11 +871,97 @@ export class Rover implements Target, Host {
     if (Math.abs(p.x - this.x) > 1) this.body.facingLeft = p.x < this.x;
   }
 
-  /** Đi tới một chỗ, không tìm đường lại quá dày. */
+  /** Đi tới một chỗ, không tìm đường lại quá dày. Đang thượng đài thì không bước ra ngoài. */
   private walk(to: Point): void {
     if (this.replan) return;
     this.replan = REPLAN_SECONDS;
-    this.body.walkTo(to);
+    this.body.walkTo(this.duel ? clampToRing(this.duel.ring, to, EDGE) : to);
+  }
+
+  /** Trên lôi đài: ra ngoài thì về ngay, đang giơ thế thủ hay vận công thì đứng yên, không thì đánh. */
+  private contend(seconds: number, duel: Duel, prey: Point, distance: number, aloft: boolean): void {
+    if (!inRing(duel.ring, this)) {
+      this.brace = this.mending = 0;
+      return this.walk(duel.ring);
+    }
+    if (this.brace > 0) {
+      this.brace -= seconds;
+      this.face(prey);
+      if (this.brace <= 0) this.unbrace(prey);
+      return;
+    }
+    if (this.mending > 0) {
+      this.mending -= seconds;
+      this.health = Math.min(this.maxHealth, this.health + (this.maxHealth * STYLES.furnace.mends * seconds) / STYLES.furnace.mendSeconds);
+      return;
+    }
+    if (!this.rest && !this.guard && !this.body.dashing && !aloft && this.perform(duel, prey, distance)) return;
+    this.press(prey, distance, aloft);
+  }
+
+  /** Ra đòn riêng của tông môn mình, nếu tới lượt và đúng tầm. */
+  private perform({ style }: Duel, prey: Point, distance: number): boolean {
+    if (style === 'furnace' && !this.mended && this.vigor < STYLES.furnace.mendBelow) {
+      this.mended = true;
+      this.mending = STYLES.furnace.mendSeconds;
+      this.body.stop();
+      this.say(LINES.mend);
+      this.signs.push({ kind: 'lotus', x: this.x, y: this.y });
+      return true;
+    }
+    if (this.artRest) return false;
+    switch (style) {
+      case 'pierce': {
+        const { every, windup, length, least } = STYLES.pierce;
+        if (distance < least || distance > length) return false;
+        this.artRest = every;
+        this.volley = this.vigor < 0.5 ? 1 : 0;
+        this.prepare('pierce', prey, windup);
+        return true;
+      }
+      case 'frost':
+        if (distance > STYLES.frost.near) return false;
+        this.artRest = STYLES.frost.every;
+        this.prepare('frost', this, STYLES.frost.windup);
+        return true;
+      case 'bulwark':
+        if (distance > STYLES.bulwark.near) return false;
+        this.artRest = STYLES.bulwark.every;
+        this.brace = STYLES.bulwark.brace;
+        this.stored = 0;
+        this.body.stop();
+        this.face(prey);
+        this.signs.push({ kind: 'note', x: this.x, y: this.y, text: 'Thế thủ!' });
+        return true;
+      case 'furnace':
+        if (distance > STYLES.furnace.far) return false;
+        this.artRest = STYLES.furnace.every;
+        this.prepare('furnace', prey, STYLES.furnace.windup);
+        return true;
+      case undefined:
+        return false;
+    }
+  }
+
+  /** Hết thế thủ: có đòn dồn lại thì dội ra, không thì hụt đà. Cách nào cũng hở một lúc. */
+  private unbrace(prey: Point): void {
+    if (this.stored >= STYLES.bulwark.least) this.prepare('rebound', this, STYLES.bulwark.windup);
+    else {
+      this.face(prey);
+      this.rest = STYLES.bulwark.open;
+      this.signs.push({ kind: 'note', x: this.x, y: this.y, text: 'Hở!' });
+    }
+  }
+
+  /** Lửa mình để lại trên đài: cháy dần, người chơi đứng trong thì bỏng. */
+  private scorch(seconds: number, foe: Foe): Blow | undefined {
+    if (!this.pools.length) return undefined;
+    for (const pool of this.pools) pool.left -= seconds;
+    while (this.pools.length && this.pools[0].left <= 0) this.pools.shift();
+    this.burnRest = Math.max(0, this.burnRest - seconds);
+    if (this.burnRest || !this.pools.some((p) => covers({ kind: 'ring', x: p.x, y: p.y, radius: p.radius }, foe))) return undefined;
+    this.burnRest = STYLES.furnace.beat;
+    return { damage: roverDamage(this.design) * (this.duel?.might ?? 1) * STYLES.furnace.burn, seeps: true };
   }
 
   /** Đang giao đấu: ở xa thì phóng kiếm, không thì áp sát rồi chém. Đang đỡ thì đứng yên. */
@@ -860,17 +994,22 @@ export class Rover implements Target, Host {
 
   private aim(prey: Point): void {
     this.face(prey);
-    if (this.move !== 'throw') {
+    if (this.move === 'frost' || this.move === 'rebound') {
+      this.mark = { x: this.x, y: this.y };
+      return;
+    }
+    if (this.move !== 'throw' && this.move !== 'pierce') {
       this.mark = { x: prey.x, y: prey.y };
       return;
     }
     const away = apart(this, prey) || 1;
-    this.mark = { x: this.x + ((prey.x - this.x) / away) * THROW_RANGE, y: this.y + ((prey.y - this.y) / away) * THROW_RANGE };
+    const length = this.move === 'pierce' ? STYLES.pierce.length : THROW_RANGE;
+    this.mark = { x: this.x + ((prey.x - this.x) / away) * length, y: this.y + ((prey.y - this.y) / away) * length };
   }
 
   /** Hết quãng lấy đà: đòn tới. */
   private release(foe: Foe, distance: number): Blow | undefined {
-    const damage = roverDamage(this.design) * (this.troop?.bite ?? 1);
+    const damage = roverDamage(this.design) * (this.troop?.bite ?? this.duel?.might ?? 1);
     const { omen } = this;
     this.mood = 'fight';
     const aimed = this.troop?.side === 'ours' || foe.lure !== undefined;
@@ -900,13 +1039,44 @@ export class Rover implements Target, Host {
         this.say(this.smites > 1 ? LINES.smite : LINES.spare);
         this.signs.push({ kind: 'quake', ...this.mark, reach: SMITE_RADIUS });
         return caught && distance <= SMITE_RANGE ? { damage: damage * SMITE_POWER, sky: true, dive: true } : undefined;
+      case 'pierce':
+        if (omen?.kind === 'lane') this.signs.push({ kind: 'gleam', x: omen.x, y: omen.y - this.height * 0.4, dx: omen.dx, dy: omen.dy });
+        this.rest = SLASH_REST * 0.6;
+        // Đâm tiếp thì nhắm lại từ đầu, và cách đủ xa để người vừa nhảy còn nhảy được nữa.
+        if (this.volley > 0) {
+          this.volley--;
+          this.prepare('pierce', foe, STYLES.pierce.again);
+        }
+        return caught ? { damage: damage * STYLES.pierce.power, dive: true } : undefined;
+      case 'frost':
+        this.rest = SLASH_REST;
+        this.signs.push({ kind: 'frost-nova', ...this.mark, reach: STYLES.frost.radius });
+        return caught ? { damage: damage * STYLES.frost.power, dive: true, chill: STYLES.frost.chill } : undefined;
+      case 'rebound': {
+        const { base, gain, most, open, radius } = STYLES.bulwark;
+        const power = Math.min(most, base + this.stored * gain);
+        this.stored = 0;
+        this.rest = SLASH_REST;
+        this.dazed = open;
+        this.signs.push({ kind: 'quake', ...this.mark, reach: radius });
+        return caught ? { damage: damage * power, dive: true } : undefined;
+      }
+      case 'furnace': {
+        const { radius, burns, power, beat } = STYLES.furnace;
+        this.rest = SLASH_REST;
+        this.signs.push({ kind: 'quake', ...this.mark, reach: radius, matter: 'fire' });
+        this.pools.push({ ...this.mark, radius, left: burns, matter: 'fire' });
+        this.burnRest = beat;
+        return caught ? { damage: damage * power, dive: true } : undefined;
+      }
     }
   }
 
   /** Lướt ra xa kẻ vừa đánh, rồi phóng kiếm lại. */
   private sidestep(): void {
     const away = apart(this, this.seen) || 1;
-    const to = { x: this.x + ((this.x - this.seen.x) / away || 1) * DODGE_LENGTH, y: this.y + ((this.y - this.seen.y) / away) * DODGE_LENGTH };
+    const far = { x: this.x + ((this.x - this.seen.x) / away || 1) * DODGE_LENGTH, y: this.y + ((this.y - this.seen.y) / away) * DODGE_LENGTH };
+    const to = this.duel ? clampToRing(this.duel.ring, far, EDGE) : far;
     const from = { x: this.x, y: this.y };
     if (!this.body.dash(to, DODGE_LENGTH)) return;
     this.signs.push({ kind: 'dust', ...from });

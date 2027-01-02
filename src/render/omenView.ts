@@ -6,6 +6,7 @@ import type { ActorView } from './mapView.ts';
 export const OMEN_COLOR = '#b9a2ff';
 export const BOUNTY_COLOR = '#ffb454';
 export const SECT_COLOR = '#8fb8ff';
+export const TOURNEY_COLOR = '#ffd25e';
 type Glyph = 'bolt' | 'arch' | 'scroll' | 'banner';
 /** Cứ chừng này giây loé một lần, mỗi lần loé chừng này giây. */
 const EVERY = 2.4;

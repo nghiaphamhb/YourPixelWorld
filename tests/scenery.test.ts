@@ -84,8 +84,8 @@ test('không chắn đường lớn, không lấn vào địa danh hay chỗ n�
     }
     expect(nearest, `${s.name} chắn đường`).toBeGreaterThan(12);
     expect(lowest, `${s.name} rơi xuống nước`).toBeGreaterThan(0);
-    // Linh mạch là của tông môn nên nằm sát khuôn viên, chỉ cần không lấn vào trong.
-    for (const site of map.sites) expect(Math.hypot(site.x - s.x, site.y - s.y), `${s.name} sát ${site.name}`).toBeGreaterThan(map.yardOf(site) + (s.name.startsWith('vein') ? 0 : 140));
+    // Linh mạch của tông môn và lôi đài ngoài cổng thành nằm sát khuôn viên, chỉ cần không lấn vào trong.
+    for (const site of map.sites) expect(Math.hypot(site.x - s.x, site.y - s.y), `${s.name} sát ${site.name}`).toBeGreaterThan(map.yardOf(site) + (s.kind === 'vein' || s.kind === 'arena' ? 0 : 140));
     for (const den of dens) expect(Math.hypot(den.x - s.x, den.y - s.y), s.name).toBeGreaterThan(DEN_CLEAR);
   }
 });
