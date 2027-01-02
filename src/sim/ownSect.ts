@@ -105,6 +105,7 @@ const AID = 0.25;
 const WAGE = 3;
 const BETRAY_BELOW = 25;
 const START_LOYALTY = 60;
+const FEAR = 20;
 export const TEACH = { progress: 0.35, loyalty: 8 };
 /** Thưởng đan: thêm bao nhiêu trung thành, và tác dụng. */
 export const REWARDS: Partial<Record<ItemId, { loyalty: number; text: string }>> = {
@@ -157,6 +158,18 @@ export function foundSect(me: Cultivator, name: string, robe: string, year: numb
   for (let i = 0; i < 2; i++) own.disciples.push(newcomer(own, year, (salt) => roll(100 + i * 70 + salt)));
   note(own, year, `${me.name} dựng lại sơn môn, đặt tên là ${name}`);
   return own;
+}
+
+/** Sơn môn đã vắng nay có người gọi về. */
+export function reopen(own: OwnSect, by: string, year: number, roll: (salt: number) => number): void {
+  for (let i = 0; i < 2; i++) own.disciples.push(newcomer(own, year, (salt) => roll(100 + i * 70 + salt)));
+  own.applyAt = year + APPLY_EVERY[0];
+  note(own, year, `${by} quét dọn sơn môn, gọi người về`);
+}
+
+/** Chưởng môn vừa giết người trong nhà: ai cũng sợ. */
+export function unsettle(own: OwnSect): void {
+  for (const one of own.disciples) one.loyalty = clamp(one.loyalty - FEAR, 0, 100);
 }
 
 /** Tên tông môn người chơi đặt: bỏ khoảng trắng thừa, dài từ 2 tới 24 chữ; không hợp thì undefined. */

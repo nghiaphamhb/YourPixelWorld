@@ -190,6 +190,8 @@ export const LINES = {
   curse: ['Máu! Máu!', 'Dâng hồn cho giáo chủ!', 'San phẳng nơi này!'],
   challenge: ['Lũ vô dụng. Để ta tự tay!', 'Ngươi là kẻ mạnh nhất ở đây sao? Lại đây!'],
   triumph: ['Thắng rồi! Chúng chạy rồi!', 'Hắc Uyên Giáo lui rồi!'],
+  /** Trưởng lão tới canh cho đệ tử đột phá. */
+  guardian: ['Cứ yên tâm xung quan, có ta ngồi đây.'],
   /** Việc tông môn: đồng môn lên đường, tới nơi. */
   errand: ['Sư huynh đi cùng thì đệ yên tâm rồi!', 'Đồ tiếp tế đủ cả. Đi thôi!'],
   arrived: ['Tới linh mạch rồi. Đa tạ đã đưa đường!'],

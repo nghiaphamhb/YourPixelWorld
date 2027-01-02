@@ -31,13 +31,14 @@ body { margin: 0; height: 100dvh; overflow: hidden; background: #2d5c9e; }
 button.panel { font-family: var(--title); font-weight: 700; }
 button.panel:hover { background: linear-gradient(#4f3726, #35241b) padding-box; }
 #biome { padding: 2px 8px; pointer-events: none; }
-/* Việc treo thưởng đang nhận. */
-#job { display: flex; align-items: center; gap: 8px; width: 252px; padding: 3px 6px 3px 8px; font-size: 13px; line-height: 1.35; }
-#job[hidden] { display: none; }
-#job p { flex: 1; margin: 0; }
+/* Việc treo thưởng đang nhận, và việc tông môn. */
+#job, #duty { display: flex; align-items: center; gap: 8px; width: 252px; padding: 3px 6px 3px 8px; font-size: 13px; line-height: 1.35; }
+#job[hidden], #duty[hidden] { display: none; }
+#job p, #duty p { flex: 1; margin: 0; }
 #job b { color: #ffb454; }
-#job.alert span { color: #ff9a8a; }
-#job button { flex: none; padding: 2px 8px; font-size: 12px; pointer-events: auto; touch-action: manipulation; }
+#duty b { color: #9fc4ff; }
+#job.alert span, #duty.alert span { color: #ff9a8a; }
+#job button, #duty button { flex: none; padding: 2px 8px; font-size: 12px; pointer-events: auto; touch-action: manipulation; }
 #notice { z-index: 1; top: 64px; left: 50%; transform: translateX(-50%); padding: 3px 10px; width: max-content; max-width: max(320px, calc(100vw - 640px)); pointer-events: none; }
 /* Thanh máu boss, vạch giữa là lúc nó đổi cách đánh. */
 #boss { z-index: 1; top: 10px; left: 50%; transform: translateX(-50%); width: min(360px, calc(100vw - 20px)); padding: 3px 10px 7px; text-align: center; pointer-events: none; }
@@ -49,17 +50,21 @@ button.panel:hover { background: linear-gradient(#4f3726, #35241b) padding-box; 
 #boss.thrice .meter::after { left: 33.33%; width: 33.33%; background: none; border: solid var(--gold); border-width: 0 2px; box-sizing: border-box; }
 #boss.enraged b { color: #ff9a8a; }
 #boss.warded .meter { filter: grayscale(0.85); }
-/* Đồng hồ bí cảnh, nằm ở chỗ thanh máu boss. */
-#realm { z-index: 1; top: 10px; left: 50%; transform: translateX(-50%); width: min(400px, calc(100vw - 20px)); padding: 4px 10px 6px; text-align: center; --tone: #3fb5a4; }
-#realm[hidden] { display: none; }
-#realm b { font-family: var(--title); font-size: 15px; color: #a8f5e4; }
-#realm .meter { display: block; height: 8px; margin: 2px 0 4px; --tone: inherit; }
+/* Đồng hồ bí cảnh và thế trận đại chiến, nằm ở chỗ thanh máu boss. */
+#realm, #war { z-index: 1; top: 10px; left: 50%; transform: translateX(-50%); width: min(400px, calc(100vw - 20px)); padding: 4px 10px 6px; text-align: center; --tone: #3fb5a4; }
+#realm[hidden], #war[hidden] { display: none; }
+#realm b, #war b { font-family: var(--title); font-size: 15px; color: #a8f5e4; }
+#war { --tone: #4f7fd0; }
+#war b { color: #b8d2ff; }
+#war.foe { --tone: #c0473a; }
+#war.foe b { color: #ff9a8a; }
+#realm .meter, #war .meter { display: block; height: 8px; margin: 2px 0 4px; --tone: inherit; }
 #realm.hurry { --tone: #d9604a; }
 #realm.hurry b { color: #ff9a8a; }
-#realm div { display: flex; gap: 10px; align-items: center; justify-content: space-between; text-align: left; }
-#realm small { color: var(--soft); }
-#realm button { flex: none; padding: 3px 12px; touch-action: manipulation; }
-#realm:not([hidden]) ~ #notice { top: 100px; }
+#realm div, #war div { display: flex; gap: 10px; align-items: center; justify-content: space-between; text-align: left; }
+#realm small, #war small { color: var(--soft); }
+#realm button, #war button { flex: none; padding: 3px 12px; touch-action: manipulation; }
+#realm:not([hidden]) ~ #notice, #war:not([hidden]) ~ #notice { top: 100px; }
 #news-open { top: 10px; right: 10px; display: grid; place-items: center; width: 46px; height: 39px; padding: 0; }
 #news-open .pixels { width: 24px; height: 24px; }
 #news-open b { position: absolute; top: -9px; right: -9px; min-width: 20px; padding: 0 5px; font: 700 12px/20px system-ui, sans-serif; color: #ffffff; background: #c0392b; border-radius: 10px; }
@@ -331,12 +336,23 @@ button:disabled { opacity: 0.45; cursor: default; }
 #struggle { z-index: 1; bottom: 108px; left: 50%; transform: translateX(-50%); display: grid; gap: 7px; width: min(360px, calc(100vw - 20px)); padding: 7px 12px 9px; text-align: center; }
 #struggle[hidden] { display: none; }
 #struggle b { font-family: var(--title); font-size: 15px; color: #ff9a8a; }
-#dialogue-close, #book-close, #arts-close, #legacy-close, #choice-close { position: absolute; top: 8px; right: 8px; }
+#dialogue-close, #book-close, #arts-close, #legacy-close, #choice-close, #found-close { position: absolute; top: 8px; right: 8px; }
 #book { z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(860px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); overflow-y: auto; padding: 13px 15px 15px; }
-#arts, #legacy, #choice { z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); overflow-y: auto; padding: 13px 15px 15px; }
+#arts, #legacy, #choice, #found { z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); overflow-y: auto; padding: 13px 15px 15px; }
 #arts > p, #legacy > p, #choice > p, #arts-library p { margin: 0 0 8px; }
 #arts-library { margin-top: 12px; }
 #arts-library h3 { margin: 0 0 4px; font-size: 15px; color: var(--gold); }
+#found { z-index: 3; width: min(420px, calc(100vw - 20px)); }
+#found p { margin: 0 0 8px; }
+#found-words { text-align: center; color: var(--gold); }
+#found label, #found .label { display: block; margin: 8px 0 3px; color: var(--soft); }
+#found-name { width: 100%; padding: 6px 9px; font: inherit; color: inherit; background: var(--well); border: 1px solid var(--rim); border-radius: 2px; }
+#found-robes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+#found-robes button { display: grid; justify-items: center; gap: 2px; padding: 4px 2px; font-size: 12px; }
+#found-robes button[aria-pressed='true'] { border-color: var(--gold); color: var(--gold); }
+#found-robes .pixels { width: 36px; height: 41px; }
+#found-note { min-height: 20px; margin: 8px 0 !important; font-size: 13px; color: var(--dim); }
+#found-start { width: 100%; padding: 8px; font-weight: 700; }
 #choice #choice-note { margin: 8px 0 0; color: var(--dim); font-size: 13px; }
 #choice #choice-note:empty { display: none; }
 #legacy > p, #choice-words { text-align: center; }
@@ -486,8 +502,8 @@ button[aria-pressed='false'] { opacity: 0.6; }
   #notice { left: calc(50% + 100px); }
   #boss { top: 64px; left: calc(50% + 100px); width: min(320px, calc(100vw - 340px)); }
   #boss:not([hidden]) ~ #notice { top: 118px; }
-  #realm { top: 64px; left: calc(50% + 100px); width: min(340px, calc(100vw - 340px)); }
-  #realm:not([hidden]) ~ #notice { top: 158px; }
+  #realm, #war { top: 64px; left: calc(50% + 100px); width: min(340px, calc(100vw - 340px)); }
+  #realm:not([hidden]) ~ #notice, #war:not([hidden]) ~ #notice { top: 158px; }
 }
 @media (max-width: 985px) {
   #minimap { width: 160px; }
@@ -502,8 +518,8 @@ button[aria-pressed='false'] { opacity: 0.6; }
   #notice { top: 170px; left: 50%; max-width: calc(100vw - 20px); }
   #boss { top: 170px; left: 50%; width: calc(100vw - 20px); max-width: 420px; }
   #boss:not([hidden]) ~ #notice { top: 224px; }
-  #realm { top: 170px; left: 50%; width: calc(100vw - 20px); max-width: 420px; }
-  #realm:not([hidden]) ~ #notice { top: 258px; }
+  #realm, #war { top: 170px; left: 50%; width: calc(100vw - 20px); max-width: 420px; }
+  #realm:not([hidden]) ~ #notice, #war:not([hidden]) ~ #notice { top: 258px; }
   /* Bốn nút góc phải xếp thành cột, phải vừa phía trên các bảng ở mốc 170. */
   #news-open, #guide-open, #bag-open, #ranks-open { right: 10px; width: 46px; height: 37px; padding: 0; font-size: 13px; }
   #guide-open { top: 50px; font-size: 17px; }

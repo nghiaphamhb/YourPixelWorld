@@ -8,7 +8,7 @@ import { STAGES, stageById } from './cultivation.ts';
 import type { Cultivator } from './cultivator.ts';
 import { HERBS } from './herbs.ts';
 import { itemById, type HerbId, type ItemId } from './items.ts';
-import { endure, isOwnSect, ownPerks, ravage, type OwnSect, type SectNews } from './ownSect.ts';
+import { endure, FOUND_PRICE, foundSect, isOwnSect, ownPerks, ravage, reopen, REVIVE_PRICE, stewardOf, unsettle, type OwnSect, type SectNews } from './ownSect.ts';
 import { NO_PERKS, type Perks } from './perks.ts';
 import { techniqueById } from './techniques.ts';
 
@@ -167,7 +167,7 @@ const FOE_BASE = 55;
 const MOST_PAST = 6;
 
 const STIPEND_YEARS = 10;
-const STIPENDS: { stones: number; item: ItemId }[] = [
+export const STIPENDS: { stones: number; item: ItemId }[] = [
   { stones: 20, item: 'mend-pill' }, { stones: 60, item: 'qi-pill' }, { stones: 160, item: 'gate-pill' }, { stones: 400, item: 'gate-pill' },
 ];
 
@@ -191,6 +191,12 @@ export const SHELF_MERIT = 30;
 
 export type JoinFailure = 'member' | 'outlaw' | 'low' | 'herbs' | 'waiting' | 'dead';
 export type PromoteFailure = 'top' | 'low' | 'merit';
+/** Vì sao chưa dựng được sơn môn, chưa gọi được người về nơi đã vắng, chưa đòi được chức chưởng môn. */
+export type FoundFailure = 'dead' | 'taken' | 'low' | 'poor';
+export type ReclaimFailure = 'outsider' | 'rank' | 'low' | 'waiting';
+/** Cảnh giới để tự lập tông, và để đứng đầu một tông môn đời trước để lại. */
+export const FOUND_STAGE = 'kim-dan-1';
+export const HEIR_STAGE = 'truc-co-1';
 
 const seedOf = (hero: string) => [...hero].reduce((h, c) => (Math.imul(h, 37) + c.charCodeAt(0)) | 0, 5);
 const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
@@ -284,10 +290,14 @@ export class Sects {
   join(me: Cultivator, id: SectId, year: number, rank = 0): boolean {
     if (this.record.member || this.record.outrage || me.dead) return false;
     if (id !== 'own' && sectById(id)!.test === 'herbs' && !payHerbs(me)) return false;
+    this.enrol(me, id, year, rank);
+    return true;
+  }
+
+  private enrol(me: Cultivator, id: SectId, year: number, rank: number): void {
     delete this.record.failed[id];
     this.record.member = { sect: id, rank, merit: 0, earned: 0, since: year, stipend: year, given: { year, merit: 0 }, taken: { year, kinds: [] }, ward: false };
     this.refresh(me);
-    return true;
   }
 
   promoteBlock(me: Cultivator): PromoteFailure | undefined {
@@ -317,6 +327,74 @@ export class Sects {
     if (this.parting(founding) === 'betrayal') this.record.outrage = { sect: member.sect, left: OUTRAGE_HUNTERS };
     this.record.member = null;
     this.refresh(me);
+  }
+
+  /** Giết người cùng tông: bị trục xuất và truy bắt, dù chức gì. Ở tông môn của mình thì chỉ làm người khác sợ. */
+  condemn(me: Cultivator): void {
+    const { member, own } = this.record;
+    if (!member) return;
+    if (member.sect === 'own') {
+      if (own) unsettle(own);
+      return;
+    }
+    this.record.outrage = { sect: member.sect, left: OUTRAGE_HUNTERS };
+    this.record.member = null;
+    this.refresh(me);
+  }
+
+  // ——— Tông môn của mình ———
+
+  foundBlock(me: Cultivator): FoundFailure | undefined {
+    if (me.dead) return 'dead';
+    if (this.record.own) return 'taken';
+    return rankIn(me) < at(FOUND_STAGE) ? 'low' : me.stones < FOUND_PRICE ? 'poor' : undefined;
+  }
+
+  /** Dựng lại sơn môn và làm chưởng môn. Đang ở tông môn khác thì rời nơi đó: từ chân truyền trở lên thì được tiễn đi, nội môn thì là phản môn. */
+  found(me: Cultivator, name: string, robe: string, year: number): boolean {
+    if (this.foundBlock(me)) return false;
+    this.leave(me, true);
+    me.stones -= FOUND_PRICE;
+    this.record.own = foundSect(me, name, robe, year, (salt) => this.roll(year, 400 + salt));
+    this.record.powers.own = 30;
+    this.enrol(me, 'own', year, LEADER);
+    return true;
+  }
+
+  /** Tông môn để lại mà không còn ai: bỏ tiền sửa sang, gọi người về. */
+  reviveBlock(me: Cultivator): FoundFailure | undefined {
+    const { own, member } = this.record;
+    if (me.dead) return 'dead';
+    if (!own || own.disciples.length || member) return 'taken';
+    return rankIn(me) < at(HEIR_STAGE) ? 'low' : me.stones < REVIVE_PRICE ? 'poor' : undefined;
+  }
+
+  revive(me: Cultivator, year: number): boolean {
+    if (this.reviveBlock(me)) return false;
+    me.stones -= REVIVE_PRICE;
+    reopen(this.record.own!, me.name, year, (salt) => this.roll(year, 400 + salt));
+    this.enrol(me, 'own', year, LEADER);
+    return true;
+  }
+
+  /** Đời sau muốn đứng đầu thì phải là chân truyền đệ tử, rồi thắng người đang lo liệu. */
+  reclaimBlock(me: Cultivator, year: number): ReclaimFailure | undefined {
+    const { member, own, failed } = this.record;
+    if (!own || member?.sect !== 'own' || member.rank === LEADER) return 'outsider';
+    return member.rank < HONOURED ? 'rank' : rankIn(me) < at(HEIR_STAGE) ? 'low' : (failed.own ?? -1) >= year ? 'waiting' : undefined;
+  }
+
+  /** Người đang lo liệu đã nhường chỗ. */
+  reclaim(me: Cultivator): boolean {
+    const { member } = this.record;
+    if (me.dead || member?.sect !== 'own') return false;
+    member.rank = LEADER;
+    this.refresh(me);
+    return true;
+  }
+
+  get steward() {
+    return this.record.own && !this.leads ? stewardOf(this.record.own) : undefined;
   }
 
   /** Nộp linh thạch tạ tội. */
@@ -537,6 +615,9 @@ export class Sects {
     return hash2(this.seed, year, 900 + salt);
   }
 }
+
+/** May rủi của những năm trước khi nhân vật này vào đời, để tính hai mươi năm tông môn không có chủ. */
+export const fateOf = (hero: string) => (year: number, salt: number): number => hash2(seedOf(hero), year, 5000 + salt);
 
 export const herbsIn = (me: Cultivator): number => HERBS.reduce((sum, { id }) => sum + (me.bag[id] ?? 0), 0);
 

@@ -9,6 +9,7 @@ export class Dialogue {
   private readonly next = element<HTMLButtonElement>('#dialogue-next');
   private lines: string[] = [];
   private finish: (() => void) | undefined;
+  private ending = '';
 
   constructor() {
     this.next.addEventListener('click', () => this.advance());
@@ -19,13 +20,14 @@ export class Dialogue {
     return !this.panel.hidden;
   }
 
-  /** Nói hết các câu thì gọi onFinish; đóng giữa chừng thì không. */
-  play(name: string, sprite: CharacterSprite, lines: string[], onFinish?: () => void): void {
+  /** Nói hết các câu thì gọi onFinish; đóng giữa chừng thì không. ending là chữ trên nút ở câu cuối. */
+  play(name: string, sprite: CharacterSprite, lines: string[], onFinish?: () => void, ending = onFinish ? 'Mở sách' : 'Tạm biệt'): void {
     element('#dialogue h2').textContent = name;
     const colors = Object.fromEntries(Object.entries(sprite.colors).map(([k, v]) => [k, `#${v}`]));
     element('#dialogue .portrait').replaceChildren(pixelCanvas(portraitRows(sprite, 24), colors));
     this.lines = [...lines];
     this.finish = onFinish;
+    this.ending = ending;
     this.panel.hidden = false;
     this.advance();
     this.next.focus();
@@ -43,6 +45,6 @@ export class Dialogue {
       return;
     }
     this.line.textContent = line;
-    this.next.textContent = this.lines.length ? 'Nghe tiếp' : this.finish ? 'Mở sách' : 'Tạm biệt';
+    this.next.textContent = this.lines.length ? 'Nghe tiếp' : this.ending;
   }
 }
