@@ -8,6 +8,7 @@ Ghi ngày 2026-12-31. Làm xong mục nào thì xoá mục đó, và sửa phầ
 
 ## 2. Cần người chơi thử
 
+- Truyền thừa: mất bao lâu thì đời sau tới được mộ, có ai chọn tâm đắc không (đo bằng máy thì nó rút chừng một phần sáu thời gian ngồi thiền, `npm run balance -- truyen-thua`), chết liền mấy lần lúc còn phàm nhân làm mất ngôi mộ quý có bực không.
 - Ba thiên Trúc Cơ: thiên nào cũng đáng chọn không, đỡ chuẩn (0,3 giây) có dễ quá không, Vân Tung có dễ đáp vào vùng đỏ không. Đo bằng máy (`npm run balance -- cong-phap`) thì Bàn Thạch Công lợi nhất với người hay đỡ, Liệt Phong Kiếm Quyết đánh nhanh nhất nhưng chịu đòn kém, Du Vân Bộ chỉ hơn khi né giỏi.
 - Ba thiên Kim Đan: Kiếm Ấn Quyết có lấn át hai thiên kia không (đo bằng máy thì nó hạ boss nhanh nhất), khôi lỗi vỡ sau 2 đòn của boss có chóng quá không. Bốn boss từ Ma Uyên Cự Viên trở lên đã tăng chừng 11% khí huyết để bù, người bỏ qua các thiên sẽ thấy khó hơn.
 - Ba thiên Nguyên Anh: Thần Niệm Trảm có phiền không vì phải quét trước, Bất Diệt Thể đánh lâu hơn chừng một phần sáu có đáng không, Pháp Tướng cao quá có che mất yêu thú phía sau không. Đo bằng máy với Vạn Thú Yêu Hoàng thì Thần Niệm Quyết hạ nhanh nhất, Bất Diệt Thể chậm hơn cả khi chưa đọc.

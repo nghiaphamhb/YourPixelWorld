@@ -9,6 +9,7 @@ import { MountView } from './render/mountView.ts';
 import { AscentScene, type GreatGate } from './render/ascentScene.ts';
 import { AscentView } from './render/ascentView.ts';
 import { SoulView } from './render/soulView.ts';
+import { TombView } from './render/tombView.ts';
 import { BeastView } from './render/beastView.ts';
 import { RoverView } from './render/roverView.ts';
 import { PoolView } from './render/poolView.ts';
@@ -30,6 +31,7 @@ import { Combat, type ArtFailure, type ArtSlot, type AssignFailure, type Pool, t
 import { STAGES, stageById } from './sim/cultivation.ts';
 import { Cultivator, type Identity, type PillFailure, type RefineFailure, type CultivatorEvent, type SoulFailure } from './sim/cultivator.ts';
 import { Exploration } from './sim/exploration.ts';
+import { bury, gather, graveSite, inherit, readTombs, teaches, tombTalk, type Keepsake, type Tomb } from './sim/legacy.ts';
 import { Navigator } from './sim/navigator.ts';
 import { endow, rootById, statsFrom } from './sim/origins.ts';
 import { applySave, readSave, writeSave } from './sim/saveGame.ts';
@@ -60,6 +62,7 @@ import { Townsfolk, type Folk } from './sim/folk.ts';
 import { heroSprite, spriteOf } from './render/people.ts';
 import { bookStory, DUMMY, ELDER, elderAdvice } from './sim/village.ts';
 import { CloudSave } from './storage/cloud.ts';
+import { heirlooms } from './storage/heirlooms.ts';
 import { openSave } from './storage/openSave.ts';
 import { isLayoutNew } from './storage/keyNotice.ts';
 import { SaveSlot } from './storage/saveSlot.ts';
@@ -77,6 +80,7 @@ import { CreationPanel } from './ui/creationPanel.ts';
 import { Dialogue } from './ui/dialogue.ts';
 import { GiftPanel } from './ui/giftPanel.ts';
 import { Guide } from './ui/guide.ts';
+import { LegacyPanel } from './ui/legacyPanel.ts';
 import { NewsPanel } from './ui/newsPanel.ts';
 import { PeersList } from './ui/peersList.ts';
 import { element, Hud } from './ui/hud.ts';
@@ -108,6 +112,9 @@ const HALT_REACH = 320;
 const CONFIDE_SECONDS = 12;
 const CONFIDE_REACH = 70;
 const PICK_REACH = 12;
+/** Nửa bề ngang và bề cao của mộ, để biết nhấp có trúng không. */
+const TOMB_GIRTH = 26;
+const TOMB_HEIGHT = 40;
 /** Nhấp cách người hay cọc gỗ chừng này pixel bản đồ, hoặc màn hình, là trúng. */
 const GRAB_WORLD = 12;
 const GRAB_SCREEN = 20;
@@ -198,6 +205,9 @@ async function start(): Promise<void> {
   const me = new Cultivator(identity, stageById(START_STAGE), player, sense, (x, y) => map.biomeAt(x, y));
   if (loaded) applySave(loaded, me, exploration, (x, y) => map.moveCostAt(x, y) > 0);
   if (born) endow(me, born.background);
+  /** Mộ của các đời trước, cũ trước mới sau. Cất ngoài bản lưu nghĩa là vừa có người chết trên máy này. */
+  const buried = readTombs(heirlooms.read());
+  const tombs = gather(loaded?.tombs ?? [], buried).filter((t) => t.hero !== me.hero);
   /** Chỗ đang nhìn: thân xác, hoặc nguyên anh khi nó ở ngoài. */
   const eye = {
     get x() {
@@ -311,6 +321,10 @@ async function start(): Promise<void> {
   const crowdNames = new ActorPool(mapView, ({ who, design }: Folk) => new NamePlate(who, () => canSee(who), design.name));
   for (const { who, name } of residents) mapView.addActor(new CharacterView(who, isCovered, spriteOf(name), () => (who === elder && !me.technique && canSee(elder) ? 'talk' : undefined)));
   for (const { who, name, shop } of residents) mapView.addActor(new NamePlate(who, () => canSee(who), name, shop));
+  for (const tomb of tombs) {
+    mapView.addActor(new TombView(tomb, isCovered));
+    mapView.addActor(new NamePlate(tomb, () => canSee(tomb), `Mộ ${tomb.name}`));
+  }
   mapView.addActor(combatView);
   /** Khung nhìn có đang bám theo nhân vật không. Tự kéo bản đồ thì thôi bám. */
   let following = true;
@@ -358,8 +372,8 @@ async function start(): Promise<void> {
     if (!first) hud.showNotice(`Đã tìm ra ${found.map((s) => s.name).join(', ')}`);
   };
 
-  /** Đang đi tới để gặp một người, hoặc để hái một cây. */
-  let errand: Character | Herb | undefined;
+  /** Đang đi tới để gặp một người, hái một cây, hoặc đọc bia mộ. */
+  let errand: Character | Herb | Tomb | undefined;
   /** Chỗ con trỏ đang chỉ trên màn hình. */
   let pointer: [number, number] | undefined;
   /** Con trỏ đã nhúc nhích từ lúc gương trăng chiếu chưa; bấm nút trên màn hình thì chưa, chùm sáng tự theo kẻ đang khoá. */
@@ -368,6 +382,8 @@ async function start(): Promise<void> {
     canSee(thing) && Math.hypot(thing.x - x, thing.y - 8 - y) < Math.max(GRAB_WORLD, grab / camera.zoom);
   const herbAt = (x: number, y: number) =>
     garden.herbs.filter((h) => isNear(h, x, y)).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+  const tombAt = (x: number, y: number) =>
+    tombs.find((t) => canSee(t) && Math.abs(t.x - x) < Math.max(TOMB_GIRTH, GRAB_SCREEN / camera.zoom) && y < t.y + 6 && y > t.y - Math.max(TOMB_HEIGHT, GRAB_SCREEN / camera.zoom));
   const localAt = (x: number, y: number) => locals.find((l) => isNear(l.who, x, y));
   const targetAt = (x: number, y: number, grab?: number) =>
     combat.targets.filter((t) => !t.down && (isNear(t, x, y, grab) || (canSee(t) && Math.abs(t.x - x) < t.girth && y < t.y && y > t.y - t.height))).sort((a, b) => Math.hypot(a.x - x, a.y - 8 - y) - Math.hypot(b.x - x, b.y - 8 - y))[0];
@@ -434,8 +450,30 @@ async function start(): Promise<void> {
   };
   const dialogue = new Dialogue();
   const talk = () => {
-    if (me.technique) dialogue.play(ELDER.name, spriteOf(ELDER.name), elderAdvice(me));
-    else dialogue.play(ELDER.name, spriteOf(ELDER.name), bookStory(me.root), () => book.show());
+    const graves = tombTalk(tombs, home, map.regions);
+    if (me.technique) dialogue.play(ELDER.name, spriteOf(ELDER.name), [...elderAdvice(me), ...graves]);
+    else dialogue.play(ELDER.name, spriteOf(ELDER.name), [...graves, ...bookStory(me.root)], () => book.show());
+  };
+  const will = new LegacyPanel(me, (tomb, what) => {
+    const teaching = teaches(tomb, me);
+    if (!inherit(me, tomb, what)) return;
+    const equipped = what === 'treasure' && !me.treasure && me.equip(tomb.treasure!.id);
+    const gains: Record<Keepsake, () => string> = {
+      treasure: () => `${itemById(tomb.treasure!.id).name}. ${equipped ? (lockReason('fly', me) ? 'Đạt Trúc Cơ là phi hành được' : 'Ấn F để phi hành') : 'Mở Túi đồ để xem'}`,
+      pills: () => 'hòm đan. Mở Túi đồ để xem',
+      lore: () => (teaching ? `tâm đắc. Tu nhanh hơn cho tới ${me.lore!.name}` : 'tâm đắc, nhưng bạn đã hiểu hết từ trước'),
+    };
+    hud.showNotice(`Đã nhận ${tomb.stones ? `${tomb.stones.toLocaleString('vi')} linh thạch và ` : ''}${gains[what]()}`);
+    // Đứng yên thì vòng lặp không vẽ lại, viền sáng quanh mộ sẽ còn mãi.
+    refresh();
+    save(true);
+    refresh();
+  });
+  const visitTomb = (tomb: Tomb) => {
+    errand = undefined;
+    player.stop();
+    will.show(tomb);
+    refresh();
   };
   const greet = (local: Local) => {
     errand = undefined;
@@ -461,12 +499,13 @@ async function start(): Promise<void> {
     if (!errand) return;
     const away = Math.hypot(errand.x - player.x, errand.y - player.y);
     const local = localOf(errand);
-    const near = away < (local ? TALK_REACH : PICK_REACH);
+    const near = away < (local || 'hero' in errand ? TALK_REACH : PICK_REACH);
     // Đang bay thì đáp xuống đã rồi mới gặp người hay hái cây.
     if (near && me.flying) {
       if (!player.destination) me.land();
     } else if (near) {
       if (local) greet(local);
+      else if ('hero' in errand) visitTomb(errand);
       else pickHerb(errand as Herb);
     }
     else if (!player.destination) errand = undefined;
@@ -500,8 +539,10 @@ async function start(): Promise<void> {
       const local = localAt(wx, wy);
       const target = local ? undefined : targetAt(wx, wy, touch ? GRAB_TOUCH : undefined);
       const herb = local || target ? undefined : herbAt(wx, wy);
-      errand = local?.who ?? herb;
+      const tomb = local || target || herb ? undefined : tombAt(wx, wy);
+      errand = local?.who ?? herb ?? tomb;
       dialogue.close();
+      will.close();
       stall.close();
       hammer.close();
       if (target) {
@@ -519,6 +560,12 @@ async function start(): Promise<void> {
       if (herb) {
         select(undefined);
         me.walkTo(herb);
+        return;
+      }
+      if (tomb) {
+        select(undefined);
+        // Đứng trước bia mà đọc.
+        me.walkTo({ x: tomb.x, y: tomb.y + 10 });
         return;
       }
       const reach = Math.max(16, SITE_REACH * camera.zoom);
@@ -549,26 +596,28 @@ async function start(): Promise<void> {
       const local = localAt(wx, wy);
       const target = local ? undefined : targetAt(wx, wy);
       const herb = local || target ? undefined : herbAt(wx, wy);
-      view.style.cursor = local || target || herb ? 'pointer' : '';
+      const tomb = local || target || herb ? undefined : tombAt(wx, wy);
+      view.style.cursor = local || target || herb || tomb ? 'pointer' : '';
       if (local) return hud.showBiome(local.label);
       if (target?.peaceful) return hud.showBiome(target instanceof Rover && isFamiliar(target) ? `${target.name}, ${tiesOf(target)} (nhấp để bắt chuyện)` : 'Tu sĩ qua đường (nhấp để bắt chuyện)');
       if (target) return hud.showBiome(`${target.name} (${combat.lock.target === target ? 'nhấp để bỏ khoá' : 'nhấp để khoá'})`);
       if (herb) return hud.showBiome(`${herb.name} (nhấp để hái)`);
+      if (tomb) return hud.showBiome(`Mộ ${tomb.name} (nhấp để đọc bia)`);
       const biome = map.biomeAt(wx, wy);
       hud.showBiome(!biome ? 'Ngoài thế giới' : exploration.isExplored(wx, wy) ? biome.name : 'Chưa khám phá');
     },
   });
 
-  /** Việc lớn thì gửi lên mạng ngay, không chờ tới lượt. */
-  const save = (urgent = false) => {
-    if (me.dead && !me.fleeing) return;
-    const text = writeSave(me, exploration, { slain: wilds.remembered(me.ageDays), picked: garden.remembered(me.ageDays), trade: market.remembered(), auction: auction.remembered(), peers: peers.record() });
+  /** Việc lớn thì gửi lên mạng ngay, không chờ tới lượt. Trả về true nếu đã ghi được trên máy này. */
+  const save = (urgent = false): boolean => {
+    if (me.dead && !me.fleeing) return false;
+    const text = writeSave(me, exploration, { slain: wilds.remembered(me.ageDays), picked: garden.remembered(me.ageDays), trade: market.remembered(), auction: auction.remembered(), peers: peers.record(), tombs });
     // Không để một bản lưu đọc không được đè lên bản còn tốt.
     try {
       readSave(text);
     } catch (error) {
       console.error('Bản lưu vừa tạo bị hỏng, không ghi', error);
-      return;
+      return false;
     }
     const problem = slot.write(text);
     if (problem === 'other-tab') {
@@ -577,6 +626,7 @@ async function start(): Promise<void> {
     }
     if (problem === 'unavailable') hud.showNotice('Trình duyệt không cho lưu, tiến trình sẽ mất khi đóng trang');
     cloud.offer(text, urgent);
+    return !problem;
   };
   cloud.feat = () => ({ hero: me.hero, stage: me.stage.id, progress: me.progress, age: me.age });
   cloud.onProblem = (text) => hud.showNotice(text);
@@ -601,6 +651,8 @@ async function start(): Promise<void> {
       if (!readOn()) arts.show();
     },
     async onRestart() {
+      // Bỏ nhân vật thì không có mộ mới, nhưng mộ của các đời trước vẫn còn.
+      if (tombs.length) heirlooms.write(JSON.stringify(tombs));
       slot.clear();
       await cloud.clear();
       location.reload();
@@ -1107,6 +1159,7 @@ async function start(): Promise<void> {
       hammer.close();
       dialogue.close();
       book.close();
+      will.close();
       arts.close();
     },
   };
@@ -1203,12 +1256,15 @@ async function start(): Promise<void> {
     'flight-drained': () => hud.showNotice('Linh lực đã cạn, đang tìm chỗ đáp'),
     'mana-drained': () => hud.showNotice('Linh lực đã cạn, không giấu được khí tức nữa'),
     died() {
+      const yard = { home, canStand: land.canStand, biomeAt: land.biomeAt, havens: map.havens, dens: homes.map((h) => h.at), isPaved: (x: number, y: number) => map.isPaved(x, y), roads: map.roads, navigator };
+      heirlooms.write(JSON.stringify(gather(tombs, [bury(me, combat.lastFoe, graveSite(player, yard, tombs))])));
       slot.clear();
       void cloud.clear();
       stele.toggle(false);
       book.close();
       arts.close();
-      const end = `${me.name} dừng bước ở ${me.stage.name}, hưởng thọ ${Math.floor(me.age)} tuổi.`;
+      will.close();
+      const end = `${me.name} dừng bước ở ${me.stage.name}, hưởng thọ ${Math.floor(me.age)} tuổi, để lại một ngôi mộ chờ đời sau tìm tới.`;
       if (me.age >= me.lifespan) hud.showDeath('Toạ hoá', end);
       else if (me.possessed && me.stage.level >= SOUL_LEVEL) hud.showDeath('Hồn phi phách tán', `${combat.lastFoe ?? 'Yêu thú'} đã hạ gục bạn. Đã đoạt xá một lần, nguyên anh gắn chặt với thân xác này nên không thoát ra được nữa. ${end}`);
       else if (me.stage.level >= SOUL_LEVEL) hud.showDeath('Hồn phi phách tán', `${combat.lastFoe ?? 'Yêu thú'} đã huỷ thân xác, nguyên anh không kịp tìm được chỗ nương thân. ${end}`);
@@ -1323,6 +1379,7 @@ async function start(): Promise<void> {
     const keeper = stall.merchant && bazaar;
     if (keeper && (me.dead || Math.hypot(keeper.x + stall.merchant!.dx - player.x, keeper.y + stall.merchant!.dy - player.y) > TRADE_REACH)) stall.close();
     stall.update(me);
+    will.update(TRADE_REACH);
     if (hammer.open && (me.dead || Math.hypot(crier.x - player.x, crier.y - player.y) > TRADE_REACH)) hammer.close();
     hammer.update(me);
     dev?.update();
@@ -1348,10 +1405,10 @@ async function start(): Promise<void> {
   else if (saveBroken) hud.showNotice('Không đọc được bản lưu cũ, bắt đầu lại từ đầu');
   else if (loaded && me.unread) hud.showNotice('Cuốn sách của tiên nhân vừa hiện thêm chữ. Ấn C, rồi bấm Đọc phần chữ ẩn trong sách');
   else if (loaded && me.technique) hud.showNotice(`Chào mừng trở lại, ${me.name}`);
-  else hud.showNotice('Ông lão trong làng có chuyện muốn nói với bạn');
+  else hud.showNotice(`Ông lão trong làng có chuyện muốn nói với bạn${tombs.some((t) => !t.taken) ? ', có cả chuyện một ngôi mộ mới' : ''}`);
   hud.showBiome('Nhấp để đi, kéo để xem, cuộn để zoom');
   // Lưu ngay để tải lại trang không phải tạo nhân vật lần nữa.
-  if (born) save(true);
+  if ((born || buried.length) && save(true)) heirlooms.clear();
 
   // Chỉ có ở bản dev: nút Dev trong bảng nhân vật, và biến game cho skill playtest đọc trạng thái.
   if (import.meta.env.DEV) {
@@ -1362,7 +1419,7 @@ async function start(): Promise<void> {
       camera.centerOn(player.x, player.y, comfortableZoom(sense.range));
       refresh();
     });
-    Object.assign(window, { game: { app, ascent, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, peers, garden, market, auction, bazaar, townsfolk } });
+    Object.assign(window, { game: { app, ascent, camera, map, mapView, chunks, exploration, player, sense, me, combat, dummy, elder, wilds, dens, roads, peers, garden, market, auction, bazaar, townsfolk, tombs } });
   }
 }
 

@@ -1,5 +1,15 @@
 [
   {
+    "id": "truyen-thua",
+    "date": "2027-01-02",
+    "title": "Truyền thừa: mộ của đời trước",
+    "lines": [
+      "Từ nay nhân vật chết sẽ để lại một ngôi mộ gần chỗ ngã xuống. Nhân vật sau hỏi Lão Khương là biết nó ở hướng nào.",
+      "Tới nơi, nhấp vào mộ để nhận 30% linh thạch và chọn một di vật: pháp bảo người trước đang cầm, hòm đan ba viên quý nhất, hoặc tâm đắc giúp tu nhanh hơn 20% tới bậc người trước từng đạt.",
+      "Bản đồ giữ ba ngôi mộ mới nhất. Nhân vật đã chết trước bản này thì không có mộ."
+    ]
+  },
+  {
     "id": "an-oan",
     "date": "2027-01-02",
     "title": "Ân oán với đồng đạo",

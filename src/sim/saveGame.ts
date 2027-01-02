@@ -8,6 +8,7 @@ import type { Exploration } from './exploration.ts';
 import type { Picked } from './herbs.ts';
 import { BOOSTS, itemById, TOLERANCES, type Bag, type BoostId, type DulledId, type ItemId, type TreasureId } from './items.ts';
 import type { Trade } from './market.ts';
+import { isTomb, MOST_TOMBS, type Tomb } from './legacy.ts';
 import { rootById } from './origins.ts';
 import { isPeersRecord, type PeersRecord } from './peers.ts';
 import { MOST_SIN } from './rovers.ts';
@@ -18,7 +19,7 @@ import { MAX_ENERGY } from './spiritSense.ts';
 import { scriptureById, techniqueById, type ArtId } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 23;
+const VERSION = 24;
 
 export interface SaveGame {
   version: number;
@@ -87,6 +88,9 @@ export interface SaveGame {
   trade: Trade;
   /** Đồng đạo; null là chưa có, tạo ra rồi chạy bù tới tuổi hiện tại. */
   peers: PeersRecord | null;
+  /** Mộ của các đời trước, cũ trước mới sau; và bậc mà tâm đắc đã nhận còn giúp tới, null là chưa nhận. */
+  tombs: Tomb[];
+  lore: string | null;
   explored: { cols: number; rows: number; cells: string };
 }
 
@@ -115,7 +119,7 @@ function unpack(text: string, length: number): Uint8Array {
   return cells;
 }
 
-export function writeSave(me: Cultivator, exploration: Exploration, land: { slain: Slain; picked: Picked; trade: Trade; auction?: AuctionRecord; peers?: PeersRecord }): string {
+export function writeSave(me: Cultivator, exploration: Exploration, land: { slain: Slain; picked: Picked; trade: Trade; auction?: AuctionRecord; peers?: PeersRecord; tombs?: Tomb[] }): string {
   // Đang bay thì lưu chỗ đáp được, để mở lại không rơi giữa biển.
   const { x, y } = me.flying ? me.body.ground : me.body;
   const save: SaveGame = {
@@ -163,6 +167,8 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     trade: land.trade,
     auction: land.auction ?? NO_AUCTION,
     peers: land.peers ?? null,
+    tombs: land.tombs ?? [],
+    lore: me.lore?.id ?? null,
     explored: { cols: exploration.cols, rows: exploration.rows, cells: pack(exploration.clarity) },
   };
   return JSON.stringify(save);
@@ -351,6 +357,12 @@ export function readSave(text: string): SaveGame {
     save.version = 23;
     save.deathless = 0;
   }
+  // Bản 23 chưa có truyền thừa.
+  if (save?.version === 23) {
+    save.version = 24;
+    save.tombs = [];
+    save.lore = null;
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
   const numbers = [save.deathless, save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.lifePills, save.battles, save.failures, save.sin, save.stones, save.trade?.year, save.auction?.year];
   const { bone, wit, soul, agility } = save.stats ?? {};
@@ -389,6 +401,8 @@ export function readSave(text: string): SaveGame {
     list.forEach(worthOf);
   }
   if (save.peers !== null && !(save.peers && isPeersRecord(save.peers))) throw new Error('Phần đồng đạo bị hỏng');
+  if (!Array.isArray(save.tombs) || save.tombs.length > MOST_TOMBS || !save.tombs.every(isTomb)) throw new Error('Mộ của đời trước bị hỏng');
+  if (save.lore !== null) stageById(save.lore);
   unpack(save.explored.cells, save.explored.cols * save.explored.rows);
   return save;
 }
@@ -405,6 +419,7 @@ export function applySave(save: SaveGame, me: Cultivator, exploration: Explorati
   me.failures = save.failures;
   me.sin = between(save.sin, MOST_SIN);
   me.possessed = save.possessed;
+  me.lore = save.lore === null ? undefined : stageById(save.lore);
   me.setStage(stageById(save.stage), stageById(save.peak));
   me.recallTraits(save.traits, stageById(save.summit));
   Object.assign(me.boosts, save.boosts);
