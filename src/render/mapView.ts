@@ -28,6 +28,7 @@ const FRAMES: Record<Exclude<SiteType, 'city'>, [number, number, number]> = {
   sect: [208, 218, 172],
   ruin: [128, 132, 110],
   port: [136, 110, 180],
+  cult: [248, 300, 284],
 };
 /** Địa danh có bố cục riêng thì khung theo khuôn viên. */
 function ownFrame({ id, type, size }: Site): [number, number, number] {
@@ -154,6 +155,12 @@ export class MapView {
     this.backdrop.tint = ground;
     // Người và yêu thú chỉ tối đi một nửa, đêm vẫn phải thấy rõ mà đánh.
     this.actors.tint = sky.light.map((v) => (v + 1) / 2);
+  }
+
+  /** Địa danh vừa được đặt tên mới. */
+  rename(site: Site): void {
+    const entry = this.sites.find((s) => s.site === site);
+    if (entry) entry.label.text = site.name;
   }
 
   addActor(view: ActorView): void {

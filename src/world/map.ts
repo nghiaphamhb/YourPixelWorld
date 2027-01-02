@@ -13,7 +13,7 @@ import { railings, scenery } from './scenery.ts';
 
 export const DETAIL = 16;
 
-export type SiteType = 'village' | 'sect' | 'city' | 'ruin' | 'port';
+export type SiteType = 'village' | 'sect' | 'city' | 'ruin' | 'port' | 'cult';
 
 export interface Site {
   id: string;
@@ -96,8 +96,8 @@ export class WorldMap {
   readonly buildings: Building[] = [];
   readonly patches: GroundPatch[] = [];
   readonly clearings: Rect[] = [];
-  /** Nơi có người ở. reach là bán kính khuôn viên của địa danh có bố cục riêng, 0 là cỡ thường. */
-  readonly havens: { x: number; y: number; reach: number }[] = [];
+  /** Nơi có người ở. reach là bán kính khuôn viên của địa danh có bố cục riêng, 0 là cỡ thường; hostile là sào huyệt tà tu, không có tổ yêu thú nhưng chẳng yên ổn gì. */
+  readonly havens: { x: number; y: number; reach: number; hostile?: boolean }[] = [];
 
   private readonly cols: number;
   private readonly rows: number;
@@ -137,7 +137,7 @@ export class WorldMap {
       this.patches.push(...layout.patches.map(move));
       this.clearings.push(...layout.clearings.map(move));
       const far = (p: Rect) => Math.hypot(Math.max(-p.x, p.x + p.w), Math.max(-p.y, p.y + p.h));
-      if (s.type !== 'ruin') this.havens.push({ x: s.x, y: s.y, reach: hasOwnLayout(s.id) ? Math.max(...layout.patches.map(far)) : 0 });
+      if (s.type !== 'ruin') this.havens.push({ x: s.x, y: s.y, reach: hasOwnLayout(s.id) ? Math.max(...layout.patches.map(far)) : 0, ...(s.type === 'cult' ? { hostile: true } : {}) });
     }
     const scenes = scenery(DETAIL);
     this.buildings.push(...scenes.buildings, ...railings(this.roads, (x, y) => this.biomeAt(x, y)?.key === 'river'));
@@ -149,6 +149,15 @@ export class WorldMap {
     this.solids = new RectIndex(this.buildings.flatMap(solidParts));
     this.floors = new RectIndex(this.patches.filter((p) => p.kind === 'paving' || p.kind === 'stairs' || p.kind === 'mire'));
     this.piers = new RectIndex(this.patches.filter((p) => p.kind === 'pier'));
+  }
+
+  /**
+   * Dựng lại những phần này của sơn môn đổ nát; phần nào không có trong danh sách thì vẫn đổ nát. figure là tượng giữa sân.
+   * Chỉ đổi hình, không đổi chỗ chắn đường. Ảnh toàn cảnh thì vẫn là hình đổ nát.
+   */
+  rebuild(parts: readonly string[], figure?: string): void {
+    for (const thing of [...this.buildings, ...this.patches]) if (thing.part) thing.worn = !parts.includes(thing.part);
+    for (const b of this.buildings) if (b.kind === 'statue') b.figure = figure;
   }
 
   /**

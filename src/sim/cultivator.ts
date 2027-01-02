@@ -14,6 +14,7 @@ import { gearById, VIRTUES, type Gear, type GearBonus, type Outfit, type Virtue 
 import type { SpiritRoot } from './origins.ts';
 import { BOOSTS, itemById, LIFE_PILLS, LIFE_YEARS, RIVALS, toleranceOf, TOLERANCES, type Bag, type BoostId, type DulledId, type GearId, type ItemId, type Tolerance, type TonicId, type TreasureId } from './items.ts';
 import type { Point } from './navigator.ts';
+import { NO_PERKS, type Perks } from './perks.ts';
 import { petDesign, rear, type Pet } from './pet.ts';
 import { MOST_SIN, SIN, SIN_FADE, type RoverKind } from './rovers.ts';
 import { CORE_LEVEL, GRADE_LEVELS, lockReason, SOUL_LEVEL } from './skills.ts';
@@ -189,6 +190,8 @@ export class Cultivator {
   private beast: Pet | undefined;
   /** Trang bị đang mặc; món nào đòi cảnh giới cao hơn thì nằm yên. */
   private worn: Outfit = {};
+  /** Chức vị trong tông môn cho thêm gì; `sects.ts` tính, đổi qua setPerks. */
+  private granted: Perks = NO_PERKS;
   /** Sổ cơ duyên: chỗ nào đã hưởng, cấm chế nào vừa động vào. */
   fortunes: Ledger = newLedger();
   /** Boss đã hạ; lần đầu thì được thưởng vĩnh viễn. */
@@ -408,7 +411,16 @@ export class Cultivator {
 
   /** Hệ số sát thương của nhát chém. */
   get slashShare(): number {
-    return this.scriptureFactor('slash');
+    return this.scriptureFactor('slash') * (1 + this.granted.slash);
+  }
+
+  get perks(): Perks {
+    return this.granted;
+  }
+
+  /** Vào tông môn, lên chức hay rời đi: giữ nguyên phần linh lực đang có. */
+  setPerks(perks: Perks): void {
+    this.keepShares(() => (this.granted = perks));
   }
 
   /** Bao nhiêu kiếm ấn thì nổ; 0 là nhát chém không để lại ấn. */
@@ -577,7 +589,7 @@ export class Cultivator {
 
   /** Phàm nhân chưa có linh lực. */
   get maxMana(): number {
-    return this.current.level ? Math.round((40 + this.current.level * 10) * this.root.mana * traitFactor(this.traits, 'mana') * this.soulFactor('mana') * this.scriptureFactor('mana') * (1 + this.gearBonus('mana'))) : 0;
+    return this.current.level ? Math.round((40 + this.current.level * 10) * this.root.mana * traitFactor(this.traits, 'mana') * this.soulFactor('mana') * this.scriptureFactor('mana') * (1 + this.gearBonus('mana')) * (1 + this.granted.mana)) : 0;
   }
 
   /** Sát thương một đòn đánh thường. */
@@ -1304,7 +1316,7 @@ export class Cultivator {
     this.shielded = false;
     for (const { item, count } of recipe.needs) this.bag[item] = (this.bag[item] ?? 0) - count;
     this.mana -= recipe.mana;
-    this.batch = new Brew(recipe, this.stats.wit, random);
+    this.batch = new Brew(recipe, this.stats.wit, random, 1 + this.granted.brew);
     this.applyPosture();
     return true;
   }

@@ -7,6 +7,7 @@ import { hash2 } from '../../world/noise.ts';
 import { FLAME, GOLD, LAMP, LAMP_TOP, PLASTER, RED, ROOF, roof, STONE, STONE_DARK, STONE_LIGHT, WOOD, WOOD_LIGHT, WOOD_PALE } from './buildingParts.ts';
 import { ancientTree, cavern, fallenColumn, grave, ruinGate, ruinWall, tomb, turtle } from './wildStamps.ts';
 import { ashes, campfire, cart, logSeat, railing, restHouse, shrine, signpost } from './roadsideStamps.ts';
+import { heroSprite } from '../people.ts';
 import { hex, Stamp, tint } from './stamp.ts';
 import { clothesline, fence, fenceSide, abode, noticeBoard, scarecrow, stand, teaTable, waystone, trellis } from './townStamps.ts';
 
@@ -17,6 +18,7 @@ const PLAIN: Skin = { post: RED, wall: PLASTER };
 const SKINS: Partial<Record<RoofColor, Skin>> = {
   ice: { post: hex('5f8fbe'), wall: hex('e6f0f7') },
   indigo: { post: hex('56627a'), wall: hex('dfe2e6') },
+  violet: { post: hex('2c1a3e'), wall: hex('8a7a90') },
 };
 /** Xoáy tím và phù văn của cổng đá cũng tự phát sáng. */
 const PORTAL = ['f3dcff', 'e6b8ff', 'b765ec', '8636c4', '532086', 'd79bff'].map(hex);
@@ -994,12 +996,83 @@ function crystal(w: number): Stamp {
   return s;
 }
 
+/** Chậu đồng ba chân, lửa tím cháy bên trong. */
+function brazier(): Stamp {
+  const s = new Stamp(18, 30);
+  s.rect(4, 15, 11, 2, hex('6a5a72'));
+  for (let k = 0; k < 5; k++) s.rect(5 + (k >> 1), 17 + k, 9 - (k >> 1) * 2, 1, tint(hex('4a3a56'), k ? -6 * k : 14));
+  for (const x of [5, 9, 13]) s.rect(x, 21, 1, 9, hex('3a2a46'));
+  s.rect(4, 29, 11, 1, hex('2a1c36'));
+  const flame = ['....e....', '...ee.e..', '..edde...', '..eddde..', '.edcdde..', '.edccdde.', 'edccbcde.', 'edcbbcdde', 'edcbabcde', 'edcbabcde', '.dcbabcd.', '.dccbccd.', '..dcccd..', '..ddddd..', '...ddd...'];
+  s.rows(5, 1, flame, { a: PORTAL[0], b: PORTAL[1], c: PORTAL[2], d: PORTAL[3], e: PORTAL[4] });
+  return s;
+}
+
+/** Tượng đá người lập ra tông môn: dáng đứng của người đó, tạc bằng đá xám. Chưa có ai thì chỉ còn bệ. */
+function statue(figure?: string): Stamp {
+  const s = new Stamp(40, 46);
+  const top = s.height - 15;
+  s.rect(6, top + 2, 28, 13, STONE);
+  s.rect(6, top + 2, 2, 13, STONE_LIGHT);
+  s.rect(31, top + 2, 3, 13, STONE_DARK);
+  s.rect(4, top, 32, 3, STONE_LIGHT);
+  s.rect(4, top + 2, 32, 1, STONE_DARK);
+  s.rect(4, s.height - 2, 32, 2, STONE_DARK);
+  s.rect(13, top + 5, 14, 6, hex('55585a'));
+  s.rect(14, top + 6, 12, 4, tint(STONE_DARK, 14));
+  for (const x of [16, 19, 22]) s.rect(x, top + 7, 1, 2, GOLD);
+  if (!figure) return s;
+  const [look, robe] = figure.split('|');
+  const sprite = heroSprite(look, robe);
+  const left = s.footX - sprite.footX;
+  sprite.idle.forEach((row, j) => [...row].forEach((ch, i) => {
+    if (ch === '.') return;
+    const c = hex(sprite.colors[ch]);
+    const light = (((c >> 16) & 255) * 3 + ((c >> 8) & 255) * 6 + (c & 255)) / 10;
+    // Giữ sáng tối của người, bỏ hết màu.
+    s.put(left + i, top - sprite.idle.length + j, tint(hex('7c8082'), Math.round((light - 120) * 0.42)));
+  }));
+  return s;
+}
+
+/** Biến một hình lành thành đổ nát: mất phần trên, phần còn lại sạm đi, rêu bám mép, đèn tắt. */
+function wreck(s: Stamp, seed: number): Stamp {
+  const ruin = new Stamp(s.width, s.height, s.footX);
+  const tall = s.height;
+  for (let x = 0; x < s.width; x++) {
+    const wave = Math.sin(x / (7 + (seed % 5)) + seed) * 0.13 + Math.sin(x / 3.1 + seed * 2) * 0.05;
+    const edge = Math.round(tall * (tall > 50 ? 0.52 : 0.34) + (wave + (hash2(x >> 2, seed, 61) - 0.5) * 0.16) * tall);
+    for (let y = Math.max(0, edge); y < tall; y++) {
+      const c = s.get(x, y);
+      if (c < 0) continue;
+      const hole = y < tall - 8 && hash2(x >> 2, y >> 2, seed + 62) > 0.93;
+      if (hole) continue;
+      const lit = LIGHTS.has(c);
+      const grey = (((c >> 16) & 255) * 3 + ((c >> 8) & 255) * 6 + (c & 255)) / 10;
+      const fade = (shift: number, toward: number) => Math.round((((c >> shift) & 255) * 0.45 + grey * 0.35 + toward * 0.2) * 0.86) << shift;
+      const worn = lit ? hex('2a2622') : fade(16, 96) | fade(8, 104) | fade(0, 88);
+      const mossy = y - edge < 2 + hash2(x >> 1, seed, 63) * 4 ? 0.55 : y > tall - 12 ? 0.34 : 0.08;
+      ruin.put(x, y, hash2(x >> 1, y >> 1, seed + 64) < mossy ? tint(hex('5d7a4a'), (x + y) % 3 ? 0 : -16) : worn);
+    }
+  }
+  return ruin;
+}
+
 const cache = new Map<string, Stamp>();
 
-export function buildingStamp({ kind, w, d, flip = false, stone = 'grey', goods, roof: roofColor = kind === 'house' ? 'brown' : 'teal' }: Building): Stamp {
+export function buildingStamp(building: Building): Stamp {
+  if (!building.worn) return soundStamp(building);
+  const { kind, x, y, w } = building;
+  const key = `${kind}|${w}|${x}|${y}|đổ`;
+  let s = cache.get(key);
+  if (!s) cache.set(key, (s = wreck(soundStamp({ ...building, figure: undefined }), Math.floor(hash2(Math.floor(x), Math.floor(y), 60) * 97))));
+  return s;
+}
+
+function soundStamp({ kind, w, d, flip = false, stone = 'grey', goods, figure, roof: roofColor = kind === 'house' ? 'brown' : 'teal' }: Building): Stamp {
   const color = ROOF[roofColor];
   const skin = SKINS[roofColor] ?? PLAIN;
-  const key = `${kind}|${w}|${d}|${roofColor}|${flip}|${stone}|${goods}`;
+  const key = `${kind}|${w}|${d}|${roofColor}|${flip}|${stone}|${goods}|${figure}`;
   let s = cache.get(key);
   if (!s) {
     s =
@@ -1041,6 +1114,8 @@ export function buildingStamp({ kind, w, d, flip = false, stone = 'grey', goods,
       : kind === 'noticeboard' ? noticeBoard()
       : kind === 'waystone' ? waystone()
       : kind === 'abode' ? abode()
+      : kind === 'statue' ? statue(figure)
+      : kind === 'brazier' ? brazier()
       : kind === 'railing' ? railing(flip ? -w : w, -d)
       : kind === 'signpost' ? signpost()
       : kind === 'shrine' ? shrine()

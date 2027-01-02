@@ -160,13 +160,27 @@ export const ROVERS: Record<string, Spec> = {
   // Người truy sát: áo xanh thẫm viền bạc.
   justiciar: { hair: 'topknot', hat: 'guan', hatc: 'dfe3ea', heavy: true, beard: 'goatee', fit: 'coat', c: '24507a', in: 'dfe3ea', trim: 'dfe3ea', sash: '9fc4e0', back: 'greatsword' },
   avenger: { hair: 'pony', orn: 'dfe3ea', lash: true, heavy: true, fit: 'coat', c: '2a5a72', in: 'f4f6fa', trim: 'dfe3ea', sash: 'dfe3ea', back: 'twin' },
+  // Đệ tử tông môn: áo theo màu tông môn.
+  novice: { hair: 'topknot', orn: 'f3ecd6', smile: true, fit: 'robe', c: '', in: 'f3ecd6', trim: 'f3ecd6', sash: '4a5568', item: 'sword' },
+  acolyte: { hair: 'twinbuns', orn: 'f0a5c4', lash: true, smile: true, fit: 'dress', c: '', trim: 'f3ecd6', sash: '4a5568', back: 'sword' },
+  swordling: { hair: 'pony', orn: 'c9b27a', heavy: true, fit: 'coat', c: '', in: 'f3ecd6', trim: 'f3ecd6', sash: '3a3040', back: 'sword' },
+  // Hắc Uyên Giáo: áo tím than, viền tím sáng, mắt tím.
+  zealot: { hair: 'long', hat: 'hood', hatc: '3a2450', eye: 'c77be8', skin: 'd4c2cc', fit: 'cape', c: '3a2450', in: '20142e', trim: 'a04be0', sash: '7a35b0', item: 'sword' },
+  witch: { hair: 'wild', hc: '4a2a5e', orn: 'd68cff', eye: 'c77be8', lash: true, blush: false, mark: 'd68cff', skin: 'e0d0d8', fit: 'dress', c: '4a2a62', trim: 'a04be0', sash: '20142e', back: 'twin' },
+  hexer: { hair: 'bald', hat: 'blind', hatc: '20142e', beard: 'goatee', hc: '6a5a72', skin: 'c8b4bc', fit: 'robe', c: '33254a', trim: 'a04be0', sash: '7a35b0', item: 'staff', ic: 'c77be8' },
+  warlock: { hair: 'wild', hc: 'd8d0e4', hat: 'guan', hatc: 'a04be0', eye: 'ff6a8a', heavy: true, beard: 'goatee', mark: 'e6b8ff', skin: 'd8c8d0', fit: 'armor', c: '2c1a42', in: '6a2a8a', trim: 'd68cff', sash: 'a04be0', back: 'greatsword' },
+  bloodrobe: { hair: 'crane', hc: '2a1830', orn: 'ff6a8a', eye: 'ff6a8a', lash: true, blush: false, mark: 'ff6a8a', skin: 'ecdce0', fit: 'dress', c: '7a1f3e', trim: 'd68cff', sash: '2c1a42', back: 'twin' },
   // Cao nhân
   greybeard: { hair: 'topknot', hc: white, orn: '9a97a3', beard: 'long', wrinkle: true, shut: true, fit: 'daoist', c: 'a8a6b2', trim: 'dfe3ea', sash: '6a6878', item: 'crooked' },
   whitelady: { hair: 'crane', hc: 'c8ccd8', orn: '8cd4f4', lash: true, blush: false, shut: true, mark: '6cc0ec', fit: 'dress', c: 'f4f6fa', trim: 'b8d4ea', sash: '9fc4e0', item: 'whisk' },
   drunkard: { hair: 'wild', hc: grey, hat: 'straw', hatc: 'b8944a', beard: 'full', smile: true, shut: true, blush: true, skin: 'eab08c', fit: 'cape', c: '7a7462', in: 'c9b27a', trim: '5c5444', sash: '4b3122', back: 'gourd' },
 };
 /** Màu áo tán tu, nhạt và cũ hơn áo người chơi; số màu là ROVER_ROBES. */
-export const ROVER_TONES = ['8a9a78', '9a8264', '6f8494', 'a8806a', '87789a'];
+export const ROVER_TONES = [
+  '8a9a78', '9a8264', '6f8494', 'a8806a', '87789a',
+  // Áo tông môn: Vân Ẩn, Thái Hư, Hàn Nguyệt, rồi sáu màu của tông môn tự lập.
+  '58b3a5', '5a69ab', 'a4d0ea', ...ROBES.map((r) => r.color),
+];
 
 const wanderers = new Map<string, CharacterSprite>();
 export function roverSprite(look: string, robe: number): CharacterSprite {

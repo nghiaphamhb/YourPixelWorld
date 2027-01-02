@@ -7,6 +7,7 @@ const SWEEP_SECONDS = [1.2, 1, 0.8];
 /** Bề rộng vùng vàng: phần cố định, cộng thêm theo ngộ tính. */
 const ZONE_BASE = 0.14;
 const ZONE_PER_WIT = 0.009;
+const WIDEST = 0.4;
 
 export class Gauge {
   /** Bề rộng vùng vàng, trên thang 0–1. */
@@ -19,9 +20,9 @@ export class Gauge {
   private time = 0;
   private readonly random: () => number;
 
-  constructor(wit: number, random: () => number) {
+  constructor(wit: number, random: () => number, wide = 1) {
     this.random = random;
-    this.width = Math.min(0.4, ZONE_BASE + ZONE_PER_WIT * wit);
+    this.width = Math.min(WIDEST, (ZONE_BASE + ZONE_PER_WIT * wit) * wide);
     this.moveZone();
   }
 
