@@ -3,11 +3,12 @@
  * đột phá, già đi hoặc chết. Ở đây chỉ tính họ sống ra sao; lúc gặp ngoài đường thì họ là một `Rover`.
  */
 import { hash2 } from '../world/noise.ts';
-import { GATES, type GateKind } from './breakthrough.ts';
+import { GATES, gateRule, type GateKind } from './breakthrough.ts';
 import { realmOf, STAGES } from './cultivation.ts';
 import { DAYS_PER_YEAR } from './cultivator.ts';
+import { itemById, type BreakPillId, type ItemId } from './items.ts';
 import { POOR_ROOT, START_STATS } from './origins.ts';
-import { isVeiled, ROVER_ROBES, type RoverDesign } from './rovers.ts';
+import { isVeiled, LINES, ROVER_ROBES, WORTH_ROBBING, type RoverDesign } from './rovers.ts';
 
 /** Điều người chơi biết về một người: bậc lần cuối gặp hoặc nghe nói tới, null là không nhìn thấu. */
 export interface Known {
@@ -16,6 +17,18 @@ export interface Known {
   at: number;
   /** Chỉ nghe đồn chứ không gặp tận mặt. */
   heard: boolean;
+}
+
+/**
+ * Ân oán với người chơi. favour: được tặng đan, chưa trả ơn; repaid: trả rồi, vẫn là bạn; grudge: bị đánh mà còn sống.
+ * great là viên đan dùng cho cửa ải lớn, used là viên đó đã dùng, và có qua được không.
+ */
+export interface Bond {
+  kind: 'favour' | 'repaid' | 'grudge';
+  /** Năm nào, theo đồng hồ của `Peers`. */
+  at: number;
+  great?: boolean;
+  used?: 'passed' | 'failed';
 }
 
 export interface Peer {
@@ -32,6 +45,7 @@ export interface Peer {
   peak: number;
   progress: number;
   known?: Known;
+  bond?: Bond;
 }
 
 /** Hết thọ nguyên, bỏ mạng ngoài hoang dã, hay chết dưới tay người chơi. */
@@ -80,6 +94,14 @@ const MOST_RUMOURS = 5;
 const MOST_DEPARTED = 20;
 /** Người quen dễ gặp lại hơn người lạ chừng này lần. */
 const FAMILIAR = 3;
+/** Người còn nợ ơn thì có ý tìm mình, càng dễ gặp. */
+const INDEBTED = 8;
+/** Ôm hận thì tu nhanh gấp chừng này, trong từng này năm đầu; không thế thì người chơi chăm chỉ chẳng bao giờ bị đuổi kịp. */
+export const SPITE = { speed: 2.5, years: 20 };
+/** Tích được chừng này phần tu vi trước cửa ải thì bắt đầu lo, và cần đan. */
+const NEARING = 0.5;
+/** Quà trả ơn: linh thạch theo `level` của họ, cửa ải lớn thì gấp mấy lần, kèm một món theo cảnh giới. */
+const THANKS = { stones: 30, perLevel: 5, great: 4, items: ['qi-pill', 'gate-pill', 'life-pill', 'life-pill'] as ItemId[] };
 
 const FAMILIES = ['Nông', 'Tăng', 'Bành', 'Mẫn', 'Lạc', 'Chúc', 'Khâu', 'Biện', 'Thái', 'Phương', 'Ông', 'Tiết'];
 /** Cùng dáng với tán tu, tên thì riêng để không lẫn. */
@@ -174,21 +196,86 @@ export class Peers {
     this.version++;
   }
 
+  /** Viên đan người này đang cần: sắp tới cửa ải, hoặc vừa hỏng; đang giữ sẵn một viên thì thôi. */
+  wants(id: number): BreakPillId | undefined {
+    const peer = this.byId(id);
+    return peer && pillFor(peer);
+  }
+
+  /** Người chơi tặng đúng viên đan đang cần. Đang có thù thì chỉ đủ xoá thù. Trả về lời đáp. */
+  gift(id: number, mine: number): readonly string[] | undefined {
+    const peer = this.byId(id);
+    const pill = this.wants(id);
+    if (!peer || !pill) return undefined;
+    const forgiven = peer.bond?.kind === 'grudge';
+    // Viên đan vẫn được dùng, dù là để xoá thù hay để mang ơn.
+    peer.bond = { kind: forgiven ? 'repaid' : 'favour', at: this.clock, great: pill !== 'gate-pill' };
+    this.meet(id, mine);
+    return forgiven ? LINES.disarmed : LINES.thanked;
+  }
+
+  /** Gặp lại người còn nợ ơn: đan đã dùng rồi thì họ trả, mỗi lần tặng một lần trả. */
+  repay(id: number): { stones: number; item: ItemId; words: string } | undefined {
+    const peer = this.byId(id);
+    if (peer?.bond?.kind !== 'favour' || !peer.bond.used) return undefined;
+    const { great, used } = peer.bond;
+    const stage = STAGES[peer.rank];
+    peer.bond = { kind: 'repaid', at: this.clock, used };
+    this.version++;
+    return {
+      stones: Math.round((THANKS.stones + THANKS.perLevel * stage.level) * (great ? THANKS.great : 1)),
+      item: THANKS.items[realmOf(stage)],
+      words: used === 'passed' ? 'Ân nhân! Nhờ viên đan năm ấy mà ta qua được. Chút lòng thành, mong đạo hữu nhận cho.' : 'Ân nhân! Viên đan năm ấy ta dùng mà vẫn hỏng, nhưng ơn thì ta không quên. Xin nhận cho.',
+    };
+  }
+
+  /** Bị người chơi đánh: ơn cũ mất hết, từ giờ mang thù. */
+  wrong(id: number, mine: number): void {
+    const peer = this.byId(id);
+    if (!peer || peer.bond?.kind === 'grudge') return;
+    peer.bond = { kind: 'grudge', at: this.clock };
+    this.meet(id, mine);
+  }
+
+  /** Thôi thù. */
+  forgive(id: number): void {
+    const peer = this.byId(id);
+    if (peer?.bond?.kind !== 'grudge') return;
+    peer.bond = undefined;
+    this.version++;
+  }
+
+  /** Người mang thù lâu nhất mà nay đã hơn bậc người chơi. Người chơi còn yếu quá thì họ không thèm. */
+  avenger(mine: number, present: ReadonlySet<number>): RoverDesign | undefined {
+    if (mine < WORTH_ROBBING) return undefined;
+    const [peer] = this.living.filter((p) => p.bond?.kind === 'grudge' && p.rank > mine && !present.has(p.id)).sort((a, b) => a.bond!.at - b.bond!.at);
+    return peer && this.appear(peer, mine, 'avenger');
+  }
+
+  /** Những câu người này sẽ nói từ lúc này. */
+  linesFor(id: number, mine: number): string[] {
+    const peer = this.byId(id);
+    return peer ? linesOf(peer, mine, this.clock) : [];
+  }
+
   /** Bị người chơi giết hoặc chiếm thân xác. */
   slay(id: number): void {
     const peer = this.byId(id);
     if (peer) this.bury(peer, 'slain');
   }
 
-  /** Một đồng đạo đang đi ngang, không phải người đã ở quanh đây; người quen dễ gặp lại hơn. */
+  /** Một đồng đạo đang đi ngang, không phải người đã ở quanh đây; người quen dễ gặp lại hơn. Ai đủ sức trả thù thì không đi ngang mà tìm thẳng tới. */
   passerby(mine: number, present: ReadonlySet<number>, random: () => number): RoverDesign | undefined {
-    const free = this.living.filter((p) => !present.has(p.id));
-    const chances = free.map((p) => (p.known ? FAMILIAR : 1));
+    const free = this.living.filter((p) => !present.has(p.id) && !(p.bond?.kind === 'grudge' && p.rank > mine));
+    const chances = free.map((p) => (p.bond?.kind === 'favour' ? INDEBTED : p.known ? FAMILIAR : 1));
     let roll = random() * chances.reduce((a, b) => a + b, 0);
     const peer = free.find((_, i) => (roll -= chances[i]) < 0);
-    if (!peer) return undefined;
+    return peer && this.appear(peer, mine, 'drifter');
+  }
+
+  private appear(peer: Peer, mine: number, kind: 'drifter' | 'avenger'): RoverDesign {
     const { id, name, look, robe, rank } = peer;
-    return { kind: 'drifter', name, look, robe, rank, level: STAGES[rank].level, peer: { id, lines: linesOf(peer, mine, this.clock) } };
+    return { kind, name, look, robe, rank, level: STAGES[rank].level, peer: { id, lines: linesOf(peer, mine, this.clock) } };
   }
 
   /** Số trong [0, 1), chỉ phụ thuộc vào nhân vật, người, năm và việc đang hỏi. */
@@ -245,11 +332,15 @@ export class Peers {
 
   /** Tu luyện một năm. Cửa ải nào đã qua thì không chắn lại; hỏng thì lùi một tầng như người chơi. */
   private cultivate(peer: Peer, onRealm: (gate: Exclude<GateKind, 'minor'>) => void): void {
-    peer.progress += YEARLY * peer.talent;
+    const spiteful = peer.bond?.kind === 'grudge' && this.clock - peer.bond.at <= SPITE.years;
+    peer.progress += YEARLY * peer.talent * (spiteful ? SPITE.speed : 1);
     for (let tries = 0; peer.rank < STAGES.length - 1 && peer.progress >= STAGES[peer.rank].need; tries++) {
       const stage = STAGES[peer.rank];
       const gate = peer.rank >= peer.peak ? stage.gate : undefined;
-      if (gate && this.roll(peer.id, 30 + tries) >= (gate === 'minor' ? MINOR_ODDS[realmOf(stage)] : ODDS[gate])) {
+      const aid = gate && hasPill(peer) ? gateRule(gate, stage).pillOdds / 100 : 0;
+      const failed = gate !== undefined && this.roll(peer.id, 30 + tries) >= (gate === 'minor' ? MINOR_ODDS[realmOf(stage)] : ODDS[gate]) + aid;
+      if (aid) peer.bond!.used = failed ? 'failed' : 'passed';
+      if (gate && failed) {
         peer.rank = Math.max(1, peer.rank - 1);
         peer.progress = 0;
         peer.age += GATES[gate].years;
@@ -284,12 +375,32 @@ const BY_REALM = [
 ];
 const OLD_YEARS = 12;
 
+/** Còn giữ viên đan người chơi tặng, chưa dùng. */
+const hasPill = ({ bond }: Peer) => bond !== undefined && bond.kind !== 'grudge' && bond.great !== undefined && !bond.used;
+/** Cửa ải đang làm người này lo: sắp chạm tới, hoặc vừa hỏng nên phải leo lại. */
+function gateAhead({ rank, peak, progress }: Peer): { gate: GateKind; failed: boolean } | undefined {
+  const failed = peak > rank;
+  const { gate, need } = STAGES[failed ? peak : rank];
+  return gate && (failed || progress > need * NEARING) ? { gate, failed } : undefined;
+}
+function pillFor(peer: Peer): BreakPillId | undefined {
+  const ahead = gateAhead(peer);
+  return ahead && !hasPill(peer) ? GATES[ahead.gate].pill : undefined;
+}
+
 /** Những gì người này sẽ nói khi gặp người chơi ở bậc mine, theo thứ tự. */
-export function linesOf({ name, rank, peak, age, progress, known }: Peer, mine: number, clock: number): string[] {
+export function linesOf(peer: Peer, mine: number, clock: number): string[] {
+  const { name, rank, age, known, bond } = peer;
   const stage = STAGES[rank];
   const realm = realmOf(stage);
   const lines: string[] = [];
-  if (!known) lines.push(`Tại hạ ${name}, tán tu. Đạo hữu xưng hô thế nào?`);
+  const pill = pillFor(peer);
+  if (bond?.kind === 'grudge') {
+    return ['Ngươi còn dám tới trước mặt ta à?', 'Trận đòn đó ta nhớ từng ngày mà tu. Chờ ta hơn bậc ngươi rồi tính.', ...(pill ? [`Nếu không kẹt vì thiếu ${itemById(pill).name} thì ta đã tìm ngươi từ lâu.`] : [])];
+  }
+  if (bond?.kind === 'favour') lines.push(bond.used ? 'Ân nhân! Lại gặp được đạo hữu rồi.' : 'Ân nhân! Viên đan đạo hữu cho, ta còn cất kỹ, chờ đúng lúc mới dùng.');
+  else if (bond?.kind === 'repaid') lines.push('Cố nhân! Đường xa mà gặp được đạo hữu thì vui rồi.');
+  else if (!known) lines.push(`Tại hạ ${name}, tán tu. Đạo hữu xưng hô thế nào?`);
   else {
     const years = clock - known.at;
     const before = known.rank === null || known.heard ? undefined : realmOf(STAGES[known.rank]);
@@ -303,8 +414,10 @@ export function linesOf({ name, rank, peak, age, progress, known }: Peer, mine: 
     if (realmOf(STAGES[mine]) > realm) lines.push('Đạo hữu tiến nhanh thật. Ta theo không kịp nữa rồi.');
   }
   if (stage.lifespan - age <= OLD_YEARS) lines.push('Thọ nguyên của ta sắp cạn. Không đột phá được thì chắc đây là lần cuối gặp nhau.');
-  else if (peak > rank) lines.push('Ta vừa đột phá hỏng, lùi mất một tầng. Thôi, tích lại từ đầu.');
-  else if (stage.gate && progress > stage.need * 0.5) lines.push(stage.gate === 'minor' ? 'Ta sắp chạm bình cảnh rồi, trong lòng cứ thấp thỏm.' : 'Ta sắp tới cửa ải lớn. Qua được thì sống thêm trăm năm, hỏng thì già đi.');
+  const ahead = gateAhead(peer);
+  if (ahead?.failed) lines.push('Ta đột phá hỏng, lùi mất tầng. Thôi, tích lại từ đầu.');
+  else if (ahead) lines.push(ahead.gate === 'minor' ? 'Ta sắp chạm bình cảnh rồi, trong lòng cứ thấp thỏm.' : 'Ta sắp tới cửa ải lớn. Qua được thì sống thêm trăm năm, hỏng thì già đi.');
+  if (pill) lines.push(`Giá mà có một viên ${itemById(pill).name} thì đỡ lo. Nhưng thứ đó đâu dễ kiếm.`);
   return [...lines, ...BY_REALM[realm]];
 }
 
@@ -312,11 +425,12 @@ export function linesOf({ name, rank, peak, age, progress, known }: Peer, mine: 
 export function isPeersRecord(record: PeersRecord): boolean {
   const known = (k: Known | undefined) => k !== undefined && (k.rank === null || k.rank in STAGES) && Number.isFinite(k.at) && typeof k.heard === 'boolean';
   const person = (p: Pick<Peer, 'id' | 'name' | 'look' | 'robe'>) => Number.isInteger(p.id) && typeof p.name === 'string' && PEER_LOOKS.includes(p.look) && Number.isInteger(p.robe) && p.robe >= 0 && p.robe < ROVER_ROBES;
+  const bond = (b: Bond) => ['favour', 'repaid', 'grudge'].includes(b.kind) && Number.isFinite(b.at) && [undefined, true, false].includes(b.great) && [undefined, 'passed', 'failed'].includes(b.used);
   const { clock, year, next, living, departed, rumours } = record;
   return (
     [clock, year, next].every(Number.isInteger) &&
     [living, departed, rumours].every(Array.isArray) &&
-    living.every((p) => person(p) && [p.talent, p.age, p.progress].every(Number.isFinite) && p.rank >= 1 && p.rank in STAGES && p.peak in STAGES && (p.known === undefined || known(p.known))) &&
+    living.every((p) => person(p) && [p.talent, p.age, p.progress].every(Number.isFinite) && p.rank >= 1 && p.rank in STAGES && p.peak in STAGES && (p.known === undefined || known(p.known)) && (!p.bond || bond(p.bond))) &&
     departed.every((p) => person(p) && known(p.known) && Number.isFinite(p.at) && ['aged', 'lost', 'slain'].includes(p.ending)) &&
     rumours.every((r) => Number.isFinite(r.at) && typeof r.name === 'string' && r.what in NEWS)
   );

@@ -7,12 +7,13 @@ import { Character } from '../src/sim/character.ts';
 import { realmOf, STAGES } from '../src/sim/cultivation.ts';
 import { Cultivator } from '../src/sim/cultivator.ts';
 import { Exploration } from '../src/sim/exploration.ts';
+import { itemById } from '../src/sim/items.ts';
 import { Navigator } from '../src/sim/navigator.ts';
 import { POOR_ROOT } from '../src/sim/origins.ts';
-import { describeRumour, isPeersRecord, linesOf, PEER_COUNT, PEER_LOOKS, PEER_NAMES, Peers, type Peer } from '../src/sim/peers.ts';
+import { describeRumour, isPeersRecord, linesOf, PEER_COUNT, PEER_LOOKS, PEER_NAMES, Peers, SPITE, type Peer } from '../src/sim/peers.ts';
 import { Roads } from '../src/sim/roads.ts';
 import { Rover } from '../src/sim/rover.ts';
-import { meetRover, ROVER_LOOKS, ROVER_ROBES } from '../src/sim/rovers.ts';
+import { LINES, meetRover, ROVER_LOOKS, ROVER_ROBES } from '../src/sim/rovers.ts';
 import { readSave, writeSave } from '../src/sim/saveGame.ts';
 import { SpiritSense } from '../src/sim/spiritSense.ts';
 import { WorldMap } from '../src/world/map.ts';
@@ -235,4 +236,102 @@ test('bản lưu giữ đồng đạo; bản 20 chưa có thì tạo rồi chạ
   for (const bad of [undefined, 5, { ...good.peers, clock: null }, { ...good.peers, living: undefined }, { ...good.peers, living: [{ ...living[0], rank: 99 }] }, { ...good.peers, living: [{ ...living[0], look: 'la' }] }]) {
     expect(() => readSave(JSON.stringify({ ...good, peers: bad }))).toThrow();
   }
+});
+
+/** Người đầu tiên đang cần đan, chạy năm tới khi có. */
+function needy(peers: Peers, great = false): Peer {
+  for (;;) {
+    const found = peers.living.find((p) => peers.wants(p.id) && (peers.wants(p.id) !== 'gate-pill') === great);
+    if (found) return found;
+    peers.pass(days(peers.clock + 1));
+  }
+}
+
+test('tặng đúng viên đan đang cần thì mang ơn; dùng xong mới trả, mỗi viên trả một lần; lưu giữa chừng vẫn còn', () => {
+  for (const great of [false, true]) {
+    let peers = young();
+    const { id } = needy(peers, great);
+    const pill = peers.wants(id)!;
+    expect(peers.linesFor(id, 5).join(' ')).toContain(itemById(pill).name);
+    expect(peers.gift(id, 5)).toBe(LINES.thanked);
+    expect([peers.byId(id)!.bond?.kind, peers.byId(id)!.known !== undefined]).toEqual(['favour', true]);
+    // Đang giữ một viên thì không cần nữa, và chưa dùng thì chưa trả.
+    expect([peers.wants(id), peers.gift(id, 5), peers.repay(id)]).toEqual([undefined, undefined, undefined]);
+    expect(isPeersRecord(JSON.parse(JSON.stringify(peers.record())))).toBe(true);
+    peers = new Peers('thu', days(peers.clock), JSON.parse(JSON.stringify(peers.record())));
+    while (!peers.byId(id)!.bond?.used) peers.pass(days(peers.clock + 1), new Set([id]));
+    const thanks = peers.repay(id)!;
+    expect(thanks.stones).toBeGreaterThan(great ? 200 : 30);
+    expect([peers.byId(id)!.bond?.kind, peers.repay(id)]).toEqual(['repaid', undefined]);
+  }
+  const bad = young().record();
+  bad.living[0].bond = { kind: 'favour', at: Number.NaN };
+  expect(isPeersRecord(bad)).toBe(false);
+});
+
+test('có đan thì dễ qua cửa ải hơn hẳn', () => {
+  const rate = (given: boolean) => {
+    let [passed, all] = [0, 0];
+    for (let i = 0; i < 300; i++) {
+      const peers = young(`dan-${i}`);
+      const peer = needy(peers);
+      if (peer.peak > peer.rank) continue;
+      if (given) peers.gift(peer.id, 5);
+      const { rank } = peer;
+      while (peer.rank === rank) peers.pass(days(peers.clock + 1), new Set([peer.id]));
+      all++;
+      if (peer.rank > rank) passed++;
+    }
+    return passed / all;
+  };
+  const [plain, aided] = [rate(false), rate(true)];
+  expect(plain).toBeGreaterThan(0.5);
+  expect(plain).toBeLessThan(0.7);
+  expect(aided - plain).toBeGreaterThan(0.15);
+});
+
+test('ghi thù: chỉ hơn bậc người chơi mới tìm tới, không đi ngang như khách lạ nữa; đền hay cho đan thì hết thù', () => {
+  const peers = young();
+  peers.pass(days(30));
+  const foe = peers.living.reduce((a, b) => (b.rank > a.rank ? b : a));
+  peers.gift(foe.id, 5);
+  peers.wrong(foe.id, 5);
+  expect(foe.bond).toEqual({ kind: 'grudge', at: peers.clock });
+  const near = new Set<number>();
+  expect([peers.avenger(foe.rank, near), peers.avenger(2, near), peers.avenger(foe.rank - 1, new Set([foe.id]))]).toEqual([undefined, undefined, undefined]);
+  expect(peers.avenger(foe.rank - 1, near)).toMatchObject({ kind: 'avenger', name: foe.name, rank: foe.rank, peer: { id: foe.id } });
+  const strolls = (mine: number) => Array.from({ length: 300 }, (_, i) => peers.passerby(mine, near, dice(i))!.peer!.id).includes(foe.id);
+  expect([strolls(foe.rank - 1), strolls(foe.rank)]).toEqual([false, true]);
+  expect(peers.linesFor(foe.id, foe.rank)[0]).toContain('Ngươi còn dám');
+  peers.forgive(foe.id);
+  expect([foe.bond, peers.avenger(foe.rank - 1, near)]).toEqual([undefined, undefined]);
+  const other = needy(peers);
+  peers.wrong(other.id, 5);
+  expect(peers.gift(other.id, 5)).toBe(LINES.disarmed);
+  expect([other.bond?.kind, peers.repay(other.id)]).toEqual(['repaid', undefined]);
+});
+
+test('người còn nợ ơn thì dễ gặp lại hơn người quen thường', () => {
+  const peers = young();
+  const friend = needy(peers);
+  const other = peers.living.find((p) => p !== friend)!;
+  peers.gift(friend.id, 5);
+  peers.meet(other.id, 5);
+  const met = Array.from({ length: 2000 }, (_, i) => peers.passerby(10, new Set(), dice(i))!.peer!.id);
+  const count = (id: number) => met.filter((m) => m === id).length;
+  expect(count(friend.id)).toBeGreaterThan(count(other.id) * 1.8);
+});
+
+test('ôm hận thì tu nhanh hơn trong hai mươi năm đầu, rồi trở lại như thường', () => {
+  const gained = (grudge: number | undefined) => {
+    const peers = young();
+    const peer = peers.living[0];
+    if (grudge !== undefined) peer.bond = { kind: 'grudge', at: grudge };
+    Object.assign(peer, { rank: 13, peak: 13, progress: 0 });
+    peers.pass(days(1));
+    expect(peer.rank).toBe(13);
+    return peer.progress;
+  };
+  expect(gained(0) / gained(undefined)).toBeCloseTo(SPITE.speed);
+  expect(gained(-SPITE.years)).toBe(gained(undefined));
 });

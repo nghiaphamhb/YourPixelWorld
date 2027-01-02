@@ -2,13 +2,15 @@
 import { portraitRows } from '../render/characterSprites.ts';
 import { roverSprite } from '../render/people.ts';
 import { STAGES } from '../sim/cultivation.ts';
-import { describeRumour, type Departed, type Ending, type Known, type Peer, type Peers } from '../sim/peers.ts';
+import { describeRumour, type Bond, type Departed, type Ending, type Known, type Peer, type Peers } from '../sim/peers.ts';
 import { element } from './hud.ts';
 import { pixelCanvas } from './skillIcons.ts';
 
 /** Nhiều người quen hơn chừng này thì phần còn lại gập lại. */
 const SHOWN = 5;
 const ENDINGS: Record<Ending, string> = { aged: 'Đã toạ hoá', lost: 'Đã bỏ mạng ngoài hoang dã', slain: 'Đã chết dưới tay bạn' };
+
+const BONDS: Record<Bond['kind'], string> = { favour: 'Mang ơn bạn', repaid: 'Bạn cũ, đã trả ơn', grudge: 'Ghi thù bạn' };
 
 const ago = (years: number) => (years > 0 ? `${years} năm trước` : 'trong năm nay');
 
@@ -31,8 +33,8 @@ export class PeersList {
     this.shown = peers.version;
     const { clock, acquaintances, departed, rumours } = peers;
     const rows = [
-      ...acquaintances.map((p) => this.row(p, describe(p.known, clock))),
-      ...departed.map((p) => this.row(p, `${ENDINGS[p.ending]}, ${ago(clock - p.at)}`, true)),
+      ...acquaintances.map((p) => this.row(p, describe(p.known, clock), p.bond)),
+      ...departed.map((p) => this.row(p, `${ENDINGS[p.ending]}, ${ago(clock - p.at)}`, undefined, true)),
     ];
     this.count.textContent = rows.length ? `${rows.length} người` : '';
     this.empty.hidden = rows.length > 0;
@@ -46,12 +48,17 @@ export class PeersList {
     );
   }
 
-  private row({ name, look, robe }: Peer | Departed, note: string, gone = false): HTMLLIElement {
+  private row({ name, look, robe }: Peer | Departed, note: string, bond?: Bond, gone = false): HTMLLIElement {
     const row = document.createElement('li');
     const sprite = roverSprite(look, robe);
     const colors = Object.fromEntries(Object.entries(sprite.colors).map(([k, v]) => [k, `#${v}`]));
     const words = document.createElement('p');
-    words.append(Object.assign(document.createElement('b'), { textContent: name }), Object.assign(document.createElement('small'), { textContent: note }));
+    const small = Object.assign(document.createElement('small'), { textContent: note });
+    if (bond) {
+      small.append(', ', Object.assign(document.createElement('b'), { textContent: BONDS[bond.kind].toLowerCase() }));
+      row.classList.add(bond.kind);
+    }
+    words.append(Object.assign(document.createElement('b'), { textContent: name }), small);
     row.append(pixelCanvas(portraitRows(sprite, 18), colors), words);
     row.classList.toggle('gone', gone);
     return row;

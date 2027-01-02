@@ -13,7 +13,7 @@ import { nextStage, realmOf, stageById, STAGES, type Stage } from '../src/sim/cu
 import { POOR_ROOT, rootById, ROOTS } from '../src/sim/origins.ts';
 import { Cultivator } from '../src/sim/cultivator.ts';
 import { Navigator, type Point } from '../src/sim/navigator.ts';
-import { Peers } from '../src/sim/peers.ts';
+import { PEER_COUNT, Peers, type Peer } from '../src/sim/peers.ts';
 import { Rover } from '../src/sim/rover.ts';
 import { meetRover, rollSpoils } from '../src/sim/rovers.ts';
 import { SPECIES, type Species } from '../src/sim/species.ts';
@@ -471,15 +471,18 @@ function measurePeers(): void {
   const worlds = 400;
   const marks = [17, 45, 82, 120, 160, 300];
   const all = Array.from({ length: worlds }, (_, i) => new Peers(`do-${i}`, START_AGE * 365));
-  console.log(`\nĐỒNG ĐẠO, trung bình ${worlds} ván: số người ở mỗi cảnh giới, bậc người đứng đầu (kém / giữa / giỏi), tin đồn và người đã thay`);
+  console.log(`\nĐỒNG ĐẠO, trung bình ${worlds} ván: số người ở mỗi cảnh giới, bậc người đứng đầu (kém / giữa / giỏi), tin đồn và người đã thay; phần đang cần đan, và phần hơn bậc người chơi chăm ngồi linh địa (ghi thù thì tìm tới được)`);
+  /** Người chơi Tạp linh căn ngồi suốt ở linh địa thì tới mốc đó ở bậc này. */
+  const mine = [10, 20, 30, 40, 40, 40];
   let told = 0;
   let from = 0;
   for (const mark of marks) {
     for (; from < mark; from++) for (const peers of all) told += peers.pass((START_AGE + from + 1) * 365).length;
     const realms = [0, 1, 2, 3].map((r) => (all.reduce((sum, p) => sum + p.living.filter((x) => realmOf(STAGES[x.rank]) === r).length, 0) / worlds).toFixed(1));
     const tops = all.map((p) => Math.max(...p.living.map((x) => x.rank))).sort((a, b) => a - b);
+    const share = (is: (p: Peer, peers: Peers) => boolean) => `${Math.round((all.reduce((sum, peers) => sum + peers.living.filter((p) => is(p, peers)).length, 0) / worlds / PEER_COUNT) * 100)}%`;
     const gone = all.reduce((sum, p) => sum + p.record().next - p.living.length, 0) / worlds;
-    console.log(`  năm ${String(mark).padEnd(4)} Luyện Khí ${realms[0]}, Trúc Cơ ${realms[1]}, Kim Đan ${realms[2]}, Nguyên Anh ${realms[3]}; ${[0.1, 0.5, 0.9].map((q) => STAGES[tops[Math.floor(q * worlds)]].id).join(' / ')}; ${(told / worlds).toFixed(1)} tin, ${gone.toFixed(1)} người`);
+    console.log(`  năm ${String(mark).padEnd(4)} Luyện Khí ${realms[0]}, Trúc Cơ ${realms[1]}, Kim Đan ${realms[2]}, Nguyên Anh ${realms[3]}; ${[0.1, 0.5, 0.9].map((q) => STAGES[tops[Math.floor(q * worlds)]].id).join(' / ')}; ${(told / worlds).toFixed(1)} tin, ${gone.toFixed(1)} người; cần đan ${share((p, peers) => peers.wants(p.id) !== undefined)}, hơn bậc ${share((p) => p.rank > mine[marks.indexOf(mark)])}`);
   }
 }
 

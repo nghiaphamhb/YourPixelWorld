@@ -3,8 +3,8 @@ import { STAGES } from './cultivation.ts';
 import type { ItemId } from './items.ts';
 import { traitFactor } from './traits.ts';
 
-/** Tán tu đi ngang, kiếp tu chặn đường cướp, cao nhân chẳng để ý tới ai, thương nhân đi cùng hộ vệ, người truy sát tìm kẻ mang sát nghiệp. */
-export type RoverKind = 'drifter' | 'robber' | 'elder' | 'merchant' | 'guard' | 'hunter';
+/** Tán tu đi ngang, kiếp tu chặn đường cướp, cao nhân chẳng để ý tới ai, thương nhân đi cùng hộ vệ, người truy sát tìm kẻ mang sát nghiệp, đồng đạo bị người chơi đánh nay tìm tới trả thù. */
+export type RoverKind = 'drifter' | 'robber' | 'elder' | 'merchant' | 'guard' | 'hunter' | 'avenger';
 
 export interface RoverDesign {
   kind: RoverKind;
@@ -53,20 +53,20 @@ const HUNTERS = [
   { look: 'justiciar', names: ['Thiết Diện Sứ', 'Truy Phong Khách'] },
   { look: 'avenger', names: ['Ngọc Diện Nữ Hiệp', 'Lãnh Nguyệt Kiếm'] },
 ];
-const CASTS = { drifter: DRIFTERS, robber: ROBBERS, elder: ELDERS, merchant: MERCHANTS, guard: GUARDS, hunter: HUNTERS };
+const CASTS = { drifter: DRIFTERS, robber: ROBBERS, elder: ELDERS, merchant: MERCHANTS, guard: GUARDS, hunter: HUNTERS, avenger: DRIFTERS };
 
 /** Mọi kiểu người, để kiểm tra kiểu nào cũng có hình. */
-export const ROVER_LOOKS = Object.values(CASTS).flat().map((c) => c.look);
+export const ROVER_LOOKS = [...new Set(Object.values(CASTS).flat().map((c) => c.look))];
 
 /** Cảnh giới so với người chơi: thấp nhất, và số bậc có thể rơi vào. Kiếp tu không hơn quá 3 bậc, để biết đỡ thì còn thắng được. */
-const SPREAD = { drifter: [-5, 8], robber: [-1, 5], merchant: [-4, 5], guard: [-1, 3], hunter: [0, 2] } as const;
+const SPREAD = { drifter: [-5, 8], robber: [-1, 5], merchant: [-4, 5], guard: [-1, 3], hunter: [0, 2], avenger: [1, 3] } as const;
 /** Cao nhân hơn người chơi ít nhất chừng này `level`, và không dưới ELDER_LEAST. */
 const ELDER_GAP = 15;
 const ELDER_LEAST = 45;
 /** Hơn từ chừng này bậc trở lên thì không nhìn ra cảnh giới. */
 const VEILED_GAP = 6;
-/** Sát nghiệp thêm vào khi giết một người vô tội; kiếp tu và người truy sát thì không. */
-export const SIN: Record<RoverKind, number> = { drifter: 10, merchant: 15, guard: 10, elder: 30, robber: 0, hunter: 0 };
+/** Sát nghiệp thêm vào khi giết một người vô tội; kiếp tu và người truy sát thì không. Kẻ tới trả thù vốn là người mình đánh trước. */
+export const SIN: Record<RoverKind, number> = { drifter: 10, merchant: 15, guard: 10, elder: 30, robber: 0, hunter: 0, avenger: 10 };
 export const MOST_SIN = 100;
 /** Từ chừng này sát nghiệp thì có người truy sát; từ HEAVY_SIN thì họ mạnh hơn một bậc nữa. */
 export const HUNTED_FROM = 20;
@@ -82,7 +82,7 @@ const pick = <T>(list: readonly T[], random: () => number) => list[Math.floor(ra
 /** Nghĩ ra một người mới, hợp với cảnh giới và sát nghiệp của người chơi. */
 export function meetRover(kind: RoverKind, myRank: number, random: () => number, sin = 0): RoverDesign {
   const { look, names } = pick(CASTS[kind], random);
-  const name = kind === 'drifter' ? `${pick(FAMILIES, random)} ${pick(names, random)}` : pick(names, random);
+  const name = CASTS[kind] === DRIFTERS ? `${pick(FAMILIES, random)} ${pick(names, random)}` : pick(names, random);
   const robe = Math.floor(random() * ROVER_ROBES);
   if (kind === 'elder') return { kind, name, look, robe, rank: Infinity, level: Math.max(ELDER_LEAST, STAGES[myRank].level + ELDER_GAP) };
   const [lowest, count] = SPREAD[kind];
@@ -117,7 +117,7 @@ const SPOILS: { item: ItemId; chance: number }[] = [
   { item: 'blood-herb', chance: 0.35 }, { item: 'qi-flower', chance: 0.25 }, { item: 'night-flower', chance: 0.15 }, { item: 'ice-lotus', chance: 0.03 },
 ];
 /** Kiếp tu cướp được của nhiều người nên mang nhiều hơn tán tu; thương nhân thì chở cả gánh hàng. */
-const HOARD: Record<RoverKind, number> = { drifter: 1, guard: 1, robber: 1.5, elder: 1.5, hunter: 1.5, merchant: 5 };
+const HOARD: Record<RoverKind, number> = { drifter: 1, guard: 1, robber: 1.5, elder: 1.5, hunter: 1.5, avenger: 1, merchant: 5 };
 
 export function rollSpoils({ kind, level }: RoverDesign, random: () => number): { stones: number; items: ItemId[] } {
   const rich = HOARD[kind];
@@ -148,6 +148,15 @@ export const LINES = {
   hail: ['Đứng lại! Đường này ta mở. Để linh thạch lại rồi đi.', 'Đạo hữu, túi đồ có vẻ nặng. Để ta xách giúp cho.', 'Muốn sống thì nộp linh thạch. Ta đếm tới năm.'],
   /** Người truy sát tìm được kẻ mang sát nghiệp. */
   hunter: ['Tay ngươi dính máu người vô tội. Đền mạng đi!', 'Tìm ngươi lâu rồi. Hôm nay tính sổ.', 'Sát khí nặng thế này thì trốn đi đâu?'],
+  /** Đồng đạo từng bị người chơi đánh, nay mạnh hơn. */
+  avenger: ['Còn nhớ ta không? Món nợ năm đó, hôm nay trả.', 'Ta tu tới bậc này là để đợi ngày hôm nay. Đền tội, hoặc rút kiếm!', 'Năm đó ngươi đánh ta. Giờ thì sao?'],
+  /** Được đền bù, thua mà được tha, hoặc thấy người chơi đã mạnh hơn mình. */
+  appeased: ['Coi như ngươi biết điều. Chuyện cũ bỏ qua.', 'Được. Từ nay không ai nợ ai.'],
+  humbled: ['Ngươi… không giết ta? Thôi, ân oán dừng ở đây.'],
+  outgrown: ['Ngươi đã tới bậc này rồi sao… Để khi khác.'],
+  /** Vừa được tặng đan; lúc đang có thù thì nói khác. */
+  thanked: ['Cho ta ư? Ơn này ta ghi lòng!', 'Đúng thứ ta đang cần! Ngày sau gặp lại, ta nhất định báo đáp.'],
+  disarmed: ['Ngươi… cho ta? Thôi được, chuyện cũ coi như xong.'],
   /** Bị nguyên anh nhập vào mà còn chống được. */
   seized: ['Cút ra khỏi đầu ta!', 'Nguyên… nguyên anh? Đừng hòng!'],
   help: ['Hộ vệ! Hộ vệ đâu!', 'Cứu ta! Có cướp!'],

@@ -51,7 +51,7 @@ Nước chảy, cây lay trong gió, đốm linh khí bay lên ở linh địa. 
 - **Phá bình cảnh.** Bảng đột phá nói rõ từng phần cơ hội, nhưng lúc xung quan thì tay bạn tự quyết. Động tĩnh lớn, yêu thú ở xa cũng kéo tới.
 - **Trúc Cơ rồi thì bay.** Phi Kiếm, Phong Phiến hay Vân Hồ Lô, món nào cũng cưỡi gió được và có một đòn riêng.
 - **Kết Kim Đan thì không cần cưỡi gì nữa.** Tự ngự không, đánh từ trên trời xuống, và dùng được ba pháp bảo mới: Trấn Sơn Ấn rơi xuống đè kẻ địch, Lôi Trận Kỳ gọi sét, Thanh Đồng Chung úp quanh người mà đỡ đòn. Muốn có thì hạ boss, hoặc tới lầu đấu giá ở Thiên Đô mà tranh với người khác. Luyện một món thành bản mệnh, rồi sau này dung luyện nó vào món mạnh hơn.
-- **Bạn không tu luyện một mình.** Hai mươi bốn tán tu có tên sống cùng thời với bạn: bạn ngồi thiền mười năm thì họ cũng già đi mười năm, có người kết đan, có người nằm lại. Bắt chuyện một lần, mấy chục năm sau gặp lại họ vẫn nhớ.
+- **Bạn không tu luyện một mình.** Hai mươi bốn tán tu có tên sống cùng thời với bạn: bạn ngồi thiền mười năm thì họ cũng già đi mười năm, có người kết đan, có người nằm lại. Bắt chuyện một lần, mấy chục năm sau gặp lại họ vẫn nhớ. Tặng viên đan lúc họ kẹt bình cảnh thì có ngày được trả ơn; đánh họ rồi để họ chạy thì có ngày họ mạnh hơn mà tìm tới.
 - **Kết Nguyên Anh thì chết chưa phải là hết.** Nguyên anh rời xác đi do thám, thuấn di thoát hiểm, và khi thân xác bị huỷ thì còn 14 giây để bay tới linh địa mà dựng lại, hoặc đoạt xá một tu sĩ qua đường: mang luôn tu vi của người đó, nhưng cả đời chỉ một lần.
 - **Pháp bảo Nguyên Anh đổi cả bầu trời.** Thất Tinh Kiếm Hạp phóng bảy thanh kiếm rồi hợp thành một kiếm sao giáng xuống; Giang Sơn Đồ trải ra thành núi sông có rồng mực, nhốt kẻ địch vào trong; Minh Nguyệt Kính chiếu một chùm trăng đi theo con trỏ.
 
@@ -85,7 +85,7 @@ Rồi mở http://localhost:5173.
 | `V` | Nguyên anh xuất khiếu |
 | `L` / `R` | Luyện đan, luyện bản mệnh / uống Hồi Huyết Đan |
 | `C` / `B` | Bảng nhân vật / túi đồ |
-| `G` | Nộp linh thạch khi bị kiếp tu chặn đường |
+| `G` | Nộp linh thạch khi bị chặn đường, tặng đan cho đồng đạo đang cần |
 
 Chơi được trên điện thoại bằng các nút trên màn hình. Mọi thứ còn lại nằm trong nút **Hướng dẫn**.
 

@@ -54,7 +54,7 @@ import { rollLoot } from './sim/species.ts';
 import { Wilds, type Land } from './sim/wilds.ts';
 import { describeRumour, Peers } from './sim/peers.ts';
 import { Roads } from './sim/roads.ts';
-import { Rover } from './sim/rover.ts';
+import { Rover, type Verdict } from './sim/rover.ts';
 import { HUNTED_FROM, rollSpoils } from './sim/rovers.ts';
 import { Townsfolk, type Folk } from './sim/folk.ts';
 import { heroSprite, spriteOf } from './render/people.ts';
@@ -75,6 +75,7 @@ import { BagPanel } from './ui/bagPanel.ts';
 import { DevPanel } from './ui/devPanel.ts';
 import { CreationPanel } from './ui/creationPanel.ts';
 import { Dialogue } from './ui/dialogue.ts';
+import { GiftPanel } from './ui/giftPanel.ts';
 import { Guide } from './ui/guide.ts';
 import { NewsPanel } from './ui/newsPanel.ts';
 import { PeersList } from './ui/peersList.ts';
@@ -103,6 +104,9 @@ const TRADE_REACH = 60;
 /** Tán tu thấy người tìm tới thì đứng chờ chừng này giây, miễn là đang ở trong chừng này pixel. */
 const HALT_SECONDS = 6;
 const HALT_REACH = 320;
+/** Nói chuyện xong, đồng đạo cần đan còn đứng chờ chừng này giây nếu người chơi ở gần. */
+const CONFIDE_SECONDS = 12;
+const CONFIDE_REACH = 70;
 const PICK_REACH = 12;
 /** Nhấp cách người hay cọc gỗ chừng này pixel bản đồ, hoặc màn hình, là trúng. */
 const GRAB_WORLD = 12;
@@ -275,9 +279,14 @@ async function start(): Promise<void> {
   const garden = new Garden({ ...land, canStand: (x, y) => land.canStand(x, y) && !map.isPaved(x, y) }, loaded?.picked);
   const dens = new Dens(homes, land.canStand, me.trophies);
   const peers = new Peers(me.hero, me.ageDays, loaded?.peers);
-  const roads = new Roads({ navigator, costAt: (x, y) => map.moveCostAt(x, y), biomeAt: land.biomeAt, routes: map.routes, havens: map.havens, dens: land.dens }, Math.random, (rank, present, random) => peers.passerby(rank, present, random));
+  const roads = new Roads({ navigator, costAt: (x, y) => map.moveCostAt(x, y), biomeAt: land.biomeAt, routes: map.routes, havens: map.havens, dens: land.dens }, Math.random, (rank, present, random) => peers.passerby(rank, present, random), (rank, present) => peers.avenger(rank, present));
   /** Người đi ngang này là người quen. */
   const isFamiliar = ({ design }: Rover) => design.peer !== undefined && peers.byId(design.peer.id)?.known !== undefined;
+  /** Người này với mình có chuyện gì, để ghi cạnh tên. */
+  const tiesOf = ({ design }: Rover) => {
+    const bond = design.peer && peers.byId(design.peer.id)?.bond;
+    return bond ? { favour: 'mang ơn bạn', repaid: 'bạn cũ', grudge: 'ghi thù bạn' }[bond.kind] : 'người quen';
+  };
   const combat = new Combat(me, () => [dummy, ...wilds.beasts, ...dens.targets, ...roads.rovers], (t) => scan.marks.has(t));
   const puddles = new ActorPool(mapView, (pool: Pool) => new PoolView(pool));
   const rifts = new ActorPool(mapView, (rift: Rift) => new RiftView(rift));
@@ -542,7 +551,7 @@ async function start(): Promise<void> {
       const herb = local || target ? undefined : herbAt(wx, wy);
       view.style.cursor = local || target || herb ? 'pointer' : '';
       if (local) return hud.showBiome(local.label);
-      if (target?.peaceful) return hud.showBiome(target instanceof Rover && isFamiliar(target) ? `${target.name}, người quen (nhấp để bắt chuyện)` : 'Tu sĩ qua đường (nhấp để bắt chuyện)');
+      if (target?.peaceful) return hud.showBiome(target instanceof Rover && isFamiliar(target) ? `${target.name}, ${tiesOf(target)} (nhấp để bắt chuyện)` : 'Tu sĩ qua đường (nhấp để bắt chuyện)');
       if (target) return hud.showBiome(`${target.name} (${combat.lock.target === target ? 'nhấp để bỏ khoá' : 'nhấp để khoá'})`);
       if (herb) return hud.showBiome(`${herb.name} (nhấp để hái)`);
       const biome = map.biomeAt(wx, wy);
@@ -843,11 +852,83 @@ async function start(): Promise<void> {
     const paid = robber?.settle(me);
     if (!paid) return;
     if (combat.lock.target === robber) combat.lock.release();
-    hud.showNotice(`Đã nộp ${paid} linh thạch cho ${robber!.name}`);
+    // Đền cho người mang thù thì xoá thù, lời báo ở chỗ đó.
+    if (!robber!.verdict) hud.showNotice(`Đã nộp ${paid} linh thạch cho ${robber!.name}`);
     save();
     refresh();
   };
   const toll = new TollPanel(payToll);
+  /** Người vừa nói chuyện với mình, còn đứng chờ nghe thêm chừng này giây. */
+  let confidant: { rover: Rover; left: number } | undefined;
+  /** Người đó đang cần một viên đan. */
+  const needy = () => {
+    const rover = confidant?.rover;
+    const pill = rover?.design.peer && !me.dead && !mugger() ? peers.wants(rover.design.peer.id) : undefined;
+    return rover && pill ? { rover, pill } : undefined;
+  };
+  const giveGift = () => {
+    const want = needy();
+    if (!want || !me.bag[want.pill]) return;
+    const { rover, pill } = want;
+    const { id } = rover.design.peer!;
+    const thanks = peers.gift(id, STAGES.indexOf(me.stage));
+    if (!thanks) return;
+    me.take(pill, -1);
+    rover.reply(thanks, peers.linesFor(id, STAGES.indexOf(me.stage)));
+    combat.effects.push({ kind: 'note', x: player.x, y: player.y, text: `-1 ${itemById(pill).name}` });
+    hud.showNotice(peers.byId(id)?.bond?.kind === 'favour' ? `${rover.name} mang ơn bạn. Dùng đan xong mà gặp lại thì sẽ đền đáp` : `${rover.name} nhận đan, từ nay thôi thù bạn`);
+    save();
+    refresh();
+  };
+  const gift = new GiftPanel(giveGift);
+  const verdicts: Record<Verdict, (name: string) => string | undefined> = {
+    wronged: () => undefined,
+    escaped: (name) => `${name} chạy thoát và ghi thù bạn. Khi nào hơn bậc bạn thì sẽ tìm tới`,
+    paid: (name) => `${name} nhận tiền đền, từ nay thôi thù bạn`,
+    spared: (name) => `${name} thua mà được tha mạng, từ nay thôi thù bạn`,
+  };
+  /** Ân oán: ai vừa bị đánh, vừa thôi thù, vừa gặp lại để trả ơn. */
+  const settleScores = (seconds: number) => {
+    const mine = STAGES.indexOf(me.stage);
+    for (const rover of roads.rovers) {
+      const { verdict, greeted } = rover;
+      const id = rover.design.peer?.id;
+      rover.verdict = undefined;
+      rover.greeted = false;
+      if (id === undefined) continue;
+      if (verdict) {
+        if (verdict === 'wronged') peers.wrong(id, mine);
+        else if (verdict !== 'escaped') {
+          peers.forgive(id);
+          peers.meet(id, mine);
+          if (combat.lock.target === rover) combat.lock.release();
+        }
+        // Vừa làm hoà thì khỏi chào như người lâu ngày gặp lại.
+        rover.relearn(peers.linesFor(id, mine), verdict === 'paid' || verdict === 'spared' ? 1 : 0);
+        const words = verdicts[verdict](rover.name);
+        if (words && !rover.down) hud.showNotice(words);
+        save();
+      }
+      if (!greeted) continue;
+      confidant = { rover, left: CONFIDE_SECONDS };
+      const thanks = peers.repay(id);
+      if (thanks) {
+        me.stones += thanks.stones;
+        me.take(thanks.item);
+        rover.reply([thanks.words], peers.linesFor(id, mine));
+        [`+${thanks.stones} linh thạch`, `+1 ${itemById(thanks.item).name}`].forEach((text, i) => combat.effects.push({ kind: 'note', x: player.x, y: player.y - i * 8, text }));
+        hud.showNotice(`${rover.name} trả ơn viên đan năm xưa: ${thanks.stones} linh thạch và một ${itemById(thanks.item).name}`);
+        save();
+      }
+      peers.meet(id, mine);
+    }
+    if (!confidant) return;
+    const { rover } = confidant;
+    confidant.left -= seconds;
+    if (confidant.left <= 0 || !rover.peaceful || Math.hypot(rover.x - player.x, rover.y - player.y) > CONFIDE_REACH) confidant = undefined;
+    // Còn chuyện để nói thì người ta đứng lại chờ.
+    else if (needy()) rover.await(0.5);
+  };
   const wrest = () => {
     me.wrest();
     refresh();
@@ -885,11 +966,7 @@ async function start(): Promise<void> {
       hailed.tell();
       hailed = undefined;
     }
-    for (const rover of roads.rovers) {
-      if (!rover.greeted) continue;
-      rover.greeted = false;
-      if (rover.design.peer) peers.meet(rover.design.peer.id, STAGES.indexOf(me.stage));
-    }
+    settleScores(seconds);
     travellerNames.sync(roads.rovers.filter((r) => !r.down && isFamiliar(r)));
   };
   /** Những loài và boss đã báo mẹo trong lần chơi này. */
@@ -1014,7 +1091,7 @@ async function start(): Promise<void> {
     ...Object.fromEntries(SKILLS.filter((s) => !s.hold).map((s) => [s.code, () => useSkill(s.id, true)])),
     Space: () => (me.brew || me.forge ? stoke() : me.trial ? push() : me.resistance ? wrest() : auction.lot ? bid() : useSkill('jump')),
     KeyL: openAlchemy,
-    KeyG: payToll,
+    KeyG: () => (mugger() ? payToll() : giveGift()),
     KeyR: () => useItem('mend-pill'),
     KeyC: () => toggleSheet(),
     KeyB: toggleBag,
@@ -1081,6 +1158,8 @@ async function start(): Promise<void> {
     'soul-drained': () => hud.showNotice('Thần thức đã cạn, nguyên anh quay về thân xác'),
     'soul-escaped'() {
       following = true;
+      // Kẻ tới trả thù đã huỷ được thân xác này, coi như xong nợ.
+      for (const { design, hostile } of roads.rovers) if (design.kind === 'avenger' && design.peer && hostile) peers.forgive(design.peer.id);
       errand = undefined;
       combat.effects.push({ kind: 'blast', x: player.x, y: player.y });
       for (const close of [alchemy, breaking, panel, bag, guide, stele, news]) close.toggle(false);
@@ -1250,6 +1329,7 @@ async function start(): Promise<void> {
     autosave(seconds);
     skills.update(me, combat);
     toll.update(me, mugger());
+    gift.update(me, needy());
     struggle.update(me);
     stele.update(me);
     hud.showBoss(me.dead ? undefined : dens.fighting);

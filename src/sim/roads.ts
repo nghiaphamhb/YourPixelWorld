@@ -24,6 +24,9 @@ const FIRST_HUNT = 45;
 const HUNT_WAIT = [240, 90] as const;
 /** Chưa tìm được chỗ cho họ xuất hiện thì thử lại sau chừng này giây. */
 const HUNT_RETRY = 10;
+/** Đồng đạo mang thù: lần đầu tìm tới sau chừng này giây, những lần sau cách nhau từng này. */
+const FIRST_REVENGE = 75;
+const REVENGE_WAIT = 300;
 const GUARDS = 2;
 /** Quanh nơi có người ở chừng này thì không ai gây sự. */
 export const CALM_RADIUS = 520;
@@ -37,6 +40,9 @@ export const PEER_SHARE = 0.25;
 
 /** Chọn một đồng đạo cho đi ngang, trừ những người đang ở quanh đây. */
 export type Passerby = (rank: number, present: ReadonlySet<number>, random: () => number) => RoverDesign | undefined;
+
+/** Đồng đạo mang thù nào nay đủ sức tìm tới, trừ những người đang ở quanh đây. */
+export type Avenger = (rank: number, present: ReadonlySet<number>) => RoverDesign | undefined;
 
 export interface RoadLand extends Omit<Terrain, 'isCalm'> {
   /** Mỗi con đường là một dãy điểm. */
@@ -86,13 +92,16 @@ export class Roads {
   private readonly paths: Point[][];
   private readonly random: () => number;
   private readonly passerby: Passerby | undefined;
+  private readonly avenger: Avenger | undefined;
   private wait: number;
   private robberWait = 0;
   private huntWait = FIRST_HUNT;
+  private revengeWait = FIRST_REVENGE;
 
-  constructor(land: RoadLand, random: () => number, passerby?: Passerby) {
+  constructor(land: RoadLand, random: () => number, passerby?: Passerby, avenger?: Avenger) {
     this.land = land;
     this.passerby = passerby;
+    this.avenger = avenger;
     this.random = random;
     this.paths = walkways(land);
     this.terrain = { navigator: land.navigator, costAt: land.costAt, isCalm: (p) => this.isCalm(p) };
@@ -122,7 +131,10 @@ export class Roads {
     // Sát nghiệp nặng thì kiếp tu ngửi thấy mà tìm tới, dày gấp ba; giấu khí tức thì không ai ngửi thấy.
     const guilt = stealth < 1 ? 0 : Math.min(1, sin / MOST_SIN);
     this.robberWait = Math.max(0, this.robberWait - seconds * (1 + 2 * guilt));
-    if (stealth >= 1) this.hunt(seconds, eyes[0], rank, inner, away, sin);
+    if (stealth >= 1) {
+      this.hunt(seconds, eyes[0], rank, inner, away, sin);
+      this.avenge(seconds, eyes[0], rank, inner, away);
+    }
     this.wait -= seconds;
     if (this.wait <= 0) {
       this.wait = WAIT[0] + this.random() * WAIT[1];
@@ -163,12 +175,25 @@ export class Roads {
       this.huntWait = FIRST_HUNT;
       return;
     }
-    if (this.isCalm(prey) || this.rovers.some((r) => r.design.kind === 'hunter' && !r.retired)) return;
+    if (this.isCalm(prey) || this.rovers.some((r) => r.tracking)) return;
     this.huntWait -= seconds;
     if (this.huntWait > 0) return;
     const spot = this.findTrailhead(prey, inner, away);
     this.huntWait = spot ? HUNT_WAIT[0] + (HUNT_WAIT[1] - HUNT_WAIT[0]) * Math.min(1, sin / MOST_SIN) : HUNT_RETRY;
     if (spot) this.place('hunter', rank, [spot], 0, 1, sin);
+  }
+
+  /** Đồng đạo mang thù nay mạnh hơn thì lần theo như người truy sát, và cũng chỉ một người một lúc. */
+  private avenge(seconds: number, prey: Point, rank: number, inner: number, away: (p: Point) => number): void {
+    if (this.isCalm(prey) || this.rovers.some((r) => r.tracking)) return;
+    this.revengeWait -= seconds;
+    if (this.revengeWait > 0) return;
+    this.revengeWait = HUNT_RETRY;
+    const design = this.avenger?.(rank, this.peers);
+    const spot = design && this.findTrailhead(prey, inner, away);
+    if (!spot) return;
+    this.revengeWait = REVENGE_WAIT;
+    this.bring(design, [spot]);
   }
 
   /** Một chỗ ngoài tầm nhìn mà từ đó đi bộ tới được chỗ người chơi. */

@@ -3,6 +3,7 @@
  * Tán tu bị đánh mới đánh trả, yếu máu thì chạy. Kiếp tu thấy mình mạnh hơn thì chặn đường, hô một câu rồi mới ra tay.
  * Cao nhân lờ đi, ai đánh thì giáng trả một đòn rất nặng.
  * Thương nhân bị đánh thì bỏ chạy, hộ vệ đánh thay. Người truy sát lần theo người chơi, thấy là đánh, không nhận tiền.
+ * Đồng đạo mang thù (avenger) cũng lần theo như thế, nhưng chịu nhận tiền đền, và thua mà được tha thì bỏ qua chuyện cũ.
  */
 import { covers } from './boss.ts';
 import { Character, SWING_SECONDS } from './character.ts';
@@ -15,6 +16,9 @@ import type { Host } from './soul.ts';
 type Mood = 'travel' | 'hail' | 'fight' | 'windup' | 'flee';
 /** Đòn đang lấy đà: chém, phóng kiếm, hay cao nhân giáng xuống. */
 type Move = 'slash' | 'throw' | 'smite';
+
+/** Chuyện ân oán với một đồng đạo vừa đổi: bị người chơi đánh, chạy thoát được, hoặc thôi không thù nữa (được đền, được tha). */
+export type Verdict = 'wronged' | 'escaped' | 'paid' | 'spared';
 
 /** Đường đi và những gì cần biết về chỗ đứng. */
 export interface Terrain {
@@ -103,6 +107,8 @@ export class Rover implements Target, Host {
   counted = false;
   /** Vừa nói chuyện với người chơi; nơi gọi đọc xong thì xoá. */
   greeted = false;
+  /** Ân oán vừa đổi ra sao; nơi gọi đọc xong thì xoá. */
+  verdict: Verdict | undefined;
   signs: Effect[] = [];
   /** Câu đang nói, hiện trên đầu. */
   speech: { text: string; left: number } | undefined;
@@ -223,7 +229,16 @@ export class Rover implements Target, Host {
 
   /** Không gây sự với ai: đòn của người chơi bỏ qua, trừ khi cố ý. */
   get peaceful(): boolean {
-    return !this.down && this.mood === 'travel' && (this.design.kind !== 'hunter' || this.retired);
+    return !this.down && this.mood === 'travel' && !this.tracking;
+  }
+
+  /** Đang lần theo người chơi để giết: người truy sát, hoặc đồng đạo mang thù. */
+  get tracking(): boolean {
+    return this.tracks && !this.retired;
+  }
+
+  private get tracks(): boolean {
+    return this.design.kind === 'hunter' || this.design.kind === 'avenger';
   }
 
   get hostile(): boolean {
@@ -232,7 +247,7 @@ export class Rover implements Target, Host {
 
   /** Còn chịu nhận linh thạch rồi cho qua: chưa ai đánh nó. */
   get bargains(): boolean {
-    return this.design.kind === 'robber' && this.hostile && !this.struck;
+    return (this.design.kind === 'robber' || this.design.kind === 'avenger') && this.hostile && this.mood !== 'travel' && !this.struck;
   }
 
   /** Phần thời gian chờ nộp linh thạch còn lại, từ 1 về 0. */
@@ -277,7 +292,7 @@ export class Rover implements Target, Host {
   /** Người chơi tới bắt chuyện. */
   tell(): void {
     if (!this.peaceful) return;
-    if (this.retired) {
+    if (this.retired && this.tracks) {
       // Đang bỏ về mà kẻ mình tìm lại tự tới trước mặt.
       this.retired = false;
       return;
@@ -295,6 +310,28 @@ export class Rover implements Target, Host {
     if (peer && this.told >= lines.length) this.told = 1;
     this.speech = { text: lines[this.told++ % lines.length], left: SPEECH_SECONDS };
     this.greeted = true;
+  }
+
+  /** Nói một câu riêng với người chơi; những câu sẽ nói về sau đổi theo. */
+  reply(words: readonly string[], later: readonly string[]): void {
+    if (this.down) return;
+    this.say(words);
+    // Vừa nói chuyện rồi, khỏi chào lại.
+    this.relearn(later, 1);
+  }
+
+  /** Chuyện giữa hai người đã khác, lời sẽ nói cũng khác; next là câu kế tiếp. */
+  relearn(lines: readonly string[], next = 0): void {
+    if (this.design.peer) this.design.peer.lines = lines;
+    this.told = next;
+  }
+
+  /** Đồng đạo mang thù thôi thù: từ giờ lại là một tán tu đi đường. */
+  private reconcile(verdict: Verdict, words: readonly string[]): void {
+    this.design.kind = 'drifter';
+    this.verdict = verdict;
+    this.calm();
+    this.say(words);
   }
 
   /** Đồng đạo lên hoặc lùi tầng ngay lúc đang ở quanh đây: giữ nguyên phần khí huyết. */
@@ -326,7 +363,7 @@ export class Rover implements Target, Host {
     if (this.design.kind === 'merchant') this.run(LINES.help);
     else {
       if (this.design.kind === 'guard') this.say(LINES.defend);
-      else if (this.mood === 'travel' && this.design.kind !== 'hunter') this.say(LINES.wronged);
+      else if (this.mood === 'travel' && !this.tracks) this.say(LINES.wronged);
       this.engage();
     }
   }
@@ -347,6 +384,10 @@ export class Rover implements Target, Host {
     const price = this.toll(me.stones);
     if (!price) return 0;
     me.stones -= price;
+    if (this.design.kind === 'avenger') {
+      this.reconcile('paid', LINES.appeased);
+      return price;
+    }
     this.calm();
     this.say(LINES.paid);
     return price;
@@ -368,6 +409,7 @@ export class Rover implements Target, Host {
       if (this.mood !== 'windup') this.prepare('smite', this.seen, SMITE_WINDUP);
       return dealt;
     }
+    if (this.design.peer && this.design.kind === 'drifter' && !this.struck) this.verdict = 'wronged';
     if (this.mood === 'travel' || this.mood === 'hail') this.resist();
     this.struck = true;
     this.combo = this.sinceHit < COMBO_SECONDS ? this.combo + 1 : 1;
@@ -450,7 +492,7 @@ export class Rover implements Target, Host {
         this.timer -= seconds;
         if (this.isLost(prey, distance, stealth)) this.giveUp(stealth);
         else if (this.timer <= 0 || distance > SIGHT * 1.25) {
-          if (this.design.kind === 'robber') this.say(LINES.assault);
+          if (this.bargains) this.say(LINES.assault);
           this.engage();
         } else if (distance > TALK) this.walk(prey);
         else {
@@ -460,7 +502,7 @@ export class Rover implements Target, Host {
         return undefined;
       case 'fight':
         if (this.isLost(prey, distance, stealth)) this.giveUp(stealth);
-        else if (this.design.kind === 'drifter' && this.health < this.maxHealth * FLEE_HEALTH) {
+        else if ((this.design.kind === 'drifter' || this.design.kind === 'avenger') && this.health < this.maxHealth * FLEE_HEALTH) {
           this.run(LINES.flee);
         } else this.press(prey, distance, foe.aloft ?? false);
         return undefined;
@@ -474,7 +516,8 @@ export class Rover implements Target, Host {
         return this.timer > 0 ? undefined : this.release(foe, distance);
       case 'flee':
         if (distance > FLED) {
-          this.calm();
+          if (this.design.kind === 'avenger') this.reconcile('spared', LINES.humbled);
+          else this.calm();
           // Người đang ngồi thiền thì tìm chỗ khác, không về cạnh kẻ vừa đánh mình.
           if (this.path.length === 1) this.path = [{ x: this.x, y: this.y }];
         } else if (!this.replan) {
@@ -490,8 +533,8 @@ export class Rover implements Target, Host {
   private covets(foe: Foe, distance: number, stealth: number): boolean {
     const rank = foe.rank ?? 0;
     const { kind } = this.design;
-    if ((kind !== 'robber' && kind !== 'hunter') || this.coolOff > 0 || this.retired || foe.aloft || foe.lure) return false;
-    return (kind === 'hunter' || (rank >= WORTH_ROBBING && this.design.rank > rank)) && distance <= SIGHT * stealth && !this.terrain.isCalm(foe) && !this.terrain.isCalm(this);
+    if ((kind !== 'robber' && !this.tracks) || this.coolOff > 0 || this.retired || foe.aloft || foe.lure) return false;
+    return (this.tracks || (rank >= WORTH_ROBBING && this.design.rank > rank)) && distance <= SIGHT * stealth && !this.terrain.isCalm(foe) && !this.terrain.isCalm(this);
   }
 
   private hail(): void {
@@ -500,7 +543,8 @@ export class Rover implements Target, Host {
     this.alarm = 0.9;
     this.struck = false;
     this.stand = { x: this.x, y: this.y };
-    this.say(this.design.kind === 'hunter' ? LINES.hunter : LINES.hail);
+    const { kind } = this.design;
+    this.say(kind === 'hunter' || kind === 'avenger' ? LINES[kind] : LINES.hail);
   }
 
   private engage(): void {
@@ -521,7 +565,7 @@ export class Rover implements Target, Host {
     if (stealth) this.say(LINES.lost);
     this.calm();
     // Người truy sát chưa về ngay, còn lùng quanh đó một lúc.
-    if (this.design.kind === 'hunter' && stealth < 1) {
+    if (this.tracks && stealth < 1) {
       this.coolOff = 0;
       this.trail = this.seen;
       this.search = undefined;
@@ -530,6 +574,7 @@ export class Rover implements Target, Host {
 
   /** Thôi gây sự, quay lại đường cũ. */
   private calm(): void {
+    if (this.struck && this.design.peer && this.design.kind === 'drifter' && !this.verdict) this.verdict = 'escaped';
     this.mood = 'travel';
     this.coolOff = COOL_OFF;
     this.guard = this.combo = 0;
@@ -632,7 +677,7 @@ export class Rover implements Target, Host {
 
   /** Đang lần theo người chơi. */
   private get stalking(): boolean {
-    return this.design.kind === 'hunter' && !this.coolOff && !this.retired;
+    return this.tracking && !this.coolOff;
   }
 
   /** Còn chủ để đi theo. */
@@ -647,6 +692,7 @@ export class Rover implements Target, Host {
 
   /** Lần theo người chơi. Người chơi giấu khí tức thì chỉ lùng quanh một vùng đoán chừng rồi bỏ về; ở nơi yên ổn thì chờ bên ngoài. */
   private stalk(seconds: number, foe: Foe, stealth: number): void {
+    if (this.design.kind === 'avenger' && this.design.rank <= (foe.rank ?? 0)) return this.retire(LINES.outgrown);
     if (stealth >= 1) {
       this.trail = { x: foe.x, y: foe.y };
       this.search = undefined;
@@ -675,10 +721,10 @@ export class Rover implements Target, Host {
   }
 
   /** Tìm không ra: quay về chỗ cũ, không lần theo nữa. */
-  private retire(): void {
+  private retire(words: readonly string[] = LINES.lost): void {
     this.retired = this.lost = this.chatted = true;
     this.pause = 0;
-    this.say(LINES.lost);
+    this.say(words);
     this.body.stop();
   }
 

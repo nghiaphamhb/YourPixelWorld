@@ -473,3 +473,89 @@ test('đang giấu khí tức thì không có người truy sát mới; người
   roads.update(0.5, [spot], 10, 200, 100);
   expect(hunters()).toHaveLength(0);
 });
+
+const asPeer = (rover: Rover) => Object.assign(rover.design, { peer: { id: 1, lines: ['Chào.', 'Chuyện.'] } });
+
+test('đánh một đồng đạo thì bị ghi thù ngay, chạy thoát thì báo; tán tu thường thì không có chuyện đó', () => {
+  const { rover, run, provoke } = meet('drifter', { gap: 0, stage: 'kim-dan-5' });
+  asPeer(rover);
+  provoke();
+  const seen = new Set([rover.verdict]);
+  expect(seen).toEqual(new Set(['wronged']));
+  rover.verdict = undefined;
+  rover.health = rover.maxHealth * 0.2;
+  run(20, () => void seen.add(rover.verdict));
+  expect(rover.down).toBe(false);
+  expect(seen).toContain('escaped');
+  const stranger = meet('drifter', { gap: 0, stage: 'kim-dan-5' });
+  stranger.provoke();
+  expect(stranger.rover.verdict).toBeUndefined();
+});
+
+test('kẻ mang thù tìm tới, hô rồi mới đánh; đền linh thạch trước khi đánh trả thì xoá thù', () => {
+  const { me, rover, run } = meet('avenger');
+  asPeer(rover);
+  expect(rover.peaceful).toBe(false);
+  run(1);
+  expect(LINES.avenger).toContain(rover.speech?.text);
+  expect([rover.bargains, me.health]).toEqual([true, me.maxHealth]);
+  expect(rover.settle(me)).toBeGreaterThan(0);
+  expect([rover.verdict, rover.design.kind, rover.peaceful, rover.bargains]).toEqual(['paid', 'drifter', true, false]);
+  run(90);
+  expect(me.health).toBe(me.maxHealth);
+  const other = meet('avenger');
+  asPeer(other.rover);
+  other.run(1);
+  other.combat.lock.hold(other.rover);
+  other.provoke();
+  expect([other.rover.bargains, other.rover.settle(other.me)]).toEqual([false, 0]);
+});
+
+test('kẻ mang thù thua mà được để đi thì thôi thù; giết thì vẫn mang sát nghiệp', () => {
+  const { me, rover, run } = meet('avenger');
+  asPeer(rover);
+  run(7);
+  rover.hurt(rover.health - rover.maxHealth * 0.2);
+  run(25, () => (me.health = me.maxHealth));
+  expect([rover.down, rover.verdict, rover.design.kind]).toEqual([false, 'spared', 'drifter']);
+  expect(me.stain('avenger')).toBe(SIN.drifter);
+});
+
+test('người chơi đã mạnh ngang thì kẻ mang thù bỏ về; giấu khí tức thì nó lùng một lúc rồi thôi', () => {
+  const equal = meet('avenger', { gap: 0, away: 300 });
+  asPeer(equal.rover);
+  equal.run(1);
+  expect([equal.rover.retired, equal.rover.peaceful, equal.rover.verdict]).toEqual([true, true, undefined]);
+  const hidden = meet('avenger', { away: 250 });
+  asPeer(hidden.rover);
+  hidden.me.setHiding(true);
+  hidden.run(SEARCH_SECONDS + 2);
+  expect([hidden.rover.retired, hidden.me.health]).toEqual([true, hidden.me.maxHealth]);
+});
+
+test('kẻ mang thù tới từ ngoài tầm nhìn, mỗi lúc một người; ở nơi yên ổn hay giấu khí tức thì không', () => {
+  const design = () => ({ ...meetRover('avenger', 10, dice(3)), peer: { id: 7, lines: ['…'] } });
+  const count = (options: { calm?: boolean; stealth?: number; willing?: boolean }) => {
+    const spot = { x: 2000, y: 1600 };
+    const roads = new Roads({ navigator: flat, costAt: () => 1, biomeAt: () => undefined, routes: [], havens: options.calm ? [spot] : [] }, dice(5), undefined, (_, present) => (options.willing === false || present.has(7) ? undefined : design()));
+    let [most, came] = [0, 0];
+    for (let t = 0; t < 1200; t++) {
+      const before = roads.rovers.length;
+      roads.update(1, [spot], 10, 0, 0, options.stealth ?? 1);
+      if (roads.rovers.length > before) {
+        came++;
+        const [r] = roads.rovers.slice(-1);
+        expect(Math.hypot(r.x - spot.x, r.y - spot.y)).toBeGreaterThan(450);
+      }
+      most = Math.max(most, roads.rovers.length);
+      // Người trước bỏ về rồi thì người sau mới tới.
+      if (t % 200 === 199) roads.rovers.length = 0;
+    }
+    return [most, came];
+  };
+  const [most, came] = count({});
+  expect(most).toBe(1);
+  expect(came).toBeGreaterThanOrEqual(3);
+  expect(came).toBeLessThanOrEqual(4);
+  for (const options of [{ calm: true }, { stealth: 0.3 }, { willing: false }]) expect(count(options)).toEqual([0, 0]);
+});
