@@ -1,5 +1,5 @@
-/** Phần khảm thú hồn của một pháp bảo, nằm trong túi đồ: một hàng ổ theo ngũ hành, chọn một ổ thì khảm, tháo hay cho nó làm chủ. */
-import { activeElements, CYCLE, describeSoul, elementById, ELEMENTS, HEAVENLY_SOUL, nativeElement, SOUL_GRADES, soulId, type ElementId } from '../sim/beastSouls.ts';
+/** Phần khảm thú hồn của một pháp bảo, nằm trong túi đồ: một hàng ổ theo ngũ hành, chọn một ổ thì khảm, tháo hay cho nó làm chủ. Bảng trang bị dùng chung phần đọc một ổ. */
+import { activeElements, CYCLE, describeSoul, elementById, ELEMENTS, HEAVENLY_SOUL, nativeElement, SOUL_GRADES, soulId, type ElementId, type SoulGrade } from '../sim/beastSouls.ts';
 import type { Cultivator } from '../sim/cultivator.ts';
 import type { TreasureId } from '../sim/items.ts';
 import { element } from './hud.ts';
@@ -9,6 +9,47 @@ export interface SocketEvents {
   onInlay(into: TreasureId, soul: ReturnType<typeof soulId>): void;
   onPry(from: TreasureId, id: ElementId): void;
   onLead(of: TreasureId, id: ElementId): void;
+}
+
+export interface Socket {
+  /** Cấp của viên đang khảm. */
+  grade: SoulGrade | undefined;
+  /** Viên tốt nhất cùng hệ trong túi, nếu nó hơn viên đang khảm. */
+  better: { id: ReturnType<typeof soulId>; grade: SoulGrade } | undefined;
+  /** Có viên trong túi mà hết chỗ khảm. */
+  full: boolean;
+  /** Viên này đang quyết định hệ của đòn đánh. */
+  lead: boolean;
+  /** Đổi chủ cho viên này được. */
+  leadable: boolean;
+  note: string;
+}
+
+/** Ổ hệ này của một pháp bảo đang ra sao, và làm gì được với nó. */
+export function readSocket(me: Cultivator, treasure: TreasureId, id: ElementId): Socket {
+  const { name, beats } = elementById(id);
+  const setting = me.settings[treasure] ?? { souls: {} };
+  const grade = setting.souls[id];
+  const active = activeElements(setting, me.soulSlots);
+  const times = me.root.heavenly ? HEAVENLY_SOUL : 1;
+  const top = [...SOUL_GRADES].reverse().find((g) => me.bag[soulId(id, g)]);
+  const best = top && { id: soulId(id, top), grade: top };
+  const block = best && me.inlayBlock(treasure, best.id);
+  const full = block === 'full';
+  const lead = me.root.heavenly || active[0] === id;
+  const idle = grade && !active.includes(id) ? ' Thừa chỗ nên chưa có tác dụng.' : '';
+  return {
+    grade,
+    better: block === 'better' ? undefined : best,
+    full,
+    lead: grade !== undefined && lead,
+    leadable: grade !== undefined && !lead,
+    note: grade
+      ? `${name} cấp ${grade}: ${describeSoul(id, grade, times)}.${idle} ${lead ? 'Đòn' : 'Cho làm chủ thì đòn'} mang hệ ${name}, khắc hệ ${elementById(beats).name}.`
+      : best
+        ? `${name} cấp ${best.grade} trong túi: ${describeSoul(id, best.grade, times)}.${full ? ' Hết chỗ khảm, tháo bớt một viên đã.' : ''}`
+        : `Chưa có thú hồn hệ ${name}. Hạ yêu thú hệ ${name} để nhặt.`,
+  };
 }
 
 const percent = (v: number) => `${Math.round(v * 100)}%`;
@@ -82,27 +123,17 @@ export class SoulSockets {
       label.textContent = `${elementById(id).name}${grade ? ` ${grade}` : ''}`;
       button.setAttribute('aria-label', `Hệ ${elementById(id).name}, ${grade ? `đã khảm cấp ${grade}${id === active[0] ? ', đang làm chủ' : ''}` : button.classList.contains('ready') ? 'còn trống, trong túi có viên để khảm' : 'còn trống'}`);
     }
-    this.showPicked(me, treasure, souls[this.picked], active);
+    this.showPicked(readSocket(me, treasure, this.picked));
     for (const el of [this.note, this.inlayButton.parentElement!]) el.hidden = !slots;
   }
 
-  private showPicked(me: Cultivator, treasure: TreasureId, grade: 1 | 2 | 3 | undefined, active: ElementId[]): void {
-    const { picked } = this;
-    const { name, beats } = elementById(picked);
-    const times = me.root.heavenly ? HEAVENLY_SOUL : 1;
-    this.best = [...SOUL_GRADES].reverse().map((g) => soulId(picked, g)).find((id) => me.bag[id]);
-    const bestGrade = this.best && SOUL_GRADES.find((g) => soulId(picked, g) === this.best);
-    const block = this.best ? me.inlayBlock(treasure, this.best) : 'none';
-    const idle = grade && !active.includes(picked) ? ' Thừa chỗ nên chưa có tác dụng.' : '';
-    this.note.textContent = grade
-      ? `${name} cấp ${grade}: ${describeSoul(picked, grade, times)}.${idle} ${me.root.heavenly || active[0] === picked ? 'Đòn' : 'Cho làm chủ thì đòn'} mang hệ ${name}, khắc hệ ${elementById(beats).name}.`
-      : this.best
-        ? `${name} cấp ${bestGrade} trong túi: ${describeSoul(picked, bestGrade!, times)}.${block === 'full' ? ' Hết chỗ khảm, tháo bớt một viên đã.' : ''}`
-        : `Chưa có thú hồn hệ ${name}. Hạ yêu thú hệ ${name} để nhặt.`;
-    this.inlayButton.hidden = !this.best || block === 'better';
-    this.inlayButton.textContent = `Khảm cấp ${bestGrade}`;
-    this.inlayButton.disabled = block !== undefined;
-    this.leadButton.hidden = !grade || me.root.heavenly || active[0] === picked;
+  private showPicked({ grade, better, full, leadable, note }: Socket): void {
+    this.best = better?.id;
+    this.note.textContent = note;
+    this.inlayButton.hidden = !better;
+    this.inlayButton.textContent = `Khảm cấp ${better?.grade}`;
+    this.inlayButton.disabled = full;
+    this.leadButton.hidden = !leadable;
     this.pryButton.hidden = !grade;
   }
 }

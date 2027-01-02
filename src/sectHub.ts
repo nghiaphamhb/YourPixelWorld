@@ -382,7 +382,7 @@ export class SectHub {
       onShop: () => show(() => shopMenu(me, sects, this.year, (ware) => {
         if (!sects.redeem(me, ware, this.year)) return;
         if (ware.kind === 'pill') note(`+1 ${itemById(ware.item).name}`);
-        else hud.showNotice(ware.kind === 'ward' ? 'Đã hẹn. Lần đột phá cửa ải lớn tới sẽ có trưởng lão ngồi cạnh' : 'Đã chép xong! Ấn C, mở Kỹ năng công pháp để chuyển sang vận');
+        else hud.showNotice(ware.kind === 'ward' ? 'Đã hẹn. Lần đột phá cửa ải lớn tới sẽ có trưởng lão ngồi cạnh' : 'Đã chép xong! Ấn C rồi bấm thẻ Kỹ năng công pháp để chuyển sang vận');
         this.done();
       }, () => this.root())),
       onGifts: () => show(() => giftMenu(me, sects, this.year, (item, count) => {

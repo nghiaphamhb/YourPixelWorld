@@ -41,10 +41,10 @@ export interface PanelEvents {
   onRename(): void;
   /** Vừa cộng một điểm thuộc tính. */
   onTrain(): void;
-  /** Mở bảng kỹ năng công pháp, hoặc phần chữ ẩn nếu còn thiên chưa đọc. */
-  onArts(): void;
-  /** Mở bảng linh thú. */
-  onPet(): void;
+  /** Nhấp vào thẻ nhân vật. */
+  onCard(): void;
+  /** Đọc phần chữ ẩn còn bỏ dở. */
+  onRead(): void;
   /** Mở bảng thế cục các tông môn. */
   onSect(): void;
   /** Bỏ nhân vật này, tạo người mới. */
@@ -56,7 +56,6 @@ export class CharacterPanel {
   private readonly sheet = element('#sheet');
   private readonly pips = [...document.querySelectorAll('#self .pips i')];
   private readonly artsButton = element<HTMLButtonElement>('#arts-open');
-  private readonly petButton = element<HTMLButtonElement>('#pet-open');
   private readonly nameInput = element<HTMLInputElement>('#name');
   /** Mọi chỗ hiện cùng một thông tin, gom theo data-field. */
   private readonly fields = new Map<string, HTMLElement[]>();
@@ -70,7 +69,7 @@ export class CharacterPanel {
     }
     this.drawPortrait(me);
     element('#self .purse').prepend(stoneIcon());
-    this.card.addEventListener('click', () => this.toggle());
+    this.card.addEventListener('click', () => events.onCard());
     element('#sheet-close').addEventListener('click', () => this.toggle(false));
     this.nameInput.value = me.name;
     this.nameInput.addEventListener('change', () => {
@@ -80,8 +79,7 @@ export class CharacterPanel {
     });
     this.buildTraits(me, events.onTrain);
     this.attachRestart(events.onRestart);
-    this.artsButton.addEventListener('click', () => events.onArts());
-    this.petButton.addEventListener('click', () => events.onPet());
+    this.artsButton.addEventListener('click', () => events.onRead());
     element('#sect-open').addEventListener('click', () => events.onSect());
     this.nameInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === 'Escape') this.nameInput.blur();
@@ -152,7 +150,11 @@ export class CharacterPanel {
     button.addEventListener('blur', disarm);
   }
 
-  toggle(open = this.sheet.hidden): void {
+  get open(): boolean {
+    return !this.sheet.hidden;
+  }
+
+  toggle(open = !this.open): void {
     this.sheet.hidden = !open;
     this.card.setAttribute('aria-expanded', String(open));
     if (document.activeElement === this.card) this.card.blur();
@@ -188,12 +190,7 @@ export class CharacterPanel {
     this.text('fortunes', this.describeFortunes(me));
     this.text('root', `${me.root.name}. ${me.root.gains.join(', ')}`);
     this.text('technique', me.technique ? [me.technique, ...me.scriptures].map((t) => t.name).join(', ') : 'Chưa có');
-    const fresh = me.unread !== undefined;
-    const label = fresh ? 'Đọc phần chữ ẩn trong sách' : 'Kỹ năng công pháp';
-    if (this.artsButton.textContent !== label) this.artsButton.textContent = label;
-    this.artsButton.classList.toggle('fresh', fresh);
-    this.artsButton.hidden = !me.technique || me.dead;
-    this.petButton.hidden = !me.pet || me.dead;
+    this.artsButton.hidden = me.unread === undefined;
     this.text('pet', me.pet ? `${petDesign(me.pet.kind).name}, ${PET_STAGES[me.pet.level - 1]}${me.pet.out ? '' : ', đang cất'}` : 'Chưa nuôi');
     this.text('outfit', GEAR_SLOTS.flatMap(({ id }) => me.outfit[id] ?? []).map((id) => itemById(id).name).join(', ') || 'Chưa mặc gì');
     this.text('attack', number(me.attackPower, 1));

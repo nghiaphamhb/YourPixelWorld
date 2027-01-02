@@ -95,7 +95,7 @@ Rồi mở http://localhost:5173.
 | `Z` / `X` | Thiền định, đột phá / liễm tức |
 | `V` | Nguyên anh xuất khiếu |
 | `R` / `T` | Uống Hồi Huyết Đan / Hồi Linh Đan |
-| `C` / `L` | Bảng nhân vật / túi đồ, trong đó có luyện đan |
+| `C` / `K` / `L` | Bảng nhân vật / trang bị / túi đồ, trong đó có luyện đan |
 | `G` | Nộp linh thạch khi bị chặn đường, tặng đan cho đồng đạo đang cần |
 
 Chơi được trên điện thoại bằng các nút trên màn hình. Mọi thứ còn lại nằm trong nút **Hướng dẫn**.

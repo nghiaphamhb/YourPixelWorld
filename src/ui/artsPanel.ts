@@ -25,16 +25,16 @@ export class ArtsPanel {
     this.me = me;
     this.onPractise = onPractise;
     this.onAssign = onAssign;
-    element('#arts-close').addEventListener('click', () => this.close());
+    element('#arts-close').addEventListener('click', () => this.toggle(false));
   }
 
-  show(): void {
-    this.draw();
-    this.panel.hidden = false;
+  get open(): boolean {
+    return !this.panel.hidden;
   }
 
-  close(): void {
-    this.panel.hidden = true;
+  toggle(open = !this.open): void {
+    if (open) this.draw();
+    this.panel.hidden = !open;
   }
 
   private draw(): void {

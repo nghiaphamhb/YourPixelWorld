@@ -249,6 +249,10 @@ export const ICONS: Record<IconId, Icon> = {
 };
 
 /** Vẽ một hình chuỗi ký tự ra canvas, mỗi ký tự một pixel; phóng to bằng CSS. */
+/** Cái túi da trên thẻ Túi đồ. */
+export const bagIcon = (): HTMLCanvasElement =>
+  pixelCanvas(['....cccc....', '...c....c...', '...c....c...', '..cccccccc..', '.cwaaaaaabc.', 'cwaaaaaaaabc', 'cggggggggggc', 'cwaaaggaaabc', 'cwaaaggaaabc', 'cwaaaaaaaabc', 'cabaaaaaabbc', '.cccccccccc.'], { a: '#b5793c', b: '#8a5526', c: '#5c3820', g: '#f0c060', w: '#d9a25e' });
+
 export function pixelCanvas(rows: string[], colors: Record<string, string>): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = rows[0].length;

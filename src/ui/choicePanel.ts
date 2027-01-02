@@ -1,4 +1,4 @@
-/** Bảng chọn dùng chung: một câu dẫn, vài dòng mỗi dòng một nút. Dùng cho người giữ sách, trạm truyền tống, động phủ, linh thú, luận bàn. */
+/** Bảng chọn dùng chung: một câu dẫn, vài dòng mỗi dòng một nút. Dùng cho người giữ sách, trạm truyền tống, động phủ, luận bàn; bảng linh thú cùng khuôn nhưng có chỗ riêng trong cột thẻ. */
 import type { Cultivator } from '../sim/cultivator.ts';
 import type { Point } from '../sim/navigator.ts';
 import { element } from './hud.ts';
@@ -25,20 +25,25 @@ export interface Menu {
 
 export class ChoicePanel {
   private readonly me: Cultivator;
-  private readonly panel = element('#choice');
-  private readonly title = element('#choice-title');
-  private readonly words = element('#choice-words');
-  private readonly note = element('#choice-note');
-  private readonly list = element('#choice-list');
+  private readonly panel: HTMLElement;
+  private readonly title: HTMLElement;
+  private readonly words: HTMLElement;
+  private readonly note: HTMLElement;
+  private readonly list: HTMLElement;
   private menu: (() => Menu) | undefined;
   private at: Point | undefined;
   private reach = 0;
   private health = 0;
   private shown = '';
 
-  constructor(me: Cultivator) {
+  constructor(me: Cultivator, id = 'choice') {
     this.me = me;
-    element('#choice-close').addEventListener('click', () => this.close());
+    this.panel = element(`#${id}`);
+    this.title = element(`#${id}-title`);
+    this.words = element(`#${id}-words`);
+    this.note = element(`#${id}-note`);
+    this.list = element(`#${id}-list`);
+    element(`#${id}-close`).addEventListener('click', () => this.close());
   }
 
   get open(): boolean {

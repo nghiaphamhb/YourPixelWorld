@@ -1,5 +1,15 @@
 [
   {
+    "id": "khung-trang-bi",
+    "date": "2027-01-02",
+    "title": "Khung trang bị mới, và cột thẻ nối các bảng",
+    "lines": [
+      "Ấn K là thấy cả người: giáp, ngọc bội, nhẫn, pháp bảo, linh thú, thú hồn đang khảm, bên cạnh là các chỉ số. Chọn một món trong túi thì biết ngay chỉ số nào lên, chỉ số nào xuống trước khi thay.",
+      "Túi đồ, Trang bị, bảng nhân vật, Kỹ năng công pháp và Linh thú giờ nằm cùng một chỗ, bấm cột thẻ bên cạnh để chuyển qua lại. Thẻ nào có chấm vàng là có điểm chưa cộng hoặc sách chưa đọc.",
+      "Mở bảng rộng mà bị đánh thì bảng tự đóng, để bạn kịp thấy kẻ địch."
+    ]
+  },
+  {
     "id": "dai-hoi",
     "date": "2027-01-02",
     "title": "Đại hội tỷ thí ở Thiên Đô",

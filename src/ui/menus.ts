@@ -105,7 +105,7 @@ export function sowMenu(me: Cultivator, bed: number, sow: (herb: HerbId) => void
 
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 /** Hình linh thú, cắt bớt viền trống. */
-function petIcon({ kind, level }: { kind: PetDesign['kind']; level: number }): HTMLElement {
+export function petIcon({ kind, level }: { kind: PetDesign['kind']; level: number }): HTMLElement {
   const { colors, rows } = petSprite(kind, level);
   const stand = rows('stand').filter((row) => /[^.]/.test(row));
   const left = Math.min(...stand.map((row) => row.search(/[^.]/)));
@@ -117,7 +117,7 @@ export function tamerMenu(me: Cultivator, buy: (design: PetDesign) => void): Men
   return {
     title: TAMER.shop,
     words: TAMER.greeting,
-    note: 'Mỗi người nuôi một con. Nó đi theo bạn, cắn kẻ đang đánh nhau với bạn, và không ai đánh được nó. Muốn đổi con khác thì thả con cũ đi, mở bảng nhân vật (C) mà thả.',
+    note: 'Mỗi người nuôi một con. Nó đi theo bạn, cắn kẻ đang đánh nhau với bạn, và không ai đánh được nó. Muốn đổi con khác thì thả con cũ đi, mở bảng nhân vật (C), bấm thẻ Linh thú mà thả.',
     rows: PETS.map((design): Choice => {
       const block = buyable(me, design);
       return {

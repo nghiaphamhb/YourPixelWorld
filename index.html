@@ -57,90 +57,135 @@
       <p class="realm"></p>
     </section>
     <div id="skills" class="panel" role="toolbar" aria-label="Kỹ năng"></div>
-    <section id="sheet" class="panel" aria-label="Bảng nhân vật" hidden>
-      <button id="sheet-close" aria-label="Đóng">×</button>
-      <header>
-        <span class="portrait"></span>
-        <div>
-          <input id="name" maxlength="20" aria-label="Tên nhân vật" title="Nhấp để đổi tên" autocomplete="off" spellcheck="false" />
-          <p><span data-field="stage"></span><em class="crown" data-field="crown"></em></p>
-          <p class="state" data-field="state"></p>
+    <div id="folio">
+      <nav id="tabs" aria-label="Các bảng của nhân vật" hidden></nav>
+      <section id="bag" class="panel" aria-labelledby="bag-title" hidden>
+        <button id="bag-close" aria-label="Đóng">×</button>
+        <h2 id="bag-title">Túi đồ</h2>
+        <div id="bag-top">
+          <p id="stones"></p>
+          <button id="bag-alchemy" title="Luyện đan, ghép thú hồn, luyện bản mệnh">Luyện đan</button>
         </div>
-      </header>
-      <dl>
-        <dt>Tuổi / thọ nguyên</dt><dd data-field="lifespan"></dd>
-        <dt>Xuất thân</dt><dd data-field="origin"></dd>
-        <dt>Tông môn</dt><dd data-field="sect"></dd>
-        <dt>Chiến tích</dt><dd data-field="trophies"></dd>
-        <dt>Cơ duyên</dt><dd data-field="fortunes"></dd>
-        <dt>Sát nghiệp</dt><dd data-field="sin"></dd>
-        <dt>Khi bị giết</dt><dd data-field="fate"></dd>
-      </dl>
-      <h3>Điểm thuộc tính <b data-field="traits-left"></b></h3>
-      <div id="traits"></div>
-      <h3>Tu luyện</h3>
-      <dl>
-        <dt>Tu vi</dt><dd><span class="meter progress" data-field="progress" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Tu vi"><span data-field="progress-text"></span></span></dd>
-        <dt>Linh căn</dt><dd data-field="root"></dd>
-        <dt>Công pháp</dt><dd data-field="technique"></dd>
-        <dt>Bản mệnh</dt><dd data-field="natal"></dd>
-        <dt>Linh thú</dt><dd data-field="pet"></dd>
-        <dt>Linh khí ở đây</dt><dd data-field="qi"></dd>
-        <dt>Thiền ở đây</dt><dd data-field="pace"></dd>
-      </dl>
-      <div class="actions"><button id="arts-open" hidden></button><button id="pet-open" hidden>Linh thú</button><button id="sect-open">Tông môn</button></div>
-      <h3>Thể trạng</h3>
-      <dl>
-        <dt>Khí huyết</dt><dd><span class="meter health" data-field="health" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Khí huyết"><span data-field="health-text"></span></span></dd>
-        <dt>Sức đánh</dt><dd data-field="attack"></dd>
-        <dt>Trang bị</dt><dd data-field="outfit"></dd>
-        <dt>Hệ của đòn</dt><dd data-field="element"></dd>
-        <dt>Linh lực</dt><dd><span class="meter mana" data-field="mana" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Linh lực"><span data-field="mana-text"></span></span></dd>
-        <dt>Thần thức</dt><dd><span class="meter energy" data-field="energy" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Thần thức"><span data-field="energy-text"></span></span></dd>
-      </dl>
-      <h3>Chỉ số trời sinh</h3>
-      <dl class="stats">
-        <div><dt>Căn cốt</dt><dd><b data-field="bone"></b> khí huyết</dd></div>
-        <div><dt>Ngộ tính</dt><dd><b data-field="wit"></b> tốc độ tu luyện</dd></div>
-        <div><dt>Thần hồn</dt><dd><b data-field="soul"></b> <span data-field="range"></span></dd></div>
-        <div><dt>Thân pháp</dt><dd><b data-field="agility"></b> tốc độ đi</dd></div>
-      </dl>
-      <h3>Người quen <b id="peers-count"></b></h3>
-      <p id="peers-empty">Chưa quen ai. Gặp tán tu trên đường thì nhấp vào họ để bắt chuyện, có người bạn sẽ còn gặp lại.</p>
-      <ul id="peers" class="peers"></ul>
-      <details id="peers-rest" hidden><summary></summary><ul class="peers"></ul></details>
-      <h3 id="rumours-title" hidden>Tin đồn</h3>
-      <ul id="rumours" hidden></ul>
-      <div class="actions">
-        <button id="new-game">Tạo nhân vật mới</button>
-      </div>
-      <div class="account" hidden><h3>Tài khoản</h3></div>
-    </section>
-    <section id="bag" class="panel" aria-labelledby="bag-title" hidden>
-      <button id="bag-close" aria-label="Đóng">×</button>
-      <h2 id="bag-title">Túi đồ</h2>
-      <div id="bag-top">
-        <p id="stones"></p>
-        <button id="bag-alchemy" title="Luyện đan, ghép thú hồn, luyện bản mệnh">Luyện đan</button>
-      </div>
-      <div id="bag-groups"></div>
-      <p id="bag-empty">Chưa có gì. Hái linh thảo, hoặc hạ yêu thú để nhặt yêu đan và da thú.</p>
-      <div id="bag-detail" aria-live="polite">
-        <span id="bag-icon"></span>
-        <div>
-          <h3></h3>
-          <p id="bag-text"></p>
-          <p id="bag-price"></p>
+        <div id="bag-groups"></div>
+        <p id="bag-empty">Chưa có gì. Hái linh thảo, hoặc hạ yêu thú để nhặt yêu đan và da thú.</p>
+        <div id="bag-detail" aria-live="polite">
+          <span id="bag-icon"></span>
+          <div>
+            <h3></h3>
+            <p id="bag-text"></p>
+            <p id="bag-price"></p>
+          </div>
+          <div id="bag-souls" hidden>
+            <p id="bag-souls-head"></p>
+            <div id="bag-sockets"></div>
+            <p id="bag-souls-note"></p>
+            <div id="bag-souls-actions"></div>
+          </div>
+          <button id="bag-use"></button>
         </div>
-        <div id="bag-souls" hidden>
-          <p id="bag-souls-head"></p>
-          <div id="bag-sockets"></div>
-          <p id="bag-souls-note"></p>
-          <div id="bag-souls-actions"></div>
+      </section>
+      <section id="kit" class="panel" aria-labelledby="kit-title" hidden>
+        <button id="kit-close" aria-label="Đóng">×</button>
+        <span id="kit-purse"></span>
+        <h2 id="kit-title">Trang bị</h2>
+        <div class="who">
+          <div class="top">
+            <div id="kit-figure">
+              <b></b>
+              <small></small>
+              <div class="stand"></div>
+              <div id="kit-traits" title="Điểm thuộc tính đã cộng"></div>
+            </div>
+            <div>
+              <dl id="kit-stats"></dl>
+              <p id="kit-strike"></p>
+            </div>
+          </div>
+          <h3>Trên người</h3>
+          <div id="kit-worn" class="cells"></div>
+          <h3>Thú hồn khảm trong pháp bảo <span id="kit-room"></span></h3>
+          <div id="kit-souls" class="cells"></div>
         </div>
-        <button id="bag-use"></button>
-      </div>
-    </section>
+        <div id="kit-detail" aria-live="polite"></div>
+      </section>
+      <section id="sheet" class="panel" aria-label="Bảng nhân vật" hidden>
+        <button id="sheet-close" aria-label="Đóng">×</button>
+        <header>
+          <span class="portrait"></span>
+          <div>
+            <input id="name" maxlength="20" aria-label="Tên nhân vật" title="Nhấp để đổi tên" autocomplete="off" spellcheck="false" />
+            <p><span data-field="stage"></span><em class="crown" data-field="crown"></em></p>
+            <p class="state" data-field="state"></p>
+          </div>
+        </header>
+        <dl>
+          <dt>Tuổi / thọ nguyên</dt><dd data-field="lifespan"></dd>
+          <dt>Xuất thân</dt><dd data-field="origin"></dd>
+          <dt>Tông môn</dt><dd data-field="sect"></dd>
+          <dt>Chiến tích</dt><dd data-field="trophies"></dd>
+          <dt>Cơ duyên</dt><dd data-field="fortunes"></dd>
+          <dt>Sát nghiệp</dt><dd data-field="sin"></dd>
+          <dt>Khi bị giết</dt><dd data-field="fate"></dd>
+        </dl>
+        <h3>Điểm thuộc tính <b data-field="traits-left"></b></h3>
+        <div id="traits"></div>
+        <h3>Tu luyện</h3>
+        <dl>
+          <dt>Tu vi</dt><dd><span class="meter progress" data-field="progress" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Tu vi"><span data-field="progress-text"></span></span></dd>
+          <dt>Linh căn</dt><dd data-field="root"></dd>
+          <dt>Công pháp</dt><dd data-field="technique"></dd>
+          <dt>Bản mệnh</dt><dd data-field="natal"></dd>
+          <dt>Linh thú</dt><dd data-field="pet"></dd>
+          <dt>Linh khí ở đây</dt><dd data-field="qi"></dd>
+          <dt>Thiền ở đây</dt><dd data-field="pace"></dd>
+        </dl>
+        <div class="actions"><button id="arts-open" hidden>Đọc phần chữ ẩn trong sách</button><button id="sect-open">Tông môn</button></div>
+        <h3>Thể trạng</h3>
+        <dl>
+          <dt>Khí huyết</dt><dd><span class="meter health" data-field="health" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Khí huyết"><span data-field="health-text"></span></span></dd>
+          <dt>Sức đánh</dt><dd data-field="attack"></dd>
+          <dt>Trang bị</dt><dd data-field="outfit"></dd>
+          <dt>Hệ của đòn</dt><dd data-field="element"></dd>
+          <dt>Linh lực</dt><dd><span class="meter mana" data-field="mana" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Linh lực"><span data-field="mana-text"></span></span></dd>
+          <dt>Thần thức</dt><dd><span class="meter energy" data-field="energy" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Thần thức"><span data-field="energy-text"></span></span></dd>
+        </dl>
+        <h3>Chỉ số trời sinh</h3>
+        <dl class="stats">
+          <div><dt>Căn cốt</dt><dd><b data-field="bone"></b> khí huyết</dd></div>
+          <div><dt>Ngộ tính</dt><dd><b data-field="wit"></b> tốc độ tu luyện</dd></div>
+          <div><dt>Thần hồn</dt><dd><b data-field="soul"></b> <span data-field="range"></span></dd></div>
+          <div><dt>Thân pháp</dt><dd><b data-field="agility"></b> tốc độ đi</dd></div>
+        </dl>
+        <h3>Người quen <b id="peers-count"></b></h3>
+        <p id="peers-empty">Chưa quen ai. Gặp tán tu trên đường thì nhấp vào họ để bắt chuyện, có người bạn sẽ còn gặp lại.</p>
+        <ul id="peers" class="peers"></ul>
+        <details id="peers-rest" hidden><summary></summary><ul class="peers"></ul></details>
+        <h3 id="rumours-title" hidden>Tin đồn</h3>
+        <ul id="rumours" hidden></ul>
+        <div class="actions">
+          <button id="new-game">Tạo nhân vật mới</button>
+        </div>
+        <div class="account" hidden><h3>Tài khoản</h3></div>
+      </section>
+      <section id="arts" class="panel" aria-labelledby="arts-title" hidden>
+        <button id="arts-close" aria-label="Đóng">×</button>
+        <h2 id="arts-title">Kỹ năng công pháp</h2>
+        <p>Mang theo được ba kỹ năng. Bấm số để gắn vào phím đó; đang đánh nhau thì chưa đổi được.</p>
+        <div id="arts-list" class="goods"></div>
+        <div id="arts-library" hidden>
+          <h3>Công pháp đang giữ</h3>
+          <p>Mỗi lúc chỉ vận một bộ. Đổi bộ thì linh lực cạn sạch, và phải đang yên ổn, mọi kỹ năng đã hồi.</p>
+          <div id="arts-books" class="goods"></div>
+        </div>
+      </section>
+      <section id="pet" class="panel" aria-labelledby="pet-title" hidden>
+        <button id="pet-close" aria-label="Đóng">×</button>
+        <h2 id="pet-title"></h2>
+        <p id="pet-words"></p>
+        <div id="pet-list" class="goods"></div>
+        <p id="pet-note"></p>
+      </section>
+    </div>
     <section id="guide" class="panel" aria-labelledby="guide-title" hidden>
       <button id="guide-close" aria-label="Đóng">×</button>
       <h2 id="guide-title">Cẩm nang tu tiên</h2>
@@ -283,17 +328,6 @@
         <p></p>
         <button id="book-learn">Đọc</button>
         <button id="book-back">Nghĩ lại</button>
-      </div>
-    </section>
-    <section id="arts" class="panel" role="dialog" aria-labelledby="arts-title" hidden>
-      <button id="arts-close" aria-label="Đóng">×</button>
-      <h2 id="arts-title">Kỹ năng công pháp</h2>
-      <p>Mang theo được ba kỹ năng. Bấm số để gắn vào phím đó; đang đánh nhau thì chưa đổi được.</p>
-      <div id="arts-list" class="goods"></div>
-      <div id="arts-library" hidden>
-        <h3>Công pháp đang giữ</h3>
-        <p>Mỗi lúc chỉ vận một bộ. Đổi bộ thì linh lực cạn sạch, và phải đang yên ổn, mọi kỹ năng đã hồi.</p>
-        <div id="arts-books" class="goods"></div>
       </div>
     </section>
     <section id="legacy" class="panel" role="dialog" aria-labelledby="legacy-title" hidden>

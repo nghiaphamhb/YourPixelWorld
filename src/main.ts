@@ -69,7 +69,7 @@ import { adopt, Companion, feed, PET_STAGES, petDesign, TAMER } from './sim/pet.
 import { Bout } from './sim/spar.ts';
 import { ABODE_STATION, stationsOf, travel, type Station } from './sim/waystations.ts';
 import { SignView } from './render/signView.ts';
-import { abodeMenu, petMenu, sowMenu, stationMenu, tamerMenu, type AbodeEvents } from './ui/menus.ts';
+import { abodeMenu, petIcon, petMenu, sowMenu, stationMenu, tamerMenu, type AbodeEvents } from './ui/menus.ts';
 import { isTreasure, NATAL_TOP, natalLevel } from './sim/treasures.ts';
 import { rollLoot } from './sim/species.ts';
 import { Wilds, type Land } from './sim/wilds.ts';
@@ -101,6 +101,8 @@ import { AuctionPanel } from './ui/auctionPanel.ts';
 import { BountyPanel } from './ui/bountyPanel.ts';
 import { MarketPanel } from './ui/marketPanel.ts';
 import { BagPanel } from './ui/bagPanel.ts';
+import { Folio } from './ui/folio.ts';
+import { KitPanel } from './ui/kitPanel.ts';
 import { DevPanel } from './ui/devPanel.ts';
 import { CreationPanel } from './ui/creationPanel.ts';
 import { Dialogue } from './ui/dialogue.ts';
@@ -108,7 +110,10 @@ import { GiftPanel } from './ui/giftPanel.ts';
 import { FortunePanel } from './ui/fortunePanel.ts';
 import { RealmPanel } from './ui/realmPanel.ts';
 import { Guide } from './ui/guide.ts';
-import { ICONS, pixelCanvas } from './ui/skillIcons.ts';
+import { bagIcon, ICONS, pixelCanvas } from './ui/skillIcons.ts';
+import { itemIcon } from './ui/itemIcon.ts';
+import { portrait } from './ui/sectMenus.ts';
+import type { SocketEvents } from './ui/soulSockets.ts';
 import { LegacyPanel } from './ui/legacyPanel.ts';
 import { NewsPanel } from './ui/newsPanel.ts';
 import { PeersList } from './ui/peersList.ts';
@@ -301,8 +306,7 @@ async function start(): Promise<void> {
       shop: merchant.shop,
       label: `${merchant.name}, ${merchant.shop} (nhấp để mua bán)`,
       meet() {
-        panel.toggle(false);
-        bag.toggle(false);
+        folio.close();
         alchemy.toggle(false);
         breaking.toggle(false);
         stall.open(merchant);
@@ -314,8 +318,7 @@ async function start(): Promise<void> {
       shop: AUCTIONEER.shop,
       label: `${AUCTIONEER.name}, ${AUCTIONEER.shop} (nhấp để vào đấu giá)`,
       meet() {
-        panel.toggle(false);
-        bag.toggle(false);
+        folio.close();
         alchemy.toggle(false);
         breaking.toggle(false);
         auction.prepare(me);
@@ -615,7 +618,7 @@ async function start(): Promise<void> {
     if (readOn()) hud.showNotice(`Đã đọc ${scripture.name}. Sách còn hiện thêm chữ của cảnh giới sau`);
     else {
       hud.showNotice(`Đã đọc ${scripture.name}. Bấm số để gắn ${scripture.art.name} vào phím`);
-      arts.show();
+      folio.open('arts');
     }
     refresh();
   });
@@ -638,6 +641,8 @@ async function start(): Promise<void> {
     refresh();
   });
   const choice = new ChoicePanel(me);
+  /** Bảng linh thú. */
+  const stable = new ChoicePanel(me, 'pet');
   /** Người giữ sách ở tông môn đưa ra điều kiện; nộp đủ thì chép được. */
   const offerManual = (bequest: Bequest, keeper: Character) => {
     const technique = techniqueById(bequest.technique);
@@ -647,7 +652,7 @@ async function start(): Promise<void> {
       return {
         title: technique.name,
         words: `${technique.style}. ${[...technique.gains, ...technique.costs].join('. ')}.`,
-        note: 'Chép xong thì mở bảng Kỹ năng công pháp (trong bảng nhân vật) để chuyển sang vận. Bộ đang dùng vẫn giữ lại, muốn đổi về lúc nào cũng được.',
+        note: 'Chép xong thì mở bảng nhân vật (C), bấm thẻ Kỹ năng công pháp để chuyển sang vận. Bộ đang dùng vẫn giữ lại, muốn đổi về lúc nào cũng được.',
         rows: [
           ...technique.arts.map((a) => ({ icon: () => pixelCanvas(ICONS[a.id].rows, ICONS[a.id].colors), title: a.name, text: `(tầng ${a.level}) ${a.description}` })),
           {
@@ -656,7 +661,7 @@ async function start(): Promise<void> {
               if (!copyManual(me, bequest)) return;
               choice.close();
               combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
-              hud.showNotice(`Đã chép được ${technique.name}! Ấn C, mở Kỹ năng công pháp để chuyển sang vận`);
+              hud.showNotice(`Đã chép được ${technique.name}! Ấn C rồi bấm thẻ Kỹ năng công pháp để chuyển sang vận`);
               save(true);
               refresh();
             },
@@ -708,7 +713,7 @@ async function start(): Promise<void> {
     const manual = manualAt(me, places, place);
     const spoils = grant(me, place, deed, soul);
     if (!spoils) return undefined;
-    const found = manual && me.acquire(manual) ? `Có cả một bộ sách thất truyền: ${manual.name}! Ấn C, mở Kỹ năng công pháp để chuyển sang vận` : '';
+    const found = manual && me.acquire(manual) ? `Có cả một bộ sách thất truyền: ${manual.name}! Ấn C rồi bấm thẻ Kỹ năng công pháp để chuyển sang vận` : '';
     if (found) combat.effects.push({ kind: 'ascend', x: player.x, y: player.y });
     const { stones, items, cultivation, sin } = spoils;
     const notes = [stones && `+${stones} linh thạch`, ...items.map(({ item, count }) => `+${count} ${itemById(item).name}`), cultivation && `+${cultivation} tu vi`, sin && `${sin > 0 ? '+' : '−'}${Math.ceil(Math.abs(sin))} sát nghiệp`].filter((t) => typeof t === 'string');
@@ -757,8 +762,7 @@ async function start(): Promise<void> {
   const visitPlace = (place: Place) => {
     errand = undefined;
     player.stop();
-    panel.toggle(false);
-    bag.toggle(false);
+    folio.close();
     breaking.toggle(false);
     fortune.show(place);
     refresh();
@@ -807,6 +811,7 @@ async function start(): Promise<void> {
   /** Đi nơi khác thì thôi mọi cuộc trò chuyện, mua bán đang mở. */
   const closeTalks = () => {
     for (const panel of [choice, postings, passage, dialogue, will, fortune, stall, hammer, hub]) panel.close();
+    folio.fold();
   };
   attachControls(view, camera, {
     onChange: refresh,
@@ -986,10 +991,8 @@ async function start(): Promise<void> {
       explore();
       refresh();
     },
-    onArts() {
-      if (!readOn()) arts.show();
-    },
-    onPet: () => openPet(),
+    onCard: () => folio.toggle('sheet'),
+    onRead: () => void readOn(),
     onSect: () => hub.showWorld(),
     async onRestart() {
       // Bỏ nhân vật thì không có mộ mới, nhưng mộ của các đời trước vẫn còn.
@@ -1077,8 +1080,7 @@ async function start(): Promise<void> {
     save();
     refresh();
   };
-  const bag = new BagPanel({
-    onUse: useItem,
+  const sockets: SocketEvents = {
     onInlay(into, soul) {
       inlay(into, soul);
       save();
@@ -1094,20 +1096,36 @@ async function start(): Promise<void> {
       save();
       refresh();
     },
-  });
-  /** Bảng nhân vật và túi đồ nằm cùng một chỗ nên chỉ mở một. */
-  const toggleSheet = (open?: boolean) => {
-    bag.toggle(false);
-    panel.toggle(open);
   };
-  const toggleBag = () => {
-    // Túi đồ mở ra thì lò phải cất đi, mà cất lúc đang giữ lửa là hỏng mẻ; muốn bỏ thì đóng bảng.
-    if (me.brew || me.forge) return;
-    panel.toggle(false);
-    bag.toggle();
-    if (bag.open) alchemy.toggle(false);
+  const bag = new BagPanel({ ...sockets, onUse: useItem });
+  const kit = new KitPanel({ ...sockets, onUse: useItem, onPet: () => folio.open('pet') });
+  /** Bảng rộng che giữa màn hình: đang dở tay thì không mở, còn không thì cất các bảng khác đi. */
+  const clearDesk = () => {
+    if (me.occupied || auction.lot) {
+      hud.showNotice('Đang dở tay, xong việc này đã');
+      return false;
+    }
+    closeTalks();
+    alchemy.toggle(false);
+    breaking.toggle(false);
+    return true;
   };
-  element('#bag-open').addEventListener('click', toggleBag);
+  const folio = new Folio([
+    {
+      id: 'bag', name: 'Túi đồ', key: 'L', icon: bagIcon, panel: bag,
+      prepare() {
+        // Túi đồ mở ra thì lò phải cất đi, mà cất lúc đang giữ lửa là hỏng mẻ; muốn bỏ thì đóng bảng.
+        if (me.brew || me.forge) return false;
+        alchemy.toggle(false);
+        return true;
+      },
+    },
+    { id: 'kit', name: 'Trang bị', key: 'K', icon: () => itemIcon('turtle-armour'), panel: kit, wide: true, prepare: clearDesk },
+    { id: 'sheet', name: 'Bảng nhân vật', key: 'C', icon: () => portrait(heroSprite(me.look, me.robe)), panel, waiting: () => me.traitsLeft > 0 },
+    { id: 'arts', name: 'Kỹ năng công pháp', icon: () => pixelCanvas(ICONS['sword-wave'].rows, ICONS['sword-wave'].colors), panel: arts, wide: true, ready: () => me.technique !== undefined && !me.dead, waiting: () => me.unread !== undefined, prepare: () => !readOn() && clearDesk() },
+    { id: 'pet', name: 'Linh thú', icon: () => petIcon(me.pet!), panel: { get open() { return stable.open; }, toggle: (open) => (open ? tendPet() : stable.close()) }, wide: true, ready: () => me.pet !== undefined && !me.dead, prepare: clearDesk },
+  ]);
+  element('#bag-open').addEventListener('click', () => folio.toggle('bag'));
   const stoke = () => {
     const former = me.natal;
     const forged = me.temper();
@@ -1155,7 +1173,7 @@ async function start(): Promise<void> {
       // Món đầu tiên thì dùng luôn, khỏi phải mở túi.
       if (isTreasure(offer.item) && !me.treasure) me.equip(offer.item);
       if (isGear(offer.item) && !me.outfit[gearById(offer.item)!.slot]) me.wearGear(offer.item);
-      hud.showNotice(isGear(offer.item) ? `Đã mua ${name}${me.outfit[gearById(offer.item)!.slot] === offer.item ? ' và mang luôn lên người' : '. Mở Túi đồ để thay'}` : isTreasure(offer.item) ? `Đã mua ${name}. ${me.treasure?.id !== offer.item ? 'Mở Túi đồ, bấm Dùng để đổi sang món này' : lockReason('fly', me) ? 'Đạt Trúc Cơ là phi hành được' : 'Ấn F để phi hành'}` : `Đã mua ${name}`);
+      hud.showNotice(isGear(offer.item) ? `Đã mua ${name}${me.outfit[gearById(offer.item)!.slot] === offer.item ? ' và mang luôn lên người' : '. Ấn K mở Trang bị để so và thay'}` : isTreasure(offer.item) ? `Đã mua ${name}. ${me.treasure?.id !== offer.item ? 'Ấn K mở Trang bị để so và đổi sang món này' : lockReason('fly', me) ? 'Đạt Trúc Cơ là phi hành được' : 'Ấn F để phi hành'}` : `Đã mua ${name}`);
       save();
       refresh();
     },
@@ -1191,7 +1209,7 @@ async function start(): Promise<void> {
     const said: Partial<Record<AuctionEvent, () => void>> = {
       won() {
         if (isTreasure(lot.item) && !me.treasure) me.equip(lot.item);
-        hud.showNotice(`Búa đã gõ! ${name} về tay bạn với giá ${lot.price.toLocaleString('vi')} linh thạch${isTreasure(lot.item) && me.treasure?.id !== lot.item ? '. Mở Túi đồ, bấm Dùng để đổi sang món này' : ''}`);
+        hud.showNotice(`Búa đã gõ! ${name} về tay bạn với giá ${lot.price.toLocaleString('vi')} linh thạch${isTreasure(lot.item) && me.treasure?.id !== lot.item ? '. Ấn K mở Trang bị để so và đổi sang món này' : ''}`);
         save(true);
       },
       lost() {
@@ -1227,8 +1245,7 @@ async function start(): Promise<void> {
     dialogue.close();
     stall.close();
     hammer.close();
-    panel.toggle(false);
-    bag.toggle(false);
+    folio.close();
     alchemy.toggle();
   };
   element('#bag-alchemy').addEventListener('click', openAlchemy);
@@ -1538,15 +1555,15 @@ async function start(): Promise<void> {
     settleAt();
     choice.show(() => tamerMenu(me, (design) => {
       if (!adopt(me, design)) return;
-      hud.showNotice(`${design.name} từ nay đi theo bạn. Mở bảng nhân vật (C), bấm Linh thú để cho ăn`);
+      hud.showNotice(`${design.name} từ nay đi theo bạn. Mở bảng nhân vật (C), bấm thẻ Linh thú để cho ăn`);
       save(true);
       refresh();
     }), tamer, TRADE_REACH);
     refresh();
   };
-  const openPet = () => {
+  const tendPet = () => {
     let armed = 0;
-    choice.show(() => petMenu(me, performance.now() < armed, {
+    stable.show(() => petMenu(me, performance.now() < armed, {
       onCall(out) {
         me.callPet(out);
         save();
@@ -1566,7 +1583,7 @@ async function start(): Promise<void> {
         }
         hud.showNotice(`${petDesign(me.pet!.kind).name} ngoái lại nhìn bạn một lần, rồi chạy về phía rừng`);
         me.keepPet(undefined);
-        choice.close();
+        stable.close();
         save(true);
         refresh();
       },
@@ -1936,7 +1953,7 @@ async function start(): Promise<void> {
         alchemy.toggle(false);
         fortune.close();
         postings.close();
-        bag.toggle(false);
+        folio.close();
         breaking.toggle();
       } else if (me.meditating) me.stopMeditating();
       else if (me.meditate()) hud.showNotice(canBreak(me) ? 'Ngồi xuống hồi khí huyết và linh lực. Ấn Z lần nữa để mở bảng đột phá' : me.gate && !me.nurturing ? 'Ngồi xuống dưỡng thương trước khi đột phá' : me.nurturing && (me.gate || me.peaked) ? `Ngồi xuống ôn dưỡng pháp bảo bản mệnh, linh khí ở đây ${describeQi(me.qi)}` : me.peaked ? 'Ngồi xuống dưỡng thương và hồi linh lực' : me.stage.level ? `Bắt đầu thiền định, linh khí ở đây ${describeQi(me.qi)}` : 'Ngồi yên dẫn khí nhập thể…');
@@ -1976,18 +1993,18 @@ async function start(): Promise<void> {
     // Phím của từng kỹ năng khai báo trong SKILLS; Space còn việc khác nên ghi đè ở dưới, phím giữ thì có attachHold lo.
     ...Object.fromEntries(SKILLS.filter((s) => !s.hold).map((s) => [s.code, () => useSkill(s.id, true)])),
     Space: () => (me.brew || me.forge ? stoke() : me.trial ? push() : me.seal ? strikeSeal() : me.resistance ? wrest() : auction.lot ? bid() : useSkill('jump')),
-    KeyL: toggleBag,
+    KeyL: () => folio.toggle('bag'),
+    KeyK: () => folio.toggle('kit'),
     KeyG: () => (mugger() ? payToll() : giveGift()),
     KeyR: () => useItem('mend-pill'),
     KeyT: () => useItem('mana-pill'),
-    KeyC: () => toggleSheet(),
+    KeyC: () => folio.toggle('sheet'),
     // Phím cũ của túi đồ, giữ lại cho người quen tay.
-    KeyB: toggleBag,
+    KeyB: () => folio.toggle('bag'),
     Escape() {
       alchemy.toggle(false);
       breaking.toggle(false);
-      panel.toggle(false);
-      bag.toggle(false);
+      folio.close();
       guide.toggle(false);
       stele.toggle(false);
       news.toggle(false);
@@ -1999,7 +2016,6 @@ async function start(): Promise<void> {
       fortune.close();
       passage.close();
       postings.close();
-      arts.close();
       choice.close();
       hub.close();
     },
@@ -2065,7 +2081,8 @@ async function start(): Promise<void> {
       for (const { design, hostile } of roads.rovers) if (design.kind === 'avenger' && design.peer && hostile) peers.forgive(design.peer.id);
       errand = undefined;
       combat.effects.push({ kind: 'blast', x: player.x, y: player.y });
-      for (const close of [alchemy, breaking, panel, bag, guide, stele, news]) close.toggle(false);
+      folio.close();
+      for (const close of [alchemy, breaking, guide, stele, news]) close.toggle(false);
       hud.showNotice(`Thân xác đã bị huỷ, còn ${ESCAPE_SECONDS} giây! ${me.haven ? 'Nhấp theo mũi tên để tới linh địa, hoặc nhấp vào một tu sĩ qua đường để đoạt xá' : 'Quanh đây không có linh địa, chỉ còn cách nhấp vào một tu sĩ qua đường để đoạt xá'}`);
       save(true);
     },
@@ -2121,7 +2138,7 @@ async function start(): Promise<void> {
       void cloud.clear();
       stele.toggle(false);
       book.close();
-      arts.close();
+      folio.close();
       will.close();
       fortune.close();
       const end = `${me.name} dừng bước ở ${me.stage.name}, hưởng thọ ${Math.floor(me.age)} tuổi, để lại một ngôi mộ chờ đời sau tìm tới.${sects.own ? ` ${sects.own.name} vẫn còn đó, nhân vật sau tìm về được.` : ''}`;
@@ -2250,6 +2267,9 @@ async function start(): Promise<void> {
     hub.draw(arena.reminder, arena.bar);
     circle.update(peers, hearsay);
     bag.update(me);
+    kit.update(me);
+    stable.update();
+    folio.update();
     alchemy.update(me);
     breaking.update(me);
     const keeper = stall.merchant && standOf(stall.merchant);
@@ -2286,7 +2306,7 @@ async function start(): Promise<void> {
   else if (deserted) hud.showNotice(`Trận đại chiến lần trước bỏ dở, ${sects.nameOf(deserted.sect)} đã thua. Coi như bạn rút lui giữa trận`);
   else if (tourney.lapsed) hud.showNotice(`Bạn bỏ dở đại hội giữa chừng nên bị xử thua${tourney.lapsed.stones ? `, vẫn được lĩnh ${tourney.lapsed.stones} linh thạch của á quân` : ''}`);
   else if (bounties.lapsed) hud.showNotice('Chuyến hộ tống lần trước bỏ dở giữa đường, thương nhân đã tự đi tiếp');
-  else if (loaded && me.unread) hud.showNotice('Cuốn sách của tiên nhân vừa hiện thêm chữ. Ấn C, rồi bấm Đọc phần chữ ẩn trong sách');
+  else if (loaded && me.unread) hud.showNotice('Cuốn sách của tiên nhân vừa hiện thêm chữ. Ấn C rồi bấm thẻ Kỹ năng công pháp để đọc');
   else if (loaded && me.technique) hud.showNotice(`Chào mừng trở lại, ${me.name}`);
   else hud.showNotice(`Ông lão trong làng có chuyện muốn nói với bạn${tombs.some((t) => !t.taken) ? ', có cả chuyện một ngôi mộ mới' : ''}`);
   hud.showBiome('Nhấp để đi, kéo để xem, cuộn để zoom');
