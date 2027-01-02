@@ -16,7 +16,11 @@ Không đoán: đo trước khi sửa, sửa xong đo lại, rồi đưa ngườ
 - **Boss** (`npm run balance -- boss`): bốn kiểu chơi, chỉ dùng đòn thường. Mốc ở bậc nên đến: lao vào chém thì chết, chỉ biết đỡ thì ngang ngửa, né mọi vùng đỏ thì thắng. Riêng Bách Độc Thiềm Vương thì đứng lì mà đỡ phải thua, vì vũng độc dồn dưới chân. Trấn Thành Thạch Khôi phải phá trụ nên trận dài hơn, né hết mất chừng 1–2 phút. Hư Không Thú cho đánh nhiều hơn vì hụt là choáng, né hết mất chừng một phút. Vạn Thú Yêu Hoàng là trận khó nhất, đo ở Nguyên Anh tầng 8: chỉ biết đỡ thì ngang ngửa hoặc thua, né được hai phần ba vẫn thua, né hết mất chừng 1,5–3 phút.
 
 - **Tu sĩ qua đường** (`npm run balance -- tu-si`): đấu kiếp tu hơn 1 và 3 bậc, đấu hai hộ vệ cùng lúc, và linh thạch rơi ra. Mốc: một kiếp tu thì biết đỡ là thắng, còn chừng 45% máu trở lên; hai hộ vệ thì lao vào là chết, biết đỡ thì sát nút. Sức đánh và máu ở `rovers.ts`.
+- **Đồng đạo** (`npm run balance -- dong-dao`): 400 ván, số người ở mỗi cảnh giới theo năm. Mốc: người đứng đầu thường chậm hơn một Tạp linh căn ngồi suốt ở linh địa (năm 17 đầy Luyện Khí, năm 45 đầy Trúc Cơ) nhưng vượt người ngồi lì ở đồng cỏ; tới năm 160 mới có chừng một Nguyên Anh. Tư chất, cơ hội đột phá, rủi ro ở đầu `peers.ts`.
 - **Đòn pháp bảo** (`npm run balance -- phap-bao`): mỗi đòn bằng mấy nhát thường lên một và ba mục tiêu, và đấu ba boss Kim Đan cùng Vạn Thú Yêu Hoàng có dùng phím 4; thêm mã pháp bảo hay mã boss thì chỉ đo thứ đó, đo cả thì lâu nên chạy vài lệnh song song. Mốc: món Kim Đan lên một mục tiêu không hơn Kiếm Vũ cùng cấp bản mệnh quá ba phần mười mỗi phút; chuông thì đánh yếu nhưng còn nhiều máu hơn. Kiểu "né hai phần ba" dao động mạnh vì trận nào cũng khác nhịp, đừng chỉnh số theo một ô.
+- **Thú hồn** (`npm run balance -- thu-hon`): sức đánh × sức chịu đòn của Tạp linh căn so với Thiên linh căn cùng bậc. Mốc so với hệ mạnh nhất: chừng 85 lúc chưa khảm, chừng 100 ở Nguyên Anh đủ năm viên cấp 3, chừng 115 nếu chọn đúng hệ khắc. Các phép đo khác đều tính người chưa khảm viên nào.
+
+Người chơi trong phép đo chia đều điểm thuộc tính cho bốn thứ. Thêm `khong-diem` thì đo người chưa cộng điểm nào, `don-diem` thì dồn hết vào Lực đạo rồi Căn cốt, ví dụ `npm run balance -- boss don-diem`.
 
 Phép đo này chỉ dùng đòn thường, đánh từng con (riêng loài có `flock` thì gặp cả đàn), trên đất bằng. Nó không biết bước ra khỏi vệt đỏ, không tính kỹ năng, pháp bảo, đan dược, con đầu đàn, đường đi hay lần đột phá hỏng. Muốn biết những thứ đó thì chơi thật (skill `playtest`).
 
@@ -24,6 +28,8 @@ Phép đo này chỉ dùng đòn thường, đánh từng con (riêng loài có 
 
 | Muốn đổi | Chỗ sửa |
 |---|---|
+| Sức thú hồn, tương khắc, số ổ khảm | `src/sim/beastSouls.ts`; cơ hội rơi ở `soul` trong `SPECIES` |
+| Điểm thuộc tính mỗi điểm được bao nhiêu | `PERCENT` trong `src/sim/traits.ts` |
 | Tu vi cần mỗi tầng, thọ nguyên, tầm thần thức | `src/sim/cultivation.ts` |
 | Ngồi thiền một giây là mấy ngày | `MEDITATION_DAYS_PER_SECOND` trong `src/sim/cultivator.ts` |
 | Linh khí từng loại đất | `data/biomes.json`, rồi `npm run build-map` |

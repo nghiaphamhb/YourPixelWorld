@@ -12,7 +12,7 @@ Game nhập vai tu tiên bằng pixel, chơi ngay trên trình duyệt.
 
 </div>
 
-Bạn là một phàm nhân ở Làng Thanh Thạch. Tạo nhân vật thì tự chọn kiểu người, màu áo, linh căn, chia điểm, chọn xuất thân: Tạp linh căn ngũ hành là đường khó, còn Thiên linh căn thuần một hệ thì tu nhanh gấp rưỡi. Một ông lão trao cho bạn cuốn sách mà cả đời ông không đọc nổi. Sách có ba thiên, đọc một thiên thì hai thiên kia tan mất.
+Bạn là một phàm nhân ở Làng Thanh Thạch. Tạo nhân vật thì tự chọn kiểu người, màu áo, linh căn, chia điểm, chọn xuất thân: Tạp linh căn ngũ hành là đường khó, còn Thiên linh căn thuần một hệ thì tu nhanh gấp rưỡi. Một ông lão trao cho bạn cuốn sách mà cả đời ông không đọc nổi. Sách có ba thiên, đọc một thiên thì hai thiên kia tan mất. Lên Trúc Cơ, sách hiện thêm ba thiên nữa: chém rộng, đỡ chuẩn rồi phản đòn, hay nhảy né đánh vòng ra sau. Kết đan thì thêm ba thiên khác: găm kiếm ấn rồi cho nổ, hút máu đốt máu, hoặc gọi khôi lỗi gỗ ra đánh cùng. Kết anh thì ba thiên cuối: gọi pháp tướng khổng lồ chém theo mình, giữ lại mạng sống trước đòn chí mạng, hoặc chém bằng thần niệm.
 
 Từ đó là một cuộc chạy đua với tuổi già. Ngồi lì trong làng thì tóc bạc trước khi thành tài. Bước ra ngoài thì có sói, có rắn, có gấu, có bọ cạp chui dưới cát, và có cả linh địa mà người ta vẫn đồn. **Chết là hết, phải làm lại từ đầu.**
 
@@ -45,11 +45,13 @@ Nước chảy, cây lay trong gió, đốm linh khí bay lên ở linh địa. 
 - **Tìm linh địa** mà ngồi thiền. Chỗ tốt nhanh gấp bốn lần ở làng.
 - **Hái linh thảo, luyện đan.** Thêm lửa ba lần, trúng mấy lần được mấy viên.
 - **Săn yêu thú** lấy yêu đan và da thú, mang ra phường thị đổi linh thạch. Mười ba loài, loài nào cũng có cách đánh riêng: heo húc thẳng, nhện phun tơ, hồ ly phân thân, báo chớp ra sau lưng. Gặp con đầu đàn thì liệu sức.
+- **Khảm thú hồn, dùng ngũ hành tương khắc.** Yêu thú có hệ và rơi thú hồn hệ đó; ghép lại rồi khảm vào pháp bảo. Thiên linh căn mạnh sớm nhưng chỉ có một hệ, Tạp linh căn gom đủ năm hệ thì Ngũ Hành Luân Chuyển, gặp ai cũng chọn được hệ khắc.
 - **Coi chừng người lạ.** Trên đường lớn có tán tu đi ngang, có kiếp tu áo đen chặn đường đòi linh thạch: nộp, chạy, giấu khí tức hay đánh là tuỳ bạn. Thương nhân mang nhiều đồ quý nhưng có hộ vệ, và giết người vô tội thì mang sát nghiệp, sẽ có người truy sát tới. Gặp người tóc bạc mà không nhìn thấu cảnh giới thì đừng chọc vào.
-- **Đánh boss.** Huyết Nguyệt Lang Vương nằm ở Cấm địa Huyết Nguyệt: đòn nào cũng báo vùng đỏ trên đất, còn nửa máu thì trăng máu lên và nó đổi cách đánh. Lên Trúc Cơ thì tới Vạn Độc Trạch gặp Bách Độc Thiềm Vương, con cóc khổng lồ để lại vũng độc làm chỗ đứng hẹp dần. Kết đan rồi thì tới Ma Uyên gặp Ma Uyên Cự Viên: nó dậm đất, vòng lửa lan ra khắp bãi, phải nhảy qua đúng lúc. Ở Cổ thành Lâu Sa có Trấn Thành Thạch Khôi, còn trụ trận nào đứng thì đánh nó không ăn thua. Gần đại viên mãn thì tới Cổ trận truyền tống tìm Hư Không Thú, con vật biến mất rồi hiện ra đúng chỗ bạn vừa đứng và xé khe nứt nối hai đầu bãi. Con cuối cùng là Vạn Thú Yêu Hoàng ở Đảo Vạn Thú, trận khó nhất, có ba giai đoạn: nó gọi hồn thú tràn qua sân chỉ chừa một khe, và nhả yêu đan ra cho bạn đập vỡ trước khi nó nuốt lại. Thua thì chạy được, thắng lần đầu thì có thưởng vĩnh viễn.
+- **Đánh boss.** Huyết Nguyệt Lang Vương nằm ở Cấm địa Huyết Nguyệt: đòn nào cũng báo vùng đỏ trên đất, còn nửa máu thì trăng máu lên và nó đổi cách đánh. Lên Trúc Cơ thì tới Vạn Độc Trạch gặp Bách Độc Thiềm Vương, con cóc khổng lồ để lại vũng độc làm chỗ đứng hẹp dần. Kết đan rồi thì tới Ma Uyên gặp Ma Uyên Cự Viên: nó dậm đất, vòng lửa lan ra khắp bãi, phải nhảy qua đúng lúc. Ở Cổ thành Lâu Sa có Trấn Thành Thạch Khôi, còn trụ trận nào đứng thì đánh nó không ăn thua. Gần đại viên mãn thì tới Cổ trận truyền tống tìm Hư Không Thú, con vật biến mất rồi hiện ra đúng chỗ bạn vừa đứng và xé khe nứt nối hai đầu bãi. Con cuối cùng là Vạn Thú Yêu Hoàng ở Đảo Vạn Thú, trận khó nhất, có ba giai đoạn: nó gọi bóng thú tràn qua sân chỉ chừa một khe, và nhả yêu đan ra cho bạn đập vỡ trước khi nó nuốt lại. Thua thì chạy được, thắng lần đầu thì có thưởng vĩnh viễn.
 - **Phá bình cảnh.** Bảng đột phá nói rõ từng phần cơ hội, nhưng lúc xung quan thì tay bạn tự quyết. Động tĩnh lớn, yêu thú ở xa cũng kéo tới.
 - **Trúc Cơ rồi thì bay.** Phi Kiếm, Phong Phiến hay Vân Hồ Lô, món nào cũng cưỡi gió được và có một đòn riêng.
 - **Kết Kim Đan thì không cần cưỡi gì nữa.** Tự ngự không, đánh từ trên trời xuống, và dùng được ba pháp bảo mới: Trấn Sơn Ấn rơi xuống đè kẻ địch, Lôi Trận Kỳ gọi sét, Thanh Đồng Chung úp quanh người mà đỡ đòn. Muốn có thì hạ boss, hoặc tới lầu đấu giá ở Thiên Đô mà tranh với người khác. Luyện một món thành bản mệnh, rồi sau này dung luyện nó vào món mạnh hơn.
+- **Bạn không tu luyện một mình.** Hai mươi bốn tán tu có tên sống cùng thời với bạn: bạn ngồi thiền mười năm thì họ cũng già đi mười năm, có người kết đan, có người nằm lại. Bắt chuyện một lần, mấy chục năm sau gặp lại họ vẫn nhớ. Tặng viên đan lúc họ kẹt bình cảnh thì có ngày được trả ơn; đánh họ rồi để họ chạy thì có ngày họ mạnh hơn mà tìm tới.
 - **Kết Nguyên Anh thì chết chưa phải là hết.** Nguyên anh rời xác đi do thám, thuấn di thoát hiểm, và khi thân xác bị huỷ thì còn 14 giây để bay tới linh địa mà dựng lại, hoặc đoạt xá một tu sĩ qua đường: mang luôn tu vi của người đó, nhưng cả đời chỉ một lần.
 - **Pháp bảo Nguyên Anh đổi cả bầu trời.** Thất Tinh Kiếm Hạp phóng bảy thanh kiếm rồi hợp thành một kiếm sao giáng xuống; Giang Sơn Đồ trải ra thành núi sông có rồng mực, nhốt kẻ địch vào trong; Minh Nguyệt Kính chiếu một chùm trăng đi theo con trỏ.
 
@@ -83,13 +85,13 @@ Rồi mở http://localhost:5173.
 | `V` | Nguyên anh xuất khiếu |
 | `L` / `R` | Luyện đan, luyện bản mệnh / uống Hồi Huyết Đan |
 | `C` / `B` | Bảng nhân vật / túi đồ |
-| `G` | Nộp linh thạch khi bị kiếp tu chặn đường |
+| `G` | Nộp linh thạch khi bị chặn đường, tặng đan cho đồng đạo đang cần |
 
 Chơi được trên điện thoại bằng các nút trên màn hình. Mọi thứ còn lại nằm trong nút **Hướng dẫn**.
 
 ## Đang ở đâu
 
-Game đang phát triển. Bản này chơi trọn được từ phàm nhân tới Nguyên Anh. Chưa có đường tu luyện sau Nguyên Anh, tông môn để gia nhập, hay những tu sĩ khác tự tu luyện và cùng tranh đoạt; đó là hướng đi tiếp theo.
+Game đang phát triển. Bản này chơi trọn được từ phàm nhân tới Nguyên Anh. Chưa có đường tu luyện sau Nguyên Anh hay tông môn để gia nhập; đó là hướng đi tiếp theo.
 
 ## Dành cho người viết code
 

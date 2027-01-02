@@ -4,11 +4,14 @@ import type { Navigator, Point } from './navigator.ts';
 /** Pixel bản đồ mỗi giây trên đất bằng. */
 export const WALK_SPEED = 60;
 const DASH_SPEED = 420;
+/** Nhảy vọt: chậm hơn lướt nhưng bay cao, và bật cao chừng này pixel. */
+const VAULT_SPEED = 260;
+export const VAULT_HEIGHT = 20;
 /** Một nhát chém kéo dài chừng này giây. */
 export const SWING_SECONDS = 0.3;
 /** Một cú nhảy: thời gian trên không, độ cao tính bằng pixel, và nghỉ sau khi chạm đất. */
 const JUMP_SECONDS = 0.5;
-export const JUMP_HEIGHT = 12;
+const JUMP_HEIGHT = 12;
 const JUMP_REST = 0.4;
 /** Độ cao khi phi hành, và số pixel lên xuống mỗi giây. */
 export const FLIGHT_HEIGHT = 26;
@@ -44,6 +47,8 @@ export class Character {
   /** Số giây đã trôi từ lúc bật nhảy; undefined là đã nghỉ xong. */
   private jumped: number | undefined;
   private dashTo: Point | undefined;
+  /** Quãng đường của cú nhảy vọt đang diễn ra; undefined là lướt thường. */
+  private vaulting: number | undefined;
   private route: Point[] = [];
   private readonly navigator: Navigator;
   private readonly costAt: (x: number, y: number) => number;
@@ -127,6 +132,10 @@ export class Character {
 
   /** Chân đang cách mặt đất bao nhiêu pixel. */
   get lift(): number {
+    if (this.vaulting && this.dashTo) {
+      const gone = 1 - Math.hypot(this.dashTo.x - this.x, this.dashTo.y - this.y) / this.vaulting;
+      return VAULT_HEIGHT * 4 * gone * (1 - gone);
+    }
     const t = (this.jumped ?? JUMP_SECONDS) / JUMP_SECONDS;
     return t < 1 ? JUMP_HEIGHT * 4 * t * (1 - t) : 0;
   }
@@ -149,8 +158,29 @@ export class Character {
     this.stop();
     if (Math.abs(ux) > 0.1) this.facingLeft = ux < 0;
     this.rooted = 0;
+    this.vaulting = undefined;
     this.dashTo = { x: this.x + ux * free, y: this.y + uy * free };
     return true;
+  }
+
+  /** Nhảy vọt tới to, không xa quá length; cùng luật chặn đường với lướt. */
+  vault(to: Point, length: number): boolean {
+    if (this.dashing || this.rooted || !this.dash(to, Math.min(length, Math.hypot(to.x - this.x, to.y - this.y)))) return false;
+    this.vaulting = Math.hypot(this.dashTo!.x - this.x, this.dashTo!.y - this.y);
+    return true;
+  }
+
+  /** Chỗ này có đứng được không. */
+  isOpen(x: number, y: number): boolean {
+    return this.costAt(x, y) > 0;
+  }
+
+  /** Nhích thẳng một đoạn ngắn trong lúc đang ra đòn; vướng thì đứng lại. */
+  nudge(dx: number, dy: number): void {
+    if (this.rooted || this.costAt(this.x + dx, this.y + dy) <= 0) return;
+    this.x += dx;
+    this.y += dy;
+    this.travelled += Math.hypot(dx, dy);
   }
 
   update(seconds: number): void {
@@ -165,11 +195,11 @@ export class Character {
     if (this.dashTo) {
       const { x, y } = this.dashTo;
       const left = Math.hypot(x - this.x, y - this.y);
-      const step = Math.min(left, DASH_SPEED * seconds);
+      const step = Math.min(left, (this.vaulting ? VAULT_SPEED : DASH_SPEED) * seconds);
       if (step === left) {
         this.x = x;
         this.y = y;
-        this.dashTo = undefined;
+        this.dashTo = this.vaulting = undefined;
       } else {
         this.x += ((x - this.x) / left) * step;
         this.y += ((y - this.y) / left) * step;

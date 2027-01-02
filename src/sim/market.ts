@@ -1,5 +1,6 @@
 /** Phường thị Bến Đá: hai quầy hàng, giá cả, và hàng còn lại trong năm. */
 import { DAYS_PER_YEAR, type Cultivator } from './cultivator.ts';
+import { ELEMENTS, SOUL_GRADES, soulId } from './beastSouls.ts';
 import type { ItemId } from './items.ts';
 import { isTreasure } from './treasures.ts';
 
@@ -27,6 +28,10 @@ export interface Merchant {
   buys: ItemId[];
 }
 
+/** Thú hồn trái hệ thì Thiên linh căn không dùng được, nên quầy cũng thu. */
+const SOUL_PAYS = [8, 24, 72];
+const BEAST_SOULS: ItemId[] = ELEMENTS.flatMap(({ id }) => SOUL_GRADES.map((grade) => soulId(id, grade)));
+
 export const MERCHANTS: Merchant[] = [
   {
     id: 'apothecary', name: 'Bà Lục', shop: 'Dược phường', dx: -112, dy: 40,
@@ -51,7 +56,7 @@ export const MERCHANTS: Merchant[] = [
       { item: 'wind-fan', price: 300, stock: 1 },
       { item: 'cloud-gourd', price: 300, stock: 1 },
     ],
-    buys: ['pelt', 'core-low', 'core-high', 'core-top', 'core-prime', 'demon-horn'],
+    buys: ['pelt', 'core-low', 'core-high', 'core-top', 'core-prime', 'demon-horn', ...BEAST_SOULS],
   },
 ];
 
@@ -63,6 +68,7 @@ export const PAYS: Partial<Record<ItemId, number>> = {
   pelt: 6, 'core-low': 10, 'core-high': 45, 'core-top': 120, 'core-prime': 300, 'demon-horn': 40,
   'blood-herb': 2, 'qi-flower': 5, 'night-flower': 7, 'ice-lotus': 50,
   'mend-pill': 4, 'mana-pill': 7, 'rage-pill': 13, 'iron-pill': 8, 'qi-pill': 18, 'sense-pill': 13, 'gate-pill': 20, 'life-pill': 100, 'foundation-pill': 130, 'core-pill': 150, 'soul-pill': 250,
+  ...Object.fromEntries(BEAST_SOULS.map((id, i) => [id, SOUL_PAYS[i % SOUL_PAYS.length]])),
 };
 
 /** Hàng đã mua trong một năm tuổi của người chơi. */

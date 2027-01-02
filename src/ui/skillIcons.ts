@@ -58,6 +58,42 @@ export const ICONS: Record<IconId, Icon> = {
     colors: { a: '#e8eef5', b: '#8d93a3', r: '#c9513d', g: '#e0b04c', k: '#241d2e' },
     rows: ['.....a......', '....aab.....', '....aab.....', '....aab.....', '....aab.....', '....aab.....', '....aab.....', '..ggggggg...', 'r....k....r.', '.r...k...r..', '..r.rkr.r...', '...rr.rr....'],
   },
+  flurry: {
+    colors: { a: '#ffffff', b: '#8cf2e0', c: '#2f8f8a' },
+    rows: ['.......aab..', '.........ab.', '..aab.....ab', '....ab....ab', '.....ab...ab', '.....ab..ab.', 'ab...ab.ab..', '.ab..ab.....', '.ab.ab..c...', '.abab..c....', '.ab..cc.....', 'ab.cc.......'],
+  },
+  recoil: {
+    colors: { a: '#c9b58a', b: '#8a7350', c: '#5a4a34', g: '#ffd25e', w: '#fff3c4' },
+    rows: ['g....gg....g', '.g........g.', '..g.aaaa.g..', '...aaaabb...', '..aaawabbb..', 'g.aawwwbbb.g', 'g.aaawabbb.g', '..aaabbbbc..', '...abbbcc...', '..g.bccc.g..', '.g........g.', 'g....gg....g'],
+  },
+  vault: {
+    colors: { a: '#ffffff', b: '#c3cedb', c: '#7b86a8', g: '#ffd25e' },
+    rows: ['....gggg....', '..gg....gg..', '.g........g.', '.g........g.', 'g........ggg', 'g.........g.', '............', '..aa........', '.aaaa.aa....', 'aaaaaaaab...', 'bbaabbabbb..', '.ccbbccbc...'],
+  },
+  detonate: {
+    colors: { a: '#e8eef5', b: '#8d93a3', w: '#ffffff', g: '#ffd25e', o: '#ff7a26' },
+    rows: ['a....gg....a', 'ba...gg...ab', '.ba.o..o.ab.', '..bao..oab..', '...o.ww.o...', 'gg..wwww..gg', 'gg..wwww..gg', '...o.ww.o...', '..bao..oab..', '.ba.o..o.ab.', 'ba...gg...ab', 'a....gg....a'],
+  },
+  ignite: {
+    colors: { r: '#e0384a', d: '#8f1a2e', y: '#ffd25e', w: '#ffc9c9' },
+    rows: ['.....r......', '.....rr..r..', '..r..rrr.r..', '..rr.rrrrr..', '.rrrrrrrrrr.', '.rrwrryyrrr.', 'rrwrryyyyrrd', 'rrwrryyyyrrd', 'rrrrryyyyrdd', '.rrrrryyrrd.', '..rrrrrrdd..', '....dddd....'],
+  },
+  puppet: {
+    colors: { w: '#c08a4e', l: '#e6c083', d: '#8a5a30', c: '#8cf2e0', r: '#b5432f', s: '#e8eef5' },
+    rows: ['...llwwd...s', '...lwwwd...s', '...wcwcd...s', '...wwwwd...s', '....ddd....s', '..lrrrrrw..s', '.ll.lcwd.w.s', '.w.lcccd.wrr', '.d.lwcwd..d.', '....rrrr....', '...ww.dd....', '...ww.dd....'],
+  },
+  colossus: {
+    colors: { g: '#ffd25e', y: '#fff3c4', a: '#5e9cf0', b: '#3468cc', f: '#b8e0ff', h: '#2c58b8' },
+    rows: ['..gggg....y.', '.g.hh.g..yg.', 'g.hhhh.g.yg.', 'g.hffh.g.yg.', 'g.ffff.g.yg.', '.g.ff.g.ggg.', '..aaabb.fb..', '.aaaabbbbb..', '.aaaabbb....', '.ffgggb.....', '..aaabb.....', '..a.a.b.....'],
+  },
+  nirvana: {
+    colors: { o: '#ff7a26', y: '#ffd25e', w: '#fff3c4', r: '#a8331c' },
+    rows: ['.....yy.....', '..o..yy..o..', '.....ww.....', '....oyyo....', '.r..yyyy..r.', 'rorroyyorror', 'royooyyooyor', 'royyowwoyyor', '.royywwyyor.', '..royyyyor..', '...rrrrrr...', '............'],
+  },
+  mindblade: {
+    colors: { a: '#8cf2e0', w: '#ffffff', c: '#2f6f6a', g: '#ffd25e', k: '#16283f' },
+    rows: ['.....gg.....', '....gggg....', '.....wa.....', '.....wa.....', '..aaawaaaa..', '.accwwaccca.', 'acckkwakkcca', '.accwwaccca.', '..aaawaaaa..', '.....wa.....', '.....wa.....', '.....w......'],
+  },
   scan: {
     colors: { a: '#8cf2e0', b: '#f3ecd6', c: '#2f6f6a', d: '#16283f' },
     rows: ['............', '............', '....aaaa....', '..aabbbbaa..', '.abbbccbbba.', 'abbbcddcbbba', 'abbbcddcbbba', '.abbbccbbba.', '..aabbbbaa..', '....aaaa....', '............', '............'],

@@ -1,4 +1,4 @@
-/** Bảng nhỏ khi bị kiếp tu chặn đường: ai chặn, đòi bao nhiêu, còn bao lâu để quyết. */
+/** Bảng nhỏ khi bị kiếp tu chặn đường, hoặc đồng đạo mang thù tìm tới: ai chặn, đòi bao nhiêu, còn bao lâu để quyết. */
 import type { Cultivator } from '../sim/cultivator.ts';
 import type { Rover } from '../sim/rover.ts';
 import { element } from './hud.ts';
@@ -15,16 +15,17 @@ export class TollPanel {
   }
 
   update(me: Cultivator, robber: Rover | undefined): void {
+    const avenger = robber?.design.kind === 'avenger';
     this.panel.hidden = !robber;
     if (!robber) return;
     const toll = robber.toll(me.stones);
     const write = (to: HTMLElement, text: string) => {
       if (to.textContent !== text) to.textContent = text;
     };
-    write(this.title, robber.title);
+    write(this.title, avenger ? `${robber.title}, tới trả thù` : robber.title);
     this.pay.hidden = toll === undefined;
-    if (toll !== undefined) write(this.pay, `Nộp ${toll} linh thạch (G)`);
-    write(this.note, toll === undefined ? 'Bạn không có linh thạch để nộp: đánh, chạy, hoặc giấu khí tức.' : robber.patience ? 'Hoặc đánh, chạy, giấu khí tức.' : 'Nó ra tay rồi, nhưng vẫn chịu nhận linh thạch chừng nào bạn chưa đánh trả.');
+    if (toll !== undefined) write(this.pay, `${avenger ? 'Đền' : 'Nộp'} ${toll} linh thạch (G)`);
+    write(this.note, toll === undefined ? 'Bạn không có linh thạch để nộp: đánh, chạy, hoặc giấu khí tức.' : avenger ? 'Đền thì xoá thù. Đánh cho chạy mà không giết thì cũng vậy.' : robber.patience ? 'Hoặc đánh, chạy, giấu khí tức.' : 'Nó ra tay rồi, nhưng vẫn chịu nhận linh thạch chừng nào bạn chưa đánh trả.');
     this.clock.style.setProperty('--fill', `${robber.patience * 100}%`);
   }
 }

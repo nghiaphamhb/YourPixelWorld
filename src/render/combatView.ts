@@ -1,7 +1,10 @@
 /** Vẽ cọc gỗ tập võ và mọi dấu hiệu đánh nhau: vệt chém, số sát thương, thanh máu, báo đòn, kỹ năng công pháp. */
 import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import { hash2 } from '../world/noise.ts';
-import { CYCLONE_RANGE, GOURD_SECONDS, GUST_RANGE, SHELL_REACH, SWALLOW_SECONDS, type Combat, type Effect, type Omen, type Target } from '../sim/combat.ts';
+import { elementById } from '../sim/beastSouls.ts';
+import { CYCLONE_RANGE, GOURD_SECONDS, GUST_RANGE, PUPPET_BLOCKS, RECOIL_SECONDS, RIPOSTE_SECONDS, SHELL_REACH, SWALLOW_SECONDS, type Combat, type Effect, type Omen, type Target } from '../sim/combat.ts';
+import { NIRVANA_SECONDS } from '../sim/cultivator.ts';
+import { drawPuppet } from './puppetArt.ts';
 import type { TrainingDummy } from '../sim/trainingDummy.ts';
 import type { Camera } from './camera.ts';
 import { DUMMY_SPRITE, type CharacterSprite } from './characterSprites.ts';
@@ -16,17 +19,19 @@ const NOTE_SECONDS = 1.8;
 const SLASH_SECONDS = 0.18;
 const TONGUE_SECONDS = 0.4;
 const DART_SECONDS = 0.22;
-/** Hồn thú xuất hiện khi còn chừng này phần thời gian báo trước, tới giữa đường đúng lúc đòn giáng, rồi chạy nốt nửa sau trong chừng này giây. */
+/** Bóng thú xuất hiện khi còn chừng này phần thời gian báo trước, tới giữa đường đúng lúc đòn giáng, rồi chạy nốt nửa sau trong chừng này giây. */
 const HERD_SHOWS = 0.32;
 const HERD_SECONDS = 0.5;
 const JADE = ['#e8fff6', '#4fe0c0', '#2a90b8', '#2a4a90'];
 const FLAME = ['#fff3c4', '#ffc04a', '#ff7a26', '#a83ad0'];
 const LOCK_COLOR = '#ffcf6b';
-const LABEL_COLOR: Partial<Record<Effect['kind'], string>> = { hit: '#ffffff', hurt: '#ff8a70', blocked: '#9fc4ff', heal: '#9df0a0', dodged: '#ffe9b0', note: '#ffcf6b', ward: '#8cf2e0', chime: '#b8f0d4', shatter: '#ffe08a' };
+const LABEL_COLOR: Partial<Record<Effect['kind'], string>> = { hit: '#ffffff', hurt: '#ff8a70', blocked: '#9fc4ff', heal: '#9df0a0', dodged: '#ffe9b0', parried: '#ffe08a', note: '#ffcf6b', ward: '#8cf2e0', chime: '#b8f0d4', shatter: '#ffe08a', lotus: '#ffe08a', defied: '#ffd84a' };
 /** Dấu hiệu chỉ có chữ, không có số. */
-const WORDS: Partial<Record<Effect['kind'], string>> = { dodged: 'Né', ward: 'Trận che', chime: 'Chặn', shatter: 'Chuông vỡ' };
+const WORDS: Partial<Record<Effect['kind'], string>> = { dodged: 'Né', parried: 'Đỡ chuẩn', ward: 'Trận che', chime: 'Chặn', shatter: 'Chuông vỡ', lotus: 'Bất hoại', defied: 'Bất diệt!' };
 /** Chém vào giáp cứng: số xám, để biết là chưa đúng lúc. */
 const DULLED_COLOR = '#a9b4c2';
+/** Đánh trúng hệ mình khắc: số vàng, thêm dấu chấm than. */
+const KEEN_COLOR = '#ffd84a';
 const OMEN_COLOR = '#ff6b4a';
 /** Viền sáng quanh vùng báo, để không chìm vào nền đất đỏ. */
 const OMEN_EDGE = '#ffeccc';
@@ -41,7 +46,14 @@ function ghostly(color: string): string {
 
 type Dot = (x: number, y: number, color: string, alpha?: number, scale?: number) => void;
 
+/** Hình một kiếm ấn: viền tối, lưỡi sáng, chuôi vàng. */
+const SWORD_MARK: [number, number, string][] = [
+  ...[-4, -3, -2, -1, 0, 1, 2, 3].flatMap((y): [number, number, string][] => [[-1, y, '#3a2c1e'], [1, y, '#3a2c1e']]),
+  [-1, -2, '#ffd25e'], [1, -2, '#ffd25e'], [0, -4, '#ff7a26'], [0, -3, '#ffd25e'], [0, -2, '#ffd25e'], [0, -1, '#ffffff'], [0, 0, '#ffffff'], [0, 1, '#e8eef5'], [0, 2, '#e8eef5'], [0, 3, '#8d93a3'], [0, 4, '#3a2c1e'],
+];
+
 export class CombatView implements ActorView {
+  private puppetGone = 0;
   readonly body: Sprite;
   readonly marks = new Container();
 
@@ -92,7 +104,7 @@ export class CombatView implements ActorView {
   /** Còn gì đang chuyển động để phải vẽ lại không. */
   get busy(): boolean {
     const { combat } = this;
-    return this.live.length > 0 || combat.bolts.length > 0 || combat.flames > 0 || combat.decoy !== undefined || combat.striking || combat.targets.some((t) => t.threat > 0 || t.dazed || t.zones?.length || t.aura || t.health < t.maxHealth) || this.player.rooted > 0;
+    return this.live.length > 0 || combat.bolts.length > 0 || combat.flames > 0 || combat.recoil !== undefined || combat.riposte > 0 || combat.puppet !== undefined || combat.colossus !== undefined || combat.nirvana > 0 || combat.brands.size > 0 || combat.burning > 0 || combat.decoy !== undefined || combat.striking || combat.targets.some((t) => t.threat > 0 || t.dazed || t.zones?.length || t.aura || t.health < t.maxHealth) || this.player.rooted > 0;
   }
 
   tick(seconds: number): void {
@@ -100,8 +112,8 @@ export class CombatView implements ActorView {
       const entry: (typeof this.live)[number] = { effect, age: 0 };
       if ('amount' in effect || effect.kind in WORDS || effect.kind === 'note') {
         entry.label = new Text({
-          text: 'amount' in effect ? `${effect.kind === 'heal' ? '+' : ''}${Math.round(effect.amount)}` : effect.kind === 'note' ? effect.text : WORDS[effect.kind],
-          style: { fontFamily: 'system-ui, sans-serif', fontSize: 16, fontWeight: '700', fill: 'dulled' in effect && effect.dulled ? DULLED_COLOR : (LABEL_COLOR[effect.kind] ?? '#ffffff'), stroke: { color: '#16283f', width: 4, join: 'round' } },
+          text: 'amount' in effect ? `${effect.kind === 'heal' ? '+' : ''}${Math.round(effect.amount)}${effect.keen ? '!' : ''}` : effect.kind === 'note' ? effect.text : WORDS[effect.kind],
+          style: { fontFamily: 'system-ui, sans-serif', fontSize: 16, fontWeight: '700', fill: 'dulled' in effect && effect.dulled ? DULLED_COLOR : 'keen' in effect && effect.keen ? KEEN_COLOR : (LABEL_COLOR[effect.kind] ?? '#ffffff'), stroke: { color: '#16283f', width: 4, join: 'round' } },
         });
         entry.label.anchor.set(0.5);
         this.marks.addChild(entry.label);
@@ -193,6 +205,12 @@ export class CombatView implements ActorView {
       }
     }
 
+    this.drawBurning(dot);
+    this.drawNirvana(dot);
+    this.drawPuppet(dot);
+    this.drawBrands(dot);
+    this.drawRecoil(dot);
+    this.drawRiposte(dot);
     const { blade, shades } = this.combat;
     if (blade) this.drawBlade(dot, blade, '#8cf2e0');
     for (const shade of shades) this.drawBlade(dot, shade, '#ffd25e');
@@ -330,6 +348,38 @@ export class CombatView implements ActorView {
           dot(x + side * Math.cos(i / 8) * reach, y - 16 + Math.sin(i / 8) * reach, arc ? '#8cf2e0' : '#ffffff', (1 - t) * (1 - arc * 0.25), 2);
         }
       }
+      if (effect.kind === 'parried') {
+        // Tia lửa bật ra từ lưỡi kiếm.
+        const t = age / EFFECT_SECONDS;
+        for (let i = 0; i < 28; i++) {
+          const angle = (i / 28) * Math.PI * 2;
+          const reach = Math.min(1, t * 3) * (8 + (i % 4) * 7);
+          dot(x + Math.cos(angle) * reach, y - 11 + Math.sin(angle) * reach * 0.8, ['#ffffff', '#ffe08a', '#c9b58a'][i % 3], 1 - t, 1 + (i % 3));
+        }
+      }
+      if (effect.kind === 'brand-burst') this.drawBrandBurst(dot, x, y, effect.count, age / EFFECT_SECONDS);
+      if (effect.kind === 'leech') {
+        // Giọt máu bay từ kẻ trúng đòn về người.
+        const t = Math.min(1, age / 0.45);
+        for (let i = 0; i < 6 && t < 1; i++) {
+          const at = Math.max(0, t - i * 0.06);
+          const bend = Math.sin(at * Math.PI) * (i % 2 ? 7 : -7);
+          dot(x + (this.player.x - x) * at, y + (this.player.y - 10 - y) * at + bend, i ? '#e0384a' : '#ffc9c9', 1, i < 3 ? 2 : 1);
+        }
+      }
+      if (effect.kind === 'giant-slash') this.drawGiantSlash(dot, effect, age);
+      if (effect.kind === 'mind-cut') this.drawMindCut(dot, effect, age);
+      if (effect.kind === 'lotus' || effect.kind === 'defied') {
+        // Cánh sen lửa bung ra; giữ được mạng thì cả một cột sáng dựng lên.
+        const t = age / EFFECT_SECONDS;
+        const great = effect.kind === 'defied';
+        for (let i = 0; i < (great ? 40 : 18); i++) {
+          const angle = (i / (great ? 40 : 18)) * Math.PI * 2;
+          const reach = 9 + Math.min(1, t * 2.4) * (great ? 34 : 14) * (0.7 + (i % 3) * 0.15);
+          dot(x + Math.cos(angle) * reach, y - 9 + Math.sin(angle) * reach * 0.6, ['#fff3c4', '#ffd25e', '#ff7a26'][i % 3], 1 - t, 2 + (i % 2));
+        }
+        if (great) for (let i = 0; i < 90; i++) dot(x - 8 + ((i * 7) % 17), y - ((i * 13) % 74) * Math.min(1, t * 4), i % 3 ? '#ffe9a8' : '#ffffff', (1 - t) * 0.85, 2);
+      }
       if (effect.kind === 'toll') {
         // Sóng vàng lan sát đất ra hết tầm.
         const t = age / EFFECT_SECONDS;
@@ -362,7 +412,7 @@ export class CombatView implements ActorView {
         }
       }
       if (label) {
-        const [sx, sy] = camera.toScreen(x, y - (effect.kind === 'dodged' || effect.kind === 'note' ? 32 : 20));
+        const [sx, sy] = camera.toScreen(x, y - (effect.kind === 'dodged' || effect.kind === 'note' ? 32 : effect.kind === 'defied' ? 40 : 20));
         // Cao hơn thanh máu và mũi tên trên đầu.
         const lasts = effect.kind === 'note' ? NOTE_SECONDS : EFFECT_SECONDS;
         label.position.set(sx, sy - 18 - (age / lasts) * 24);
@@ -452,7 +502,7 @@ export class CombatView implements ActorView {
       }
       this.shapes.stroke({ color, width });
     }
-    const text = t.peaceful && t.title ? t.title : `${t.name} ${Math.ceil(t.health)}/${t.maxHealth}`;
+    const text = t.peaceful && t.title ? t.title : `${t.name}${t.element ? ` (${elementById(t.element).name})` : ''} ${Math.ceil(t.health)}/${t.maxHealth}`;
     if (this.lockLabel.text !== text) this.lockLabel.text = text;
     this.lockLabel.position.set(sx, sy - 4);
   }
@@ -486,6 +536,154 @@ export class CombatView implements ActorView {
         if (colors[c]) dot(gourd.x + (gourd.facingLeft ? width / 2 - i : i - width / 2), gourd.y - rows.length + j + 1, `#${colors[c]}`);
       }),
     );
+  }
+
+  /** Phản Chấn: đá vụn xoay quanh người, tích được càng nhiều thì càng sáng và càng dày. */
+  private drawRecoil(dot: Dot): void {
+    const { recoil } = this.combat;
+    if (!recoil) return;
+    const { x, y } = this.player;
+    const turn = this.still.matches ? 0 : recoil.left;
+    const charged = Math.min(1, recoil.stored / (this.combat.blow * 4));
+    // Vòng trên đất thu dần: khép hết là dội ra.
+    const reach = 14 + (recoil.left / RECOIL_SECONDS) * 16;
+    for (const [inset, color] of [[0, '#3a2c1e'], [1, '#ffd25e']] as const) {
+      for (let i = 0; i < 64; i++) dot(x + Math.cos((i / 32) * Math.PI) * (reach - inset), y + Math.sin((i / 32) * Math.PI) * (reach - inset) * 0.5, color, 0.9, 1);
+    }
+    const count = 8;
+    const stones = Array.from({ length: count }, (_, i) => (i / count) * Math.PI * 2 - turn * 3).map((angle, i) => ({ i, rx: x + Math.cos(angle) * 17, ry: y - 9 - (i % 2) * 7 + Math.sin(angle) * 6 }));
+    for (const { i, rx, ry } of stones) {
+      const lit = i < Math.round(charged * count);
+      const [edge, body, shine] = lit ? ['#7a4a10', '#ffd25e', '#fff3c4'] : ['#33261a', '#a8916a', '#e0d0a8'];
+      dot(rx - 2, ry - 2, edge, 1, 5);
+      dot(rx - 1, ry - 1, body, 1, 3);
+      dot(rx - 1, ry - 1, shine, 1, 1);
+    }
+  }
+
+  /** Niết Bàn: ngồi giữa đài sen lửa, tàn lửa bay lên; cánh sen khép dần khi sắp hết. */
+  private drawNirvana(dot: Dot): void {
+    const { nirvana } = this.combat;
+    if (nirvana <= 0) return;
+    const { x, y } = this.player;
+    const open = Math.min(1, (NIRVANA_SECONDS - nirvana) * 4, nirvana * 4);
+    // Cánh ở hai bên vẽ trước, cánh giữa đè lên sau.
+    for (const [side, lean, tall] of [[-17, -8, 13], [17, 8, 13], [-9, -5, 9], [9, 5, 9], [0, 0, 7]]) {
+      for (let j = 0; j < tall * open; j++) {
+        const share = j / tall;
+        const half = Math.round(Math.sin((0.25 + share * 0.75) * Math.PI) * 6);
+        const middle = side * 0.8 + lean * share;
+        for (let i = -half; i <= half; i++) dot(x + Math.round(middle) + i, y + 5 - j, Math.abs(i) === half || j + 1 >= tall * open ? '#a8331c' : share > 0.7 ? '#fff3c4' : share > 0.35 ? '#ffd25e' : '#ff7a26');
+      }
+    }
+    for (let i = 0; i < 22; i++) {
+      const life = this.still.matches ? (i % 6) / 6 : (nirvana * 0.9 + i * 0.37) % 1;
+      const angle = (i / 22) * Math.PI * 2;
+      dot(x + Math.cos(angle) * (10 + (i % 3) * 5), y + Math.sin(angle) * 5 - (1 - life) * 34, ['#ffd25e', '#fff3c4', '#ff7a26'][i % 3], life, 1 + (i % 2));
+    }
+  }
+
+  /** Nhát chém của Pháp Tướng: vành trăng vàng quét ngang mặt đất trước mặt. */
+  private drawGiantSlash(dot: Dot, { x, y, left, reach }: { x: number; y: number; left: boolean; reach: number }, age: number): void {
+    const t = age / EFFECT_SECONDS;
+    const side = left ? -1 : 1;
+    const shown = Math.min(1, t * 5);
+    for (let i = 0; i < 70 * shown; i++) {
+      const along = i / 69;
+      const angle = (along - 0.5) * Math.PI * 1.15;
+      const thick = Math.sin(along * Math.PI) * 15 * (1 - t);
+      for (let w = 0; w <= thick; w += 2) {
+        const far = reach - w;
+        dot(x + side * (Math.cos(angle) * far - 8), y - 4 + Math.sin(angle) * far * 0.8, w < 2 ? '#ffffff' : w < 7 ? '#ffe9a8' : '#ffc04a', Math.min(1, (1 - t) * 1.6), 2);
+      }
+    }
+    for (let i = 0; i < 20; i++) {
+      const angle = (i / 19 - 0.5) * Math.PI;
+      const far = reach * (0.8 + Math.min(1, t * 2) * 0.35);
+      dot(x + side * (Math.cos(angle) * far - 8), y + Math.sin(angle) * far * 0.8 - Math.sin(Math.min(1, t * 1.8) * Math.PI) * (4 + (i % 4) * 3), i % 2 ? '#ffd25e' : '#b09a72', 1 - t, 2);
+    }
+  }
+
+  /** Thần Niệm Trảm: lưỡi kiếm ý màu ngọc hiện trên đầu rồi cắm xuống, để lại một vết nứt sáng. */
+  private drawMindCut(dot: Dot, { x, y, height }: { x: number; y: number; height: number }, age: number): void {
+    const t = age / EFFECT_SECONDS;
+    const fall = Math.min(1, t * 5);
+    const tip = y - (1 - fall) * (height + 26);
+    const alpha = Math.min(1, (1 - t) * 2);
+    for (let i = 0; i < 40; i++) {
+      const half = i < 5 ? i / 2 : i < 31 ? 2.5 : i < 33 ? 6 : 1;
+      for (let w = -Math.floor(half); w <= half; w++) dot(x + w, tip - i, Math.abs(w) + 1 > half && i < 33 ? '#1f6f78' : i > 30 && i < 33 ? '#ffd25e' : w < 0 ? '#ffffff' : '#8cf2e0', alpha);
+    }
+    if (fall < 1) return;
+    for (let i = 0; i < 26; i++) {
+      const angle = (i / 26) * Math.PI * 2;
+      const reach = Math.min(1, (t - 0.2) * 3) * (12 + (i % 4) * 5);
+      dot(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach * 0.5, ['#8cf2e0', '#ffffff', '#2ab0b0'][i % 3], 1 - t, 2);
+    }
+  }
+
+  /** Nhiên Huyết: lửa máu bốc từ chân lên, sắp tắt thì thưa dần. */
+  private drawBurning(dot: Dot): void {
+    const { burning } = this.combat;
+    if (burning <= 0) return;
+    const { x, y } = this.player;
+    const count = burning < 2 ? 12 : 24;
+    for (let i = 0; i < count; i++) {
+      const life = this.still.matches ? (i % 5) / 5 : (burning * 1.4 + i * 0.37) % 1;
+      const angle = (i / count) * Math.PI * 2;
+      dot(x + Math.cos(angle) * (11 - (1 - life) * 4), y + Math.sin(angle) * 4 - (1 - life) * 24, ['#e0384a', '#8f1a2e', '#ff8a7a'][i % 3], 0.4 + life * 0.6, life > 0.5 ? 2 : 1);
+    }
+  }
+
+  private drawPuppet(dot: Dot): void {
+    const { puppet } = this.combat;
+    if (!puppet || !this.canSee(puppet)) return;
+    const { x, y, left, blocks } = puppet;
+    // Sắp hết giờ thì chớp.
+    if (left < 2 && !this.still.matches && Math.floor(left * 8) % 2) return;
+    for (let i = -6; i <= 6; i++) for (const j of [0, 1]) if (Math.abs(i) + j * 3 < 7) dot(x + i, y + j, '#16202c', 0.35);
+    drawPuppet({ ...puppet, moving: puppet.travelled !== this.puppetGone }, (dx, dy, color) => dot(x + dx, y + dy, color));
+    this.puppetGone = puppet.travelled;
+    // Mỗi vạch là một đòn còn chịu được.
+    for (let i = 0; i < PUPPET_BLOCKS; i++) for (let j = 0; j < 2; j++) dot(x - 9 + i * 3 + j, y - 23, i < blocks ? '#8cf2e0' : '#33261a');
+  }
+
+  /** Kiếm ấn: những thanh kiếm nhỏ treo quanh kẻ địch, mũi chúc vào người nó. */
+  private drawBrands(dot: Dot): void {
+    for (const [t, { count, left }] of this.combat.brands) {
+      if (t.down || t.hidden || !this.canSee(t)) continue;
+      const turn = this.still.matches ? 0 : left * 0.9;
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2 + turn;
+        const [sx, sy] = [t.x + Math.cos(angle) * (t.girth + 9), t.y - t.height * 0.55 + Math.sin(angle) * 5];
+        for (const [dx, dy, color] of SWORD_MARK) dot(Math.round(sx) + dx, Math.round(sy) + dy, color, Math.min(1, left));
+      }
+    }
+  }
+
+  /** Ấn nổ: chớp sáng ở giữa, kiếm vụn bắn ra các phía. */
+  private drawBrandBurst(dot: Dot, x: number, y: number, count: number, t: number): void {
+    const spread = 1 - (1 - t) ** 3;
+    const rays = 8 + count * 2;
+    for (let i = 0; i < rays; i++) {
+      const angle = (i / rays) * Math.PI * 2;
+      const far = 6 + spread * (16 + count * 4);
+      for (let j = 0; j < 6; j++) dot(x + Math.cos(angle) * (far - j * 1.5), y + Math.sin(angle) * (far - j * 1.5) * 0.85, j < 2 ? '#ffffff' : j < 4 ? '#ffd25e' : '#ff7a26', (1 - t) * (1 - j / 8), i % 2 ? 2 : 1);
+    }
+    if (t < 0.25) for (let i = 0; i < 24; i++) dot(x + Math.cos((i / 12) * Math.PI) * 5, y + Math.sin((i / 12) * Math.PI) * 5, '#ffffff', 1 - t * 4, 4);
+  }
+
+  /** Vừa né được đòn: gió xanh quấn quanh người cho tới khi chém hoặc hết giờ. */
+  private drawRiposte(dot: Dot): void {
+    const left = this.combat.riposte;
+    if (left <= 0) return;
+    const { x, y } = this.player;
+    const turn = this.still.matches ? 0 : left;
+    const count = Math.ceil((left / RIPOSTE_SECONDS) * 18);
+    for (let i = 0; i < count; i++) {
+      const angle = (i / 18) * Math.PI * 2 - turn * 6;
+      dot(x + Math.cos(angle) * 12, y - 3 - i + Math.sin(angle) * 4, i % 3 ? '#8cf2e0' : '#ffffff', 0.9, 2);
+    }
   }
 
   /** Cơn lốc: những vòng gió xoay, càng lên cao càng rộng. */

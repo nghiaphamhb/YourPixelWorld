@@ -1,4 +1,5 @@
 /** Nút Dev ở cuối bảng nhân vật, chỉ có ở bản dev: chỉnh tu vi, linh thạch, đan dược, nguyên liệu bản mệnh để thử nhanh. */
+import { BEAST_SOULS } from '../sim/beastSouls.ts';
 import { STAGES, type Stage } from '../sim/cultivation.ts';
 import type { Cultivator } from '../sim/cultivator.ts';
 import { ITEMS } from '../sim/items.ts';
@@ -45,7 +46,7 @@ export class DevPanel {
     this.addRow('Tu vi', this.stage);
     this.addNumber('Tu vi trong tầng', () => me.progress, (v) => (me.progress = Math.min(v, me.stage.need)));
     this.addNumber('Linh thạch', () => me.stones, (v) => (me.stones = v));
-    const pills = new Set<string>([...RECIPES.map((r) => r.pill), ...FORGE.needs.map((n) => n.item), ...TREASURES.map((t) => t.id)]);
+    const pills = new Set<string>([...RECIPES.map((r) => r.pill), ...FORGE.needs.map((n) => n.item), ...TREASURES.map((t) => t.id), ...BEAST_SOULS.map((s) => s.id)]);
     for (const { id, name } of ITEMS) {
       if (pills.has(id)) this.addNumber(name, () => me.bag[id] ?? 0, (v) => (me.bag[id] = v));
     }

@@ -47,6 +47,8 @@ export class SpiritSense implements Vision {
   energy = MAX_ENERGY;
   /** Nguyên anh ở ngoài thì tốn chừng này mỗi giây, và không hồi. */
   drain = 0;
+  /** Hệ số tốc độ hồi, từ công pháp. */
+  recovery = 1;
   /** Đã phóng bao nhiêu làn sóng, để biết thứ nào đã bị làn này quét qua. */
   waves = 0;
 
@@ -123,6 +125,13 @@ export class SpiritSense implements Vision {
     return true;
   }
 
+  /** Trả chừng này thần thức cho một kỹ năng; trả về false nếu không đủ. */
+  spend(amount: number): boolean {
+    if (this.blocked || this.energy < amount) return false;
+    this.energy -= amount;
+    return true;
+  }
+
   /** Trả về true nếu vùng nhìn thấy vừa thay đổi. */
   update(seconds: number): boolean {
     const { scaled, waving } = this;
@@ -132,7 +141,7 @@ export class SpiritSense implements Vision {
       this.energy = Math.max(0, this.energy - this.drain * seconds);
       if (!this.energy) this.exhausted = true;
     } else {
-      this.energy = Math.min(MAX_ENERGY, this.energy + RECOVER * seconds);
+      this.energy = Math.min(MAX_ENERGY, this.energy + RECOVER * this.recovery * seconds);
       if (this.energy >= REUSE_ENERGY) this.exhausted = false;
     }
     if (this.wave) {

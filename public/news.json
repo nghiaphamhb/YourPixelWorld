@@ -1,5 +1,79 @@
 [
   {
+    "id": "an-oan",
+    "date": "2027-01-02",
+    "title": "Ân oán với đồng đạo",
+    "lines": [
+      "Bắt chuyện với đồng đạo đang kẹt cửa ải thì biết họ cần viên đan nào. Có thì ấn G để tặng: họ dễ đột phá hơn, và lần sau gặp lại sẽ trả ơn.",
+      "Đánh họ mà để họ sống thì họ ghi thù. Năm nào đó hơn bậc bạn, họ sẽ lần theo tìm tới. Đền linh thạch, đánh thắng rồi tha, hoặc tặng đan đều xoá được thù.",
+      "Mục Người quen ở cuối bảng nhân vật (C) ghi ai mang ơn bạn, ai đang ghi thù."
+    ]
+  },
+  {
+    "id": "cong-phap-nguyen-anh",
+    "date": "2027-01-02",
+    "title": "Phần chữ ẩn trong sách: ba thiên Nguyên Anh",
+    "lines": [
+      "Kết anh xong, sách hiện ba thiên cuối và bạn đọc được một. Pháp Tướng Công gọi pháp tướng khổng lồ chém theo từng nhát của bạn. Bất Diệt Thể giữ lại mạng sống trước đòn chí mạng, ba phút một lần, và ngồi giữa sen lửa để hồi máu. Thần Niệm Quyết chém mọi kẻ còn dấu quét thần thức, không thể trượt.",
+      "Hai thiên đã đọc ở Trúc Cơ và Kim Đan vẫn còn. Nhân vật đã là Nguyên Anh thì mở bảng nhân vật (C), bấm Đọc phần chữ ẩn trong sách.",
+      "Dựng lại thân xác ở Kim Đan thì thiên Nguyên Anh tạm khoá, kết anh lại là dùng tiếp được."
+    ]
+  },
+  {
+    "id": "cong-phap-kim-dan",
+    "date": "2027-01-02",
+    "title": "Phần chữ ẩn trong sách: ba thiên Kim Đan",
+    "lines": [
+      "Kết đan xong, sách hiện thêm ba thiên nữa và bạn đọc được một: Kiếm Ấn Quyết tích ấn rồi cho nổ, Huyết Luyện Công hút máu và đốt máu lấy sức đánh, Khôi Lỗi Thuật gọi một khôi lỗi gỗ ra đánh cùng và dụ địch.",
+      "Thiên Trúc Cơ đã đọc vẫn còn. Nhân vật đã qua Kim Đan thì mở bảng nhân vật (C), bấm Đọc phần chữ ẩn trong sách.",
+      "Ma Uyên Cự Viên, Trấn Thành Thạch Khôi, Hư Không Thú và Vạn Thú Yêu Hoàng nhiều khí huyết hơn chừng một phần mười."
+    ]
+  },
+  {
+    "id": "cong-phap-truc-co",
+    "date": "2027-01-02",
+    "title": "Phần chữ ẩn trong sách: ba thiên Trúc Cơ",
+    "lines": [
+      "Lên Trúc Cơ, cuốn sách của tiên nhân hiện thêm ba thiên và bạn đọc được một: Liệt Phong Kiếm Quyết chém rộng, Bàn Thạch Công đỡ chuẩn và phản đòn, Du Vân Bộ nhảy né rồi đánh vòng ra sau.",
+      "Công pháp mở đầu vẫn giữ nguyên. Mỗi thiên cho một nội công luôn có tác dụng, một kỹ năng mới và một cái giá nhỏ.",
+      "Mang theo được ba kỹ năng công pháp, tự chọn cái nào nằm ở phím 1, 2, 3. Đang đánh nhau thì chưa đổi được.",
+      "Nhân vật đã qua Trúc Cơ cũng được đọc: mở bảng nhân vật (C), bấm Đọc phần chữ ẩn trong sách."
+    ]
+  },
+  {
+    "id": "dong-dao",
+    "date": "2026-12-31",
+    "title": "Đồng đạo: thế gian cũng tu luyện cùng bạn",
+    "lines": [
+      "Có 24 tán tu sống cùng thời với bạn. Tuổi bạn trôi qua thì họ cũng lên tầng, đột phá, già đi và chết.",
+      "Gặp họ trên đường lớn hoặc ở linh địa, nhấp vào để bắt chuyện. Vài chục năm sau gặp lại, họ vẫn nhớ bạn.",
+      "Cuối bảng nhân vật (C) có mục Người quen và Tin đồn: ai đã kết đan, ai đã toạ hoá.",
+      "Nhân vật đang chơi thì đồng đạo được tính bù tới đúng tuổi hiện tại."
+    ]
+  },
+  {
+    "id": "thu-hon",
+    "date": "2026-12-29",
+    "title": "Thú hồn và ngũ hành tương khắc",
+    "lines": [
+      "Yêu thú nay có hệ, và thỉnh thoảng rơi thú hồn hệ đó. Con đầu đàn và boss thì chắc chắn rơi.",
+      "Ấn L để ghép ba viên thành một viên cấp cao hơn. Từ Trúc Cơ, mở Túi đồ (B), chọn pháp bảo để khảm. Tháo ra không mất.",
+      "Kim khắc Mộc, Mộc khắc Thổ, Thổ khắc Thuỷ, Thuỷ khắc Hoả, Hoả khắc Kim: đánh trúng hệ mình khắc thì sát thương +15%.",
+      "Thiên linh căn khảm một viên đúng hệ, sức gấp đôi. Tạp linh căn khảm được nhiều hệ, tới Nguyên Anh đủ năm viên thì thành Ngũ Hành Luân Chuyển và không còn thua Thiên linh căn."
+    ]
+  },
+  {
+    "id": "diem-thuoc-tinh",
+    "date": "2026-12-29",
+    "title": "Lên tầng được cộng điểm thuộc tính",
+    "lines": [
+      "Mỗi tầng tu vi lần đầu đạt tới được 1 điểm. Mở bảng nhân vật (C) để cộng vào Căn cốt, Lực đạo, Thần hồn hoặc Thân pháp.",
+      "Mỗi thứ tối đa 20 điểm, cả đời có 40 điểm. Cộng rồi không rút lại được, nên nghĩ kỹ rồi hãy bấm.",
+      "Nhân vật đang chơi được bù đủ điểm cho những tầng đã qua.",
+      "Tu sĩ qua đường và bốn boss từ Ma Uyên Cự Viên trở lên mạnh hơn một chút: nhớ cộng điểm trước khi đi đánh."
+    ]
+  },
+  {
     "id": "thien-khung-bang",
     "date": "2026-12-29",
     "title": "Thiên Khung Bảng: khắc tên mình lên trời",

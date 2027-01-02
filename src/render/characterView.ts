@@ -3,7 +3,7 @@
  * để người chơi không mất dấu nhân vật trong rừng.
  */
 import { Graphics, Sprite, Texture } from 'pixi.js';
-import { JUMP_HEIGHT, SWING_SECONDS, type Character } from '../sim/character.ts';
+import { SWING_SECONDS, VAULT_HEIGHT, type Character } from '../sim/character.ts';
 import type { Camera } from './camera.ts';
 import type { CharacterSprite } from './characterSprites.ts';
 import type { ActorView } from './mapView.ts';
@@ -60,7 +60,7 @@ export class CharacterView implements ActorView {
     this.width = sprite.idle[0].length;
     this.canvas.width = this.width;
     // Chừa chỗ phía trên cho lúc nhảy; bóng đổ vẫn nằm ở hàng cuối.
-    this.canvas.height = this.height + JUMP_HEIGHT;
+    this.canvas.height = this.height + VAULT_HEIGHT;
     this.texture = Texture.from(this.canvas);
     this.texture.source.scaleMode = 'nearest';
     this.body = new Sprite(this.texture);
@@ -143,7 +143,7 @@ export class CharacterView implements ActorView {
               ? [`walk${step}`, walk[step]]
               : ['idle', idle];
     /** Hàng trên cùng của người, và hàng chân, trong khung vẽ. */
-    const top = JUMP_HEIGHT - Math.round(lift);
+    const top = VAULT_HEIGHT - Math.round(lift);
     const ground = this.canvas.height - 1;
     this.shape = { at: this.character, rows, flipped: facingLeft, left, top: footY - ground + top - Math.round(altitude) };
     // Trên không thì không gì che được, và bóng do MountView vẽ.

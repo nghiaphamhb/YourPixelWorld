@@ -7,11 +7,13 @@ import { beastSprite, bossSprite } from '../render/beastSprites.ts';
 import { HERB_SPRITES } from '../render/herbSprites.ts';
 import { TREASURE_SPRITES } from '../render/treasureSprites.ts';
 import { RECIPES } from '../sim/alchemy.ts';
+import { beatenBy, CYCLE, describeSoul, elementById, ELEMENTS, MERGE_COUNT, OVERCOME, readSoul, soulId, TOP_SOUL } from '../sim/beastSouls.ts';
 import { BOSS_RESPAWN_DAYS, BOSSES } from '../sim/bosses.ts';
 import { AUCTIONEER, KNOCKS } from '../sim/auction.ts';
 import { WALK_SPEED } from '../sim/character.ts';
 import { HERBS } from '../sim/herbs.ts';
 import { itemById, ITEMS } from '../sim/items.ts';
+import { PEER_COUNT } from '../sim/peers.ts';
 import { HAIL_SECONDS, SEARCH_SECONDS } from '../sim/rover.ts';
 import { HUNTED_FROM, SIN, SIN_FADE } from '../sim/rovers.ts';
 import { GRADE_REALMS } from '../sim/skills.ts';
@@ -19,7 +21,7 @@ import { SEIZE_SIN, SEIZE_SLIP } from '../sim/soul.ts';
 import { SPECIES } from '../sim/species.ts';
 import { MERCHANTS } from '../sim/market.ts';
 import { TREASURES } from '../sim/treasures.ts';
-import { TECHNIQUES } from '../sim/techniques.ts';
+import { SCRIPTURES, TECHNIQUES } from '../sim/techniques.ts';
 import { element } from './hud.ts';
 import { pixelCanvas } from './skillIcons.ts';
 
@@ -34,9 +36,9 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
   {
     heading: 'Bắt đầu',
     entries: [
-      { title: 'Linh căn', text: 'Đủ năm nguyên tố là Tạp linh căn: tu chậm, bù lại mỗi lần đột phá +5% cơ hội. Chỉ một nguyên tố là Thiên linh căn: tu nhanh gấp rưỡi. Kim mạnh về pháp bảo, Mộc hồi máu nhanh, Thuỷ nhiều linh lực, Hoả đánh mạnh, Thổ nhiều khí huyết; trừ Kim, hệ nào cũng có vùng đất hợp riêng, linh khí +25%.' },
+      { title: 'Linh căn', text: 'Đủ năm nguyên tố là Tạp linh căn: tu chậm, bù lại mỗi lần đột phá +5% cơ hội. Chỉ một nguyên tố là Thiên linh căn: tu nhanh gấp rưỡi. Kim mạnh về pháp bảo, Mộc hồi máu nhanh, Thuỷ nhiều linh lực, Hoả đánh mạnh, Thổ nhiều khí huyết; trừ Kim, hệ nào cũng có vùng đất hợp riêng, linh khí +25%. Tạp linh căn yếu hơn lúc đầu, nhưng khảm được thú hồn nhiều hệ nên tới Nguyên Anh thì ngang hoặc hơn.' },
       { title: 'Tạo nhân vật mới', text: 'Nút ở cuối bảng nhân vật (C), phải bấm hai lần. Người cũ, túi đồ và bản đồ đã khám phá mất hẳn. Kiểu người và màu áo chỉ chọn được lúc này.' },
-      { title: 'Gặp Lão Khương', text: 'Bạn khởi đầu là phàm nhân. Nhấp vào ông lão có dấu "!" trong làng để nhận cuốn sách, rồi chọn một trong ba công pháp. Chọn rồi không đổi được.' },
+      { title: 'Gặp Lão Khương', text: 'Bạn khởi đầu là phàm nhân. Nhấp vào ông lão có dấu "!" trong làng để nhận cuốn sách, rồi chọn một trong ba công pháp. Chọn rồi không đổi được. Lên Trúc Cơ, Kim Đan, Nguyên Anh thì sách lại hiện thêm chữ.' },
       { title: 'Dẫn khí nhập thể', text: 'Học công pháp xong, bấm ô Dẫn khí và ngồi yên chừng 20 giây là vào Luyện Khí tầng 1.' },
     ],
   },
@@ -45,6 +47,9 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     entries: [
       { title: 'Tốc độ tu luyện', text: 'Thẻ nhân vật luôn báo linh khí nơi đang đứng, càng nhiều viên ngọc sáng càng dày. Linh khí nơi ngồi × linh căn × ngộ tính × công pháp. Linh địa dồi dào gấp 4 lần đồng cỏ; mỗi công pháp và mỗi hệ linh căn lại hợp một loại đất riêng, trùng nhau thì nhân cả hai.' },
       { title: 'Cảnh giới', text: 'Phàm nhân, rồi Luyện Khí, Trúc Cơ, Kim Đan và Nguyên Anh, cảnh giới nào cũng 10 tầng: sơ kỳ 1–3, trung kỳ 4–6, hậu kỳ 7–9, tầng 10 là đại viên mãn. Lên tầng thì khí huyết, linh lực, sức đánh và thần thức đều tăng.' },
+      { title: 'Điểm thuộc tính', text: 'Mỗi tầng tu vi lần đầu đạt tới được 1 điểm, từ phàm nhân tới Nguyên Anh tầng 10 là 40 điểm. Mở bảng nhân vật (C) để cộng vào Căn cốt (khí huyết), Lực đạo (sức đánh), Thần hồn (thần thức, linh lực) hoặc Thân pháp (tốc độ đi), mỗi thứ tối đa 20 điểm. Cộng rồi không rút lại được. Đột phá hỏng không mất điểm, nhưng leo lại tầng cũ cũng không được thêm.' },
+      { title: 'Phần chữ ẩn', text: 'Lên Trúc Cơ, Kim Đan, rồi Nguyên Anh, mỗi lần cuốn sách hiện thêm ba thiên, đọc được một, không đổi lại được. Công pháp mở đầu vẫn còn nguyên, thiên mới cho thêm một nội công luôn có tác dụng, một kỹ năng và một cái giá. Bỏ qua lúc đó thì mở bảng nhân vật (C) để đọc sau. Mất thân xác mà rơi xuống dưới cảnh giới của thiên nào thì thiên ấy tạm khoá.' },
+      { title: 'Chọn kỹ năng mang theo', text: 'Nút Kỹ năng công pháp trong bảng nhân vật (C): mang được ba kỹ năng, bấm số để gắn vào phím 1, 2, 3. Đổi bao nhiêu lần cũng được, nhưng phải yên 5 giây không đánh nhau và kỹ năng ở phím đó đã hồi xong.' },
       { title: 'Thọ nguyên', text: 'Khi thiền, mỗi giây là 8 ngày. Còn 10 năm và còn 1 năm thì được báo, đang thiền sẽ tự đứng dậy. Hết thọ nguyên hoặc hết khí huyết là chết, phải chơi lại từ đầu. Chỉ Nguyên Anh mới có cơ hội thoát xác khi bị giết.' },
       { title: 'Rời màn hình', text: 'Chuyển sang tab khác khi đang thiền thì nhân vật vẫn ngồi tiếp, cho tới khi chạm bình cảnh, sắp hết thọ nguyên hoặc bị yêu thú phát hiện. Làm việc khác thì game tạm dừng chờ bạn. Điện thoại khoá màn hình hay máy ngủ thì không tính.' },
       { title: 'Đoạt xá', text: 'Nguyên Anh mất thân xác có thể cướp xác người khác, cả đời một lần duy nhất.', planned: true },
@@ -94,7 +99,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Nơi an toàn', text: 'Quanh làng, tông môn và thành thị không có yêu thú. Ngoài đó thì chỗ nào cũng có thể gặp, kể cả linh địa.' },
       { title: 'Hỏi chuyện', text: 'Ở Làng Thanh Thạch, các tông môn, Phường thị Bến Đá và Thiên Đô có người để hỏi chuyện: nhấp vào họ, người đang đi sẽ đứng lại chờ. Mỗi người có vài chuyện, hỏi lại thì kể chuyện khác, và lời họ đổi theo cảnh giới của bạn.' },
       { title: 'Bị phát hiện', text: 'Dấu "!" đỏ trên đầu yêu thú là nó đã thấy bạn. Chạy đủ xa thì nó bỏ cuộc và về tổ.' },
-      { title: 'Con đầu đàn', text: 'Loài nào thỉnh thoảng cũng có một con to hơn, khác màu, tên có chữ đầu đàn. Máu hơn gấp đôi, đánh đau hơn, nhưng rơi thêm một viên yêu đan tốt. Quanh làng khởi đầu không có.' },
+      { title: 'Con đầu đàn', text: 'Loài nào thỉnh thoảng cũng có một con to hơn, khác màu, tên có chữ đầu đàn. Máu hơn gấp đôi, đánh đau hơn, nhưng rơi thêm một viên yêu đan tốt, và chắc chắn rơi thú hồn nếu loài đó có hệ. Quanh làng khởi đầu không có.' },
       { title: 'Ảo ảnh', text: 'Huyễn Hồ hiện thành ba con giống hệt nhau, chỉ một con là thật. Chém vào ảo ảnh thì nó tan; quét thần thức (E) trúng ảo ảnh thì nó tan và con thật choáng.' },
       { title: 'Lẻn qua', text: 'Liễm tức thì yêu thú chỉ nhận ra bạn khi ở rất gần, khoảng một phần ba bình thường.' },
       { title: 'Dọn chỗ ngồi thiền', text: 'Đang thiền thì nhìn rất gần, dễ bị đánh bất ngờ. Hãy hạ yêu thú quanh đó trước: tổ bị dọn thì khoảng 2 năm mới có con khác, và không con nào tới khi bạn còn ở ngay đó.' },
@@ -106,6 +111,10 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     entries: [
       { title: 'Gặp trên đường', text: 'Đi dọc các con đường lớn thì gặp tu sĩ khác, ở linh địa thì có người ngồi thiền. Nhấp vào họ để xem tên, cảnh giới và bắt chuyện. Ai hơn bạn từ 6 bậc trở lên thì không nhìn thấu.' },
       { title: 'Tán tu', text: 'Áo nhạt màu, không gây sự với ai. Bị đánh thì họ đánh trả, yếu máu thì bỏ chạy.' },
+      { title: 'Đồng đạo', text: `Cùng thời với bạn có ${PEER_COUNT} tán tu cũng đang tu luyện. Tuổi bạn thêm một năm thì họ cũng sống một năm: lên tầng, đột phá, có người hỏng, có người chết. Bắt chuyện rồi thì thành người quen, ghi ở cuối bảng nhân vật (C) với cảnh giới lần cuối bạn gặp hoặc nghe nói. Người quen dễ gặp lại hơn, và tên hiện dưới chân. Giết hay đoạt xá họ là mất hẳn người đó.` },
+      { title: 'Ơn', text: 'Bắt chuyện mà người đó sắp tới cửa ải, hoặc vừa đột phá hỏng, thì hiện bảng nói họ cần đan gì. Có đúng viên đó thì ấn G để tặng: họ dễ qua cửa ải hơn và mang ơn bạn. Dùng đan rồi mà gặp lại, họ trả ơn bằng linh thạch và một viên đan, cho viên đan càng quý thì trả càng nhiều. Người mang ơn dễ gặp lại hơn.' },
+      { title: 'Thù', text: 'Đánh đồng đạo mà người đó còn sống thì họ ghi thù, và ôm hận mà tu nhanh hơn. Khi đã hơn bậc bạn, họ lần theo tìm tới, hô một câu rồi mới đánh; gần làng và chợ thì họ không ra tay. Muốn xoá thù thì ấn G đền linh thạch trước khi đánh trả, đánh họ yếu máu rồi để họ chạy, hoặc tặng viên đan họ cần. Giết họ thì vẫn mang sát nghiệp.' },
+      { title: 'Tin đồn', text: 'Mỗi năm có thể nghe một tin: ai đó kết đan, kết anh, toạ hoá hay bỏ mạng. Tin về người quen được kể trước. Vài tin gần nhất nằm cuối bảng nhân vật (C).' },
       { title: 'Kiếp tu', text: `Áo đen, đai đỏ. Thấy mình hơn bậc bạn thì chặn đường, hô một câu rồi ${HAIL_SECONDS} giây sau mới ra tay. Ấn G để nộp chừng ba phần mười linh thạch cho yên chuyện, hoặc chạy (bạn nhanh hơn một chút), liễm tức, đánh. Đã đánh nó rồi thì nó không nhận tiền nữa. Bạn mạnh hơn, ngang bậc, hoặc chưa tới Luyện Khí tầng 3 thì nó để yên.` },
       { title: 'Cao nhân', text: 'Tóc bạc, đi một mình, không để ý tới ai. Đánh họ thì bị giáng trả một đòn rất nặng vào chỗ có vòng đỏ. Lần đầu họ tha mạng, lần sau thì không.' },
       { title: 'Thương nhân', text: 'Áo tím hoặc hồng, có hai hộ vệ mặc giáp đi kèm. Đụng vào một người là cả nhóm biết: thương nhân bỏ chạy, hai hộ vệ cùng xông vào, khó hơn một kiếp tu nhiều. Hàng họ mang thì đáng giá.' },
@@ -125,7 +134,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Biến mất', text: 'Có boss chui vào hư không: lúc đó không ai đánh trúng nó, và vòng đỏ hiện ngay chỗ bạn đang đứng là chỗ nó sắp hiện ra. Bước đi ngay. Vòng đỏ rộng mà rỗng ở giữa thì ngược lại, chạy vào sát nó mới yên.' },
       { title: 'Khe nứt', text: 'Khe nứt mở theo cặp, cùng cặp thì cùng màu. Bước vào khe này thì ra ở khe kia, nhảy qua thì không lọt. Khe hẹp dần là sắp khép: khép lại thì nổ một vòng quanh nó, cả hai đầu.' },
       { title: 'Vũng độc', text: 'Có boss để lại vũng độc trên đất. Đứng trong đó thì mất máu liên tục, phòng thủ cũng không đứng lì được, nên phải đổi chỗ. Vũng tự khô sau một lúc, và khô hết khi boss gục hay bỏ cuộc.' },
-      { title: 'Hồn thú', text: 'Có boss gọi hồn thú chạy ngang sân thành nhiều hàng khít nhau, chỉ chừa một hàng trống ngay cạnh chỗ bạn đứng. Bước sang hàng đó, đừng chạy dọc theo đường.' },
+      { title: 'Bóng thú', text: 'Có boss gọi bóng thú chạy ngang sân thành nhiều hàng khít nhau, chỉ chừa một hàng trống ngay cạnh chỗ bạn đứng. Bước sang hàng đó, đừng chạy dọc theo đường.' },
       { title: 'Yêu đan', text: 'Có boss nhả yêu đan ra sân. Nhấp vào đan để đánh: vỡ thì boss choáng lâu, để quá chừng 14 giây thì nó nuốt lại và hồi máu.' },
       { title: 'Đổi giai đoạn', text: 'Thanh máu lớn ở đầu màn hình có vạch chia, thường là một vạch giữa, con cuối cùng có hai. Xuống tới vạch thì boss nổi giận: lùi xa ra ngay, rồi nó đổi cách đánh.' },
       { title: 'Rút lui', text: 'Chạy ra xa hang chừng 55 mét thì boss thôi đuổi và về chỗ nằm, nhưng cũng hồi đầy máu. Nó không bị hất văng, không bị hút hay thu vào hồ lô, và không với tới người đang bay.' },
@@ -140,7 +149,7 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Nhóm lò', text: 'Từ Luyện Khí tầng 1, ấn L ở bất cứ đâu, hoặc bấm Luyện đan trong Túi đồ, để chọn đan phương. Bấm ra ngoài bảng để cất lò. Nguyên liệu và linh lực mất ngay khi nhóm lò.' },
       { title: 'Thêm lửa', text: 'Mỗi mẻ thêm lửa 3 lần. Bấm khi vạch trắng nằm trong vùng vàng, trúng mấy lần được mấy viên. Ngộ tính càng cao thì vùng vàng càng rộng.' },
       { title: 'Hỏng đan', text: 'Trượt cả 3 lần, đóng bảng hay bị đánh giữa chừng là mất cả mẻ. Lửa đang cháy thì nhấp xuống đất không bước đi, để khỏi lỡ tay. Hãy chọn chỗ không có yêu thú.' },
-      { title: 'Đan khi đánh nhau', text: 'Cuồng Huyết Đan thêm sức đánh, Kim Cương Đan bớt sát thương phải chịu, mỗi viên có tác dụng 1 phút. Hai loại khắc nhau, viên này tan hết mới uống được viên kia. Hồi Linh Đan hồi ngay linh lực. Kim Cương Đan luyện bằng da thú.' },
+      { title: 'Đan khi đánh nhau', text: 'Cuồng Huyết Đan thêm sức đánh, Kim Cương Đan bớt sát thương phải chịu, mỗi viên có tác dụng 1 phút. Hai loại khắc nhau, viên này tan hết mới uống được viên kia. Cuồng Huyết Đan cũng không đi cùng Nhiên Huyết của Huyết Luyện Công. Hồi Linh Đan hồi ngay linh lực. Kim Cương Đan luyện bằng da thú.' },
       { title: 'Uống đan', text: 'Mở Túi đồ (B), chọn viên đan, bấm Uống. Đang đánh nhau thì ấn R để uống nhanh Hồi Huyết Đan.' },
     ],
   },
@@ -194,10 +203,23 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     ],
   },
   {
+    heading: 'Thú hồn và ngũ hành',
+    entries: [
+      { title: 'Nhặt thú hồn', text: 'Yêu thú mang hệ nào thì thỉnh thoảng rơi thú hồn hệ đó, con đầu đàn và boss thì chắc chắn rơi. Loài mạnh rơi viên cấp cao hơn. Sói rừng không có hệ nên không rơi. Khoá một con thì thấy hệ của nó cạnh tên.' },
+      { title: 'Ghép', text: `Ấn L: ${MERGE_COUNT} viên cùng hệ cùng cấp ghép thành một viên cấp cao hơn, tối đa cấp ${TOP_SOUL}. Từ Luyện Khí là ghép được, lần nào cũng thành. Viên không dùng tới thì bán cho Thạch Tam.` },
+      { title: 'Khảm', text: 'Từ Trúc Cơ, mở Túi đồ (B), chọn một pháp bảo rồi chọn ổ. Mỗi pháp bảo có bộ thú hồn riêng, mỗi hệ một viên, và chỉ món đang cầm có tác dụng. Tháo ra lúc nào cũng được, không mất. Dung luyện thì thú hồn đi theo sang món mới.' },
+      { title: 'Tác dụng', text: `Viên cấp ${TOP_SOUL}: ${ELEMENTS.map((e) => `${e.name} ${describeSoul(e.id, TOP_SOUL)}`).join(', ')}.` },
+      { title: 'Theo linh căn', text: 'Thiên linh căn chỉ khảm được một viên đúng hệ mình, nhưng sức viên đó gấp đôi. Tạp linh căn khảm hệ nào cũng được: 2 viên ở Trúc Cơ, 3 ở Kim Đan, 5 ở Nguyên Anh.' },
+      { title: 'Tương khắc', text: `Đánh trúng kẻ thuộc hệ mình khắc thì sát thương +${Math.round(OVERCOME * 100)}%, số hiện màu vàng có dấu chấm than; bị khắc thì không phải chịu gì thêm. ${ELEMENTS.map((e) => `${e.name} khắc ${elementById(e.beats).name}`).join(', ')}.` },
+      { title: 'Viên làm chủ', text: 'Đòn của Thiên linh căn luôn mang hệ của mình. Đòn của Tạp linh căn mang hệ của viên làm chủ, đổi trong Túi đồ lúc nào cũng được, nên gặp ai cũng chọn được hệ khắc.' },
+      { title: 'Ngũ Hành Luân Chuyển', text: `Tạp linh căn khảm đủ năm hệ vào món đang cầm thì sức đánh +${Math.round(CYCLE.attack * 100)}% và sát thương phải chịu −${Math.round(CYCLE.armor * 100)}%.` },
+    ],
+  },
+  {
     heading: 'Phím tắt',
     entries: [
       { title: 'Kỹ năng', text: 'Q đánh, giữ W phòng thủ, E quét thần thức, Space nhảy, 1, 2, 3 kỹ năng công pháp, 4 đòn pháp bảo, F phi hành, T thuấn di, Z thiền định và đột phá, X liễm tức, V xuất khiếu. Thuấn di, Hoả Đạn, Phong Bộ, Ngự Kiếm, Cuồng Phong, Trấn Áp, Lôi Trận, Khai Đồ, Chiếu Nguyệt và các đòn bản mệnh của chúng hướng theo con trỏ, còn bấm nút thì hướng ra trước mặt. Đang khoá mục tiêu thì đòn đánh hướng về nó; bấm nút Phong Bộ hay Thuấn di lúc đứng yên thì lùi xa nó.' },
-      { title: 'Khác', text: 'C mở bảng nhân vật, B mở túi đồ, L luyện đan và luyện bản mệnh, R uống Hồi Huyết Đan, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
+      { title: 'Khác', text: 'C mở bảng nhân vật, B mở túi đồ, L luyện đan, ghép thú hồn và luyện bản mệnh, R uống Hồi Huyết Đan, Escape đóng bảng, cuộn chuột hoặc + − để phóng to thu nhỏ, phím mũi tên để dời khung nhìn.' },
     ],
   },
   {
@@ -217,11 +239,11 @@ export class Guide {
       if (heading === 'Ra ngoài làng') this.addSection('Yêu thú', ...this.bestiary());
       if (heading === 'Boss') this.addSection('Các boss', ...this.bosses());
       if (heading === 'Luyện đan') this.addSection('Linh thảo và đan phương', ...this.herbary(), this.list(this.recipes()));
-      if (heading === 'Phường thị') this.addSection('Quầy hàng', this.list(MERCHANTS.map((m) => ({ title: `${m.shop} của ${m.name}`, text: `Bán: ${m.sells.map((o) => `${itemById(o.item).name} (${o.price})`).join(', ')}. Thu mua: ${m.buys.map((id) => itemById(id).name).join(', ')}.` }))));
+      if (heading === 'Phường thị') this.addSection('Quầy hàng', this.list(MERCHANTS.map((m) => ({ title: `${m.shop} của ${m.name}`, text: `Bán: ${m.sells.map((o) => `${itemById(o.item).name} (${o.price})`).join(', ')}. Thu mua: ${[...m.buys.filter((id) => !readSoul(id)).map((id) => itemById(id).name), ...(m.buys.some(readSoul) ? ['mọi loại thú hồn'] : [])].join(', ')}.` }))));
       if (heading === 'Pháp bảo và phi hành') this.addSection('Các pháp bảo', ...this.armoury());
-      if (heading === 'Chiến đấu') this.addSection('Kỹ năng công pháp', this.list(TECHNIQUES.map((t) => ({ title: t.name, text: t.arts.map((a) => `Tầng ${a.level}, ${a.name}: ${a.description}`).join(' ') }))));
+      if (heading === 'Chiến đấu') this.addSection('Kỹ năng công pháp', this.list([...TECHNIQUES.map((t) => ({ title: t.name, text: t.arts.map((a) => `Tầng ${a.level}, ${a.name}: ${a.description}`).join(' ') })), ...SCRIPTURES.map((s) => ({ title: `${s.name} (${GRADE_REALMS[s.grade]})`, text: `${[...s.gains, ...s.costs].join('. ')}. ${s.art.name}: ${s.art.description}` }))]));
     }
-    this.addSection('Vật phẩm', this.list(ITEMS.map((i) => ({ title: i.name, text: i.description }))));
+    this.addSection('Vật phẩm', this.list(ITEMS.filter((i) => !readSoul(i.id)).map((i) => ({ title: i.name, text: i.description }))));
     this.panel.querySelector('details')!.open = true;
     this.button.addEventListener('click', (e) => {
       if (this.panel.hidden) beforeOpen();
@@ -295,7 +317,8 @@ export class Guide {
       const sprite = beastSprite(s.id);
       const rows = sprite.rows('stand');
       const loot = s.loot.map((l) => `${itemById(l.item).name}${l.chance < 1 ? ` (${Math.round(l.chance * 100)}%)` : ''}`);
-      const facts = `Sống ở ${s.home}. Khí huyết ${s.health}, sát thương ${s.damage}${s.venom ? ', có độc' : ''}${s.sky ? ', đánh được người đang bay' : ''}. Rơi: ${loot.join(', ')}.`;
+      if (s.soul) loot.push(`${itemById(soulId(s.soul.element, s.soul.grade)).name} (${Math.round(s.soul.chance * 100)}%)`);
+      const facts = `Sống ở ${s.home}. ${s.soul ? `Hệ ${elementById(s.soul.element).name}, bị ${beatenBy(s.soul.element).name} khắc. ` : ''}Khí huyết ${s.health}, sát thương ${s.damage}${s.venom ? ', có độc' : ''}${s.sky ? ', đánh được người đang bay' : ''}. Rơi: ${loot.join(', ')}.`;
       return this.illustrated(rows, sprite.colors, s.name, facts, s.tip);
     });
   }
@@ -303,7 +326,7 @@ export class Guide {
   private bosses(): HTMLElement[] {
     return BOSSES.map((b) => {
       const sprite = bossSprite(b.id);
-      const facts = `Ở ${b.home}. Nên đến khi: ${b.level}. Khí huyết ${b.health}. Rơi: ${b.loot.map((l) => `${l.count} ${itemById(l.item).name}`).join(', ')}. Hạ lần đầu được ${b.trophy.name}: ${b.trophy.text}.`;
+      const facts = `Ở ${b.home}. Nên đến khi: ${b.level}. ${b.id === 'beast-emperor' ? 'Hệ Mộc, rồi Hoả, rồi Thổ theo ba giai đoạn' : `Hệ ${elementById(b.element).name}, bị ${beatenBy(b.element).name} khắc`}. Khí huyết ${b.health}. Rơi: ${b.loot.map((l) => `${l.count} ${itemById(l.item).name}`).join(', ')}. Hạ lần đầu được ${b.trophy.name}: ${b.trophy.text}.`;
       return this.illustrated(sprite.rows('stand'), sprite.colors, b.name, facts, b.guide);
     });
   }

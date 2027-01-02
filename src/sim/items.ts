@@ -1,4 +1,6 @@
 /** Vật phẩm trong túi đồ. Nguyên liệu chưa dùng tới thì mô tả phải nói rõ. */
+import { BEAST_SOULS, type BeastSoulId } from './beastSouls.ts';
+
 export type HerbId = 'blood-herb' | 'qi-flower' | 'night-flower' | 'ice-lotus';
 /** Đan uống lúc nào cũng được, và đan chỉ dùng khi đột phá. */
 export type TonicId = 'mend-pill' | 'mana-pill' | 'rage-pill' | 'iron-pill' | 'qi-pill' | 'sense-pill' | 'life-pill';
@@ -6,7 +8,7 @@ export type BreakPillId = 'gate-pill' | 'foundation-pill' | 'core-pill' | 'soul-
 export type PillId = TonicId | BreakPillId;
 /** Pháp bảo để phi hành; số liệu nằm ở treasures.ts. */
 export type TreasureId = 'flying-sword' | 'wind-fan' | 'cloud-gourd' | 'mountain-seal' | 'thunder-flags' | 'bronze-bell' | 'sword-casket' | 'river-scroll' | 'moon-mirror';
-export type ItemId = 'core-low' | 'core-high' | 'core-top' | 'core-prime' | 'pelt' | 'demon-horn' | HerbId | PillId | TreasureId;
+export type ItemId = 'core-low' | 'core-high' | 'core-top' | 'core-prime' | 'pelt' | 'demon-horn' | HerbId | PillId | TreasureId | BeastSoulId;
 
 export interface Item {
   id: ItemId;
@@ -93,6 +95,7 @@ export const ITEMS: Item[] = [
   { id: 'ice-lotus', name: 'Huyền Băng Liên', description: 'Rất hiếm. Nguyên liệu Diên Thọ Đan, Trúc Cơ Đan, Ngưng Đan Hoàn, Kết Anh Đan.' },
   { id: 'demon-horn', name: 'Ma giác', description: 'Sừng của Ma Viêm Thú. Nguyên liệu luyện pháp bảo bản mệnh.' },
   { id: 'pelt', name: 'Da thú', description: 'Nguyên liệu Kim Cương Đan, hoặc bán ở Phường thị Bến Đá.' },
+  ...BEAST_SOULS,
   { id: 'flying-sword', name: 'Phi Kiếm', description: 'Pháp bảo phi hành nhanh nhất, nhưng rất tốn linh lực. Đòn riêng: Ngự Kiếm. Cần Trúc Cơ.' },
   { id: 'wind-fan', name: 'Phong Phiến', description: 'Pháp bảo phi hành cân bằng giữa tốc độ và linh lực. Đòn riêng: Cuồng Phong. Cần Trúc Cơ.' },
   { id: 'cloud-gourd', name: 'Vân Hồ Lô', description: 'Pháp bảo phi hành chậm nhất, nhưng ít tốn linh lực nên bay được xa nhất. Đòn riêng: Thu Yêu. Cần Trúc Cơ.' },

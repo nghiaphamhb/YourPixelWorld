@@ -1,5 +1,6 @@
 /** Túi đồ: ô có hình chia theo nhóm, chọn một ô thì hiện chi tiết và nút dùng ở dưới. */
-import type { Cultivator } from '../sim/cultivator.ts';
+import { readSoul } from '../sim/beastSouls.ts';
+import type { Cultivator, InlayFailure } from '../sim/cultivator.ts';
 import { ITEMS, isTonic, itemById, toleranceOf, type DulledId, type Item, type ItemId } from '../sim/items.ts';
 import { PAYS } from '../sim/market.ts';
 import { GRADE_REALMS } from '../sim/skills.ts';
@@ -7,11 +8,13 @@ import { isTreasure, natalLevel, treasureById } from '../sim/treasures.ts';
 import { element } from './hud.ts';
 import { coldFurnace } from './furnace.ts';
 import { itemIcon } from './itemIcon.ts';
+import { SoulSockets, type SocketEvents } from './soulSockets.ts';
 
 const GROUPS: { name: string; holds(item: Item): boolean }[] = [
   { name: 'Pháp bảo', holds: ({ id }) => isTreasure(id) },
   { name: 'Đan dược', holds: ({ id }) => id.endsWith('-pill') },
   { name: 'Yêu đan', holds: ({ cultivation }) => cultivation !== undefined },
+  { name: 'Thú hồn', holds: ({ id }) => readSoul(id) !== undefined },
   { name: 'Nguyên liệu', holds: () => true },
 ];
 
@@ -25,6 +28,18 @@ function describeDose(me: Cultivator, id: ItemId): string {
   const share = `${Math.round(power * 100)}%`;
   const next = !power ? 'uống nữa không có tác dụng' : id === 'mend-pill' || id === 'mana-pill' ? `viên tới chỉ hồi ${share}` : id === 'iron-pill' ? `viên tới chỉ bớt ${share}` : itemById(id).cultivation ? `viên tới chỉ được ${me.yieldOf(id)} tu vi` : `viên tới chỉ thêm ${share}`;
   return ` Đang nhờn thuốc: ${next}, ${until}.`;
+}
+
+const INLAY_BLOCKS: Record<InlayFailure, string> = {
+  level: 'Trúc Cơ mới khảm được',
+  none: 'Không khảm được',
+  alien: 'Không hợp linh căn của bạn',
+  full: 'Hết chỗ khảm, tháo bớt đã',
+  better: 'Đã khảm viên ngang hoặc hơn',
+};
+
+export interface BagEvents extends SocketEvents {
+  onUse(id: ItemId): void;
 }
 
 interface Slot {
@@ -46,10 +61,12 @@ export class BagPanel {
   private readonly useButton = element<HTMLButtonElement>('#bag-use');
   private readonly groups: { box: HTMLElement; slots: Slot[] }[];
   private readonly slots: Slot[];
+  private readonly sockets: SoulSockets;
   private chosen: ItemId | undefined;
   private shown = '';
 
-  constructor(onUse: (id: ItemId) => void) {
+  constructor(events: BagEvents) {
+    this.sockets = new SoulSockets(events, () => (this.shown = ''));
     this.groups = GROUPS.map(({ name }, index) => {
       const box = document.createElement('section');
       const heading = document.createElement('h3');
@@ -63,7 +80,7 @@ export class BagPanel {
     });
     this.slots = this.groups.flatMap((g) => g.slots);
     element('#bag-groups').append(...this.groups.map((g) => g.box));
-    this.useButton.addEventListener('click', () => this.chosen && onUse(this.chosen));
+    this.useButton.addEventListener('click', () => this.chosen && events.onUse(this.chosen));
     element('#bag-alchemy').prepend(coldFurnace());
     element('#bag-close').addEventListener('click', () => this.toggle(false));
   }
@@ -80,7 +97,7 @@ export class BagPanel {
 
   update(me: Cultivator): void {
     if (!this.open) return;
-    const key = JSON.stringify([this.chosen, me.bag, me.stage.id, Object.entries(me.doses).map(([id, dose]) => [id, dose.count]), me.stones, me.treasure?.id, me.flying, me.stage.id, me.natal && [me.natal.id, natalLevel(me.natal)]]);
+    const key = JSON.stringify([this.chosen, me.bag, me.stage.id, Object.entries(me.doses).map(([id, dose]) => [id, dose.count]), me.stones, me.treasure?.id, me.flying, me.stage.id, me.natal && [me.natal.id, natalLevel(me.natal)], me.settings]);
     if (key === this.shown) return;
     this.shown = key;
     this.purse.textContent = `${me.stones.toLocaleString('vi')} linh thạch`;
@@ -110,11 +127,22 @@ export class BagPanel {
     this.text.textContent = strike ? `Đòn bản mệnh ${strike.name}: ${strike.description}` : `${description}${describeDose(me, id)}`;
     const pay = PAYS[id];
     this.price.textContent = pay ? `Phường thị trả ${pay} linh thạch mỗi món.` : '';
+    this.sockets.show(me, isTreasure(id) ? id : undefined);
+    if (readSoul(id)) return this.offerInlay(me, id);
     const using = me.treasure?.id === id;
     const usable = cultivation !== undefined || isTonic(id) || isTreasure(id);
     this.useButton.hidden = !usable;
     this.useButton.textContent = cultivation ? 'Luyện hoá' : isTonic(id) ? 'Uống' : using ? 'Đang dùng' : me.flying ? 'Đáp xuống mới đổi được' : isTreasure(id) && me.outranked(id) ? `Cần ${GRADE_REALMS[treasureById(id).grade]}` : 'Dùng';
     this.useButton.disabled = isTreasure(id) && (using || me.flying || me.outranked(id));
+  }
+
+  /** Thú hồn thì khảm thẳng vào món đang cầm. */
+  private offerInlay(me: Cultivator, id: ItemId): void {
+    const { treasure } = me;
+    const block = treasure && me.inlayBlock(treasure.id, id);
+    this.useButton.hidden = false;
+    this.useButton.disabled = !treasure || block !== undefined;
+    this.useButton.textContent = block ? INLAY_BLOCKS[block] : treasure ? `Khảm vào ${itemById(treasure.id).name}` : 'Chưa cầm pháp bảo nào';
   }
 
   private makeSlot(item: Item): Slot {

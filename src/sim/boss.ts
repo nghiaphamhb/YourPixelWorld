@@ -4,6 +4,7 @@
  * Mỗi con một lớp riêng viết bài đánh của nó (`wolfKing.ts`, `toadKing.ts`, `apeKing.ts`, `stoneKing.ts`, `voidBeast.ts`, `beastEmperor.ts`).
  */
 import type { Beast } from './beast.ts';
+import type { ElementId } from './beastSouls.ts';
 import type { BossDesign } from './bosses.ts';
 import type { Blow, Effect, Foe, Landing, Omen, Pool, Target, Zone } from './combat.ts';
 import { stageById, STAGES } from './cultivation.ts';
@@ -144,6 +145,10 @@ export abstract class Boss<Move extends string = string> implements Target {
 
   get threat(): number {
     return this.mood === 'windup' ? this.timer / this.span : 0;
+  }
+
+  get element(): ElementId {
+    return this.design.element;
   }
 
   /** Đang giao đấu. */

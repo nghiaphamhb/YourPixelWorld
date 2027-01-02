@@ -1,4 +1,4 @@
-/** Bầy hồn thú Vạn Thú Yêu Hoàng gọi chạy ngang sân: bóng ngọc trong suốt của các loài, mỗi hàng một con. Vùng trúng đòn do boss lo. */
+/** Bầy bóng thú Vạn Thú Yêu Hoàng gọi chạy ngang sân: bóng ngọc trong suốt của các loài, mỗi hàng một con. Vùng trúng đòn do boss lo. */
 import { Container, Sprite, Texture } from 'pixi.js';
 import type { SpeciesId } from '../sim/species.ts';
 import { beastSprite } from './beastSprites.ts';

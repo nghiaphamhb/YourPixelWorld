@@ -1,5 +1,6 @@
 /** Bảng luyện đan: chọn đan phương, rồi thêm lửa đúng lúc. Kim Đan thì luyện cả pháp bảo bản mệnh ở đây. */
 import { RECIPES, type Recipe } from '../sim/alchemy.ts';
+import { elementById, ELEMENTS, MERGE_COUNT, SOUL_GRADES, soulId, TOP_SOUL } from '../sim/beastSouls.ts';
 import type { BrewFailure, Cultivator, ForgeFailure } from '../sim/cultivator.ts';
 import { STROKES, type Gauge } from '../sim/gauge.ts';
 import { itemById, type ItemId, type TreasureId } from '../sim/items.ts';
@@ -36,6 +37,8 @@ interface Row {
 export interface AlchemyEvents {
   onForge(base: TreasureId): void;
   onStart(recipe: Recipe): void;
+  /** Ghép ba viên thú hồn này thành một viên cấp cao hơn. */
+  onMerge(soul: ItemId): void;
   onStoke(): void;
   /** Đóng bảng giữa chừng là bỏ mẻ đang luyện. */
   onAbandon(): void;
@@ -54,6 +57,8 @@ export class AlchemyPanel {
   private readonly natal = element('#natal');
   private readonly natalIntro = element('#natal > p');
   private readonly natalRows: { base: TreasureId; row: Row }[];
+  private readonly merge = element('#merge');
+  private readonly merges: { id: ItemId; button: HTMLButtonElement; count: HTMLElement }[];
   private readonly cold = element('#furnace-cold');
   private readonly fire = new BurningFurnace();
   private brewing = false;
@@ -69,6 +74,21 @@ export class AlchemyPanel {
       recipe,
       row: this.addRow(this.list, recipe.pill, itemById(recipe.pill).description, recipe.needs, `${recipe.mana} linh lực`, () => events.onStart(recipe)),
     }));
+    this.merges = ELEMENTS.flatMap((e) =>
+      SOUL_GRADES.filter((g) => g < TOP_SOUL).map((grade) => {
+        const id = soulId(e.id, grade);
+        const button = document.createElement('button');
+        const count = document.createElement('b');
+        button.append(itemIcon(id), `${elementById(e.id).name} ${grade} → ${grade + 1}`, count);
+        button.setAttribute('aria-label', `Ghép ${itemById(id).name}`);
+        button.addEventListener('click', (event) => {
+          if (event.detail) button.blur();
+          events.onMerge(id);
+        });
+        return { id, button, count };
+      }),
+    );
+    element('#merges').append(...this.merges.map((m) => m.button));
     this.cold.prepend(coldFurnace());
     const stage = document.createElement('div');
     stage.className = 'stage';
@@ -130,6 +150,7 @@ export class AlchemyPanel {
     // Chỉ hiện khi đã kết đan mà chưa có bản mệnh, hoặc còn món bậc cao hơn mà cảnh giới này cầm nổi để dung luyện vào.
     const offered = !batch && me.stage.level >= CORE_LEVEL && this.natalRows.some(({ base }) => me.canForge(base));
     if (this.natal.hidden === offered) this.natal.hidden = !offered;
+    this.showMerges(me, batch !== undefined);
     if (brew) return this.showBatch(itemById(brew.recipe.pill).name, brew);
     if (forge) return this.showBatch(`${itemById(forge.base).name} bản mệnh`, forge);
     if (offered) {
@@ -148,6 +169,22 @@ export class AlchemyPanel {
       const block = me.brewBlock(recipe);
       this.showRow(me, row, block && BLOCKS[block]);
     }
+  }
+
+  /** Chỉ hiện những loại đang có trong túi. */
+  private showMerges(me: Cultivator, busy: boolean): void {
+    let any = false;
+    for (const { id, button, count } of this.merges) {
+      const held = me.bag[id] ?? 0;
+      any ||= held > 0;
+      if (button.hidden === held > 0) button.hidden = !held;
+      const label = `${held}/${MERGE_COUNT}`;
+      if (count.textContent !== label) count.textContent = label;
+      const ready = me.canMerge(id);
+      if (button.disabled === ready) button.disabled = !ready;
+    }
+    const hidden = busy || !any;
+    if (this.merge.hidden !== hidden) this.merge.hidden = hidden;
   }
 
   private showRow(me: Cultivator, { counts, button }: Row, block: string | undefined): void {

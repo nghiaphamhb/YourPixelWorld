@@ -1,21 +1,24 @@
 /** Đóng gói tiến trình thành chữ để lưu, và đọc lại. Không biết chữ đó được cất ở đâu. */
 import { NO_AUCTION, worthOf, type AuctionRecord } from './auction.ts';
+import { ELEMENTS, SOUL_GRADES, type Setting } from './beastSouls.ts';
 import type { Trophies } from './bosses.ts';
 import { STAGES, stageById, type Stats } from './cultivation.ts';
 import { OLD_HERO, type Boost, type Cultivator, type Dose } from './cultivator.ts';
 import type { Exploration } from './exploration.ts';
 import type { Picked } from './herbs.ts';
-import { BOOSTS, itemById, TOLERANCES, type Bag, type BoostId, type DulledId, type ItemId } from './items.ts';
+import { BOOSTS, itemById, TOLERANCES, type Bag, type BoostId, type DulledId, type ItemId, type TreasureId } from './items.ts';
 import type { Trade } from './market.ts';
 import { rootById } from './origins.ts';
+import { isPeersRecord, type PeersRecord } from './peers.ts';
 import { MOST_SIN } from './rovers.ts';
+import { noTraits, spentOn, TRAIT_MOST, TRAITS, type Traits } from './traits.ts';
 import { isTreasure, type Natal } from './treasures.ts';
 import type { Slain } from './wilds.ts';
 import { MAX_ENERGY } from './spiritSense.ts';
-import { techniqueById } from './techniques.ts';
+import { scriptureById, techniqueById, type ArtId } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 18;
+const VERSION = 23;
 
 export interface SaveGame {
   version: number;
@@ -32,10 +35,18 @@ export interface SaveGame {
   stage: string;
   /** Bậc cao nhất từng đạt; cao hơn stage là vừa đột phá hỏng. */
   peak: string;
+  /** Bậc cao nhất trong cả đời, cao hơn peak nếu từng dựng lại thân xác; và điểm thuộc tính đã cộng. */
+  summit: string;
+  traits: Traits;
   /** Đang đột phá dở; mở lại thì tính là thất bại. */
   breaking: boolean;
   /** Mã công pháp; null là chưa học. */
   technique: string | null;
+  /** Mã các thiên đã đọc, và mã kỹ năng gắn ở phím 1, 2, 3. */
+  scriptures: string[];
+  arts: ArtId[];
+  /** Số giây nữa Bất Diệt Thể mới cứu mạng được lần nữa. */
+  deathless: number;
   progress: number;
   ageDays: number;
   health: number;
@@ -64,6 +75,8 @@ export interface SaveGame {
   treasure: string | null;
   /** Pháp bảo bản mệnh; null là chưa luyện. */
   natal: Natal | null;
+  /** Thú hồn khảm trong từng pháp bảo. */
+  settings: Partial<Record<TreasureId, Setting>>;
   /** Đang thoát xác: chỗ nguyên anh và số giây còn lại; null là không. Lưu để tải lại trang không thoát chết được. */
   escape: { x: number; y: number; left: number } | null;
   /** Đã đoạt xá, bị giết lần nữa là chết hẳn. */
@@ -72,6 +85,8 @@ export interface SaveGame {
   auction: AuctionRecord;
   /** Hàng đã mua trong năm nay ở phường thị. */
   trade: Trade;
+  /** Đồng đạo; null là chưa có, tạo ra rồi chạy bù tới tuổi hiện tại. */
+  peers: PeersRecord | null;
   explored: { cols: number; rows: number; cells: string };
 }
 
@@ -100,7 +115,7 @@ function unpack(text: string, length: number): Uint8Array {
   return cells;
 }
 
-export function writeSave(me: Cultivator, exploration: Exploration, land: { slain: Slain; picked: Picked; trade: Trade; auction?: AuctionRecord }): string {
+export function writeSave(me: Cultivator, exploration: Exploration, land: { slain: Slain; picked: Picked; trade: Trade; auction?: AuctionRecord; peers?: PeersRecord }): string {
   // Đang bay thì lưu chỗ đáp được, để mở lại không rơi giữa biển.
   const { x, y } = me.flying ? me.body.ground : me.body;
   const save: SaveGame = {
@@ -114,8 +129,13 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     stats: me.stats,
     stage: me.stage.id,
     peak: me.peak.id,
+    summit: me.summit.id,
+    traits: me.traits,
     breaking: me.trial !== undefined,
     technique: me.technique?.id ?? null,
+    scriptures: me.scriptures.map((s) => s.id),
+    arts: me.loadout.map((a) => a.id),
+    deathless: me.deathlessWait,
     progress: me.progress,
     ageDays: me.ageDays,
     health: me.health,
@@ -137,10 +157,12 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     stones: me.stones,
     treasure: me.treasure?.id ?? null,
     natal: me.natal ?? null,
+    settings: me.settings,
     escape: me.fleeing ? { x: me.eye.x, y: me.eye.y, left: me.escapeLeft } : null,
     possessed: me.possessed,
     trade: land.trade,
     auction: land.auction ?? NO_AUCTION,
+    peers: land.peers ?? null,
     explored: { cols: exploration.cols, rows: exploration.rows, cells: pack(exploration.clarity) },
   };
   return JSON.stringify(save);
@@ -302,14 +324,48 @@ export function readSave(text: string): SaveGame {
     save.version = 18;
     save.hero = OLD_HERO;
   }
+  // Bản 18 chưa có điểm thuộc tính: được bù đủ điểm theo bậc cao nhất còn ghi lại, tự cộng.
+  if (save?.version === 18) {
+    save.version = 19;
+    save.summit = save.peak;
+    save.traits = noTraits();
+  }
+  // Bản 19 chưa có thú hồn.
+  if (save?.version === 19) {
+    save.version = 20;
+    save.settings = {};
+  }
+  // Bản 20 chưa có đồng đạo.
+  if (save?.version === 20) {
+    save.version = 21;
+    save.peers = null;
+  }
+  // Bản 21 chưa có phần chữ ẩn: chưa đọc thiên nào, kỹ năng nằm đúng phím cũ.
+  if (save?.version === 21) {
+    save.version = 22;
+    save.scriptures = [];
+    save.arts = save.technique === null ? [] : techniqueById(save.technique).arts.map((a) => a.id);
+  }
+  // Bản 22 chưa có ba thiên Nguyên Anh.
+  if (save?.version === 22) {
+    save.version = 23;
+    save.deathless = 0;
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
-  const numbers = [save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.lifePills, save.battles, save.failures, save.sin, save.stones, save.trade?.year, save.auction?.year];
+  const numbers = [save.deathless, save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.lifePills, save.battles, save.failures, save.sin, save.stones, save.trade?.year, save.auction?.year];
   const { bone, wit, soul, agility } = save.stats ?? {};
   if (![...numbers, bone, wit, soul, agility].every(Number.isFinite)) throw new Error('Bản lưu có số bị hỏng');
   if (typeof save.hero !== 'string' || typeof save.name !== 'string' || typeof save.origin !== 'string' || typeof save.look !== 'string' || typeof save.robe !== 'string' || typeof save.possessed !== 'boolean') throw new Error('Bản lưu thiếu thân phận');
   if (STAGES.indexOf(stageById(save.peak)) < STAGES.indexOf(stageById(save.stage)) || typeof save.breaking !== 'boolean') throw new Error('Bậc tu vi bị hỏng');
+  const summit = STAGES.indexOf(stageById(save.summit));
+  if (summit < STAGES.indexOf(stageById(save.peak))) throw new Error('Bậc cao nhất cả đời bị hỏng');
+  if (!save.traits || !TRAITS.every(({ id }) => Number.isInteger(save.traits[id]) && save.traits[id] >= 0 && save.traits[id] <= TRAIT_MOST) || spentOn(save.traits) > summit) throw new Error('Điểm thuộc tính bị hỏng');
   rootById(save.root);
-  if (save.technique !== null) techniqueById(save.technique);
+  if (!Array.isArray(save.scriptures) || !Array.isArray(save.arts)) throw new Error('Phần công pháp bị hỏng');
+  const read = save.scriptures.map(scriptureById);
+  const known = save.technique === null ? [] : [...techniqueById(save.technique).arts, ...read.map((s) => s.art)].map((a) => a.id);
+  if (new Set(read.map((s) => s.grade)).size !== read.length || (save.technique === null && read.length)) throw new Error('Phần chữ ẩn bị hỏng');
+  if (save.arts.length !== (save.technique === null ? 0 : 3) || new Set(save.arts).size !== save.arts.length || !save.arts.every((id) => known.includes(id))) throw new Error('Kỹ năng công pháp bị hỏng');
   for (const [id, count] of Object.entries(save.bag)) {
     itemById(id);
     if (!Number.isInteger(count) || count < 0) throw new Error('Túi đồ bị hỏng');
@@ -318,6 +374,12 @@ export function readSave(text: string): SaveGame {
   for (const [id, dose] of Object.entries(save.doses)) if (!(id in TOLERANCES) || !(dose.count > 0) || !Number.isFinite(dose.wait)) throw new Error('Phần nhờn thuốc bị hỏng');
   if (save.treasure !== null && !isTreasure(save.treasure)) throw new Error('Pháp bảo bị hỏng');
   if (save.natal !== null && !(isTreasure(save.natal?.id) && Number.isFinite(save.natal.nurture))) throw new Error('Pháp bảo bản mệnh bị hỏng');
+  if (!save.settings) throw new Error('Thú hồn bị hỏng');
+  for (const [id, setting] of Object.entries(save.settings)) {
+    const { souls, lead } = setting ?? {};
+    const known = Object.keys(souls ?? {}).every((e) => ELEMENTS.some((x) => x.id === e));
+    if (!isTreasure(id) || !souls || !known || !Object.values(souls).every((g) => SOUL_GRADES.includes(g)) || (lead !== undefined && !souls[lead])) throw new Error('Thú hồn bị hỏng');
+  }
   if (save.escape !== null && ![save.escape?.x, save.escape?.y, save.escape?.left].every(Number.isFinite)) throw new Error('Chỗ nguyên anh bị hỏng');
   for (const record of [save.slain, save.trophies, save.picked, save.trade.bought]) {
     if (!record || !Object.values(record).every(Number.isFinite)) throw new Error('Phần yêu thú và boss đã hạ, linh thảo đã hái hoặc hàng đã mua bị hỏng');
@@ -326,6 +388,7 @@ export function readSave(text: string): SaveGame {
     if (!Array.isArray(list)) throw new Error('Phiên đấu giá bị hỏng');
     list.forEach(worthOf);
   }
+  if (save.peers !== null && !(save.peers && isPeersRecord(save.peers))) throw new Error('Phần đồng đạo bị hỏng');
   unpack(save.explored.cells, save.explored.cols * save.explored.rows);
   return save;
 }
@@ -335,22 +398,27 @@ export function applySave(save: SaveGame, me: Cultivator, exploration: Explorati
   const between = (v: number, max: number) => Math.max(0, Math.min(max, v));
   Object.assign(me.trophies, save.trophies);
   if (save.technique !== null) me.learn(techniqueById(save.technique));
+  me.recallArts(save.scriptures.map(scriptureById), save.arts);
+  me.deathlessWait = Math.max(0, save.deathless);
   me.lifePills = save.lifePills;
   me.battles = save.battles;
   me.failures = save.failures;
   me.sin = between(save.sin, MOST_SIN);
   me.possessed = save.possessed;
   me.setStage(stageById(save.stage), stageById(save.peak));
+  me.recallTraits(save.traits, stageById(save.summit));
   Object.assign(me.boosts, save.boosts);
   Object.assign(me.doses, save.doses);
   me.progress = between(save.progress, me.stage.need);
   me.ageDays = save.ageDays;
-  me.health = between(save.health, me.maxHealth);
-  me.mana = between(save.mana, me.maxMana);
   for (const [id, count] of Object.entries(save.bag)) me.bag[id as ItemId] = count;
   me.stones = save.stones;
   if (save.natal !== null) me.natal = { id: save.natal.id, nurture: Math.max(0, save.natal.nurture) };
+  Object.assign(me.settings, save.settings);
   if (save.treasure !== null) me.equip(save.treasure as ItemId);
+  // Thú hồn trong món đang cầm nâng cả khí huyết và linh lực tối đa, nên đặt hai thứ này sau cùng.
+  me.health = between(save.health, me.maxHealth);
+  me.mana = between(save.mana, me.maxMana);
   // Đặt lại tầm nhìn theo đan dược còn tác dụng.
   me.stopMeditating();
   me.sense.energy = between(save.energy, MAX_ENERGY);

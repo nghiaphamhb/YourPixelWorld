@@ -1,8 +1,9 @@
 /**
- * Vạn Thú Yêu Hoàng, boss cuối, ba giai đoạn. Vồ trước mặt, quất bốn đuôi lần lượt, gọi hồn thú chạy ngang sân thành hàng chỉ chừa một khe.
+ * Vạn Thú Yêu Hoàng, boss cuối, ba giai đoạn. Vồ trước mặt, quất bốn đuôi lần lượt, gọi bóng thú chạy ngang sân thành hàng chỉ chừa một khe.
  * Còn hai phần ba máu thì dậm đất cho vòng ngọc hoả lan ra, và nhả yêu đan: đập vỡ kịp thì nó choáng, không kịp thì nó nuốt lại mà hồi máu.
  * Còn một phần ba máu thì ngọc hoả rơi xuống chỗ người, và uy áp dồn hai nhịp: ra xa rồi phải vào sát ngay.
  */
+import type { ElementId } from './beastSouls.ts';
 import { apart, Boss, FOLLOW_THROUGH } from './boss.ts';
 import type { Foe, Landing, Omen } from './combat.ts';
 import type { Point } from './navigator.ts';
@@ -18,7 +19,7 @@ const PATTERNS: Move[][] = [
   ['pearl', 'claw', 'tide', 'stomp', 'claw', 'tails'],
   ['decree', 'claw', 'pearl', 'tails', 'tide', 'stomp', 'claw'],
 ];
-/** Số giây báo trước của từng đòn. Gọi hồn thú và nhả đan thì chưa đánh ai. */
+/** Số giây báo trước của từng đòn. Gọi bóng thú và nhả đan thì chưa đánh ai. */
 const WINDUP: Record<Move, number> = { claw: 0.85, tails: 1.1, tide: 0.9, pearl: 0.9, stomp: 1.15, decree: 1.5, molt: 1.9 };
 /** Nghỉ sau từng đòn, theo giai đoạn. */
 const REST: Record<Move, Triple> = { claw: [1.3, 1.1, 0.9], tails: [1.4, 1.2, 1], tide: [1.4, 1.2, 1], pearl: [1, 0.8, 0.8], stomp: [2, 2, 1.8], decree: [2, 2, 1.6], molt: [2, 2, 2] };
@@ -43,7 +44,7 @@ const TAIL_BEAT = 0.24;
 /** Quất cả bốn mà không trúng ai thì đuôi cắm xuống đất, rút chưa ra. */
 const STUCK = 2.2;
 
-/** Hồn thú chạy ngang sân: mỗi lượt chín hàng khít nhau, trừ một hàng trống ngay cạnh hàng của người. */
+/** Bóng thú chạy ngang sân: mỗi lượt chín hàng khít nhau, trừ một hàng trống ngay cạnh hàng của người. */
 const SURGES: Triple = [1, 2, 3];
 const SURGE_SPAN: Triple = [1.75, 1.55, 1.4];
 const ROWS = 4;
@@ -75,6 +76,7 @@ const EMBERS = 7;
 const EMBER_EVERY = 0.8;
 const EMBER_SPAN = 1.15;
 const EMBER_RADIUS = 25;
+const PHASE_ELEMENTS: readonly ElementId[] = ['moc', 'hoa', 'tho'];
 const DEEP_GLOOM = [0.5, 0.42, 0.62] as const;
 
 export class BeastEmperor extends Boss<Move> {
@@ -89,7 +91,7 @@ export class BeastEmperor extends Boss<Move> {
   private tails = 0;
   private judged = false;
   private scathed = false;
-  /** Còn mấy lượt hồn thú, bao giờ tới lượt sau. */
+  /** Còn mấy lượt bóng thú, bao giờ tới lượt sau. */
   private surges = 0;
   private surgeWait = 0;
   private surged = 0;
@@ -97,6 +99,11 @@ export class BeastEmperor extends Boss<Move> {
   private pearlLeft = 0;
   private embers = 0;
   private emberWait = 0;
+
+  /** Mỗi giai đoạn một hệ: lúc đầu là Mộc, có ngọc hoả thì thành Hoả, cuối cùng là Thổ. */
+  override get element(): ElementId {
+    return PHASE_ELEMENTS[this.stage];
+  }
 
   override get gloom(): readonly [number, number, number] {
     return this.stage === 2 ? DEEP_GLOOM : super.gloom;
@@ -116,7 +123,7 @@ export class BeastEmperor extends Boss<Move> {
   protected rouse(): void {
     this.signs.push({ kind: 'howl', x: this.x, y: this.y });
     this.stage = 0;
-    // Gầm gọi hồn thú trước, để người lỡ bước còn kịp lui và thấy khe trống nằm ở đâu.
+    // Gầm gọi bóng thú trước, để người lỡ bước còn kịp lui và thấy khe trống nằm ở đâu.
     this.begin('tide', 1.4);
   }
 
@@ -223,7 +230,7 @@ export class BeastEmperor extends Boss<Move> {
     this.signs.push({ kind: 'quake', x: this.x, y: this.y, reach, matter: 'jade' });
   }
 
-  /** Một lượt hồn thú lấy chỗ người đang đứng làm giữa; hàng trống nằm ngay bên này hoặc bên kia. */
+  /** Một lượt bóng thú lấy chỗ người đang đứng làm giữa; hàng trống nằm ngay bên này hoặc bên kia. */
   private surge(prey: Point): void {
     const heading = HEADINGS[this.surged % HEADINGS.length];
     // Bên trống đổi theo nhịp không đều, để không đoán trước được.

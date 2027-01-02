@@ -1,4 +1,5 @@
 /** Các bảng HTML nằm trên bản đồ: tên vùng đất, câu báo, thẻ địa danh. */
+import { elementById, type ElementId } from '../sim/beastSouls.ts';
 import type { Gauge } from '../sim/gauge.ts';
 import type { Site } from '../world/map.ts';
 
@@ -27,12 +28,17 @@ export class Hud {
   private bossShown = '';
   private readonly card = element('#site');
   private readonly follow = element('#follow');
+  /** Việc làm tiếp khi đóng bảng chúc mừng. */
+  private afterAscension: (() => void) | undefined;
 
   constructor(events: HudEvents) {
     this.follow.addEventListener('click', () => events.onFollow());
     element('#site-close').addEventListener('click', () => events.onCloseSite());
     element('#restart').addEventListener('click', () => location.reload());
-    element('#ascended button').addEventListener('click', () => (element('#ascended').hidden = true));
+    element('#ascended button').addEventListener('click', () => {
+      element('#ascended').hidden = true;
+      this.afterAscension?.();
+    });
   }
 
   /** Nút đưa khung nhìn về nhân vật, chỉ hiện khi đã kéo đi chỗ khác. */
@@ -65,7 +71,8 @@ export class Hud {
   }
 
   /** Mừng lên cảnh giới lớn. */
-  showAscension(text: string, title = 'Trúc Cơ thành công'): void {
+  showAscension(text: string, title = 'Trúc Cơ thành công', then?: () => void): void {
+    this.afterAscension = then;
     element('#ascended h2').textContent = title;
     element('#ascended p').textContent = text;
     element('#ascended').hidden = false;
@@ -73,20 +80,21 @@ export class Hud {
   }
 
   /** Thanh máu của boss đang giao đấu; không có thì cất đi. */
-  showBoss(boss: { name: string; health: number; maxHealth: number; enraged: boolean; turns: readonly number[]; ward?: readonly unknown[] } | undefined): void {
+  showBoss(boss: { name: string; element: ElementId; health: number; maxHealth: number; enraged: boolean; turns: readonly number[]; ward?: readonly unknown[] } | undefined): void {
     const box = element('#boss');
     if (box.hidden === !boss && !boss) return;
     box.hidden = !boss;
     if (!boss) return;
     const percent = Math.ceil((boss.health / boss.maxHealth) * 1000) / 10;
     const pillars = boss.ward?.length ?? 0;
-    const look = `${boss.name}|${percent}|${boss.enraged}|${pillars}`;
+    const name = `${boss.name}, hệ ${elementById(boss.element).name}`;
+    const look = `${name}|${percent}|${boss.enraged}|${pillars}`;
     if (look === this.bossShown) return;
     this.bossShown = look;
     box.classList.toggle('enraged', boss.enraged);
     box.classList.toggle('warded', pillars > 0);
     box.classList.toggle('thrice', boss.turns.length > 1);
-    element('#boss b').textContent = pillars ? `${boss.name}, còn ${pillars} trụ trận` : boss.name;
+    element('#boss b').textContent = pillars ? `${boss.name}, còn ${pillars} trụ trận` : name;
     const meter = element('#boss .meter');
     meter.style.setProperty('--fill', `${percent}%`);
     meter.setAttribute('aria-valuenow', String(Math.round(percent)));

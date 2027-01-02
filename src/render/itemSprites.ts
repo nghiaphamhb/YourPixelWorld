@@ -1,4 +1,5 @@
 /** Hình vật phẩm trong túi đồ. Linh thảo và pháp bảo dùng lại hình trên bản đồ. Một ký tự là một pixel, `.` là trong suốt. */
+import { soulId, type BeastSoulId, type ElementId, type SoulGrade } from '../sim/beastSouls.ts';
 import type { ItemId, PillId } from '../sim/items.ts';
 import { HERB_SPRITES } from './herbSprites.ts';
 import { TREASURE_SPRITES } from './treasureSprites.ts';
@@ -38,7 +39,29 @@ const LARGE = ['.....aa.....', '....awwa....', '...awwaaa...', '..awwaaaab..', '
 const MIDDLE = ['............', '.....aa.....', '....awwa....', '...awwaab...', '..awwaaabb..', '..awaaaabb..', '..aaaaabbb..', '..aaaaabbb..', '...aaabbb...', '....abbb....', '.....bb.....', '............'];
 const CROWNED = LARGE.map((row, j) => ({ 0: 's....aa....s', 1: '.s..awwa..s.', 10: '.s..abbb..s.', 11: 's....bb....s' })[j] ?? row);
 
+/** Thú hồn: đốm lửa hồn mang dấu của hệ; cấp 2 có hai góc sáng, cấp 3 sáng cả bốn góc. */
+const WISP = ['......b.....', '...b.bb.....', '...bbbab.b..', '..bbaaabbb..', '..baaaaaab..', '.baaaaaaaab.', '.baaaaaaaab.', '.baaaaaaaab.', '.baaaaaaaab.', '..baaaaaab..', '...baaaab...', '....bbbb....'];
+const SOUL_LOOKS: Record<ElementId, { mark: string[]; colors: Record<'a' | 'b' | 'm', string> }> = {
+  kim: { mark: ['...m', '..m.', 'mm..', 'mm..'], colors: { a: 'e8dfb8', b: 'a08a4a', m: '4a3a20' } },
+  moc: { mark: ['.mm.', 'mmmm', '.mm.', '.mm.'], colors: { a: '8fd07a', b: '3a7a3f', m: '1f4a2a' } },
+  thuy: { mark: ['mm..', '..mm', 'mm..', '..mm'], colors: { a: '7fb8ee', b: '2f5a9e', m: '16305f' } },
+  hoa: { mark: ['..m.', '.mm.', 'mmmm', '.mm.'], colors: { a: 'ff9a5a', b: 'b23a22', m: '5a1420' } },
+  tho: { mark: ['....', '.m..', 'mmm.', 'mmmm'], colors: { a: 'd0a068', b: '7a5230', m: '3a2416' } },
+};
+
+function beastSoul(id: ElementId, grade: SoulGrade): [BeastSoulId, ItemSprite] {
+  const { mark, colors } = SOUL_LOOKS[id];
+  const lit = (i: number, j: number) => (j > 9 ? grade > 1 : j < 2 && grade > 2) && Math.min(i, 11 - i) === Math.min(j, 11 - j);
+  const rows = WISP.map((row, j) => [...row].map((c, i) => (mark[j - 5]?.[i - 4] === 'm' ? 'm' : c === '.' && lit(i, j) ? 's' : c)).join(''));
+  return [soulId(id, grade), { rows, colors: { ...colors, s: 'ffd25e' } }];
+}
+
+const BEAST_SOUL_SPRITES = Object.fromEntries(
+  (Object.keys(SOUL_LOOKS) as ElementId[]).flatMap((id) => ([1, 2, 3] as const).map((grade) => beastSoul(id, grade))),
+) as Record<BeastSoulId, ItemSprite>;
+
 export const ITEM_SPRITES: Record<ItemId, ItemSprite> = {
+  ...BEAST_SOUL_SPRITES,
   ...HERB_SPRITES,
   ...TREASURE_SPRITES,
   // Phi kiếm nằm ngang thì quá mảnh, trong túi dựng chéo.

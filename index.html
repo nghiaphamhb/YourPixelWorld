@@ -15,7 +15,7 @@
         <span class="portrait"></span>
         <span class="summary">
           <span class="line"><b data-field="name"></b><span data-field="age"></span></span>
-          <span data-field="stage"></span>
+          <span class="line"><span data-field="stage"></span><b class="spare" data-field="spare" title="Điểm thuộc tính chưa cộng"></b></span>
           <span class="meter health" data-field="health" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Khí huyết"><span data-field="health-text"></span></span>
           <span class="meter mana" data-field="mana" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Linh lực"><span data-field="mana-text"></span></span>
           <span class="meter energy" data-field="energy" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Thần thức"></span>
@@ -62,6 +62,8 @@
         <dt>Sát nghiệp</dt><dd data-field="sin"></dd>
         <dt>Khi bị giết</dt><dd data-field="fate"></dd>
       </dl>
+      <h3>Điểm thuộc tính <b data-field="traits-left"></b></h3>
+      <div id="traits"></div>
       <h3>Tu luyện</h3>
       <dl>
         <dt>Tu vi</dt><dd><span class="meter progress" data-field="progress" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Tu vi"><span data-field="progress-text"></span></span></dd>
@@ -71,20 +73,28 @@
         <dt>Linh khí ở đây</dt><dd data-field="qi"></dd>
         <dt>Thiền ở đây</dt><dd data-field="pace"></dd>
       </dl>
+      <div class="actions"><button id="arts-open" hidden></button></div>
       <h3>Thể trạng</h3>
       <dl>
         <dt>Khí huyết</dt><dd><span class="meter health" data-field="health" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Khí huyết"><span data-field="health-text"></span></span></dd>
         <dt>Sức đánh</dt><dd data-field="attack"></dd>
+        <dt>Hệ của đòn</dt><dd data-field="element"></dd>
         <dt>Linh lực</dt><dd><span class="meter mana" data-field="mana" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Linh lực"><span data-field="mana-text"></span></span></dd>
         <dt>Thần thức</dt><dd><span class="meter energy" data-field="energy" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Thần thức"><span data-field="energy-text"></span></span></dd>
       </dl>
-      <h3>Chỉ số</h3>
+      <h3>Chỉ số trời sinh</h3>
       <dl class="stats">
         <div><dt>Căn cốt</dt><dd><b data-field="bone"></b> khí huyết</dd></div>
         <div><dt>Ngộ tính</dt><dd><b data-field="wit"></b> tốc độ tu luyện</dd></div>
         <div><dt>Thần hồn</dt><dd><b data-field="soul"></b> <span data-field="range"></span></dd></div>
         <div><dt>Thân pháp</dt><dd><b data-field="agility"></b> tốc độ đi</dd></div>
       </dl>
+      <h3>Người quen <b id="peers-count"></b></h3>
+      <p id="peers-empty">Chưa quen ai. Gặp tán tu trên đường thì nhấp vào họ để bắt chuyện, có người bạn sẽ còn gặp lại.</p>
+      <ul id="peers" class="peers"></ul>
+      <details id="peers-rest" hidden><summary></summary><ul class="peers"></ul></details>
+      <h3 id="rumours-title" hidden>Tin đồn</h3>
+      <ul id="rumours" hidden></ul>
       <div class="actions">
         <button id="new-game">Tạo nhân vật mới</button>
       </div>
@@ -105,6 +115,12 @@
           <h3></h3>
           <p id="bag-text"></p>
           <p id="bag-price"></p>
+        </div>
+        <div id="bag-souls" hidden>
+          <p id="bag-souls-head"></p>
+          <div id="bag-sockets"></div>
+          <p id="bag-souls-note"></p>
+          <div id="bag-souls-actions"></div>
         </div>
         <button id="bag-use"></button>
       </div>
@@ -153,6 +169,10 @@
       <div id="furnace-cold"><span>Lò còn nguội. Chọn một đan phương để nhóm lửa; bấm ra ngoài bảng để cất lò.</span></div>
       <div id="natal" class="goods" hidden>
         <p></p>
+      </div>
+      <div id="merge" hidden>
+        <p>Ghép thú hồn: ba viên cùng hệ cùng cấp thành một viên cấp cao hơn, lần nào cũng thành.</p>
+        <div id="merges"></div>
       </div>
       <div id="recipes" class="goods"></div>
       <div id="furnace" hidden>
@@ -226,6 +246,11 @@
       <button id="toll-pay" data-hotkey="KeyG"></button>
       <small></small>
     </section>
+    <section id="gift" class="panel" role="status" hidden>
+      <b></b>
+      <button id="gift-give" data-hotkey="KeyG"></button>
+      <small></small>
+    </section>
     <section id="struggle" class="panel" role="alert" hidden>
       <b></b>
       <span class="gauge" aria-hidden="true"></span>
@@ -235,13 +260,19 @@
     <section id="book" class="panel" role="dialog" aria-labelledby="book-title" hidden>
       <button id="book-close" aria-label="Đóng">×</button>
       <h2 id="book-title">Cuốn sách của tiên nhân</h2>
-      <p>Ba thiên công pháp mở đầu, chỉ đọc được một. Cả ba dạy tới hết Luyện Khí, kỹ năng mở dần ở tầng 1, 4 và 7.</p>
+      <p id="book-intro"></p>
       <div id="book-pages"></div>
       <div id="book-confirm" hidden>
         <p></p>
         <button id="book-learn">Đọc</button>
         <button id="book-back">Nghĩ lại</button>
       </div>
+    </section>
+    <section id="arts" class="panel" role="dialog" aria-labelledby="arts-title" hidden>
+      <button id="arts-close" aria-label="Đóng">×</button>
+      <h2 id="arts-title">Kỹ năng công pháp</h2>
+      <p>Mang theo được ba kỹ năng. Bấm số để gắn vào phím đó; đang đánh nhau thì chưa đổi được.</p>
+      <div id="arts-list" class="goods"></div>
     </section>
     <section id="ascended" class="panel" role="dialog" aria-labelledby="ascended-title" hidden>
       <h2 id="ascended-title">Trúc Cơ thành công</h2>

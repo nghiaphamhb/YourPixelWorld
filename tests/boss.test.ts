@@ -583,7 +583,7 @@ function awaken(fight: ReturnType<typeof meet>, stage: 1 | 2): BeastEmperor {
 
 const lanes = (boss: { zones: readonly Zone[] }) => boss.zones.map((z) => z.omen).filter((omen) => omen.kind === 'lane');
 
-test('hồn thú chạy ngang sân luôn chừa một hàng trống ngay cạnh người; đứng yên thì trúng, bước sang thì thoát', () => {
+test('bóng thú chạy ngang sân luôn chừa một hàng trống ngay cạnh người; đứng yên thì trúng, bước sang thì thoát', () => {
   for (const way of ['step', 'stand'] as const) {
     const fight = meet(120, 'nguyen-anh-8', emperor);
     const { me, body, boss, run } = fight;
@@ -601,7 +601,7 @@ test('hồn thú chạy ngang sân luôn chừa một hàng trống ngay cạnh 
   }
 });
 
-test('hồn thú kéo tới một, hai, ba lượt theo giai đoạn, lượt sau chỉ hiện khi lượt trước đã qua', () => {
+test('bóng thú kéo tới một, hai, ba lượt theo giai đoạn, lượt sau chỉ hiện khi lượt trước đã qua', () => {
   for (const [stage, surges] of [[0, 1], [1, 2], [2, 3]] as const) {
     const fight = meet(120, 'nguyen-anh-10', emperor);
     const boss = stage ? awaken(fight, stage) : fight.boss;

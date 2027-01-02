@@ -160,6 +160,8 @@ button.panel:hover { background: linear-gradient(#4f3726, #35241b) padding-box; 
 #self .line { display: flex; justify-content: space-between; gap: 8px; }
 #self .line b { font-family: var(--title); font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #self [data-field='stage'] { color: var(--gold); font-size: 13px; }
+#self .line .spare { flex: none; align-self: start; padding: 0 5px; font-size: 12px; color: #2a1a0c; background: var(--gold); border-radius: 2px; }
+#self .spare:empty { display: none; }
 #self .around { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 5px; border-top: 1px solid var(--line); font-size: 13px; }
 #self .around > span, #self .pips { display: flex; align-items: center; gap: 5px; }
 #self .qi b { color: var(--jade); }
@@ -192,11 +194,33 @@ button.panel:hover { background: linear-gradient(#4f3726, #35241b) padding-box; 
 #sheet dt { color: var(--soft); }
 #sheet dd { margin: 0; }
 #sheet dd .meter { margin: 2px 0; }
+#sheet h3 b { float: right; font-weight: 400; color: var(--gold); }
+#traits { display: grid; gap: 3px; }
+#traits div { display: flex; gap: 8px; align-items: center; }
+#traits p { flex: 1; margin: 0; line-height: 1.25; }
+#traits i { margin-left: 8px; font-size: 12px; font-style: normal; color: var(--soft); }
+/* Không được xuống dòng: hàng cao lên là nút bên dưới xê dịch, dễ cộng nhầm mà không rút lại được. */
+#traits p { white-space: nowrap; }
+#traits small { display: block; font-size: 12px; color: var(--dim); }
+#traits output { font: 700 14px/1 var(--title); color: var(--gold); }
+#traits button { width: 28px; height: 28px; padding: 0; font-size: 17px; line-height: 1; touch-action: manipulation; }
 #sheet .stats { grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
 #sheet .stats div { padding: 3px 2px 4px; background: var(--well); border: 1px solid var(--line); }
 #sheet .stats dt { font-size: 12px; }
 #sheet .stats dd { font-size: 11px; line-height: 1.25; color: var(--dim); }
 #sheet .stats b { display: block; font: 700 19px/1.1 var(--title); color: var(--gold); }
+#peers-empty { margin: 0; color: var(--soft); }
+.peers, #rumours { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.peers li { display: flex; gap: 8px; align-items: center; }
+.peers canvas { flex: none; width: 27px; height: 30px; background: var(--well); border: 1px solid var(--line); }
+.peers p { margin: 0; line-height: 1.25; }
+.peers small { display: block; font-size: 12px; color: var(--dim); }
+.peers small b { font-weight: 600; }
+.peers .favour small b { color: #8fe3b0; }
+.peers .grudge small b { color: #ff9a8a; }
+.peers .gone { opacity: 0.6; }
+#peers-rest summary { margin: 4px 0; color: var(--gold); cursor: pointer; }
+#rumours { font-size: 13px; line-height: 1.3; color: var(--soft); }
 #sheet .actions { display: grid; margin-top: 10px; }
 #sheet-close { position: absolute; top: 8px; right: 8px; }
 #new-game.danger { background: #8c3a35; border-color: #d9604a; }
@@ -279,17 +303,25 @@ button:disabled { opacity: 0.45; cursor: default; }
 #dialogue .portrait .pixels { width: 72px; }
 #dialogue h2 { margin: 0 32px 4px 0; font-size: 18px; font-weight: 700; color: var(--gold); }
 #dialogue p { margin: 0 0 10px; min-height: 2.9em; }
-#toll { z-index: 1; bottom: 108px; left: 50%; transform: translateX(-50%); display: grid; gap: 6px; justify-items: center; width: min(340px, calc(100vw - 20px)); padding: 7px 12px 9px; text-align: center; }
-#toll[hidden] { display: none; }
-#toll b { font-family: var(--title); font-size: 15px; color: #ff9a8a; }
+#toll, #gift { z-index: 1; bottom: 108px; left: 50%; transform: translateX(-50%); display: grid; gap: 6px; justify-items: center; width: min(340px, calc(100vw - 20px)); padding: 7px 12px 9px; text-align: center; }
+#toll[hidden], #gift[hidden] { display: none; }
+#toll b, #gift b { font-family: var(--title); font-size: 15px; color: #ff9a8a; }
+#gift b { color: var(--gold); }
 #toll .meter { width: 100%; --tone: #d9604a; }
-#toll small, #struggle small { color: var(--soft); }
+#toll small, #gift small, #struggle small { color: var(--soft); }
 /* Kẻ bị đoạt xá đang chống cự. */
 #struggle { z-index: 1; bottom: 108px; left: 50%; transform: translateX(-50%); display: grid; gap: 7px; width: min(360px, calc(100vw - 20px)); padding: 7px 12px 9px; text-align: center; }
 #struggle[hidden] { display: none; }
 #struggle b { font-family: var(--title); font-size: 15px; color: #ff9a8a; }
-#dialogue-close, #book-close { position: absolute; top: 8px; right: 8px; }
+#dialogue-close, #book-close, #arts-close { position: absolute; top: 8px; right: 8px; }
 #book { z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(860px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); overflow-y: auto; padding: 13px 15px 15px; }
+#arts { z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); overflow-y: auto; padding: 13px 15px 15px; }
+#arts > p { margin: 0 0 8px; }
+.keys { display: flex; flex: none; gap: 5px; }
+.keys button { width: 34px; height: 34px; padding: 0; font-weight: 700; touch-action: manipulation; }
+.keys button[aria-pressed='false'] { opacity: 1; }
+.keys button[aria-pressed='true'] { background: #2f6f6a; border-color: var(--jade); }
+#arts-open.fresh { color: var(--gold); border-color: var(--gold); }
 #book p { margin: 0; }
 #book-pages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
 #book article { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; background: #1f140d; border: 1px solid var(--line); }
@@ -322,13 +354,35 @@ button:disabled { opacity: 0.45; cursor: default; }
 #bag-detail h3 { margin: 0 0 2px; font-size: 15px; font-weight: 700; color: var(--gold); }
 #bag-price { color: var(--dim); }
 #bag-use { grid-column: 1 / -1; padding: 7px; }
+/* Khảm thú hồn: năm ổ theo ngũ hành, ổ làm chủ viền vàng. */
+#bag-souls { grid-column: 1 / -1; display: grid; gap: 6px; padding-top: 7px; border-top: 1px solid var(--line); }
+#bag-souls-head { font-weight: 600; color: var(--paper); }
+#bag-sockets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.socket { display: grid; justify-items: center; gap: 1px; padding: 4px 0 2px; font-size: 12px; background: var(--well); border-color: var(--line); }
+.socket .pixels { width: 28px; height: 28px; object-fit: contain; }
+.socket.empty .pixels { opacity: 0.25; filter: grayscale(1); }
+/* Ổ trống mà trong túi có viên để khảm. */
+.socket.empty.ready .pixels { opacity: 0.55; filter: none; }
+.socket[aria-pressed='false'] { opacity: 1; }
+.socket[aria-pressed='true'] { background: var(--button); box-shadow: inset 0 0 0 1px var(--gold); }
+.socket.lead span::before { content: '★ '; color: var(--gold); }
+#bag-souls-actions { display: flex; gap: 6px; }
+#bag-souls-actions button { flex: 1; padding: 5px; }
+#merge { margin-bottom: 10px; font-size: 13px; color: var(--soft); }
+#merge p { margin: 0 0 6px; }
+#merges { display: flex; flex-wrap: wrap; gap: 6px; }
+#merges button { display: flex; gap: 6px; align-items: center; padding: 3px 9px; }
+#merges .pixels { width: 24px; height: 24px; }
+#merges b { color: var(--gold); }
 /* Nút của việc chính trong bảng. */
 #bag-use, #stoke, #break-push, #break-start, #struggle-push, #auction-bid { font-family: var(--title); font-weight: 700; background: linear-gradient(#a04528, #702a1a); border-color: #e08a4a; }
 #bag-use:hover, #stoke:hover, #break-push:hover, #break-start:hover, #struggle-push:hover, #auction-bid:hover { background: linear-gradient(#b85434, #853622); }
-/* Điện thoại xoay ngang: nút dùng nằm cạnh chữ để chừa chỗ cho các ô. */
+/* Điện thoại xoay ngang: các ô bên trái, chi tiết bên phải, mỗi bên tự cuộn. */
 @media (max-height: 500px) {
-  #bag-detail { grid-template-columns: 52px 1fr auto; min-height: 0; margin-top: 6px; padding-top: 6px; }
-  #bag-use { grid-column: 3; align-self: center; padding: 7px 14px; }
+  #bag { display: grid; grid-template: auto auto minmax(0, 1fr) / 1fr 1fr; column-gap: 14px; width: min(720px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); }
+  #bag h2 { grid-column: 1 / -1; }
+  #bag-top, #bag-groups, #bag #bag-empty { grid-column: 1; }
+  #bag-detail { grid-area: 2 / 2 / 4 / 3; min-height: 0; margin-top: 0; padding: 0 4px 0 12px; overflow-y: auto; border-top: 0; border-left: 1px solid var(--line); }
 }
 #book article button { margin-top: auto; padding: 7px; }
 #book-confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
@@ -431,7 +485,7 @@ button[aria-pressed='false'] { opacity: 0.6; }
   .skill .pixels { width: 30px; height: 30px; margin-top: 2px; }
   .skill.long .pixels { width: 24px; height: 24px; }
   /* Thanh kỹ năng cao dần theo số kỹ năng đã mở; main.ts ghi chiều cao vào --bar. */
-  #dialogue, #toll, #struggle { bottom: calc(var(--bar, 200px) + 20px); }
+  #dialogue, #toll, #gift, #struggle { bottom: calc(var(--bar, 200px) + 20px); }
   #alchemy, #breakthrough, #market, #auction { bottom: calc(var(--bar, 200px) + 20px); max-height: calc(100dvh - var(--bar, 200px) - 190px); }
   #furnace .stage { --scale: 4; }
   #book-pages { grid-template-columns: 1fr; }

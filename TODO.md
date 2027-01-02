@@ -1,21 +1,18 @@
 # Việc còn lại
 
-Ghi ngày 2026-12-28. Làm xong mục nào thì xoá mục đó, và sửa phần "Chưa có" trong `CLAUDE.md`.
+Ghi ngày 2026-12-31. Làm xong mục nào thì xoá mục đó, và sửa phần "Chưa có" trong `CLAUDE.md`.
 
 ## 1. Ý tưởng cảnh vật chưa duyệt
 
 Đứng gần cột chỉ đường thì thấy tên hai nơi nó chỉ (chỉ nơi đã khám phá). Hang, bia, mộ mới chỉ để nhìn.
 
-## 2. NPC tự tu luyện
+## 2. Cần người chơi thử
 
-Phần còn thiếu của MVP. Chưa có thiết kế, cần đề xuất trước.
-
-## 3. Công pháp theo cảnh giới
-
-Pháp bảo đã có ba lựa chọn cho mỗi cảnh giới Trúc Cơ, Kim Đan, Nguyên Anh. Công pháp cũng chia như vậy, chưa thiết kế.
-
-## 4. Cần người chơi thử
-
+- Ba thiên Trúc Cơ: thiên nào cũng đáng chọn không, đỡ chuẩn (0,3 giây) có dễ quá không, Vân Tung có dễ đáp vào vùng đỏ không. Đo bằng máy (`npm run balance -- cong-phap`) thì Bàn Thạch Công lợi nhất với người hay đỡ, Liệt Phong Kiếm Quyết đánh nhanh nhất nhưng chịu đòn kém, Du Vân Bộ chỉ hơn khi né giỏi.
+- Ba thiên Kim Đan: Kiếm Ấn Quyết có lấn át hai thiên kia không (đo bằng máy thì nó hạ boss nhanh nhất), khôi lỗi vỡ sau 2 đòn của boss có chóng quá không. Bốn boss từ Ma Uyên Cự Viên trở lên đã tăng chừng 11% khí huyết để bù, người bỏ qua các thiên sẽ thấy khó hơn.
+- Ba thiên Nguyên Anh: Thần Niệm Trảm có phiền không vì phải quét trước, Bất Diệt Thể đánh lâu hơn chừng một phần sáu có đáng không, Pháp Tướng cao quá có che mất yêu thú phía sau không. Đo bằng máy với Vạn Thú Yêu Hoàng thì Thần Niệm Quyết hạ nhanh nhất, Bất Diệt Thể chậm hơn cả khi chưa đọc.
+- Điểm thuộc tính: có thứ nào ai cũng dồn vào không, Thân pháp 20 điểm (nhanh hơn 15%) có làm né boss quá dễ không. Boss từ Ma Uyên Cự Viên trở lên và tu sĩ qua đường đã tăng sức theo, mới chỉ đo bằng máy.
+- Thú hồn: săn đủ viên có quá lâu không (một viên cấp 3 bằng 9 viên cấp 1), khảm đủ rồi thì boss có thành quá dễ không, vì sức boss đo với người chưa khảm. Đổi viên làm chủ giữa trận có tiện không.
 - Độ khó của Huyết Nguyệt Lang Vương, Bách Độc Thiềm Vương, Ma Uyên Cự Viên, Trấn Thành Thạch Khôi, Hư Không Thú và Vạn Thú Yêu Hoàng mới chỉ đo bằng máy (`npm run balance -- boss`).
 - Ba pháp bảo Kim Đan: sức đòn, giá 900 linh thạch, cơ hội boss rơi một phần ba. Mới chỉ đo bằng máy (`npm run balance -- phap-bao`).
 - Ba pháp bảo Nguyên Anh: sức đòn, giá 2700 linh thạch, lái chùm sáng bằng chuột và bằng ngón tay, mức chậm trong tranh.
@@ -26,6 +23,8 @@ Pháp bảo đã có ba lựa chọn cho mỗi cảnh giới Trúc Cơ, Kim Đan
 - Thiên Khung Bảng: NPC lên tầng có quá nhanh so với người chơi không (`server/src/npcs.ts`).
 - Sóng thần thức: ở Kim Đan làm choáng cả đàn 1 giây có quá mạnh không, dấu có rối mắt lúc zoom xa không.
 - Cuồng Huyết Đan, Kim Cương Đan có làm boss quá dễ không. Chưa đo bằng máy.
+- Ân oán: bốn phần mười đồng đạo lúc nào cũng đang cần đan, có quá dày không; quà trả ơn (30 cộng 5 mỗi `level`, cửa ải lớn gấp 4, kèm một viên đan) có đáng không; kẻ mang thù tìm tới có quá thưa hay quá dày không. Tốc độ ôm hận mới chỉ đo bằng máy.
+- Đồng đạo: có đủ hay gặp lại người quen không (một phần tư tán tu, `PEER_SHARE`), tin đồn có quá thưa hay quá dày không, họ lên tầng có quá nhanh không. Mới chỉ đo bằng máy (`npm run balance -- dong-dao`).
 - Tu sĩ qua đường: kiếp tu, hộ vệ, người truy sát có quá mạnh không, sát nghiệp tan có quá nhanh hay quá chậm không. Sức đấu mới chỉ đo bằng máy (`npm run balance -- tu-si`).
 
 ## Để sau MVP

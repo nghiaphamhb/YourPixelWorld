@@ -25,9 +25,9 @@ export const SKILLS: Skill[] = [
   { id: 'jump', name: 'Nhảy', code: 'Space', key: 'Space', description: 'Bật lên khỏi mặt đất. Đang trên không thì đòn đánh quét trượt. Chạm đất phải nghỉ một chút mới nhảy tiếp.' },
   { id: 'meditate', name: 'Thiền định', code: 'KeyZ', key: 'Z', description: 'Ngồi xuống hấp thu linh khí để tăng tu vi. Thời gian trôi nhanh, thần thức thu hẹp. Bước đi là ngừng.' },
   { id: 'hide', name: 'Liễm tức', code: 'KeyX', key: 'X', description: 'Giấu khí tức: đi chậm một nửa, thần thức thu hẹp, tốn linh lực. Ra đòn là lộ.' },
-  { id: 'art1', name: 'Tầng 1', code: 'Digit1', key: '1', description: 'Kỹ năng riêng của công pháp.' },
-  { id: 'art2', name: 'Tầng 4', code: 'Digit2', key: '2', description: 'Kỹ năng tầng 4 của công pháp.' },
-  { id: 'art3', name: 'Tầng 7', code: 'Digit3', key: '3', description: 'Kỹ năng tầng 7 của công pháp.' },
+  { id: 'art1', name: 'Tầng 1', code: 'Digit1', key: '1', description: 'Kỹ năng công pháp.' },
+  { id: 'art2', name: 'Tầng 4', code: 'Digit2', key: '2', description: 'Kỹ năng công pháp.' },
+  { id: 'art3', name: 'Tầng 7', code: 'Digit3', key: '3', description: 'Kỹ năng công pháp.' },
   { id: 'strike', name: 'Pháp bảo', code: 'Digit4', key: '4', description: 'Đòn riêng của pháp bảo đang dùng.' },
   { id: 'soul', name: 'Xuất khiếu', code: 'KeyV', key: 'V', description: 'Nguyên anh rời xác bay đi do thám, xuyên qua mọi thứ, không ai thấy. Tốn thần thức, và thân xác ngồi lại không tự vệ được. Bấm lần nữa để về ngay.' },
   { id: 'blink', name: BLINK.name, code: 'KeyT', key: 'T', description: BLINK.description },
@@ -42,9 +42,12 @@ export const GRADE_LEVELS: Record<Grade, number> = { 1: FOUNDATION_LEVEL, 2: COR
 /** Tên cảnh giới cần có, để ghi lên các bảng. */
 export const GRADE_REALMS: Record<Grade, string> = { 1: 'Trúc Cơ', 2: 'Kim Đan', 3: 'Nguyên Anh' };
 
-/** Kỹ năng công pháp nằm ở ô này; undefined nếu ô không phải của công pháp hoặc chưa học công pháp. */
+/** Ba ô dành cho kỹ năng công pháp; gắn kỹ năng nào vào ô nào là do người chơi chọn. */
+export const ART_SLOTS = ['art1', 'art2', 'art3'] as const satisfies SkillId[];
+
+/** Kỹ năng công pháp đang gắn ở ô này; undefined nếu ô không phải của công pháp hoặc chưa học công pháp. */
 export function artOf(id: SkillId, me: Cultivator): Art | undefined {
-  return me.technique?.arts[['art1', 'art2', 'art3'].indexOf(id)];
+  return me.loadout[(ART_SLOTS as readonly SkillId[]).indexOf(id)];
 }
 
 /** Kỹ năng tốn linh lực và phải hồi ở ô này: của công pháp, của pháp bảo đang dùng, hoặc thuấn di. */
@@ -52,7 +55,7 @@ export type Move = Art | Strike | BlinkMove;
 export const moveOf = (id: SkillId, me: Cultivator): Move | undefined => (id === 'strike' ? me.strike : id === 'blink' ? BLINK : artOf(id, me));
 
 /** Linh lực phải trả cho một đòn lúc này; ra đòn trên không thì tốn hơn. */
-export const manaCost = (move: Move, me: Cultivator): number => move.mana * (!me.flying ? 1 : move === me.strike ? (me.treasure?.aloft ?? ALOFT_COST) : ALOFT_COST);
+export const manaCost = (move: Move, me: Cultivator): number => move.mana * me.tollOf(move.id) * (!me.flying ? 1 : move === me.strike ? (me.treasure?.aloft ?? ALOFT_COST) : ALOFT_COST);
 
 /** Đang bay nên không dùng được ô này. Ngự không thì tay rảnh, vẫn ra đòn pháp bảo và thuấn di được. */
 export const isGrounded = (id: SkillId, me: Cultivator): boolean => me.flying && id !== 'fly' && id !== 'scan' && !((id === 'strike' || id === 'blink') && me.soaring);
@@ -87,6 +90,7 @@ export function lockReason(id: SkillId, me: Cultivator): string | undefined {
       const art = artOf(id, me);
       if (!art) return 'Chưa có công pháp';
       if (level >= art.level) return undefined;
+      if (art.level >= FOUNDATION_LEVEL) return `Phải đạt ${GRADE_REALMS[me.gradeOf(art.id)!]} mới vận nổi`;
       return art.level === QI_LEVEL ? 'Mở khi vào Luyện Khí' : `Mở khi đạt Luyện Khí tầng ${art.level}`;
     }
     case 'soul':

@@ -6,7 +6,7 @@ import { Cultivator } from '../src/sim/cultivator.ts';
 import { Exploration } from '../src/sim/exploration.ts';
 import { Navigator } from '../src/sim/navigator.ts';
 import { applySave, readSave, writeSave } from '../src/sim/saveGame.ts';
-import { techniqueById } from '../src/sim/techniques.ts';
+import { scriptureById, techniqueById } from '../src/sim/techniques.ts';
 import { SpiritSense } from '../src/sim/spiritSense.ts';
 
 const navigator = new Navigator(32000, 20000, () => 1);
@@ -102,6 +102,44 @@ test('bản lưu cũ chưa có công pháp vẫn đọc được, giữ nguyên 
   expect(after.me.learn(techniqueById('xich-viem'))).toBe(true);
 });
 
+test('thiên đã đọc và phím đã gắn còn nguyên sau khi lưu; bản 21 chưa có thì phím như cũ và được đọc bù', () => {
+  const land = { slain: {}, picked: {}, trade: { year: 0, bought: {} } };
+  const { me, exploration } = played();
+  me.setStage(stageById('truc-co-2'));
+  const before = JSON.parse(writeSave(me, exploration, land));
+  me.study(scriptureById('ban-thach'));
+  me.assign(2, 'recoil');
+  const good = JSON.parse(writeSave(me, exploration, land));
+  const load = (save: object) => {
+    const w = world();
+    applySave(readSave(JSON.stringify(save)), w.me, w.exploration, () => true);
+    return w.me;
+  };
+  const after = load(good);
+  expect([after.scriptures.map((s) => s.id), after.loadout.map((a) => a.id), after.unread]).toEqual([['ban-thach'], ['heal', 'bind', 'recoil'], undefined]);
+  me.setHiding(false);
+  expect(after.body.pace).toBeCloseTo(me.body.pace);
+  const { scriptures: _, arts: __, ...old } = before;
+  const caught = load({ ...old, version: 21 });
+  expect([caught.loadout.map((a) => a.id), caught.unread]).toEqual([['heal', 'bind', 'feign'], 1]);
+  for (const bad of [{ scriptures: undefined }, { scriptures: ['khong-co'] }, { scriptures: ['ban-thach', 'du-van'] }, { arts: ['heal', 'bind'] }, { arts: ['heal', 'heal', 'bind'] }, { arts: ['heal', 'bind', 'flurry'] }, { technique: null }]) {
+    expect(() => readSave(JSON.stringify({ ...good, ...bad }))).toThrow();
+  }
+});
+
+test('lượt cứu mạng của Bất Diệt Thể còn chờ bao lâu thì lưu bấy nhiêu; bản 22 chưa có thì đang sẵn sàng', () => {
+  const { me, exploration } = played();
+  me.deathlessWait = 100;
+  const good = JSON.parse(writeSave(me, exploration, { slain: {}, picked: {}, trade: { year: 0, bought: {} } }));
+  const { deathless, ...old } = good;
+  expect(deathless).toBe(100);
+  const after = world();
+  applySave(readSave(JSON.stringify(good)), after.me, after.exploration, () => true);
+  expect(after.me.deathlessWait).toBe(100);
+  expect(readSave(JSON.stringify({ ...old, version: 22 })).deathless).toBe(0);
+  expect(() => readSave(JSON.stringify(old))).toThrow();
+});
+
 test('bản lưu trước khi chọn được linh căn thì vẫn là Tạp linh căn, áo lam', () => {
   const { me, exploration } = played();
   const good = JSON.parse(writeSave(me, exploration, { slain: {}, picked: {}, trade: { year: 0, bought: {} } }));
@@ -194,7 +232,7 @@ test('bản lưu của thế giới cũ: chỗ đứng và phần đã khám ph�
   old.reveal(3000, 7200, me.sense);
   const text = writeSave(me, old, { slain: { '3,4,0': 10 }, picked: { '1,2': 10 }, trade: { year: 0, bought: {} } });
   const save = readSave(JSON.stringify({ ...JSON.parse(text), version: 10, x: 3000, y: 7200, escape: { x: 3100, y: 7300, left: 5 } }));
-  expect([save.version, save.x, save.y, save.escape]).toEqual([18, 6000, 14400, { x: 6200, y: 14600, left: 5 }]);
+  expect([save.version, save.x, save.y, save.escape]).toEqual([23, 6000, 14400, { x: 6200, y: 14600, left: 5 }]);
   expect([save.slain, save.picked]).toEqual([{}, {}]);
   const after = world();
   applySave({ ...save, escape: null }, after.me, after.exploration, () => true);
