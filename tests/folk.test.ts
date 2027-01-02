@@ -11,6 +11,7 @@ import { TAMER } from '../src/sim/pet.ts';
 import type { Navigator } from '../src/sim/navigator.ts';
 import { ROOTS } from '../src/sim/origins.ts';
 import { ELDER } from '../src/sim/village.ts';
+import { REGISTRAR } from '../src/tourneyHub.ts';
 import { WorldMap } from '../src/world/map.ts';
 
 const file = (name: string) => readFileSync(new URL(`../public/map/${name}`, import.meta.url));
@@ -87,7 +88,7 @@ test('chỉ những người ở gần mới cử động', () => {
 });
 
 test('ai có tên cũng có hình riêng, mọi dáng cùng cỡ', () => {
-  const names = [ELDER.name, AUCTIONEER.name, TAMER.name, ...MERCHANTS.map((m) => m.name), ...FOLK.map((f) => f.name)];
+  const names = [ELDER.name, AUCTIONEER.name, TAMER.name, REGISTRAR, ...MERCHANTS.map((m) => m.name), ...FOLK.map((f) => f.name)];
   expect(new Set(names).size).toBe(names.length);
   expect(Object.keys(PEOPLE).sort()).toEqual([...names].sort());
   const looks = new Set<string>();

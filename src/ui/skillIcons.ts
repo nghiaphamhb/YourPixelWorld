@@ -2,7 +2,7 @@
 import type { ArtId } from '../sim/techniques.ts';
 import type { StrikeId } from '../sim/treasures.ts';
 
-export type IconId = 'attack' | 'guard' | 'jump' | 'scan' | 'meditate' | 'hide' | 'locked' | 'breakthrough' | 'fly' | 'soul' | 'blink' | 'press' | ArtId | StrikeId;
+export type IconId = 'attack' | 'guard' | 'jump' | 'scan' | 'meditate' | 'hide' | 'locked' | 'breakthrough' | 'fly' | 'soul' | 'blink' | ArtId | StrikeId;
 
 interface Icon {
   colors: Record<string, string>;
@@ -238,10 +238,6 @@ export const ICONS: Record<IconId, Icon> = {
     colors: { a: '#5f7fd6', b: '#3a4f9e', h: '#241d2e', s: '#f3c9a0', c: '#8cf2e0', w: '#ffffff' },
     rows: ['.........hh.', '.c.c.....hs.', 'c.c.....aaa.', '.c.c.w..aab.', 'c.c.www.aab.', '.c.c.w..aab.', 'c.c.....aab.', '.c.c....aaab', 'c.c....aaabb', '.c.c....h.h.', '............', '.cccc..cccc.'],
   },
-  press: {
-    colors: { a: '#ffd25e', b: '#c98a2e', c: '#fff3c4', r: '#a04be0', e: '#5a2f8a', h: '#241d2e', g: '#6b5a3c' },
-    rows: ['r..aaaaaa..r', 're.abbbba.er', 're.abccba.er', '.e.abccba.e.', '...abbbba...', '.aaabbbbaaa.', '..abbbbbba..', '...abbbba...', 'r...abba...r', '.r...aa...r.', '...hhhhhh...', 'gg.g.gg.g.gg'],
-  },
   hide: {
     colors: { a: '#7b86a8', b: '#241d2e', c: '#4a5475' },
     rows: ['....aaaa....', '...aaaaac...', '..aabbbbac..', '..abbbbb.c..', '..abbbbb.c..', '..aabbb.c...', '.aaaaa.c.c..', '.aaaac.c....', '.aaaac.c..c.', 'aaaac.c.c...', 'aaaac.c...c.', 'aaac.c..c...'],
@@ -253,6 +249,10 @@ export const ICONS: Record<IconId, Icon> = {
 };
 
 /** Vẽ một hình chuỗi ký tự ra canvas, mỗi ký tự một pixel; phóng to bằng CSS. */
+/** Cái túi da trên thẻ Túi đồ. */
+export const bagIcon = (): HTMLCanvasElement =>
+  pixelCanvas(['....cccc....', '...c....c...', '...c....c...', '..cccccccc..', '.cwaaaaaabc.', 'cwaaaaaaaabc', 'cggggggggggc', 'cwaaaggaaabc', 'cwaaaggaaabc', 'cwaaaaaaaabc', 'cabaaaaaabbc', '.cccccccccc.'], { a: '#b5793c', b: '#8a5526', c: '#5c3820', g: '#f0c060', w: '#d9a25e' });
+
 export function pixelCanvas(rows: string[], colors: Record<string, string>): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = rows[0].length;

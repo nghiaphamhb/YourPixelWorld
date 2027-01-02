@@ -3,9 +3,11 @@ import type { Target } from './combat.ts';
 import { realmOf, STAGES } from './cultivation.ts';
 import type { Cultivator } from './cultivator.ts';
 import type { Point } from './navigator.ts';
-import { RANK_GAP } from './pressure.ts';
 import { CORE_LEVEL } from './skills.ts';
 import { MARK_SECONDS } from './spiritSense.ts';
+
+/** Hơn kém từ chừng này bậc thì mới gọi là hơn hẳn. */
+const RANK_GAP = 3;
 
 export type MarkKind = 'weak' | 'even' | 'strong' | 'herb';
 

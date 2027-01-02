@@ -12,7 +12,7 @@ import { prop, type Building, type GroundPatch, type Rect, type SiteLayout } fro
 
 export type SceneKind =
   | 'signpost' | 'camp' | 'ashes' | 'shrine' | 'resthouse' | 'cart'
-  | 'ruin' | 'sand-ruin' | 'stele' | 'tomb' | 'cavern' | 'ancient-tree' | 'abode' | 'vein';
+  | 'ruin' | 'sand-ruin' | 'stele' | 'tomb' | 'cavern' | 'ancient-tree' | 'abode' | 'vein' | 'arena';
 
 type Spot = readonly [x: number, y: number];
 
@@ -33,6 +33,8 @@ export const SPOTS: Record<SceneKind, Spot[]> = {
   abode: [[530, 688], [786, 500], [1458, 628]],
   // Linh mạch của bốn tông môn, xem sectGrounds.ts
   vein: [[402.5, 844.5], [1696.5, 643.5], [945, 188.5], [738.5, 747]],
+  // Lôi đài của đại hội tỷ thí, luật ở src/sim/tourney.ts
+  arena: [[1449.375, 598.125]],
 };
 
 /** Trong một động phủ, lệch so với chỗ đặt: chỗ đứng trước cửa, tâm trận tụ linh, đá truyền tống, và bốn luống đất. */
@@ -42,6 +44,16 @@ export const ABODE = {
   stone: [88, -42],
   beds: [[-92, 0], [-92, 42], [92, 0], [92, 42]],
   bed: { w: 46, h: 30 },
+} as const;
+
+/** Lôi đài, lệch so với tâm đài: nửa bề rộng và nửa bề sâu mặt đài, chỗ người ghi danh đứng, hai góc đài của hai người đấu, và ghế khán đài. */
+export const ARENA = {
+  half: [150, 95],
+  /** Mặt trước của đài cao chừng này. */
+  rise: 12,
+  registrar: [-92, 152],
+  corners: [[-88, 6], [88, 6]],
+  seats: [-112, -90, -68, 68, 90, 112].flatMap((x): [number, number][] => [[x, -116], [x, -141]]),
 } as const;
 
 const flagstones = (halfWidth: number, top: number, bottom: number, tone?: 'sand'): GroundPatch => ({ kind: 'flagstones', x: -halfWidth, y: top, w: halfWidth * 2, h: bottom - top, tone });
@@ -87,6 +99,20 @@ const LAYOUTS: Record<SceneKind, (n: number) => { buildings: Building[]; patches
   vein: () => ({
     buildings: [prop('crystal', -58, -22, 20, 10), prop('crystal', 62, -16, 16, 8), prop('crystal', -46, 30, 12, 6), prop('banner', 44, 34, 8, 8)],
     patches: [{ kind: 'array', x: -40, y: -34, w: 80, h: 68 }],
+  }),
+  // Khán đài ở phía bắc, bậc lên ở phía nam, hướng ra đường lớn.
+  arena: () => ({
+    buildings: [
+      ...[-118, -143].flatMap((y) => [-90, 90].map((x) => prop('bench', x, y, 74, 8))),
+      prop('drum', 0, -122, 34, 10),
+      ...[-166, 166].flatMap((x) => [prop('banner', x, -84, 8, 6, 'red'), prop('banner', x, 50, 8, 6, 'gold')]),
+      prop('lion', -48, 128, 16, 10), prop('lion', 48, 128, 16, 10),
+      prop('rack', -142, 150, 30, 8),
+    ],
+    patches: [
+      { kind: 'arena', x: -ARENA.half[0], y: -ARENA.half[1], w: ARENA.half[0] * 2, h: ARENA.half[1] * 2 + ARENA.rise },
+      { kind: 'stairs', x: -30, y: 95, w: 60, h: 24, tone: 'royal' },
+    ],
   }),
 };
 

@@ -40,6 +40,8 @@ export const MEDITATION_SENSE = 0.35;
 export /** Hoá thành sương thì đi nhanh hơn. */
 const MIST_PACE = 1.3;
 const HIDING_PACE = 0.5;
+/** Đang rét cóng thì bước chậm chừng này. */
+const NUMB_PACE = 0.5;
 /** Linh lực mỗi giây. */
 const HIDING_MANA = 2;
 const MANA_RECOVERY = 1;
@@ -124,6 +126,24 @@ export type ForgeFailure = 'level' | 'rank' | 'owned' | 'base' | 'ingredients' |
 /** Vì sao chưa khảm được: chưa Trúc Cơ, chưa có viên nào, trái hệ với Thiên linh căn, hết chỗ, đã có viên ngang hoặc hơn. */
 export type InlayFailure = 'level' | 'none' | 'alien' | 'full' | 'better';
 
+/** Những con số mà đồ trên người đổi được. armour, recovery, healing là phần thêm bớt, 0 là không đổi gì. */
+export interface Measures {
+  health: number;
+  mana: number;
+  attack: number;
+  /** Sức đánh khi đòn do pháp bảo tung ra. */
+  treasure: number;
+  /** Phần sát thương lúc nào cũng được bớt. */
+  armour: number;
+  /** Linh lực hồi nhanh hơn bao nhiêu. */
+  recovery: number;
+  /** Khí huyết hồi nhanh hơn bao nhiêu. */
+  healing: number;
+}
+
+/** Một lần thử đổi đồ: mặc hay cởi trang bị, cầm pháp bảo khác, khảm hay tháo thú hồn của món đang cầm. */
+export type Swap = { gear: GearId } | { treasure: TreasureId } | { soul: ItemId } | { pry: ElementId };
+
 export type FlightFailure = 'locked' | 'mana' | 'veiled';
 
 export type BreakFailure = 'no-gate' | 'weak' | 'natal' | 'busy';
@@ -160,8 +180,9 @@ export class Cultivator {
   readonly bag: Bag = {};
   /** Linh thạch, để mua bán ở phường thị. */
   stones = 0;
-  /** Số giây còn trúng độc. */
+  /** Số giây còn trúng độc, còn rét cóng. */
   venom = 0;
+  numbed = 0;
   /** Đan dược đang có tác dụng. */
   readonly boosts: Partial<Record<BoostId, Boost>> = {};
   /** Số giây Nhiên Huyết còn cháy; không lưu. */
@@ -600,6 +621,52 @@ export class Cultivator {
   /** Sức đánh khi đòn do pháp bảo tung ra. */
   get treasurePower(): number {
     return this.attackPower * this.root.treasure * this.soulFactor('treasure');
+  }
+
+  /** Phần sát thương còn lại sau những thứ lúc nào cũng đỡ hộ: trang bị, chiến tích, ngũ hành. */
+  private get toughness(): number {
+    return (1 - this.gearBonus('armour')) * (1 - trophyBonus(this.trophies, 'armor')) * (1 - (this.cycling ? CYCLE.armor : 0));
+  }
+
+  private get manaPace(): number {
+    return this.scriptureFactor('recovery') * (1 + this.gearBonus('recovery'));
+  }
+
+  private get healPace(): number {
+    return (this.art?.healing ?? 1) * this.root.healing * this.soulFactor('healing') * this.scriptureFactor('healing');
+  }
+
+  get measures(): Measures {
+    return { health: this.maxHealth, mana: this.maxMana, attack: this.attackPower, treasure: this.treasurePower, armour: 1 - this.toughness, recovery: this.manaPace - 1, healing: this.healPace - 1 };
+  }
+
+  /** Chỉ số sẽ ra sao nếu đổi, không đổi thật. Thứ chưa dùng được thì chỉ số y như cũ. */
+  foresee(swap: Swap): Measures {
+    const { worn, chosen, settings } = this;
+    const held = chosen && settings[chosen.id];
+    try {
+      if ('gear' in swap) {
+        const { slot } = gearById(swap.gear)!;
+        this.worn = { ...worn, [slot]: swap.gear };
+        if (worn[slot] === swap.gear) delete this.worn[slot];
+      } else if ('treasure' in swap) {
+        if (!this.outranked(swap.treasure)) this.chosen = treasureById(swap.treasure);
+      } else if (chosen) {
+        const souls = { ...held?.souls };
+        if ('pry' in swap) delete souls[swap.pry];
+        else if (!this.inlayBlock(chosen.id, swap.soul)) {
+          const { element, grade } = readSoul(swap.soul)!;
+          souls[element] = grade;
+        }
+        settings[chosen.id] = { souls, lead: held?.lead && souls[held.lead] ? held.lead : ELEMENTS.find((e) => souls[e.id])?.id };
+      }
+      return this.measures;
+    } finally {
+      this.worn = worn;
+      this.chosen = chosen;
+      if (chosen && held) settings[chosen.id] = held;
+      else if (chosen) delete settings[chosen.id];
+    }
   }
 
   /** Thọ nguyên tính bằng năm, gồm cả phần công pháp cộng trừ. */
@@ -1520,20 +1587,20 @@ export class Cultivator {
   takeHit(damage: number): number {
     if (this.unharmed) return 0;
     const bulwark = this.hasVirtue('bulwark') && this.health < this.maxHealth * VIRTUES.bulwark.below ? VIRTUES.bulwark.less : 0;
-    const amount = this.lose(damage * (1 - this.gearBonus('armour')) * (1 - bulwark) * (this.shielded ? this.guardShare : 1) * (1 - trophyBonus(this.trophies, 'armor')) * (1 - (this.cycling ? CYCLE.armor : 0)) * (1 - this.boostOf('iron-pill')));
+    const amount = this.lose(damage * this.toughness * (1 - bulwark) * (this.shielded ? this.guardShare : 1) * (1 - this.boostOf('iron-pill')));
     if (this.soul && this.health > 0) this.pending.push('soul-startled');
     this.stopMeditating();
     return amount;
   }
 
-  /** Uy áp dội ngược: mất chừng này phần khí huyết tối đa, giáp hay đan không đỡ được, nhưng luôn chừa lại spares. Trả về số đã mất. */
-  backfire(share: number, spares: number): number {
-    return this.lose(Math.max(0, Math.min(this.maxHealth * share, this.health - this.maxHealth * spares)));
-  }
-
   /** Bị tơ trói chân; nơi định tới thì vẫn nhớ, đứt tơ là đi tiếp. */
   snare(seconds: number): void {
     if (!this.dead) this.body.rooted = Math.max(this.body.rooted, seconds);
+  }
+
+  /** Rét cóng: chậm chân một lúc. */
+  numb(seconds: number): void {
+    if (!this.dead) this.numbed = Math.max(this.numbed, seconds);
   }
 
   /** Trúng độc thêm chừng này giây; độc mới không cộng dồn mà chỉ kéo dài. */
@@ -1646,6 +1713,7 @@ export class Cultivator {
     this.ageDays += days;
     if (this.beast && rear(this.beast, days / DAYS_PER_YEAR, this.current)) events.push('pet-grown');
     this.sin = Math.max(0, this.sin - (days / DAYS_PER_YEAR) * SIN_FADE);
+    this.numbed = Math.max(0, this.numbed - seconds);
     if (this.venom > 0) {
       this.lose(this.maxHealth * VENOM_DAMAGE * Math.min(seconds, this.venom));
       this.venom = Math.max(0, this.venom - seconds);
@@ -1680,7 +1748,7 @@ export class Cultivator {
       this.feign = Math.max(0, this.feign - seconds);
       if (!this.feign) this.applyPosture();
     }
-    if (!this.dead) this.heal(this.maxHealth * (HEALING_PER_DAY * days + HEALING_PER_SECOND * seconds) * (this.art?.healing ?? 1) * this.root.healing * this.soulFactor('healing') * this.scriptureFactor('healing'));
+    if (!this.dead) this.heal(this.maxHealth * (HEALING_PER_DAY * days + HEALING_PER_SECOND * seconds) * this.healPace);
     if (this.veiled) {
       this.mana = Math.max(0, this.mana - HIDING_MANA * seconds);
       if (!this.mana) {
@@ -1695,7 +1763,7 @@ export class Cultivator {
       }
       if (this.descending && !this.body.destination) this.touchDown();
     } else {
-      this.mana = Math.min(this.maxMana, this.mana + (this.sitting ? MEDITATION_RECOVERY : MANA_RECOVERY) * this.scriptureFactor('recovery') * (1 + this.gearBonus('recovery')) * seconds);
+      this.mana = Math.min(this.maxMana, this.mana + (this.sitting ? MEDITATION_RECOVERY : MANA_RECOVERY) * this.manaPace * seconds);
     }
 
     if (this.sitting) {
@@ -1913,7 +1981,7 @@ export class Cultivator {
     this.sense.multiplier = (this.stats.soul / 10) * (1 + trophyBonus(this.trophies, 'insight')) * traitFactor(this.traits, 'sense') * (1 + this.boostOf('sense-pill')) * (1 + ((this.beast?.out && petDesign(this.beast.kind).sight) || 0));
     this.sense.recovery = this.scriptureFactor('focus');
     this.sense.scale = this.sitting ? MEDITATION_SENSE : this.veiled ? (this.art?.hidingSense ?? HIDING_SENSE) : 1;
-    this.body.pace = (this.stats.agility / 10) * (1 + trophyBonus(this.trophies, 'pace')) * traitFactor(this.traits, 'pace') * this.scriptureFactor('pace') * (this.art?.pace ?? 1) * (this.haze ? MIST_PACE : 1) * (this.veiled ? HIDING_PACE : 1);
+    this.body.pace = (this.stats.agility / 10) * (1 + trophyBonus(this.trophies, 'pace')) * traitFactor(this.traits, 'pace') * this.scriptureFactor('pace') * (this.art?.pace ?? 1) * (this.haze ? MIST_PACE : 1) * (this.veiled ? HIDING_PACE : 1) * (this.numbed ? NUMB_PACE : 1);
     this.body.sitting = this.sitting || this.lotus > 0 || this.batch !== undefined || this.forging !== undefined || this.attempt !== undefined || this.breach !== undefined || this.vision !== undefined || (this.soul !== undefined && !this.escape);
     this.body.veiled = this.veiled || this.haze > 0;
     this.body.guarding = this.shielded;

@@ -39,6 +39,15 @@ export const VIRTUES = {
   swift: { seconds: 1.5 },
 } as const;
 
+/** Câu nói về từng linh tính, cho bảng trang bị. */
+export const VIRTUE_WORDS: Record<Virtue, string> = {
+  execute: `kẻ còn dưới ${VIRTUES.execute.below * 100}% khí huyết thì trúng đòn nặng thêm ${VIRTUES.execute.more * 100}%`,
+  siphon: `hạ được kẻ nào thì hồi ngay ${VIRTUES.siphon.share * 100}% khí huyết và linh lực`,
+  thorns: `giơ đỡ một đòn thì dội lại ${VIRTUES.thorns.share * 100}% phần sát thương đã chặn`,
+  bulwark: `còn dưới ${VIRTUES.bulwark.below * 100}% khí huyết thì sát thương phải chịu bớt thêm ${VIRTUES.bulwark.less * 100}%`,
+  swift: `nhảy né được một đòn thì mọi kỹ năng hồi nhanh thêm ${VIRTUES.swift.seconds.toLocaleString('vi-VN')} giây`,
+};
+
 export interface Gear extends GearBonus {
   id: GearId;
   slot: GearSlot;

@@ -383,6 +383,48 @@ export function noticeBoard(): Stamp {
   return s;
 }
 
+/** Ghế dài trên khán đài: mặt ván phủ vải đỏ, chân gỗ. */
+export function bench(w: number): Stamp {
+  const s = new Stamp(w, 11);
+  for (const x of [3, (w >> 1) - 2, w - 7]) {
+    s.rect(x, 5, 4, 6, WOOD);
+    s.rect(x, 5, 1, 6, WOOD_LIGHT);
+  }
+  s.rect(0, 0, w, 4, WOOD_PALE);
+  s.rect(0, 4, w, 2, WOOD_LIGHT);
+  s.rect(0, 6, w, 1, WOOD);
+  const cloth = hex('a8483a');
+  for (let x = 6; x < w - 6; x++) for (let y = 0; y < 4; y++) s.put(x, y, tint(cloth, y === 0 ? 26 : (x >> 2) & 1 ? -8 : 0));
+  for (const x of [6, w - 7]) s.rect(x, 0, 1, 4, GOLD);
+  return s;
+}
+
+/** Trống trận: mặt da quay ra ngoài, tang đỏ đinh vàng, gác trên giá gỗ. */
+export function drum(): Stamp {
+  const s = new Stamp(46, 46);
+  const cx = s.footX;
+  for (const side of [-1, 1]) {
+    for (let y = 4; y < 46; y++) s.rect(cx + side * 19 - 2, y, 4, 1, y < 7 ? GOLD : WOOD_LIGHT);
+    s.rect(cx + side * 19 + 1, 7, 1, 39, WOOD);
+    s.rect(cx + side * 19 - 4, 43, 8, 3, WOOD);
+  }
+  s.rect(cx - 21, 8, 42, 3, WOOD_LIGHT);
+  s.rect(cx - 21, 10, 42, 1, WOOD);
+  s.rect(cx - 19, 36, 38, 3, WOOD_LIGHT);
+  s.rect(cx - 19, 38, 38, 1, WOOD);
+  for (let y = -14; y <= 14; y++) {
+    for (let x = -16; x <= 16; x++) {
+      const d = Math.hypot(x, y * 1.12);
+      if (d > 16) continue;
+      const stud = d > 12.4 && Math.abs(Math.sin(Math.atan2(y, x) * 7)) > 0.93;
+      const c = d > 15 ? hex('5f241c') : d > 12 ? (stud ? GOLD : hex('a8483a')) : tint(hex('efe0b8'), Math.round(-(x + y) * 0.9) - (d > 10.6 ? 16 : 0));
+      s.put(cx + x, 23 + y, c);
+    }
+  }
+  s.rows(cx - 4, 19, ['...rr...', '.rr..rr.', 'r..rr..r', 'r..rr..r', '.rr..rr.', '...rr...'], { r: hex('b4503c') });
+  return s;
+}
+
 /** Đá truyền tống: bệ đá ba bậc, trên là tinh thể ngọc lơ lửng, bốn mảnh vỡ bay quanh. */
 export function waystone(): Stamp {
   const s = new Stamp(32, 50);

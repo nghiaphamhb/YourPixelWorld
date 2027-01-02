@@ -35,6 +35,9 @@ import { itemById, type GearId } from '../src/sim/items.ts';
 import { petCap, PETS, type PetKind } from '../src/sim/pet.ts';
 import { SCRIPTURES, SPECIALS, TECHNIQUES, type Scripture, type Technique } from '../src/sim/techniques.ts';
 import type { TraitId } from '../src/sim/traits.ts';
+import { Match, type MatchEnd } from '../src/sim/match.ts';
+import { clampToRing, inRing, type Ring } from '../src/sim/styles.ts';
+import { mightAt, ROUNDS, starById, Tourney, type Entrant } from '../src/sim/tourney.ts';
 import { fellow, fieldOf, gatherForces, raider } from '../src/sim/warband.ts';
 import { natalLevel, NURTURE_MARKS, TREASURES, type Grade, type Treasure } from '../src/sim/treasures.ts';
 import { DETAIL } from '../src/world/map.ts';
@@ -351,7 +354,7 @@ const dice = (seed: number) => {
 };
 
 /** Đấu với kiếp tu, mỗi người hơn mình một số bậc trong gaps, bằng đòn thường; hộ vệ và người truy sát đánh y như vậy. guards là biết giữ W khi nó sắp ra đòn, và bước ra khỏi đường kiếm. */
-function fightRovers(rank: number, gaps: number[], technique: Technique, guards: boolean, presses = false): string {
+function fightRovers(rank: number, gaps: number[], technique: Technique, guards: boolean): string {
   const me = hero(STAGES[rank], technique);
   const { body } = me;
   const foes = gaps.map((gap, i) => {
@@ -368,7 +371,7 @@ function fightRovers(rank: number, gaps: number[], technique: Technique, guards:
     if (danger !== me.guarding) me.setGuard(danger);
     if (!me.guarding && body.swinging <= 0) {
       if (guards && lane) me.walkTo({ x: body.x, y: body.y + 30 });
-      else if (!presses || !combat.lock.target || combat.useArt('press') !== undefined) combat.press();
+      else combat.press();
     }
     me.update(STEP);
     combat.update(STEP);
@@ -871,6 +874,112 @@ function serve(kind: DutyKind, rank: number, scriptures: Scripture[], seed: numb
   return { ending: me.dead ? 'chết' : (duty.ending ?? 'kẹt'), seconds: time, left: me.health / me.maxHealth, theirs: duty.guarded ?? 1 };
 }
 
+type Duelist = 'lao vào chém' | 'chỉ biết đỡ' | 'đỡ và né' | 'rất khéo';
+/** Mỗi đòn có báo trước thì chừng này phần là kịp phản ứng. */
+const ALERT: Record<Duelist, number> = { 'lao vào chém': 0, 'chỉ biết đỡ': 0.75, 'đỡ và né': 0.75, 'rất khéo': 0.95 };
+
+/** Một trận trên lôi đài: người máy vào từ góc trái, mang công pháp và pháp bảo hợp với bậc của mình. */
+function joust(rank: number, one: Entrant, round: number, how: Duelist, seed: number): { end: MatchEnd; seconds: number; mine: number; theirs: number } {
+  const technique = TECHNIQUES[seed % TECHNIQUES.length];
+  const me = hero(STAGES[rank], technique);
+  const scriptures = readUpTo(rank);
+  study(me, scriptures);
+  const treasure = TREASURES.find((t) => t.grade === realmOf(STAGES[rank]));
+  if (treasure) wield(me, treasure);
+  me.health = me.maxHealth;
+  me.mana = me.maxMana;
+  const { body } = me;
+  const ring: Ring = { x: 1000, y: 1000, half: [150, 95] };
+  [body.x, body.y] = [912, 1006];
+  const rival = new Rover({ ...one.design! }, [{ x: 1088, y: 1006 }], 0, 1, { navigator: flat, costAt: () => 1, isCalm: () => false }, dice(seed + 7));
+  const combat = new Combat(me, () => [rival]);
+  const match = new Match(me, rival, { ring, style: one.star && starById(one.star).style, ...mightAt(rank, round) });
+  const roll = dice(seed * 31 + round);
+  let noticed = false;
+  let threatened = false;
+  let end: MatchEnd | undefined;
+  let time = 0;
+  for (; !end && time < 120; time += STEP) {
+    if (match.fighting) {
+      const { omen, threat } = rival;
+      if (threat > 0 && !threatened) noticed = roll() < ALERT[how];
+      threatened = threat > 0;
+      const inside = threat > 0 && (omen ? covers(omen, body) : Math.hypot(rival.x - body.x, rival.y - body.y) < 40);
+      const burning = rival.pools.some((p) => covers({ kind: 'ring', ...p }, body));
+      const nimble = how === 'đỡ và né' || how === 'rất khéo';
+      const jump = nimble && noticed && inside && omen !== undefined && threat < 0.24 && body.lift === 0;
+      const guard = noticed && inside && threat < 0.35 && !jump && body.lift === 0;
+      if (guard !== me.guarding) me.setGuard(guard);
+      const dx = rival.x - body.x;
+      if (jump) me.jump();
+      else if (!inRing(ring, body)) me.walkTo(ring);
+      else if (nimble && burning) {
+        const fire = rival.pools.find((p) => covers({ kind: 'ring', ...p }, body))!;
+        me.walkTo(clampToRing(ring, { x: body.x + Math.sign(body.x - fire.x || 1) * 40, y: body.y + Math.sign(ring.y - body.y || 1) * 24 }, 12));
+      } else if (nimble && rival.body.guarding) body.stop();
+      else if (!me.guarding && body.swinging <= 0 && !combat.flurry && !body.dashing && !me.nirvana) {
+        if (performed(combat, rival, scriptures, (s) => worthwhile(s, me, combat, rival) && Math.hypot(dx, rival.y - body.y) < 60)) {
+          // Đã ra kỹ năng của thiên.
+        } else if (treasure && Math.hypot(dx, rival.y - body.y) < 90 && combat.useArt('strike', { x: rival.x, y: rival.y }) === undefined) body.stop();
+        else if (Math.abs(dx) < REACH + rival.girth - 2 && Math.abs(rival.y - body.y) < 9) {
+          body.stop();
+          body.facingLeft = dx < 0;
+          combat.attack();
+        } else me.walkTo(clampToRing(ring, { x: rival.x - Math.sign(dx || 1) * (REACH + rival.girth - 10), y: rival.y }, 6));
+      }
+    }
+    me.update(STEP);
+    combat.update(STEP);
+    combat.effects = [];
+    end = match.update(STEP);
+  }
+  return { end: end!, seconds: time, mine: me.health / me.maxHealth, theirs: rival.vigor };
+}
+
+/** Đại hội tỷ thí: cả nhánh đấu, nhiều kỳ. Đo riêng: npm run balance -- dai-hoi, thêm `lk`, `tc`, `kd`, `na` để chỉ đo một cảnh giới. */
+function measureTourney(): void {
+  const realms = ['lk', 'tc', 'kd', 'na'];
+  const only = realms.filter((r) => process.argv.includes(r));
+  const ranks = [3, 8, 13, 18, 23, 28, 33, 38].filter((r) => !only.length || only.includes(realms[realmOf(STAGES[r])]));
+  const games = 24;
+  console.log(`ĐẠI HỘI TỶ THÍ, ${games} kỳ mỗi ô: số kỳ vô địch; thắng từng vòng; giây mỗi trận; máu còn lại khi thắng`);
+  for (const rank of ranks) {
+    console.log(STAGES[rank].name);
+    const byStyle = new Map<string, [number, number]>();
+    for (const how of Object.keys(ALERT) as Duelist[]) {
+      const tally = ROUNDS.map(() => ({ won: 0, met: 0 }));
+      let seconds = 0;
+      let left = 0;
+      let wins = 0;
+      const ends: Record<string, number> = {};
+      for (let game = 0; game < games; game++) {
+        const contest = new Tourney(`do${game}`).enter(hero(STAGES[rank], TECHNIQUES[0]), 12, [])!;
+        while (contest.rival) {
+          const { round, rival } = contest;
+          const run = joust(rank, rival, round, how, game * 3 + round);
+          tally[round].met++;
+          seconds += run.seconds;
+          const key = rival.star ? starById(rival.star).style : 'tán tu';
+          if (how === 'đỡ và né') {
+            const [w, n] = byStyle.get(key) ?? [0, 0];
+            byStyle.set(key, [w + Number(run.end.won), n + 1]);
+          }
+          if (run.end.how !== 'yield') ends[run.end.how] = (ends[run.end.how] ?? 0) + 1;
+          if (run.end.won) {
+            tally[round].won++;
+            left += run.mine;
+            wins++;
+          }
+          contest.settle(run.end.won);
+        }
+      }
+      const met = tally.reduce((a, t) => a + t.met, 0);
+      console.log(`  ${how.padEnd(14)} vô địch ${tally[2].won}/${games}; ${tally.map((t) => `${t.won}/${t.met}`).join(', ')}; ${(seconds / met).toFixed(0)}s; ${wins ? Math.round((left / wins) * 100) : 0}% ${JSON.stringify(ends)}`);
+    }
+    console.log(`  đỡ và né, theo lối đánh: ${[...byStyle].map(([k, [w, n]]) => `${k} ${w}/${n}`).join(', ')}`);
+  }
+}
+
 /** Việc tông môn ở từng bậc. Đo riêng: npm run balance -- tong-mon */
 function measureDuties(): void {
   // Thêm mã một việc (patrol, escort, vein) thì chỉ đo việc đó, để chạy song song cho nhanh.
@@ -998,15 +1107,6 @@ function punch(stage: Stage, technique: Technique, count: number, seconds: numbe
   return total / (6 + stage.level * 2);
 }
 
-/** Uy áp với kiếp tu hơn kém mấy bậc: không dùng | có dùng. Đo riêng: npm run balance -- uy-ap */
-function measurePress(): void {
-  const ranks = [11, 15, 20, 25, 30, 35];
-  console.log(`UY ÁP, lao vào chém bằng đòn thường; kiếp tu hơn (+) hay kém (−) mấy bậc: không dùng | có dùng; ${ranks.map((r) => STAGES[r].id).join(', ')}`);
-  for (const gap of [-4, -1, 1, 2, 3, 4]) {
-    console.log(`  ${`${gap > 0 ? '+' : '−'}${Math.abs(gap)}`.padEnd(5)}${ranks.map((rank) => `${fightRovers(rank, [gap], TECHNIQUES[0], false)} | ${fightRovers(rank, [gap], TECHNIQUES[0], false, true)}`.padEnd(50)).join('')}`);
-  }
-}
-
 /** Bốn bộ công pháp đặc biệt bên cạnh ba bộ mở đầu, có dùng kỹ năng. Đo riêng: npm run balance -- dac-biet */
 function measureSpecials(): void {
   const all = [...TECHNIQUES, ...SPECIALS];
@@ -1041,10 +1141,6 @@ if (process.argv.includes('linh-thu')) {
   measurePets();
   process.exit();
 }
-if (process.argv.includes('uy-ap')) {
-  measurePress();
-  process.exit();
-}
 if (process.argv.includes('trang-bi')) {
   measureGear();
   process.exit();
@@ -1055,6 +1151,10 @@ if (process.argv.includes('dac-biet')) {
 }
 if (process.argv.includes('dai-chien')) {
   measureWars();
+  process.exit();
+}
+if (process.argv.includes('dai-hoi')) {
+  measureTourney();
   process.exit();
 }
 if (process.argv.includes('tong-mon')) {

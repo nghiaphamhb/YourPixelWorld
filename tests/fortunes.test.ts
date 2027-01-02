@@ -265,7 +265,7 @@ test('sổ cơ duyên có trong bản lưu; bản 24 được nguyên cả bản
   expect(later.fortunes).toEqual(me.fortunes);
   const { fortunes, ...rest } = JSON.parse(text);
   const old = readSave(JSON.stringify({ ...rest, version: 24 }));
-  expect([old.version, old.fortunes]).toEqual([29, { done: {}, tried: {}, told: [], blessed: false }]);
+  expect([old.version, old.fortunes]).toEqual([30, { done: {}, tried: {}, told: [], blessed: false }]);
   for (const broken of [null, { ...fortunes, done: { a: 'x' } }, { ...fortunes, told: [{ id: 1, at: 2 }] }, { ...fortunes, blessed: 1 }, { ...fortunes, tried: [] }]) {
     expect(() => readSave(JSON.stringify({ ...rest, fortunes: broken }))).toThrow();
   }

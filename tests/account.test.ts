@@ -120,6 +120,8 @@ async function boot(store: Map<string, string>, choice: 'local' | 'cloud' = 'clo
     useBrowser(store);
     slot.write(next);
     cloud.offer(next, urgent);
+    // Chờ gửi xong thật, kẻo máy bận thì 30 mili giây không đủ.
+    await cloud['sending'];
     await settle();
   };
   return { slot, cloud, ask, problem, notice, text, play };

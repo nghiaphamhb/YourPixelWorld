@@ -78,7 +78,7 @@ test('băng làm chậm, Băng Giáp đỡ thay rồi vỡ', () => {
   const { me, foes, combat, run } = fighter('han-nguyet', 80);
   expect(combat.useArt('art1')).toBeUndefined();
   run(0.5);
-  expect(combat.burdens.get(foes[0])).toMatchObject({ cold: true, pace: 0.5 });
+  expect(combat.chills.get(foes[0])).toMatchObject({ pace: 0.5 });
   expect(combat.useArt('art2')).toBeUndefined();
   const full = me.health;
   const { pool } = combat.secret.shell!;

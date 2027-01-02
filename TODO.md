@@ -10,7 +10,7 @@ Ghi ngày 2027-01-02. Làm xong mục nào thì xoá mục đó, và sửa phầ
 - Linh thú: đáng nuôi không, hình có che mất kẻ địch không. Đo bằng máy (`npm run balance -- linh-thu`) thì nó góp thêm 7–13% sát thương ở bậc một, 12–23% ở bậc bốn; Thanh Lang đánh đau nhất mà lại rẻ nhất.
 - Trang bị và thần khí: linh tính nào thấy rõ trong trận, nhẫn Nha Nguyệt có lấn át Hư Không Giới không. Đo bằng máy (`npm run balance -- trang-bi`) thì mặc đủ bộ làm người biết đỡ hạ boss còn dư thêm 20–40% khí huyết.
 - Bốn bộ công pháp đặc biệt: đường lấy có quá khó không, bộ nào lấn át không. Đo bằng máy (`npm run balance -- dac-biet`) thì Thái Hư đánh đau ngang Xích Viêm và hơn khi có nhiều kẻ, U Minh tu nhanh nhất.
-- Uy áp: có dùng mãi một chiêu không. Đo bằng máy (`npm run balance -- uy-ap`) thì gặp kiếp tu ngang sức còn dư thêm 15–30% khí huyết.
+- Đại hội tỷ thí: 12 năm một kỳ có thưa quá không, đối thủ có vừa sức không, bốn lối đánh có dễ nhận ra không, phần thưởng có đáng đi một chuyến tới Thiên Đô không. Mới chỉ đo bằng máy (`npm run balance -- dai-hoi`): biết đỡ và né thì vô địch chừng 36% số kỳ, chỉ biết đỡ thì hiếm khi, lao vào chém thì chưa lần nào; một trận 12–23 giây, ngắn hơn mức 90 giây nhiều.
 - Động phủ: 500 linh thạch có rẻ quá không, vườn thuốc (20–50 linh thạch mỗi năm) có đáng trồng không.
 - Trạm truyền tống: phí có làm việc đi bộ thành thừa không.
 - Luận bàn: mỗi năm một trận với từng người, cảm ngộ tới 30% một tầng có quá nhiều khi quen đông người không.
@@ -40,4 +40,4 @@ Ghi ngày 2027-01-02. Làm xong mục nào thì xoá mục đó, và sửa phầ
 
 ## Để sau MVP
 
-Đường tu luyện sau Nguyên Anh. Cho tông môn: đại hội tỷ thí, tranh linh mạch giữa các tông, nhận sư phụ, nội gián của Hắc Uyên Giáo.
+Đường tu luyện sau Nguyên Anh. Cho đại hội tỷ thí: cử đệ tử của tông môn mình đi thi, đặt cược, chữ Khôi thủ lên Thiên Khung Bảng. Cho tông môn: tranh linh mạch giữa các tông, nhận sư phụ, nội gián của Hắc Uyên Giáo.

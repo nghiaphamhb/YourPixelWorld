@@ -13,6 +13,7 @@ import { POOR_ROOT } from '../src/sim/origins.ts';
 import { Roads, walkways } from '../src/sim/roads.ts';
 import { HAIL_SECONDS, Rover, SEARCH_SECONDS } from '../src/sim/rover.ts';
 import { HUNTED_FROM, LINES, meetRover, OWN_ROBE, realmOf, rollSpoils, ROVER_LOOKS, SIN, tollOf, type RoverKind } from '../src/sim/rovers.ts';
+import { STAR_LOOKS } from '../src/sim/tourney.ts';
 import { OWN_ROBES } from '../src/sim/ownSect.ts';
 import { SpiritSense } from '../src/sim/spiritSense.ts';
 import { hash2 } from '../src/world/noise.ts';
@@ -253,9 +254,9 @@ test('hạ kiếp tu được nhiều linh thạch hơn tán tu cùng bậc', ()
 });
 
 test('mỗi kiểu người có hình, không trùng nhau và không trùng người có tên', () => {
-  expect(Object.keys(ROVERS).sort()).toEqual([...ROVER_LOOKS].sort());
+  expect(Object.keys(ROVERS).sort()).toEqual([...ROVER_LOOKS, ...STAR_LOOKS].sort());
   expect(ROVER_TONES).toHaveLength(OWN_ROBE + OWN_ROBES.length);
-  const drawn = [...ROVER_LOOKS.map((look) => roverSprite(look, 0)), ...Object.keys(PEOPLE).map(spriteOf)].map((s) => JSON.stringify([s.idle, s.colors]));
+  const drawn = [...[...ROVER_LOOKS, ...STAR_LOOKS].map((look) => roverSprite(look, 0)), ...Object.keys(PEOPLE).map(spriteOf)].map((s) => JSON.stringify([s.idle, s.colors]));
   expect(new Set(drawn).size).toBe(drawn.length);
 });
 

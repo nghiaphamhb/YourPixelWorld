@@ -74,7 +74,7 @@ interface Item {
 const PAVING = { plain: 'c9c2b0', ice: 'cddde9', dark: '9ea3a8', royal: 'd9c9a0', sand: 'd8b67c' };
 
 /** Không có bóng đổ. */
-const SHADELESS = new Set<Building['kind']>(['ship', 'pond', 'ledge', 'railing', 'campfire', 'ashes', 'cavern', 'fence']);
+const SHADELESS = new Set<Building['kind']>(['ship', 'pond', 'ledge', 'railing', 'campfire', 'ashes', 'cavern', 'fence', 'bench']);
 /** Chân không phẳng như tường nhà nên bóng tròn. */
 const ROUND = new Set<Building['kind']>(['log', 'cart', 'tomb', 'grave', 'ancient-tree', 'scarecrow']);
 
@@ -386,6 +386,25 @@ export class DetailPainter {
           const rune = d > 0.66 && d < 0.84 && Math.abs(Math.sin(angle * 6)) < 0.34;
           const star = d < 0.58 && Math.abs(Math.sin(angle * 2)) < 0.16;
           color = d > 0.94 ? hex('4a545c') : near(0.9) || near(0.6) ? hex('8cf2e0') : rune ? hex('5fc8ba') : star ? hex('6fa8a4') : tint(hex('6f7c86'), Math.floor(hash2(wx >> 3, wy >> 3, 44) * 14) - 7);
+        } else if (r.kind === 'arena') {
+          // Lôi đài đắp cao: mặt lát đá vàng nhạt, viền son, vòng tròn giữa đài; mặt trước là đá hộc.
+          const face = v - (r.h - 12);
+          if (face >= 0) {
+            const stone = Math.floor((u + (face > 6 ? 9 : 0)) / 18);
+            color = face === 0 ? hex('f0e4c4') : face === 11 ? hex('4f4a44') : tint(hex('8d8272'), (u + (face > 6 ? 9 : 0)) % 18 === 17 || face === 6 ? -34 : Math.floor(hash2(stone, face > 6 ? 1 : 0, 46) * 18) - 9 - face);
+          } else {
+            const rim = Math.min(u, v, r.w - 1 - u, r.h - 13 - v);
+            const row = Math.floor(v / 14);
+            const slip = u + (row & 1) * 13;
+            const d = Math.hypot(u + 0.5 - r.w / 2, (v + 0.5 - (r.h - 12) / 2) * 1.25);
+            const turn = Math.atan2(v - (r.h - 12) / 2, u - r.w / 2);
+            color = tint(hex('d9c9a0'), v % 14 === 13 || slip % 26 === 25 ? -30 : Math.floor(hash2(Math.floor(slip / 26), row, 45) * 14) - 7 + (speck > 0.96 ? -10 : 0));
+            if (Math.abs(d - 62) < 1.3 || Math.abs(d - 52) < 0.7) color = hex('a8483a');
+            else if (d > 52 && d < 62 && Math.sin(turn * 18) > 0.35) color = hex('c98a52');
+            else if (d < 20) color = d > 18.6 ? hex('a8483a') : tint(hex('e8dcb8'), Math.sin(turn * 3 + d / 5) > 0 ? -22 : 0);
+            if (rim < 3) color = rim === 0 ? hex('7a6c58') : hex('b7a37c');
+            else if (rim < 7) color = rim === 3 || rim === 6 ? hex('7f3428') : hex('b4503c');
+          }
         } else if (r.kind === 'soil') {
           // Luống đất trống có bờ gỗ; cây trồng ở đó do HerbView vẽ.
           const line = v % 7;
