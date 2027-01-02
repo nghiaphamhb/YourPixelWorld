@@ -106,6 +106,8 @@ const WAGE = 3;
 const BETRAY_BELOW = 25;
 const START_LOYALTY = 60;
 const FEAR = 20;
+/** Đệ tử gục khi đánh cạnh người chơi thì chừng này phần là mất hẳn. */
+export const SLAIN_SHARE = 0.25;
 export const TEACH = { progress: 0.35, loyalty: 8 };
 /** Thưởng đan: thêm bao nhiêu trung thành, và tác dụng. */
 export const REWARDS: Partial<Record<ItemId, { loyalty: number; text: string }>> = {
@@ -408,13 +410,15 @@ export function ravage(own: OwnSect, won: boolean, year: number, roll: (salt: nu
   }
 }
 
-/** Một đệ tử chết trong trận người chơi có mặt. */
-export function mourn(own: OwnSect, id: number, year: number): string | undefined {
+/** Một đệ tử gục xuống khi đánh cạnh người chơi: phần lớn được khiêng về dưỡng thương, số ít thì mất hẳn. roll là số may rủi trong [0, 1). */
+export function struck(own: OwnSect, id: number, year: number, roll: number): { name: string; died: boolean } | undefined {
   const one = own.disciples.find((d) => d.id === id);
   if (!one) return undefined;
-  remove(own, one);
-  note(own, year, `${one.name} tử trận`);
-  return one.name;
+  const died = roll < SLAIN_SHARE;
+  if (died) remove(own, one);
+  else one.hurt = Math.max(one.hurt, year + 1);
+  note(own, year, died ? `${one.name} tử trận` : `${one.name} trọng thương, được khiêng về`);
+  return { name: one.name, died };
 }
 
 // ——— Truyền đời ———

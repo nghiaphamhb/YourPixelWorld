@@ -12,7 +12,7 @@ import { Duty, DUTY_NAMES, type DutyEnd } from './sim/duties.ts';
 import { itemById, type ItemId } from './sim/items.ts';
 import { whereabouts } from './sim/legacy.ts';
 import type { Navigator, Point } from './sim/navigator.ts';
-import { admit, assign, bequeath, build, collectStores, expel, hallById, inheritSect, isOwnSect, mourn, reward, shelve, TASKS, teach, turnAway, type Disciple, type OwnSect } from './sim/ownSect.ts';
+import { admit, assign, bequeath, build, collectStores, expel, hallById, inheritSect, isOwnSect, reward, shelve, TASKS, teach, turnAway, type Disciple, type OwnSect } from './sim/ownSect.ts';
 import type { Peers } from './sim/peers.ts';
 import type { Pillar } from './sim/pillar.ts';
 import type { Roads } from './sim/roads.ts';
@@ -119,7 +119,9 @@ export class SectHub {
   private called: War | undefined;
   private idle = 0;
   private lingering: number | undefined;
+  /** Người của mình gục trong trận: ai mất hẳn, ai được khiêng về. */
   private fallen: string[] = [];
+  private wounded: string[] = [];
   private outcome: { title?: string; text: string } | undefined;
   /** Đệ tử đang có mặt trong sân: người, và chỗ ngồi. */
   private readonly present = new Map<number, { rover: Rover; seat: number; leaving: boolean }>();
@@ -197,9 +199,9 @@ export class SectHub {
     this.watchTrial();
     this.watchSeat(seconds);
     this.watchDuty(seconds);
+    this.tendFallen();
     this.watchBattle(seconds);
     this.callToArms(seconds);
-    this.mournFallen();
     this.keepYard();
   }
 
@@ -659,6 +661,7 @@ export class SectHub {
     this.present.clear();
     roads.closed = true;
     this.fallen = [];
+    this.wounded = [];
     this.lingering = undefined;
     const forces = gatherForces(sects, war, this.mine, peers.recruits(this.mine), Math.random);
     this.battle = new Battle(war, field, forces, { bring: (design, at) => roads.bring(design, [at]), canStand }, Math.random);
@@ -693,10 +696,10 @@ export class SectHub {
     const mine = sects.member?.sect === war.sect;
     this.lingering = won ? LINGER.won : LINGER.lost;
     for (const one of battle.soldiers) {
-      const { peer, pupil } = one.design;
-      if (one.troop?.side !== 'ours') continue;
-      if (one.down && (peer || pupil)) this.fallen.push(one.name);
-      else if (peer && !one.down) peers.meet(peer.id, this.mine);
+      const { peer } = one.design;
+      if (one.troop?.side !== 'ours' || !peer) continue;
+      if (one.down) this.fallen.push(one.name);
+      else peers.meet(peer.id, this.mine);
     }
     const result = sects.conclude(won, retreated);
     if (!me.dead) me.battles += 3;
@@ -705,7 +708,7 @@ export class SectHub {
     const merit = result?.merit ?? 0;
     const gains = [...(merit > 0 ? [`+${merit} cống hiến`] : []), ...(pay ? [`+${pay} linh thạch`] : [])];
     gains.forEach((text, i) => this.ctx.combat.effects.push({ kind: 'note', x: me.body.x, y: me.body.y - i * 8, text }));
-    const grief = this.fallen.length ? ` ${this.fallen.join(', ')} không trở về.` : '';
+    const grief = `${this.fallen.length ? ` ${this.fallen.join(', ')} không trở về.` : ''}${this.wounded.length ? ` ${this.wounded.join(', ')} trọng thương, đã được khiêng về.` : ''}`;
     this.outcome = won
       ? { title: 'Đại thắng', text: `${name} thắng trận này, Hắc Uyên Giáo phải lui về dưỡng thương nhiều năm.${mine ? ` Công lao của bạn được ghi ${merit} cống hiến.` : ` Bạn được trả ${pay.toLocaleString('vi')} linh thạch.`}${grief}` }
       : { text: `${retreated ? 'Bạn rút khỏi trận, ' : ''}${name} thua Hắc Uyên Giáo${mine ? ', kho công đức phải đóng cửa 8 năm' : ''}.${grief}` };
@@ -753,15 +756,17 @@ export class SectHub {
     mapView.rename(this.ownSite);
   }
 
-  /** Đệ tử ngã xuống trong trận hay lúc làm việc thì xoá tên. */
-  private mournFallen(): void {
+  /** Đệ tử gục xuống trong trận hay lúc làm việc: khiêng về dưỡng thương, hoặc xoá tên. */
+  private tendFallen(): void {
     const { roads, sects, hud } = this.ctx;
     for (const rover of roads.rovers) {
       const id = rover.design.pupil?.id;
       if (id === undefined || !rover.down || this.mourned.has(rover)) continue;
       this.mourned.add(rover);
-      const name = sects.own && mourn(sects.own, id, this.year);
-      if (name && !this.battle) hud.showNotice(`${name} đã ngã xuống. Tên được khắc lên bia sau núi`);
+      const fate = sects.strikeDown(id);
+      if (!fate) continue;
+      (fate.died ? this.fallen : this.wounded).push(fate.name);
+      if (!this.battle) hud.showNotice(fate.died ? `${fate.name} đã ngã xuống. Tên được khắc lên bia sau núi` : `${fate.name} trọng thương, đồng môn đã khiêng về sơn môn`);
       this.ctx.save(true);
     }
   }

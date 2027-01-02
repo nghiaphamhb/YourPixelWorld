@@ -8,7 +8,7 @@ import { STAGES, stageById } from './cultivation.ts';
 import type { Cultivator } from './cultivator.ts';
 import { HERBS } from './herbs.ts';
 import { itemById, type HerbId, type ItemId } from './items.ts';
-import { endure, FOUND_PRICE, foundSect, isOwnSect, ownPerks, ravage, reopen, REVIVE_PRICE, stewardOf, unsettle, type OwnSect, type SectNews } from './ownSect.ts';
+import { endure, FOUND_PRICE, foundSect, isOwnSect, ownPerks, ravage, reopen, REVIVE_PRICE, stewardOf, struck, unsettle, type OwnSect, type SectNews } from './ownSect.ts';
 import { NO_PERKS, type Perks } from './perks.ts';
 import { techniqueById } from './techniques.ts';
 
@@ -391,6 +391,12 @@ export class Sects {
     member.rank = LEADER;
     this.refresh(me);
     return true;
+  }
+
+  /** Đệ tử của mình vừa gục khi đánh cạnh người chơi. */
+  strikeDown(id: number): { name: string; died: boolean } | undefined {
+    const { own, year } = this.record;
+    return own ? struck(own, id, year, this.roll(year, 800 + id)) : undefined;
   }
 
   get steward() {

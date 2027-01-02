@@ -15,8 +15,11 @@ const OURS = [3, 0] as const;
 const THEIRS = [3, 1] as const;
 /** Người cầm đầu hơn người chơi chừng này bậc. */
 const CHIEF_EDGE = 1;
-/** Tông môn của người chơi mà ít người thì có tán tu trong vùng tới giúp cho đủ chừng này. */
+/** Tông môn của người chơi mà ít người đánh được thì có tán tu trong vùng tới giúp cho đủ chừng này. Đệ tử kém hơn chưởng môn quá ABLE bậc thì không tính. */
 const LEAST_BAND = 5;
+const ABLE = 6;
+/** Nhiều nhất chừng này đệ tử ra trận, người giỏi trước. */
+const MOST_PUPILS = 6;
 const ARENA_MIGHT = 0.15;
 
 const clampRank = (rank: number) => Math.max(1, Math.min(STAGES.length - 1, rank));
@@ -49,8 +52,9 @@ export function gatherForces(sects: Sects, war: War, mine: number, friends: { ou
   const count = sects.muster(war.sect) - 1;
   const ours: RoverDesign[] = [...friends.ours];
   if (war.sect === 'own' && own) {
-    for (const one of own.disciples) if (one.hurt < sects.record.year) ours.push(pupilDesign(sects, one, []));
-    while (ours.length < LEAST_BAND) ours.push(ranked('drifter', between(OURS), random));
+    const fit = own.disciples.filter((d) => d.hurt < sects.record.year).sort((a, b) => b.rank - a.rank);
+    for (const one of fit.slice(0, MOST_PUPILS)) ours.push(pupilDesign(sects, one, []));
+    for (let able = ours.filter((d) => d.rank >= mine - ABLE).length; able < LEAST_BAND; able++) ours.push(ranked('drifter', between(OURS), random));
   } else while (ours.length < count) ours.push(ranked('disciple', between(OURS), random, { robe: robeOf(sects, war.sect) }));
   const foes = sects.muster(FOE);
   const theirs: RoverDesign[] = [...friends.theirs];
