@@ -23,6 +23,7 @@ import { SPECIES, type Species } from '../src/sim/species.ts';
 import { SpiritSense } from '../src/sim/spiritSense.ts';
 import { REACH } from '../src/sim/targetLock.ts';
 import { Scan } from '../src/sim/scan.ts';
+import { EYE_REACH, EYE_SECONDS, SecretRealm, TRIP_SECONDS } from '../src/sim/secretRealm.ts';
 import { ART_SLOTS, GRADE_LEVELS } from '../src/sim/skills.ts';
 import { SCRIPTURES, TECHNIQUES, type Scripture, type Technique } from '../src/sim/techniques.ts';
 import type { TraitId } from '../src/sim/traits.ts';
@@ -631,6 +632,73 @@ function measureVigils(): void {
   }
 }
 
+const sea = new Navigator(4000, 20000, () => 1);
+
+/** Một chuyến bí cảnh: người máy hạ từng đàn theo thứ tự rồi ngồi cho cạn linh nhãn, gặp bình cảnh thì coi như phá được ngay. */
+function raidRealm(rank: number, scriptures: Scripture[], seed: number, guards: boolean): { eyes: number; seconds: number; lowest: number; tiers: number; dead: boolean } {
+  luck = seed;
+  const technique = TECHNIQUES[seed % TECHNIQUES.length];
+  const body = new Character({ x: 2000, y: 1000 }, sea, () => 1);
+  const realm = new SecretRealm(() => true);
+  const me = new Cultivator({ name: 'Thử', origin: '', age: 30, root: POOR_ROOT, stats: STATS }, STAGES[rank], body, new SpiritSense(STAGES[rank]), (x, y) => realm.enrich({ key: 'spirit-land', qi: 4 }, x, y));
+  me.learn(technique);
+  study(me, scriptures);
+  spend(me);
+  me.health = me.maxHealth;
+  me.mana = me.maxMana;
+  realm.open({ x: 2000, y: 1000 });
+  realm.enter(me, 0, dice(seed + rank * 50));
+  const { trip } = realm;
+  const combat = new Combat(me, () => realm.beasts);
+  const walked = () => STAGES.indexOf(me.stage) + me.progress / me.stage.need;
+  const start = walked();
+  let [time, lowest] = [0, 1];
+  for (; realm.trip && !me.dead && trip!.eyes.some((e) => e.state !== 'dry'); time += STEP) {
+    const eye = realm.target!;
+    const foe = eye.beasts.filter((b) => !b.down).sort((a, b) => Math.hypot(a.x - body.x, a.y - body.y) - Math.hypot(b.x - body.x, b.y - body.y))[0];
+    const danger = guards && realm.beasts.some((b) => !b.down && b.threat > 0 && b.threat * b.species.windup < 0.3);
+    if (danger !== me.guarding) me.setGuard(danger);
+    if (foe && !me.guarding && body.swinging <= 0 && !combat.flurry && !body.dashing) {
+      const dx = foe.x - body.x;
+      if (Math.abs(dx) < REACH + foe.girth - 2 && Math.abs(foe.y - body.y) < 9) {
+        body.stop();
+        body.facingLeft = dx < 0;
+        performed(combat, foe, scriptures, (s) => worthwhile(s, me, combat, foe));
+        combat.attack();
+      } else me.walkTo({ x: foe.x - Math.sign(dx || 1) * (REACH + foe.girth - 10), y: foe.y });
+    } else if (eye.state === 'open' && !me.meditating) {
+      const next = nextStage(me.stage);
+      if (Math.hypot(eye.x - body.x, eye.y - body.y) > EYE_REACH / 2) {
+        if (!body.destination) me.walkTo(eye);
+      } else if (me.gate && next) me.setStage(next);
+      else if (!me.meditate()) break;
+    }
+    me.update(STEP);
+    combat.update(STEP);
+    realm.update(STEP, me);
+    lowest = Math.min(lowest, me.health / me.maxHealth);
+  }
+  return { eyes: trip!.eyes.filter((e) => e.state === 'dry').length, seconds: time, lowest, tiers: walked() - start, dead: me.dead };
+}
+
+/** Bí cảnh ở từng bậc. Đo riêng: npm run balance -- bi-canh */
+function measureRealm(): void {
+  console.log(`BÍ CẢNH, mỗi chuyến ${TRIP_SECONDS} giây, ba linh nhãn ngồi ${EYE_SECONDS} giây; không uống đan`);
+  for (const rank of [4, 7, 10, 11, 15, 20, 21, 25, 30, 31, 36]) {
+    const read = SCRIPTURES.filter((s) => GRADE_LEVELS[s.grade] <= STAGES[rank].level && SCRIPTURES.find((o) => o.grade === s.grade) === s);
+    const say = (guards: boolean) => {
+      const runs = Array.from({ length: 12 }, (_, i) => raidRealm(rank, read, i, guards));
+      const mean = (f: (r: (typeof runs)[number]) => number) => runs.reduce((a, r) => a + f(r), 0) / runs.length;
+      return `${mean((r) => r.eyes).toFixed(1)}/3 linh nhãn, ${mean((r) => r.seconds).toFixed(0)} giây, +${mean((r) => r.tiers).toFixed(1)} tầng, máu thấp nhất ${(mean((r) => r.lowest) * 100).toFixed(0)}%, chết ${runs.filter((r) => r.dead).length}/12`;
+    };
+    console.log(`${STAGES[rank].name}: biết đỡ ${say(true)} | không đỡ ${say(false)}`);
+  }
+}
+
+if (process.argv.includes('bi-canh')) {
+  measureRealm();
+  process.exit();
+}
 if (process.argv.includes('ho-phap')) {
   measureVigils();
   process.exit();

@@ -44,7 +44,7 @@ interface Raider {
   hits: number;
   harm: number;
 }
-const RAIDERS: { light: Raider[]; heavy: Raider[] }[] = [
+export const RAIDERS: { light: Raider[]; heavy: Raider[] }[] = [
   { light: [{ id: 'wolf', hits: 3, harm: 0.4 }, { id: 'bat', hits: 2.5, harm: 0.3 }], heavy: [{ id: 'boar', hits: 4.5, harm: 0.6 }] },
   { light: [{ id: 'bat', hits: 2.5, harm: 0.3 }, { id: 'boar', hits: 3.5, harm: 0.5 }], heavy: [{ id: 'bear', hits: 5, harm: 0.8 }] },
   { light: [{ id: 'leopard', hits: 3.5, harm: 0.4 }, { id: 'bear', hits: 4, harm: 0.6 }], heavy: [{ id: 'fiend', hits: 6, harm: 0.8 }] },

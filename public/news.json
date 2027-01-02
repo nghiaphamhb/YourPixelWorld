@@ -1,5 +1,16 @@
 [
   {
+    "id": "bi-canh",
+    "date": "2027-01-02",
+    "title": "Bí cảnh",
+    "lines": [
+      "Từ Luyện Khí tầng 4, cứ 20 năm có một cửa bí cảnh mở ra gần chỗ bạn. Theo mũi tên màu ngọc mà tới, cửa sẽ chờ.",
+      "Bên trong là hòn đảo có ba linh nhãn, linh khí dày gấp ba linh địa. Hạ đàn yêu thú giữ linh nhãn rồi ngồi thiền, mỗi nơi được 40 giây.",
+      "Mỗi chuyến 5 phút. Hưởng trọn cả ba thì được thêm một viên đan.",
+      "Yêu thú trong đó mạnh theo bạn, đàn sau dữ hơn đàn trước, và ngã xuống là chết thật. Thấy không ổn thì bấm Rời đi."
+    ]
+  },
+  {
     "id": "ho-phap",
     "date": "2027-01-02",
     "title": "Hộ pháp cho đồng đạo",

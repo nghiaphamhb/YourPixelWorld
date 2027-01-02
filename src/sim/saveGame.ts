@@ -20,7 +20,7 @@ import { MAX_ENERGY } from './spiritSense.ts';
 import { scriptureById, techniqueById, type ArtId } from './techniques.ts';
 
 /** Tăng khi đổi cấu trúc, và thêm bước chuyển bản cũ sang bản mới trong readSave. */
-const VERSION = 25;
+const VERSION = 26;
 
 export interface SaveGame {
   version: number;
@@ -94,6 +94,8 @@ export interface SaveGame {
   lore: string | null;
   /** Sổ cơ duyên ngoài hoang dã. */
   fortunes: Ledger;
+  /** Năm cửa bí cảnh mở lần tới; null là chưa từng vào. */
+  realm: number | null;
   explored: { cols: number; rows: number; cells: string };
 }
 
@@ -122,9 +124,9 @@ function unpack(text: string, length: number): Uint8Array {
   return cells;
 }
 
-export function writeSave(me: Cultivator, exploration: Exploration, land: { slain: Slain; picked: Picked; trade: Trade; auction?: AuctionRecord; peers?: PeersRecord; tombs?: Tomb[] }): string {
-  // Đang bay thì lưu chỗ đáp được, để mở lại không rơi giữa biển.
-  const { x, y } = me.flying ? me.body.ground : me.body;
+export function writeSave(me: Cultivator, exploration: Exploration, land: { slain: Slain; picked: Picked; trade: Trade; auction?: AuctionRecord; peers?: PeersRecord; tombs?: Tomb[]; realm?: number | null }): string {
+  // Đang bay thì lưu chỗ đáp được, để mở lại không rơi giữa biển; trong bí cảnh thì lưu chỗ cửa vào, mở lại là đã ra ngoài.
+  const { x, y } = me.outside ?? (me.flying ? me.body.ground : me.body);
   const save: SaveGame = {
     version: VERSION,
     hero: me.hero,
@@ -173,6 +175,7 @@ export function writeSave(me: Cultivator, exploration: Exploration, land: { slai
     tombs: land.tombs ?? [],
     lore: me.lore?.id ?? null,
     fortunes: me.fortunes,
+    realm: land.realm ?? null,
     explored: { cols: exploration.cols, rows: exploration.rows, cells: pack(exploration.clarity) },
   };
   return JSON.stringify(save);
@@ -372,6 +375,11 @@ export function readSave(text: string): SaveGame {
     save.version = 25;
     save.fortunes = newLedger();
   }
+  // Bản 25 chưa có bí cảnh: cửa mở ngay khi đủ bậc.
+  if (save?.version === 25) {
+    save.version = 26;
+    save.realm = null;
+  }
   if (save?.version !== VERSION) throw new Error(`Không đọc được bản lưu phiên bản ${save?.version}`);
   const numbers = [save.deathless, save.progress, save.ageDays, save.health, save.mana, save.energy, save.x, save.y, save.lifePills, save.battles, save.failures, save.sin, save.stones, save.trade?.year, save.auction?.year];
   const { bone, wit, soul, agility } = save.stats ?? {};
@@ -412,6 +420,7 @@ export function readSave(text: string): SaveGame {
   if (save.peers !== null && !(save.peers && isPeersRecord(save.peers))) throw new Error('Phần đồng đạo bị hỏng');
   if (!Array.isArray(save.tombs) || save.tombs.length > MOST_TOMBS || !save.tombs.every(isTomb)) throw new Error('Mộ của đời trước bị hỏng');
   if (save.lore !== null) stageById(save.lore);
+  if (save.realm !== null && !Number.isFinite(save.realm)) throw new Error('Năm mở bí cảnh bị hỏng');
   if (!isLedger(save.fortunes)) throw new Error('Sổ cơ duyên bị hỏng');
   unpack(save.explored.cells, save.explored.cols * save.explored.rows);
   return save;

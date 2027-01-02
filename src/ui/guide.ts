@@ -17,6 +17,7 @@ import { itemById, ITEMS } from '../sim/items.ts';
 import { MOST_TOMBS } from '../sim/legacy.ts';
 import { PEER_COUNT, WARD_ODDS } from '../sim/peers.ts';
 import { WAIT_SECONDS, WAVE_COUNT } from '../sim/vigil.ts';
+import { EYE_SECONDS, REALM_LEVEL, REALM_YEARS, TRIP_SECONDS } from '../sim/secretRealm.ts';
 import { HAIL_SECONDS, SEARCH_SECONDS } from '../sim/rover.ts';
 import { HUNTED_FROM, SIN, SIN_FADE } from '../sim/rovers.ts';
 import { GRADE_REALMS } from '../sim/skills.ts';
@@ -119,6 +120,15 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
       { title: 'Bia cổ', text: 'Từ Luyện Khí, ngồi yên 20 giây trước bia thì từ đó mọi lần đột phá +2% cơ hội, nhiều bia thì cộng dồn. Bị đánh trúng thì ngồi lại từ đầu.' },
       { title: 'Cổ thụ', text: 'Linh quả trên cây ăn tại chỗ, được nửa tầng tu vi đang tu, nên để dành tới tầng cao thì lợi hơn. Tu vi đang đầy thì chưa ăn được, quả vẫn còn đó.' },
       { title: 'Mộ cổ', text: 'Chọn một trong hai. Viếng thì sát nghiệp −5 và lần đột phá tới +5% cơ hội, không cộng dồn. Đào thì được linh thạch và một viên đan, nhưng sát nghiệp +10; từ 20 là có người truy sát.' },
+    ],
+  },
+  {
+    heading: 'Bí cảnh',
+    entries: [
+      { title: 'Cửa bí cảnh', text: `Từ Luyện Khí tầng ${REALM_LEVEL}, cứ ${REALM_YEARS} năm có một cửa vòm sáng màu ngọc mở ra gần chỗ bạn, có mũi tên và chấm trên bản đồ nhỏ chỉ tới. Cửa chờ tới khi bạn vào, đi xa quá thì nó tan rồi lại hiện gần bạn. Bỏ lỡ nhiều năm cũng chỉ được một lượt, nên vào sớm thì lượt sau tới sớm.` },
+      { title: 'Linh nhãn', text: `Bên kia cửa là hòn đảo có ba linh nhãn, mỗi nơi một đàn yêu thú giữ, đàn sau dữ hơn đàn trước và đàn cuối có con đầu đàn. Hạ hết đàn rồi tới giữa nền đá ngồi thiền (Z): linh khí dày gấp ba linh địa, được ${EYE_SECONDS} giây thì cạn. Đứng dậy thì phần còn lại vẫn để dành. Tu vi vẫn dừng ở bình cảnh, nên gần đầy thì đột phá trước khi vào.` },
+      { title: 'Giờ giấc', text: `Mỗi chuyến ${TRIP_SECONDS / 60} phút, hết giờ thì bị đẩy về chỗ đã vào. Muốn về sớm thì bấm Rời đi hoặc nhấp vào lối ra. Cạn cả ba linh nhãn thì được thêm một viên đan hợp cảnh giới. Đóng game giữa chừng là mất chuyến đó.` },
+      { title: 'Nguy hiểm', text: 'Trong đảo không bay hay xuất khiếu được, yêu thú không rơi gì, và ngã xuống là chết thật; mộ nằm ở ngoài, gần chỗ cửa. Đánh không nổi thì cứ rời đi, những linh nhãn đã hưởng vẫn là của bạn.' },
     ],
   },
   {

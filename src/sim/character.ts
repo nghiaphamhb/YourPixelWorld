@@ -114,9 +114,9 @@ export class Character {
     return false;
   }
 
-  /** Chỗ đứng được ngay dưới chân, hoặc gần nhất nếu dưới chân là nước, nhà cửa. */
+  /** Chỗ đứng được ngay dưới chân, hoặc gần nhất nếu dưới chân là nước, nhà cửa, đảo bí cảnh. */
   get ground(): Point {
-    return this.costAt(this.x, this.y) > 0 ? { x: this.x, y: this.y } : this.navigator.nearestGround(this);
+    return this.costAt(this.x, this.y) > 0 && !this.navigator.isSealed(this.x, this.y) ? { x: this.x, y: this.y } : this.navigator.nearestGround(this);
   }
 
   swing(): void {
