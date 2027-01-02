@@ -26,12 +26,17 @@ export class PeersList {
   private readonly near = element('#peers');
   private readonly rest = element<HTMLDetailsElement>('#peers-rest');
   private readonly rumours = element('#rumours');
-  private shown = -1;
+  private shown = '';
 
-  update(peers: Peers): void {
-    if (this.sheet.hidden || this.shown === peers.version) return;
-    this.shown = peers.version;
-    const { clock, acquaintances, departed, rumours } = peers;
+  /** hearsay là tin đồn về những chỗ có cơ duyên. */
+  update(peers: Peers, hearsay: () => { text: string; at: number }[]): void {
+    if (this.sheet.hidden) return;
+    const places = hearsay();
+    const key = `${peers.version} ${places.map((p) => p.text).join()}`;
+    if (this.shown === key) return;
+    this.shown = key;
+    const { clock, acquaintances, departed } = peers;
+    const rumours = [...places, ...peers.rumours.map((r) => ({ text: describeRumour(r), at: r.at }))].sort((a, b) => b.at - a.at);
     const rows = [
       ...acquaintances.map((p) => this.row(p, describe(p.known, clock), p.bond)),
       ...departed.map((p) => this.row(p, `${ENDINGS[p.ending]}, ${ago(clock - p.at)}`, undefined, true)),
@@ -44,7 +49,7 @@ export class PeersList {
     element('#peers-rest ul').replaceChildren(...rows.slice(SHOWN));
     element('#rumours-title').hidden = this.rumours.hidden = !rumours.length;
     this.rumours.replaceChildren(
-      ...rumours.map((r) => Object.assign(document.createElement('li'), { textContent: `${describeRumour(r)}, ${ago(clock - r.at)}` })),
+      ...rumours.map((r) => Object.assign(document.createElement('li'), { textContent: `${r.text[0].toLocaleUpperCase('vi')}${r.text.slice(1)}, ${ago(clock - r.at)}` })),
     );
   }
 

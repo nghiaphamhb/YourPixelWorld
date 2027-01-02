@@ -54,7 +54,7 @@ const EXPOSED_DAZE = 1.6;
 /** Yêu thú kém hơn một cảnh giới bị sóng thần thức quét trúng thì choáng chừng này giây. */
 const SCANNED_DAZE = 1;
 /** Đầu đàn mạnh hơn đồng loại chừng này bậc. */
-const CHIEF_RANKS = 3;
+export const CHIEF_RANKS = 3;
 
 const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -178,6 +178,11 @@ export class Beast implements Target {
   /** Đang bám theo hoặc đánh người. */
   get hostile(): boolean {
     return !this.down && (this.mood === 'chase' || this.mood === 'windup' || this.mood === 'dash');
+  }
+
+  /** Không để ý tới ai: đang lảng vảng, hoặc đã về tới tổ. */
+  get idle(): boolean {
+    return !this.down && this.mood === 'roam';
   }
 
   /** Đang lao tới. */
@@ -353,6 +358,11 @@ export class Beast implements Target {
         }
         return undefined;
     }
+  }
+
+  /** Bị đánh động ngay trong tổ thì đuổi luôn, không cần nhìn thấy người. */
+  rouse(): void {
+    if (!this.down) this.startChase();
   }
 
   private startChase(): void {

@@ -8,6 +8,7 @@ import { BREAK_HEALTH, breakFactors, GATES, totalOdds, Trial, type GateKind } fr
 import { trophyBonus, type BossId, type Trophies } from './bosses.ts';
 import type { Character } from './character.ts';
 import { LORE, nextStage, realmOf, stageById, STAGES, type Stage, type Stats } from './cultivation.ts';
+import { newLedger, SEAL, sealWait, STELE, type Ledger } from './fortunes.ts';
 import type { SpiritRoot } from './origins.ts';
 import { BOOSTS, itemById, LIFE_PILLS, LIFE_YEARS, RIVALS, toleranceOf, TOLERANCES, type Bag, type BoostId, type DulledId, type ItemId, type Tolerance, type TonicId, type TreasureId } from './items.ts';
 import type { Point } from './navigator.ts';
@@ -122,7 +123,7 @@ export type SeizeFailure = 'not-fleeing' | 'too-strong';
 
 export type MeditationBlock = 'dead' | 'no-technique' | 'peak' | 'bottleneck' | 'no-qi';
 
-export type CultivatorEvent = 'advanced' | 'bottleneck' | 'peaked' | 'broke-through' | 'founded' | 'core-formed' | 'soul-formed' | 'soul-startled' | 'soul-drained' | 'soul-escaped' | 'soul-resisted' | 'soul-slipped' | 'possessed' | 'reborn' | 'break-failed' | 'mana-drained' | 'flight-drained' | 'tonic-ended' | 'brew-spoiled' | 'forge-spoiled' | 'natal-grown' | 'aging' | 'death-defied' | 'deathless-ready' | 'died';
+export type CultivatorEvent = 'advanced' | 'bottleneck' | 'peaked' | 'broke-through' | 'founded' | 'core-formed' | 'soul-formed' | 'soul-startled' | 'soul-drained' | 'soul-escaped' | 'soul-resisted' | 'soul-slipped' | 'possessed' | 'reborn' | 'break-failed' | 'mana-drained' | 'flight-drained' | 'tonic-ended' | 'brew-spoiled' | 'forge-spoiled' | 'natal-grown' | 'aging' | 'death-defied' | 'deathless-ready' | 'seal-failed' | 'stele-read' | 'stele-broken' | 'died';
 
 /** Mã của nhân vật tạo từ trước khi mỗi người có mã riêng. */
 export const OLD_HERO = 'cu';
@@ -171,6 +172,8 @@ export class Cultivator {
   possessed = false;
   /** Tâm đắc nhận từ mộ đời trước: giúp tu luyện cho tới khi đạt bậc này. */
   lore: Stage | undefined;
+  /** Sổ cơ duyên: chỗ nào đã hưởng, cấm chế nào vừa động vào. */
+  fortunes: Ledger = newLedger();
   /** Boss đã hạ; lần đầu thì được thưởng vĩnh viễn. */
   readonly trophies: Trophies = {};
   /** Điểm thuộc tính đã cộng. */
@@ -212,6 +215,9 @@ export class Cultivator {
   /** Số giây còn lộ mình trên không. */
   private exposure = 0;
   private attempt: Trial | undefined;
+  /** Đang phá cấm chế ở phế tích nào, và đang tham ngộ bia cổ nào, còn mấy giây. */
+  private breach: { id: string; gauge: Gauge } | undefined;
+  private vision: { id: string; left: number } | undefined;
   /** Nguyên anh đang ở ngoài thân xác. */
   private soul: Character | undefined;
   /** Đang thoát xác: còn bao nhiêu giây, và linh địa gần nhất. */
@@ -795,6 +801,21 @@ export class Cultivator {
     return this.attempt;
   }
 
+  /** Thanh canh lúc của cấm chế đang phá. */
+  get seal(): Gauge | undefined {
+    return this.breach?.gauge;
+  }
+
+  /** Số giây còn phải ngồi trước tấm bia cổ đang tham ngộ; undefined là không tham ngộ. */
+  get pondering(): number | undefined {
+    return this.vision?.left;
+  }
+
+  /** Đang dở một việc phải ngồi làm cho xong. */
+  get occupied(): boolean {
+    return (this.batch ?? this.forging ?? this.attempt ?? this.breach ?? this.vision) !== undefined;
+  }
+
   /** Cửa ải đang chắn trước mặt: đã tích đủ tu vi mà còn phải đột phá. */
   get gate(): GateKind | undefined {
     return this.progress >= this.current.need ? this.barrier : undefined;
@@ -933,6 +954,11 @@ export class Cultivator {
     this.sitting = false;
     this.feign = this.lotus = 0;
     if (this.attempt) this.failBreak(this.attempt.kind);
+    if (this.breach) this.failSeal();
+    if (this.vision) {
+      this.vision = undefined;
+      if (!this.dead) this.pending.push('stele-broken');
+    }
     if (this.forging) {
       this.forging = undefined;
       if (!this.dead) this.pending.push('forge-spoiled');
@@ -946,7 +972,7 @@ export class Cultivator {
   get soulBlock(): SoulFailure | undefined {
     if (this.dead || lockReason('soul', this)) return 'locked';
     if (this.flying) return 'flying';
-    if (this.batch || this.forging || this.attempt) return 'busy';
+    if (this.occupied) return 'busy';
     return this.sense.energy < SOUL_ENERGY || this.sense.blocked ? 'energy' : undefined;
   }
 
@@ -1102,7 +1128,7 @@ export class Cultivator {
 
   /** Ngồi xuống nhóm lò. Nguyên liệu và linh lực mất ngay. */
   startBrew(recipe: Recipe, random: () => number): boolean {
-    if (this.dead || this.batch || this.forging || this.attempt || this.brewBlock(recipe)) return false;
+    if (this.dead || this.occupied || this.brewBlock(recipe)) return false;
     this.halt();
     this.expose();
     this.shielded = false;
@@ -1148,7 +1174,7 @@ export class Cultivator {
 
   /** Dùng tinh huyết và thọ nguyên luyện một pháp bảo thành bản mệnh, hoặc hoà bản mệnh cũ vào nó. Mọi cái giá trả ngay lúc nhóm lò; hỏng thì bản mệnh cũ và phôi đều còn. */
   startForge(base: ItemId, random: () => number): boolean {
-    if (this.dead || this.batch || this.forging || this.attempt || !isTreasure(base) || this.forgeBlock(base)) return false;
+    if (this.dead || this.occupied || !isTreasure(base) || this.forgeBlock(base)) return false;
     this.halt();
     this.expose();
     this.shielded = false;
@@ -1185,7 +1211,7 @@ export class Cultivator {
   /** Vì sao chưa đột phá được lúc này; undefined nếu được. */
   get breakBlock(): BreakFailure | undefined {
     if (!this.gate || this.dead) return 'no-gate';
-    if (this.batch || this.forging || this.attempt || this.flying || this.soul) return 'busy';
+    if (this.occupied || this.flying || this.soul) return 'busy';
     // Xét khí huyết trước, để còn ngồi dưỡng thương được.
     if (this.health < this.maxHealth * BREAK_HEALTH) return 'weak';
     return this.gate === 'soul' && !(this.natal && natalLevel(this.natal) >= NATAL_TOP) ? 'natal' : undefined;
@@ -1203,6 +1229,7 @@ export class Cultivator {
     this.expose();
     this.shielded = false;
     if (usePill) this.bag[pill] = count - 1;
+    this.fortunes.blessed = false;
     this.attempt = new Trial(gate, odds, this.stats.wit, random);
     this.applyPosture();
     return true;
@@ -1246,6 +1273,59 @@ export class Cultivator {
     this.grow(years);
     this.failures++;
     this.pending.push('break-failed');
+  }
+
+  /** Ngồi xuống phá cấm chế; lần động vào này được ghi lại ngay. Bị ngắt giữa chừng là hỏng. */
+  startSeal(id: string, random: () => number): boolean {
+    if (this.dead || this.flying || this.soul || this.occupied || sealWait(this.fortunes, id, this.ageDays)) return false;
+    this.halt();
+    this.expose();
+    this.shielded = false;
+    this.fortunes.tried[id] = this.ageDays;
+    this.breach = { id, gauge: new Gauge(this.stats.wit, random) };
+    this.applyPosture();
+    return true;
+  }
+
+  /** Điểm một nhát vào cấm chế. Xong cả ba mà đủ số lần trúng thì trả về mã phế tích vừa mở; hỏng thì báo qua sự kiện. */
+  strikeSeal(): string | undefined {
+    const { breach } = this;
+    breach?.gauge.press();
+    if (!breach?.gauge.done) return undefined;
+    if (breach.gauge.hits < SEAL.need) {
+      this.failSeal();
+      this.applyPosture();
+      return undefined;
+    }
+    this.breach = undefined;
+    this.applyPosture();
+    return breach.id;
+  }
+
+  /** Cấm chế dội ngược: bị thương nhưng không chết. */
+  private failSeal(): void {
+    this.breach = undefined;
+    if (this.dead) return;
+    this.health = Math.max(Math.min(this.health, this.maxHealth * 0.1), this.health - this.maxHealth * SEAL.wound);
+    this.pending.push('seal-failed');
+  }
+
+  /** Ngồi xuống trước bia cổ; yên đủ lâu thì ngộ ra, bị ngắt thì ngồi lại từ đầu. */
+  ponder(id: string): boolean {
+    if (this.dead || this.flying || this.soul || this.occupied || id in this.fortunes.done) return false;
+    this.halt();
+    this.expose();
+    this.shielded = false;
+    this.vision = { id, left: STELE.seconds };
+    this.applyPosture();
+    return true;
+  }
+
+  /** Ăn linh quả: thêm chừng này phần tu vi cần của tầng đang tu. Trả về số tu vi. */
+  ripen(share: number): number {
+    const amount = Math.round(this.current.need * share);
+    this.gain(amount, this.pending);
+    return amount;
   }
 
   /** Già đi nhưng không chết ngay vì thế: luôn chừa lại ít nhất một năm, nếu trước đó còn chừng ấy. */
@@ -1354,6 +1434,11 @@ export class Cultivator {
     return SIN[kind];
   }
 
+  /** Làm chuyện thất đức ngoài việc giết người, như đào mộ. */
+  defile(sin: number): void {
+    this.sin = Math.min(MOST_SIN, this.sin + sin);
+  }
+
   /** visionChanged là true nếu vùng nhìn thấy vừa thay đổi. */
   update(seconds: number): { visionChanged: boolean; events: CultivatorEvent[] } {
     const events = this.pending;
@@ -1372,6 +1457,13 @@ export class Cultivator {
     this.batch?.update(seconds);
     this.forging?.update(seconds);
     this.attempt?.update(seconds);
+    this.breach?.gauge.update(seconds);
+    if (this.vision && (this.vision.left -= seconds) <= 0) {
+      this.fortunes.done[this.vision.id] = this.ageDays;
+      this.vision = undefined;
+      this.applyPosture();
+      events.push('stele-read');
+    }
     this.exposure = Math.max(0, this.exposure - seconds);
     this.raised += seconds;
     this.burning = this.dead ? 0 : Math.max(0, this.burning - seconds);
@@ -1613,7 +1705,7 @@ export class Cultivator {
     this.sense.recovery = this.scriptureFactor('focus');
     this.sense.scale = this.sitting ? MEDITATION_SENSE : this.veiled ? (this.art?.hidingSense ?? HIDING_SENSE) : 1;
     this.body.pace = (this.stats.agility / 10) * (1 + trophyBonus(this.trophies, 'pace')) * traitFactor(this.traits, 'pace') * this.scriptureFactor('pace') * (this.veiled ? HIDING_PACE : 1);
-    this.body.sitting = this.sitting || this.lotus > 0 || this.batch !== undefined || this.forging !== undefined || this.attempt !== undefined || (this.soul !== undefined && !this.escape);
+    this.body.sitting = this.sitting || this.lotus > 0 || this.batch !== undefined || this.forging !== undefined || this.attempt !== undefined || this.breach !== undefined || this.vision !== undefined || (this.soul !== undefined && !this.escape);
     this.body.veiled = this.veiled;
     this.body.guarding = this.shielded;
     this.body.lying = this.feign > 0 || this.escape !== undefined;

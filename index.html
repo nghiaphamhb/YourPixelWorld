@@ -59,6 +59,7 @@
         <dt>Tuổi / thọ nguyên</dt><dd data-field="lifespan"></dd>
         <dt>Xuất thân</dt><dd data-field="origin"></dd>
         <dt>Chiến tích</dt><dd data-field="trophies"></dd>
+        <dt>Cơ duyên</dt><dd data-field="fortunes"></dd>
         <dt>Sát nghiệp</dt><dd data-field="sin"></dd>
         <dt>Khi bị giết</dt><dd data-field="fate"></dd>
       </dl>
@@ -280,6 +281,21 @@
       <p id="legacy-words"></p>
       <p id="legacy-note"></p>
       <div id="legacy-list" class="goods"></div>
+    </section>
+    <section id="fortune" class="panel" role="dialog" aria-labelledby="fortune-title" hidden>
+      <button id="fortune-close" aria-label="Đóng">×</button>
+      <h2 id="fortune-title"></h2>
+      <div id="fortune-plan">
+        <p id="fortune-words"></p>
+        <div id="fortune-deeds" class="goods"></div>
+      </div>
+      <div id="fortune-run" hidden>
+        <p aria-live="polite"></p>
+        <div class="gauge" aria-hidden="true"></div>
+        <span class="meter progress" aria-hidden="true"></span>
+        <button id="fortune-strike" data-hotkey="Space">Điểm phá (Space)</button>
+        <small></small>
+      </div>
     </section>
     <section id="ascended" class="panel" role="dialog" aria-labelledby="ascended-title" hidden>
       <h2 id="ascended-title">Trúc Cơ thành công</h2>

@@ -110,6 +110,17 @@ const GUIDE: { heading: string; entries: GuideEntry[] }[] = [
     ],
   },
   {
+    heading: 'Cơ duyên',
+    entries: [
+      { title: 'Tìm ở đâu', text: 'Hang động, phế tích, bia cổ, cổ thụ và mộ cổ ngoài hoang dã, nơi nào chưa hưởng thì có viền sáng và tên. Trên bản đồ nhỏ, chấm vàng là nơi đã thấy mà chưa hưởng, chấm xám là đã hưởng. Thỉnh thoảng có tin đồn chỉ hướng, xem lại ở cuối bảng nhân vật (C). Mỗi nhân vật hưởng mỗi nơi một lần; càng xa Làng Thanh Thạch thì càng quý và càng nguy hiểm.' },
+      { title: 'Hang động', text: 'Bên trong có một con đầu đàn. Đứng ngoài ấn E quét thần thức thì biết nó mạnh hay yếu hơn mình. Vào thì nó lao ra; hạ được thì lấy linh thạch và một thú hồn, chạy đủ xa thì nó về hang và hồi đầy máu.' },
+      { title: 'Phế tích', text: 'Bấm Space khi vạch trắng nằm trong vùng vàng, trúng 2 trong 3 lần là mở, được linh thạch và đan dược hoặc linh thảo quý. Hỏng hay bị ngắt thì mất 30% khí huyết, một năm sau mới thử lại được.' },
+      { title: 'Bia cổ', text: 'Từ Luyện Khí, ngồi yên 20 giây trước bia thì từ đó mọi lần đột phá +2% cơ hội, nhiều bia thì cộng dồn. Bị đánh trúng thì ngồi lại từ đầu.' },
+      { title: 'Cổ thụ', text: 'Linh quả trên cây ăn tại chỗ, được nửa tầng tu vi đang tu, nên để dành tới tầng cao thì lợi hơn. Tu vi đang đầy thì chưa ăn được, quả vẫn còn đó.' },
+      { title: 'Mộ cổ', text: 'Chọn một trong hai. Viếng thì sát nghiệp −5 và lần đột phá tới +5% cơ hội, không cộng dồn. Đào thì được linh thạch và một viên đan, nhưng sát nghiệp +10; từ 20 là có người truy sát.' },
+    ],
+  },
+  {
     heading: 'Tu sĩ qua đường',
     entries: [
       { title: 'Gặp trên đường', text: 'Đi dọc các con đường lớn thì gặp tu sĩ khác, ở linh địa thì có người ngồi thiền. Nhấp vào họ để xem tên, cảnh giới và bắt chuyện. Ai hơn bạn từ 6 bậc trở lên thì không nhìn thấu.' },

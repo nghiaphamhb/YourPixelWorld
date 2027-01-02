@@ -1,6 +1,7 @@
 /**
  * Cảnh vật rải trên bản đồ cho bớt trống: ven đường có cột chỉ đường, miếu, đình, xe hỏng, lửa trại;
- * ngoài hoang dã có phế tích, bia cổ, mộ, hang, cây cổ thụ. Chỉ để nhìn, thứ to thì chặn đường đi.
+ * ngoài hoang dã có phế tích, bia cổ, mộ, hang, cây cổ thụ. Thứ to thì chặn đường đi.
+ * Ven đường thì chỉ để nhìn; ngoài hoang dã thì mỗi chỗ có một cơ duyên, luật ở src/sim/fortunes.ts.
  *
  * SPOTS ghi theo ô thiết kế như data/, nên xem được bằng `npm run view-map -- x,y`. Chỗ đặt không được
  * đè lên tổ yêu thú, linh thảo, đường lớn hay chỗ nằm của boss; tests/scenery.test.ts giữ điều này.

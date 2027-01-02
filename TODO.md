@@ -4,10 +4,11 @@ Ghi ngày 2026-12-31. Làm xong mục nào thì xoá mục đó, và sửa phầ
 
 ## 1. Ý tưởng cảnh vật chưa duyệt
 
-Đứng gần cột chỉ đường thì thấy tên hai nơi nó chỉ (chỉ nơi đã khám phá). Hang, bia, mộ mới chỉ để nhìn.
+Đứng gần cột chỉ đường thì thấy tên hai nơi nó chỉ (chỉ nơi đã khám phá).
 
 ## 2. Cần người chơi thử
 
+- Cơ duyên: 34 nơi có dễ tìm không, tin đồn (một phần tư số năm) có quá thưa không, canh cấm chế có quá dễ không. Con canh hang mới chỉ đo bằng máy (`npm run balance -- co-duyen`): hang hạng hai vừa sức người đã đọc phần chữ ẩn, chưa đọc thì khó; không biết đỡ thì từ hạng hai trở lên là chết.
 - Truyền thừa: mất bao lâu thì đời sau tới được mộ, có ai chọn tâm đắc không (đo bằng máy thì nó rút chừng một phần sáu thời gian ngồi thiền, `npm run balance -- truyen-thua`), chết liền mấy lần lúc còn phàm nhân làm mất ngôi mộ quý có bực không.
 - Ba thiên Trúc Cơ: thiên nào cũng đáng chọn không, đỡ chuẩn (0,3 giây) có dễ quá không, Vân Tung có dễ đáp vào vùng đỏ không. Đo bằng máy (`npm run balance -- cong-phap`) thì Bàn Thạch Công lợi nhất với người hay đỡ, Liệt Phong Kiếm Quyết đánh nhanh nhất nhưng chịu đòn kém, Du Vân Bộ chỉ hơn khi né giỏi.
 - Ba thiên Kim Đan: Kiếm Ấn Quyết có lấn át hai thiên kia không (đo bằng máy thì nó hạ boss nhanh nhất), khôi lỗi vỡ sau 2 đòn của boss có chóng quá không. Bốn boss từ Ma Uyên Cự Viên trở lên đã tăng chừng 11% khí huyết để bù, người bỏ qua các thiên sẽ thấy khó hơn.

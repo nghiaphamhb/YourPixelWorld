@@ -4,6 +4,7 @@ import { heroSprite } from '../render/people.ts';
 import { CYCLE, elementById, OVERCOME } from '../sim/beastSouls.ts';
 import { BOSSES } from '../sim/bosses.ts';
 import { DAYS_PER_YEAR, type Cultivator } from '../sim/cultivator.ts';
+import { HONOUR, STELE, stelesRead } from '../sim/fortunes.ts';
 import { itemById } from '../sim/items.ts';
 import { HUNTED_FROM, MOST_SIN } from '../sim/rovers.ts';
 import { CORE_LEVEL, SOUL_LEVEL } from '../sim/skills.ts';
@@ -172,6 +173,7 @@ export class CharacterPanel {
     this.text('fate', me.possessed ? 'Chết hẳn, vì đã đoạt xá' : me.stage.level >= SOUL_LEVEL ? 'Nguyên anh thoát xác được' : 'Chết hẳn');
     this.text('sin', !me.sin ? 'Không' : `${Math.ceil(me.sin)}/${MOST_SIN}, ${me.sin < HUNTED_FROM ? 'chưa ai để ý' : 'đang bị truy sát'}`);
     this.text('trophies', BOSSES.filter((b) => b.id in me.trophies).map((b) => `${b.trophy.name}, ${b.trophy.text}`).join('; ') || 'Chưa có');
+    this.text('fortunes', this.describeFortunes(me));
     this.text('root', `${me.root.name}. ${me.root.gains.join(', ')}`);
     this.text('technique', me.technique ? [me.technique, ...me.scriptures].map((t) => t.name).join(', ') : 'Chưa có');
     const fresh = me.unread !== undefined;
@@ -191,6 +193,13 @@ export class CharacterPanel {
     this.text('agility', stats.agility);
     this.text('range', `nhìn xa ${number(sense.range / 8)} mét`);
     this.text('state', this.describeState(me));
+  }
+
+  /** Không nói còn bao nhiêu nơi, để người chơi tự tìm. */
+  private describeFortunes({ fortunes }: Cultivator): string {
+    const count = Object.keys(fortunes.done).length;
+    const steles = stelesRead(fortunes);
+    return [count ? `Đã hưởng ${count} nơi` : 'Chưa gặp', steles && `${steles} bia cổ, mọi lần đột phá +${steles * STELE.odds}%`, fortunes.blessed && `được phù hộ, lần đột phá tới +${HONOUR.odds}%`].filter(Boolean).join('; ');
   }
 
   private describeElement({ strikeElement, cycling }: Cultivator): string {
@@ -226,6 +235,8 @@ export class CharacterPanel {
       me.brew && 'Đang luyện đan',
       me.forge && 'Đang luyện pháp bảo',
       me.trial && 'Đang đột phá',
+      me.seal && 'Đang phá cấm chế',
+      me.pondering !== undefined && 'Đang tham ngộ bia cổ',
       me.spirit && 'Nguyên anh đang xuất khiếu',
       me.boosts['qi-pill'] && `Tụ Khí Đan còn ${describeDays(me.boosts['qi-pill'].left)} thiền`,
       me.boosts['sense-pill'] && `Dưỡng Thần Đan còn ${Math.ceil(me.boosts['sense-pill'].left)} giây`,
