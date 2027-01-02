@@ -5,6 +5,7 @@
  */
 import type { SiteType } from './map.ts';
 import { ESTATES } from './estates.ts';
+import { furnish } from './fixtures.ts';
 import { bazaar, village } from './towns.ts';
 import { around, crate, house, lantern, pillar, prop, type Building, type GroundPatch, type Rect, type SiteLayout } from './layoutParts.ts';
 
@@ -77,6 +78,11 @@ const MIRES: Record<string, GroundPatch[]> = {
 export const hasOwnLayout = (id: string) => id in ESTATES;
 
 export function siteLayout(type: SiteType, size: number, id = ''): SiteLayout {
+  return furnish(id, plainLayout(type, size, id));
+}
+
+/** Bố cục chưa kể trạm truyền tống và bảng treo thưởng. */
+function plainLayout(type: SiteType, size: number, id: string): SiteLayout {
   if (hasOwnLayout(id)) return ESTATES[id]();
   switch (type) {
     case 'village':

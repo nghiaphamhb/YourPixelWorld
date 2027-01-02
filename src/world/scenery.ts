@@ -12,7 +12,7 @@ import { prop, type Building, type GroundPatch, type Rect, type SiteLayout } fro
 
 export type SceneKind =
   | 'signpost' | 'camp' | 'ashes' | 'shrine' | 'resthouse' | 'cart'
-  | 'ruin' | 'sand-ruin' | 'stele' | 'tomb' | 'cavern' | 'ancient-tree';
+  | 'ruin' | 'sand-ruin' | 'stele' | 'tomb' | 'cavern' | 'ancient-tree' | 'abode';
 
 type Spot = readonly [x: number, y: number];
 
@@ -29,7 +29,18 @@ export const SPOTS: Record<SceneKind, Spot[]> = {
   tomb: [[1774.5, 526.75], [794, 652], [227, 603.25], [1230.75, 112.75], [636.25, 104], [1298.75, 731], [94.5, 156.25], [229.5, 1033.75], [1001.5, 389]],
   cavern: [[469.5, 969.5], [806.5, 201.75], [1536.5, 694.75], [458.5, 573.5], [1072.5, 321.25], [344.75, 706], [558, 593.75]],
   'ancient-tree': [[1412.25, 709.75], [859.25, 601.5], [366.75, 1008.25], [548.75, 125.25], [1802.5, 385], [103.75, 593.75], [1193.5, 246.25]],
+  // Động phủ bỏ hoang, luật ở src/sim/abode.ts
+  abode: [[530, 688], [786, 500], [1458, 628]],
 };
+
+/** Trong một động phủ, lệch so với chỗ đặt: chỗ đứng trước cửa, tâm trận tụ linh, đá truyền tống, và bốn luống đất. */
+export const ABODE = {
+  door: [0, -22],
+  array: [0, 30],
+  stone: [88, -42],
+  beds: [[-92, 0], [-92, 42], [92, 0], [92, 42]],
+  bed: { w: 46, h: 30 },
+} as const;
 
 const flagstones = (halfWidth: number, top: number, bottom: number, tone?: 'sand'): GroundPatch => ({ kind: 'flagstones', x: -halfWidth, y: top, w: halfWidth * 2, h: bottom - top, tone });
 
@@ -62,6 +73,14 @@ const LAYOUTS: Record<SceneKind, (n: number) => { buildings: Building[]; patches
   }),
   cavern: () => ({ buildings: [prop('cavern', 0, 0, 108, 34)] }),
   'ancient-tree': () => ({ buildings: [prop('ancient-tree', 0, 0, 44, 14)] }),
+  abode: () => ({
+    buildings: [prop('abode', 0, -38, 96, 26), prop('waystone', ABODE.stone[0], ABODE.stone[1], 18, 8), prop('lantern', -60, -34, 8, 6), prop('lantern', 60, -34, 8, 6)],
+    patches: [
+      { kind: 'array', x: ABODE.array[0] - 58, y: ABODE.array[1] - 50, w: 116, h: 100 },
+      { kind: 'waypad', x: ABODE.stone[0] - 31, y: ABODE.stone[1] - 23, w: 62, h: 42 },
+      ...ABODE.beds.map(([x, y]): GroundPatch => ({ kind: 'soil', x: x - ABODE.bed.w / 2, y: y - ABODE.bed.h / 2, ...ABODE.bed })),
+    ],
+  }),
 };
 
 /** Chừa cây quanh cảnh vật; phía trước chừa xa hơn vì tán cây che lên trên. */

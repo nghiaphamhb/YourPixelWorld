@@ -109,7 +109,7 @@ import { TechniqueBook } from './ui/techniqueBook.ts';
 import { StrugglePanel } from './ui/strugglePanel.ts';
 import { TollPanel } from './ui/tollPanel.ts';
 import { isleOf, onIsle } from './world/isle.ts';
-import { BOARD } from './world/towns.ts';
+import { BOARD, BOARDS, WAYSTONE, WAYSTONES } from './world/fixtures.ts';
 import { DETAIL, loadMapFiles, WorldMap, type Site } from './world/map.ts';
 
 const START_SITE = 'lang-thanh-thach';

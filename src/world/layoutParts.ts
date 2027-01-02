@@ -14,6 +14,7 @@ export type BuildingKind =
   | 'hall' | 'pavilion' | 'cauldron' | 'ledge' | 'screen' | 'lion' | 'stele' | 'rack' | 'target' | 'pond' | 'banner' | 'planter'
   | 'gatehouse' | 'auction' | 'sword' | 'blade' | 'spire' | 'cave' | 'crystal'
   // Cảnh sinh hoạt ở làng và phường thị, xem towns.ts
+  | 'waystone' | 'abode'
   | 'fence' | 'scarecrow' | 'clothesline' | 'trellis' | 'teatable' | 'noticeboard'
   // Cảnh vật ngoài địa danh, xem scenery.ts
   | 'railing' | 'signpost' | 'shrine' | 'resthouse' | 'cart' | 'campfire' | 'ashes' | 'log'
@@ -41,7 +42,7 @@ export interface Building {
 }
 
 export interface GroundPatch extends Rect {
-  kind: 'dirt' | 'paving' | 'paddy' | 'rice' | 'garden' | 'trays' | 'mat' | 'ruins' | 'pier' | 'stairs' | 'emblem' | 'herbs' | 'frozen' | 'moon' | 'swords' | 'array' | 'mire' | 'flagstones';
+  kind: 'dirt' | 'paving' | 'paddy' | 'rice' | 'garden' | 'trays' | 'mat' | 'ruins' | 'pier' | 'stairs' | 'emblem' | 'herbs' | 'frozen' | 'moon' | 'swords' | 'array' | 'mire' | 'flagstones' | 'waypad' | 'soil';
   /** Màu đá, cho sân lát, bậc thềm và sân phế tích. */
   tone?: 'plain' | 'ice' | 'dark' | 'royal' | 'sand';
 }

@@ -20,6 +20,8 @@ const GLOWS: Partial<Record<Building['kind'], Glow>> = {
   gatehouse: [90, 30, 0.34],
   cave: [52, 14, 0.45],
   crystal: [56, 22, 0.5, COLD],
+  waystone: [46, 24, 0.55, COLD],
+  abode: [64, 16, 0.4],
   sword: [80, 60, 0.3, COLD],
   campfire: [70, 10, 0.5],
   shrine: [36, 14, 0.4],
