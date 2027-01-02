@@ -42,7 +42,10 @@ export function village(): SiteLayout {
   };
 }
 
-/** Phường thị: thành thường, thêm sạp hàng, quán nước và chiếu của thầy bói. */
+/** Bảng treo thưởng, lệch so với tâm phường thị; luật ở `src/sim/bounties.ts`. */
+export const BOARD = { dx: 68, dy: 14, width: 46, height: 46 };
+
+/** Phường thị: thành thường, thêm sạp hàng, quán nước, chiếu của thầy bói và bảng treo thưởng. */
 export function bazaar(city: SiteLayout): SiteLayout {
   return {
     ...city,
@@ -50,6 +53,7 @@ export function bazaar(city: SiteLayout): SiteLayout {
       ...city.buildings,
       stand('cloth', -92, -118), stand('pots', 92, -124), stand('lanterns', -102, -48), stand('greens', -180, 26), stand('buns', 180, 26),
       prop('teatable', 104, -44, 52, 14),
+      prop('noticeboard', BOARD.dx, BOARD.dy, 40, 6),
     ],
     patches: [...city.patches, { kind: 'mat', x: 126, y: -34, w: 46, h: 24 }],
   };

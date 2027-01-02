@@ -30,7 +30,7 @@ export const SKILLS: Skill[] = [
   { id: 'art3', name: 'Tầng 7', code: 'Digit3', key: '3', description: 'Kỹ năng công pháp.' },
   { id: 'strike', name: 'Pháp bảo', code: 'Digit4', key: '4', description: 'Đòn riêng của pháp bảo đang dùng.' },
   { id: 'soul', name: 'Xuất khiếu', code: 'KeyV', key: 'V', description: 'Nguyên anh rời xác bay đi do thám, xuyên qua mọi thứ, không ai thấy. Tốn thần thức, và thân xác ngồi lại không tự vệ được. Bấm lần nữa để về ngay.' },
-  { id: 'blink', name: BLINK.name, code: 'KeyT', key: 'T', description: BLINK.description },
+  { id: 'blink', name: BLINK.name, code: 'KeyD', key: 'D', description: BLINK.description },
 ];
 
 const QI_LEVEL = 1;
@@ -63,8 +63,8 @@ export const isGrounded = (id: SkillId, me: Cultivator): boolean => me.flying &&
 /** Nguyên anh đang ở ngoài nên không dùng được ô này; chỉ còn gọi nó về. */
 export const isAway = (id: SkillId, me: Cultivator): boolean => me.spirit !== undefined && id !== 'soul';
 
-/** Ô Thiền định đang là ô Đột phá: đã chạm bình cảnh và đủ khoẻ. Còn phải dưỡng thương hay ôn dưỡng bản mệnh thì vẫn là Thiền định. */
-export const canBreak = (me: Cultivator): boolean => me.trial !== undefined || (me.gate !== undefined && me.breakBlock !== 'weak' && !(me.breakBlock === 'natal' && me.nurturing));
+/** Ô Thiền định đang là ô Đột phá: đã chạm bình cảnh và đủ khoẻ. Khí huyết hay linh lực chưa đầy thì bấm lần đầu là ngồi xuống hồi, đang ngồi bấm nữa mới là đột phá. Còn phải ôn dưỡng bản mệnh thì vẫn là Thiền định. */
+export const canBreak = (me: Cultivator): boolean => me.trial !== undefined || (me.gate !== undefined && (me.rested || me.meditating) && me.breakBlock !== 'weak' && !(me.breakBlock === 'natal' && me.nurturing));
 
 /** Vì sao kỹ năng còn khoá; undefined là đã mở. */
 export function lockReason(id: SkillId, me: Cultivator): string | undefined {

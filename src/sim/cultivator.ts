@@ -899,7 +899,7 @@ export class Cultivator {
   }
 
   /** Khí huyết và linh lực đều đầy. */
-  private get rested(): boolean {
+  get rested(): boolean {
     return this.health >= this.maxHealth && this.mana >= this.maxMana;
   }
 
@@ -937,8 +937,8 @@ export class Cultivator {
   get meditationBlock(): MeditationBlock | undefined {
     if (this.dead) return 'dead';
     if (!this.art) return 'no-technique';
-    // Chạm bình cảnh thì chỉ còn ngồi để dưỡng thương.
-    if (this.gate) return this.health < this.maxHealth || this.tending ? undefined : 'bottleneck';
+    // Chạm bình cảnh thì chỉ còn ngồi để hồi khí huyết, linh lực.
+    if (this.gate) return this.rested && !this.tending ? 'bottleneck' : undefined;
     if (this.peaked) return this.rested && !this.nurturing ? 'peak' : undefined;
     return this.gainPerDay > 0 ? undefined : 'no-qi';
   }
@@ -1535,7 +1535,8 @@ export class Cultivator {
         this.natal.nurture += this.qi * days;
         if (natalLevel(this.natal) > before) events.push('natal-grown');
       }
-      if (this.gate && this.health >= this.maxHealth && !this.tending) {
+      // Vừa chạm bình cảnh thì dừng ngay cho người chơi biết, linh lực còn thiếu thì ngồi lại sau.
+      if (this.gate && !this.tending && (this.rested || (!full && this.health >= this.maxHealth))) {
         this.stopMeditating();
         events.push('bottleneck');
       } else if (this.peaked && this.rested && !this.nurturing) this.stopMeditating();

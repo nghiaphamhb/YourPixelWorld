@@ -75,7 +75,7 @@ export const LIFE_PILLS = 3;
 
 export const ITEMS: Item[] = [
   { id: 'mend-pill', name: 'Hồi Huyết Đan', description: 'Hồi ngay 50% khí huyết và giải độc, uống liền nhiều viên thì yếu dần. Phím R uống nhanh.' },
-  { id: 'mana-pill', name: 'Hồi Linh Đan', description: 'Hồi ngay 40% linh lực, uống liền nhiều viên thì yếu dần.' },
+  { id: 'mana-pill', name: 'Hồi Linh Đan', description: 'Hồi ngay 40% linh lực, uống liền nhiều viên thì yếu dần. Phím T uống nhanh.' },
   { id: 'rage-pill', name: 'Cuồng Huyết Đan', description: 'Sức đánh +25% trong 1 phút, uống liền nhiều viên thì yếu dần. Không uống cùng Kim Cương Đan được.' },
   { id: 'iron-pill', name: 'Kim Cương Đan', description: 'Mọi đòn đánh trúng nhẹ đi 20% trong 1 phút, uống liền nhiều viên thì yếu dần. Không uống cùng Cuồng Huyết Đan được.' },
   { id: 'qi-pill', name: 'Tụ Khí Đan', description: 'Tu luyện nhanh hơn 50% trong 1 năm ngồi thiền, viên sau yếu hơn viên trước. Mỗi cảnh giới chỉ 5 viên đầu có tác dụng.' },

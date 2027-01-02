@@ -5,6 +5,8 @@
 import { Beast } from '../src/sim/beast.ts';
 import { CYCLE, ELEMENTS, OVERCOME, overcomes, soulId, type ElementId, type SoulGrade } from '../src/sim/beastSouls.ts';
 import { covers } from '../src/sim/boss.ts';
+import { wanted } from '../src/sim/bounties.ts';
+import { Escort } from '../src/sim/escort.ts';
 import { BOSSES, type BossDesign, type BossId } from '../src/sim/bosses.ts';
 import { createBoss } from '../src/sim/dens.ts';
 import { Character } from '../src/sim/character.ts';
@@ -681,6 +683,67 @@ function raidRealm(rank: number, scriptures: Scripture[], seed: number, guards: 
   return { eyes: trip!.eyes.filter((e) => e.state === 'dry').length, seconds: time, lowest, tiers: walked() - start, dead: me.dead };
 }
 
+/** Một chuyến hộ tống trên đường thẳng dài bằng đường tới Cảng Vọng Hải: người máy đi sát thương nhân, yêu thú hay kiếp tu chặn thì đánh. */
+function walkMerchant(rank: number, scriptures: Scripture[], seed: number, guards: boolean): { ending: string; seconds: number; left: number; theirs: number } {
+  luck = seed;
+  const technique = TECHNIQUES[seed % TECHNIQUES.length];
+  const me = hero(STAGES[rank], technique);
+  study(me, scriptures);
+  const { body } = me;
+  Object.assign(body, { x: 500, y: 1010 });
+  const people: Rover[] = [];
+  const random = dice(seed + rank * 50);
+  const ground = { navigator: flat, costAt: () => 1, isCalm: (p: Point) => p.x < 1020 || p.x > 2950 };
+  const trail = Array.from({ length: 47 }, (_, i) => ({ x: 500 + i * 64, y: 1000 }));
+  const escort = new Escort(trail, rank, { canStand: () => true, isCalm: ground.isCalm, bring: (design, path) => people[people.push(new Rover(design, path, 0, 1, ground, random)) - 1] }, random);
+  const combat = new Combat(me, () => [...escort.beasts, ...people]);
+  let time = 0;
+  for (; escort.going && !me.dead && time < 400; time += STEP) {
+    const { rover, robber } = escort;
+    const near = (b: Target) => Math.hypot(b.x - rover.x, b.y - rover.y) + Math.hypot(b.x - body.x, b.y - body.y) * 0.5;
+    const foe: Target | undefined = robber && !robber.down ? robber : escort.beasts.filter((b) => !b.down).sort((a, b) => near(a) - near(b))[0];
+    const lane = robber?.omen?.kind === 'lane' && covers(robber.omen, body);
+    const danger = guards && (escort.beasts.some((b) => !b.quarry && b.threat > 0 && b.threat * b.species.windup < 0.3) || (robber !== undefined && robber.threat > 0 && robber.threat < 0.4));
+    if (danger !== me.guarding) me.setGuard(danger);
+    if (guards && lane && !me.guarding) me.walkTo({ x: body.x, y: body.y + 30 });
+    else if (foe && !me.guarding && body.swinging <= 0 && !combat.flurry && !body.dashing) {
+      const dx = foe.x - body.x;
+      if (Math.abs(dx) < REACH + foe.girth - 2 && Math.abs(foe.y - body.y) < 9) {
+        body.stop();
+        body.facingLeft = dx < 0;
+        performed(combat, foe, scriptures, (s) => worthwhile(s, me, combat, foe));
+        combat.attack();
+      } else me.walkTo({ x: foe.x - Math.sign(dx || 1) * (REACH + foe.girth - 10), y: foe.y });
+    } else if (!foe && !me.guarding && Math.hypot(rover.x - body.x, rover.y - body.y) > 40) me.walkTo({ x: rover.x - 20, y: rover.y + 8 });
+    me.update(STEP);
+    combat.update(STEP);
+    combat.effects = [];
+    escort.update(STEP, body, true);
+  }
+  return { ending: me.dead ? 'chết' : (escort.ending ?? 'kẹt'), seconds: time, left: me.health / me.maxHealth, theirs: escort.rover.health / escort.rover.maxHealth };
+}
+
+/** Việc treo thưởng ở từng bậc. Đo riêng: npm run balance -- treo-thuong */
+function measureBounties(): void {
+  console.log('ÁC THÚ bị treo thưởng: máu còn lại và số giây. Loài nào còn quá sức người mới thì không dán');
+  for (const rank of [1, 3, 6, 10, 11, 15, 20, 21, 25, 30, 31, 36, 40]) {
+    const read = SCRIPTURES.filter((s) => GRADE_LEVELS[s.grade] <= STAGES[rank].level && SCRIPTURES.find((o) => o.grade === s.grade) === s);
+    const kinds = SPECIES.filter((s) => s.soul && STAGES.indexOf(stageById(s.stage)) <= rank + 3);
+    const line = (guards: boolean) => kinds.map((s) => `${s.name} ${fight(wanted({ species: s.id, rank, epithet: '' }), STAGES[rank], TECHNIQUES[0], guards, read, false, true)}`).join(', ');
+    console.log(`${STAGES[rank].name}\n  biết đỡ: ${line(true)}\n  lao vào: ${line(false)}`);
+  }
+  console.log('\nHỘ TỐNG, không uống đan');
+  for (const rank of [1, 3, 6, 10, 11, 15, 20, 21, 25, 30, 31, 36, 40]) {
+    const read = SCRIPTURES.filter((s) => GRADE_LEVELS[s.grade] <= STAGES[rank].level && SCRIPTURES.find((o) => o.grade === s.grade) === s);
+    const say = (guards: boolean) => {
+      const runs = Array.from({ length: 12 }, (_, i) => walkMerchant(rank, read, i, guards));
+      const mean = (f: (r: (typeof runs)[number]) => number) => runs.reduce((a, r) => a + f(r), 0) / runs.length;
+      return `${[...new Set(runs.map((r) => r.ending))].map((e) => `${e} ${runs.filter((r) => r.ending === e).length}`).join(', ')}; ${mean((r) => r.seconds).toFixed(0)} giây, còn ${(mean((r) => r.left) * 100).toFixed(0)}% máu, thương nhân còn ${(mean((r) => r.theirs) * 100).toFixed(0)}%`;
+    };
+    console.log(`${STAGES[rank].name}: biết đỡ ${say(true)} | lao vào ${say(false)}`);
+  }
+}
+
 /** Bí cảnh ở từng bậc. Đo riêng: npm run balance -- bi-canh */
 function measureRealm(): void {
   console.log(`BÍ CẢNH, mỗi chuyến ${TRIP_SECONDS} giây, ba linh nhãn ngồi ${EYE_SECONDS} giây; không uống đan`);
@@ -695,6 +758,10 @@ function measureRealm(): void {
   }
 }
 
+if (process.argv.includes('treo-thuong')) {
+  measureBounties();
+  process.exit();
+}
 if (process.argv.includes('bi-canh')) {
   measureRealm();
   process.exit();

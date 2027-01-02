@@ -10,7 +10,7 @@ import { realmOf, STAGES } from './cultivation.ts';
 import type { Cultivator } from './cultivator.ts';
 import type { ItemId } from './items.ts';
 import type { Point } from './navigator.ts';
-import { RAIDERS, raider } from './vigil.ts';
+import { RAIDERS, raider } from './pack.ts';
 
 /** Từ Luyện Khí tầng này thì cửa mới mở lần đầu, rồi cách chừng này năm. */
 export const REALM_LEVEL = 4;

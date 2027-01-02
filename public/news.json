@@ -1,5 +1,36 @@
 [
   {
+    "id": "ban-do-tim-duong",
+    "date": "2027-01-02",
+    "title": "Thu nhỏ bản đồ để tìm đường",
+    "lines": [
+      "Thu nhỏ thì những nơi đã khám phá hiện lại địa hình, đường sá, không còn tối đen.",
+      "Địa danh đã biết có biểu tượng và tên ở mọi mức thu nhỏ, tên không đè lên nhau. Nhấp vào là nhân vật tự đi tới.",
+      "Chỉ cần thấy một phần khuôn viên là nhớ tên, mở lại game không quên. Bản đồ nhỏ cũng đánh dấu các địa danh."
+    ]
+  },
+  {
+    "id": "hoi-linh",
+    "date": "2027-01-02",
+    "title": "Hồi linh lực lúc đầy tu vi, phím T",
+    "lines": [
+      "Đã chạm bình cảnh hay cửa ải mà khí huyết, linh lực chưa đầy thì ấn Z là ngồi xuống hồi. Đang ngồi mà ấn Z lần nữa thì mở bảng đột phá.",
+      "Phím T uống nhanh Hồi Linh Đan, cạnh phím R uống Hồi Huyết Đan.",
+      "Thuấn di của Nguyên Anh chuyển từ phím T sang phím D."
+    ]
+  },
+  {
+    "id": "treo-thuong",
+    "date": "2027-01-02",
+    "title": "Bảng treo thưởng ở Bến Đá",
+    "lines": [
+      "Giữa Phường thị Bến Đá có tấm bảng mái ngói, nhấp vào để xem việc. Mỗi năm ba tờ: hái thuốc, săn ác thú, hộ tống. Mỗi lúc nhận một việc.",
+      "Hái thuốc thì nộp linh thảo lấy linh thạch. Săn ác thú thì theo mũi tên màu cam tìm một con có biệt danh, hạ xong về bảng lĩnh linh thạch và một thú hồn.",
+      "Hộ tống thì đi cùng thương nhân tới Cảng Vọng Hải. Dọc đường bị chặn hai lần: yêu thú, rồi kiếp tu. Tới nơi trả công tại chỗ.",
+      "Việc đã nhận không có hạn, bỏ dở cũng không bị phạt. Phàm nhân nhận được việc hái thuốc."
+    ]
+  },
+  {
     "id": "bi-canh",
     "date": "2027-01-02",
     "title": "Bí cảnh",

@@ -7,6 +7,7 @@ import type { ChunkLayer } from './chunkLayer.ts';
 import type { Fog } from './fog.ts';
 import { LampLight } from './lampLight.ts';
 import { drawOutline, type Shape } from './outline.ts';
+import { arrange, type Box, CHART_ZOOM, ICON_PIXEL, ICON_SIZE, SITE_ICONS, SITE_RANK } from './siteMarks.ts';
 import { type Light, Sky } from './sky.ts';
 
 /** Thứ chuyển động trên bản đồ. body nằm dưới sương, marks nằm trên màn hình. */
@@ -19,8 +20,6 @@ export interface ActorView {
   update(camera: Camera): void;
 }
 
-/** Từ mức zoom này hiện tên địa danh, dưới mức này chỉ hiện chấm. */
-const SITE_NAME_ZOOM = 0.05;
 /** Từ mức zoom này ẩn tên vùng. */
 const REGION_NAME_ZOOM = 0.1;
 /** Khung bao địa danh quanh tâm: nửa bề rộng, phía trên, phía dưới. */
@@ -56,6 +55,16 @@ export function loadOverview(baseUrl: string): Promise<Texture> {
       mipmapFilter: 'linear',
     },
   });
+}
+
+/** Biểu tượng pixel của một loại địa danh, tâm ở (0, 0). */
+function drawIcon(type: SiteType): Graphics {
+  const { rows, colors } = SITE_ICONS[type];
+  const icon = new Graphics();
+  rows.forEach((row, j) => [...row].forEach((ch, i) => {
+    if (ch in colors) icon.rect((i - row.length / 2) * ICON_PIXEL, (j - rows.length / 2) * ICON_PIXEL, ICON_PIXEL, ICON_PIXEL).fill(colors[ch]);
+  }));
+  return icon;
 }
 
 export const makeLabel = (text: string, fill: string) => {
@@ -102,7 +111,10 @@ export class MapView {
   private readonly outlines = new Graphics();
   private readonly regions: { x: number; y: number; label: Text }[];
   private readonly views: ActorView[] = [];
-  private readonly sites: { site: Site; label: Text; dot: Graphics }[];
+  /** Xếp theo độ quan trọng. */
+  private readonly sites: { site: Site; label: Text; icon: Graphics }[];
+  /** Chỗ nhấp được của từng địa danh lúc thu nhỏ, theo pixel màn hình. */
+  private spots: { site: Site; box: Box }[] = [];
 
   constructor(app: Application, map: WorldMap, overview: Texture, chunks: ChunkLayer, fog: Fog, camera: Camera, isKnown: (site: Site) => boolean) {
     this.app = app;
@@ -116,19 +128,14 @@ export class MapView {
     this.world.addChild(this.backdrop, chunks.container, this.lamps.container, this.actors, fog.mesh);
 
     this.regions = map.regions.map(({ name, x, y }) => ({ x, y, label: makeLabel(name, '#ffe9b0') }));
-    this.sites = map.sites.map((site) => {
+    this.sites = [...map.sites].sort((a, b) => SITE_RANK[a.type] - SITE_RANK[b.type]).map((site) => {
       const label = makeLabel(site.name, '#ffffff');
       label.scale.set(0.75);
-      const dot = new Graphics()
-        .rect(-4, -4, 8, 8)
-        .fill('#16283f')
-        .rect(-2, -2, 4, 4)
-        .fill(site.type === 'ruin' ? '#d79bff' : '#ffffff');
-      return { site, label, dot };
+      return { site, label, icon: drawIcon(site.type) };
     });
     this.overlay.addChild(
       ...this.regions.map((r) => r.label),
-      ...this.sites.flatMap((s) => [s.dot, s.label]),
+      ...this.sites.flatMap((s) => [s.icon, s.label]),
       this.frame,
       this.outlines,
     );
@@ -171,6 +178,40 @@ export class MapView {
     return [Math.min(Math.max(inside, x - room), x + room), Math.min(y + below + 14, lowest)];
   }
 
+  /** Địa danh có biểu tượng hay tên nằm ở điểm màn hình này; chỉ có lúc thu nhỏ. */
+  siteAt(x: number, y: number): Site | undefined {
+    return this.spots.find(({ box }) => Math.abs(box.x - x) * 2 <= box.w && Math.abs(box.y - y) * 2 <= box.h)?.site;
+  }
+
+  /** Thu nhỏ thì mỗi địa danh một biểu tượng, tên xếp cho khỏi đè nhau; tên vùng nhường chỗ. */
+  private chart(): void {
+    const { camera, selected } = this;
+    const sites = this.sites.filter((s) => this.isKnown(s.site));
+    // Nơi đang chọn thì được xếp chỗ trước.
+    sites.sort((a, b) => Number(b.site === selected) - Number(a.site === selected));
+    const regions = camera.zoom < REGION_NAME_ZOOM ? this.regions : [];
+    const boxOf = (label: Text, [x, y]: [number, number]): Box => ({ x, y, w: label.width, h: label.height });
+    const { icons, names, regions: titles } = arrange(
+      sites.map(({ site, label }) => boxOf(label, camera.toScreen(site.x, site.y))),
+      regions.map(({ x, y, label }) => boxOf(label, camera.toScreen(x, y))),
+      camera.viewWidth,
+    );
+    this.spots = [];
+    const show = (label: Text, box: Box | undefined) => {
+      label.visible = box !== undefined;
+      if (box) label.position.set(Math.round(box.x), Math.round(box.y));
+    };
+    sites.forEach(({ site, label, icon }, i) => {
+      const [x, y] = camera.toScreen(site.x, site.y);
+      icon.visible = icons[i];
+      icon.position.set(Math.round(x), Math.round(y));
+      show(label, names[i]);
+      if (icons[i]) this.spots.push({ site, box: { x, y, w: ICON_SIZE + 8, h: ICON_SIZE + 8 } });
+      if (names[i]) this.spots.push({ site, box: names[i] });
+    });
+    regions.forEach(({ label }, i) => show(label, titles[i]));
+  }
+
   /** Gọi sau mỗi lần khung nhìn hoặc lựa chọn thay đổi. */
   update(): void {
     const { camera } = this;
@@ -187,26 +228,25 @@ export class MapView {
       const color = v.shape && this.markOf(v.shape.at);
       if (v.shape && color) drawOutline(this.outlines, v.shape, camera, color);
     }
-    for (const { x, y, label } of this.regions) {
-      label.visible = camera.zoom < REGION_NAME_ZOOM;
+    for (const { label } of this.regions) {
+      label.visible = false;
       label.scale.set(camera.zoom < 0.0375 ? 0.75 : 1);
-      label.position.set(...camera.toScreen(x, y));
     }
-    const named = camera.zoom >= SITE_NAME_ZOOM;
-    for (const { site, label, dot } of this.sites) {
-      const [x, y] = camera.toScreen(site.x, site.y);
-      const shown = this.isKnown(site);
-      label.visible = shown && named;
+    const charted = camera.zoom < CHART_ZOOM;
+    for (const { site, label, icon } of this.sites) {
       label.style.fill = site === this.selected ? '#ffcf6b' : '#ffffff';
-      if (label.visible) label.position.set(...this.namePlace(site, label.width / 2, x, y));
-      dot.visible = shown && !named;
-      dot.position.set(x, y);
+      icon.visible = false;
+      label.visible = !charted && this.isKnown(site);
+      if (label.visible) label.position.set(...this.namePlace(site, label.width / 2, ...camera.toScreen(site.x, site.y)));
     }
+    this.spots = [];
+    if (charted) this.chart();
 
     this.frame.clear();
     if (this.selected) {
       const [x, y] = camera.toScreen(this.selected.x, this.selected.y);
-      const [half, above, below] = frameOf(this.selected).map((v) => Math.max(9, v * camera.zoom));
+      // Thu nhỏ thì khung vừa ôm biểu tượng.
+      const [half, above, below] = frameOf(this.selected).map((v) => Math.max(charted ? ICON_SIZE / 2 + 3 : 9, v * camera.zoom));
       this.frame.rect(x - half, y - above, half * 2, above + below).stroke({ color: '#ffcf6b', width: 2 });
     }
   }

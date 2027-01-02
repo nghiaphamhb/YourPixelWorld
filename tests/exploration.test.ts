@@ -35,3 +35,13 @@ test('đứng yên thì không báo thay đổi, ở góc thế giới không l�
   expect(e.isExplored(3999, 2999)).toBe(true);
   expect(e.isExplored(-5, 10)).toBe(false);
 });
+
+test('thấy một góc của địa danh là biết, tâm còn che cũng được; khôi phục bản lưu vẫn còn', () => {
+  const map = new Exploration(3200, 3200);
+  map.reveal(1000, 1000, { reach: 60, clarityAt: (x, y) => (Math.hypot(x, y) < 60 ? 1 : 0) });
+  expect([map.isExplored(1200, 1000), map.hasGlimpsed(1200, 1000, 200), map.hasGlimpsed(1200, 1000, 100)]).toEqual([false, true, false]);
+  const again = new Exploration(3200, 3200);
+  expect(again.hasGlimpsed(1200, 1000, 200)).toBe(false);
+  again.restore(map.clarity);
+  expect(again.hasGlimpsed(1200, 1000, 200)).toBe(true);
+});

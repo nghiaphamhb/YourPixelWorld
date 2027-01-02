@@ -52,6 +52,7 @@ Nước chảy, cây lay trong gió, đốm linh khí bay lên ở linh địa. 
 - **Phá bình cảnh.** Bảng đột phá nói rõ từng phần cơ hội, nhưng lúc xung quan thì tay bạn tự quyết. Động tĩnh lớn, yêu thú ở xa cũng kéo tới.
 - **Trúc Cơ rồi thì bay.** Phi Kiếm, Phong Phiến hay Vân Hồ Lô, món nào cũng cưỡi gió được và có một đòn riêng.
 - **Kết Kim Đan thì không cần cưỡi gì nữa.** Tự ngự không, đánh từ trên trời xuống, và dùng được ba pháp bảo mới: Trấn Sơn Ấn rơi xuống đè kẻ địch, Lôi Trận Kỳ gọi sét, Thanh Đồng Chung úp quanh người mà đỡ đòn. Muốn có thì hạ boss, hoặc tới lầu đấu giá ở Thiên Đô mà tranh với người khác. Luyện một món thành bản mệnh, rồi sau này dung luyện nó vào món mạnh hơn.
+- **Nhận việc treo thưởng.** Tấm bảng giữa Phường thị Bến Đá mỗi năm dán ba tờ: hái thuốc, săn một con ác thú có biệt danh, hoặc hộ tống thương nhân ra Cảng Vọng Hải trên con đường đầy yêu thú và kiếp tu.
 - **Vào bí cảnh.** Hai mươi năm một lần, cánh cửa màu ngọc mở ra gần chỗ bạn. Bên kia là hòn đảo giữa màn sương, linh khí dày gấp ba linh địa, và ba đàn yêu thú đang giữ ba linh nhãn. Bạn có năm phút: đánh được tới đâu thì ngồi thiền được tới đó.
 - **Bạn không tu luyện một mình.** Hai mươi bốn tán tu có tên sống cùng thời với bạn: bạn ngồi thiền mười năm thì họ cũng già đi mười năm, có người kết đan, có người nằm lại. Bắt chuyện một lần, mấy chục năm sau gặp lại họ vẫn nhớ. Tặng viên đan lúc họ kẹt bình cảnh thì có ngày được trả ơn. Thấy chân trời loé sáng thì chạy tới hộ pháp: ba đợt yêu thú kéo tới lúc họ xung quan, giữ được thì sau này họ tới canh lại cho bạn. Còn đánh họ rồi để họ chạy thì có ngày họ mạnh hơn mà tìm tới.
 - **Kết Nguyên Anh thì chết chưa phải là hết.** Nguyên anh rời xác đi do thám, thuấn di thoát hiểm, và khi thân xác bị huỷ thì còn 14 giây để bay tới linh địa mà dựng lại, hoặc đoạt xá một tu sĩ qua đường: mang luôn tu vi của người đó, nhưng cả đời chỉ một lần.
@@ -82,11 +83,11 @@ Rồi mở http://localhost:5173.
 | `Q` / giữ `W` / `Space` | Đánh / đỡ / nhảy né |
 | `E` | Quét thần thức |
 | `1` `2` `3` / `4` | Kỹ năng công pháp / đòn pháp bảo |
-| `F` / `T` | Phi hành / thuấn di |
+| `F` / `D` | Phi hành / thuấn di |
 | `Z` / `X` | Thiền định, đột phá / liễm tức |
 | `V` | Nguyên anh xuất khiếu |
-| `L` / `R` | Luyện đan, luyện bản mệnh / uống Hồi Huyết Đan |
-| `C` / `B` | Bảng nhân vật / túi đồ |
+| `R` / `T` | Uống Hồi Huyết Đan / Hồi Linh Đan |
+| `C` / `L` | Bảng nhân vật / túi đồ, trong đó có luyện đan |
 | `G` | Nộp linh thạch khi bị chặn đường, tặng đan cho đồng đạo đang cần |
 
 Chơi được trên điện thoại bằng các nút trên màn hình. Mọi thứ còn lại nằm trong nút **Hướng dẫn**.
